@@ -126,6 +126,10 @@ export type SpokenCommand = Readonly<{
   parse: ParseResult;
   latchedPosition: Point | null;
   onsetMs: MonoMs;
+  /** Words the recogniser dropped for low confidence (shown as "nghe không rõ", logged for tuning). */
+  unclear?: boolean;
+  /** Per-word confidences of the final result (local log only). */
+  words?: readonly Readonly<{ word: string; conf: number }>[];
 }>;
 
 export type AppEvent = Readonly<{ tMs: MonoMs }> & (

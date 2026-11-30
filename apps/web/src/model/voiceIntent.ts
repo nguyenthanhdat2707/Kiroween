@@ -108,6 +108,16 @@ export const VOICE_VOCABULARY: readonly string[] = Object.freeze([...new Set(
     .flatMap((phrase) => phrase.split(' ')),
 )].sort());
 
+/**
+ * ASR grammar as phrases (multi-word commands kept whole, plus single number / filler words). Vosk still decodes a
+ * word loop, but whole phrases slightly reduce mixed-up commands (spike 2026-12-01: "làm lại" recognised instead of
+ * "lăm lại"; synthetic audio only).
+ */
+export const VOICE_GRAMMAR: readonly string[] = Object.freeze([...new Set(
+  [SHAPES, COLOURS, SIMPLE, DIMS, UNITS].flatMap((table) => Object.keys(table))
+    .concat(Object.keys(DIGITS), Object.keys(AFTER_TENS), ['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS]),
+)].sort());
+
 const PHRASES: readonly (readonly [readonly string[], Token])[] = [
   ...Object.entries(SHAPES).map(([p, shape]) => [p, { t: 'head', head: { t: 'shape', shape } }] as const),
   ...Object.entries(COLOURS).map(([p, colour]) => [p, { t: 'head', head: { t: 'colour', colour } }] as const),

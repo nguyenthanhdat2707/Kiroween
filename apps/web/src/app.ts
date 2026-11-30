@@ -23,7 +23,7 @@ import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts
 import type { AppMode } from './model/index.ts';
 import { createSpokenController, positionAt, type PositionSample, type SpokenController } from './audio/spoken.ts';
 import { createVoskEngine } from './audio/asrVosk.ts';
-import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
+import { VOICE_GRAMMAR } from './core/voiceIntent.ts';
 import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
@@ -356,13 +356,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     spokenLoading = true;
     say('Loading the Vietnamese speech model (first time ~30 MB, then cached)…', 'info');
     try {
-      const engine = await createVoskEngine(doc, VOICE_VOCABULARY, 16000);
+      const engine = await createVoskEngine(doc, VOICE_GRAMMAR, 16000);
       spoken = createSpokenController({
         engine,
         sampleRate: 16000,
         emit: (value) => {
           listening = null;
-          heardList = [{ text: value.text, parse: value.parse }, ...heardList].slice(0, 5);
+          heardList = [{ text: value.text, parse: value.parse, unclear: value.unclear ?? false }, ...heardList].slice(0, 5);
           if (value.parse.ok && value.parse.intent.kind === 'eye-check') {
             heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
             startEyeCheck();
@@ -370,6 +370,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           }
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
+            unclear: value.unclear ?? false, words: value.words ?? [],
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
           });
           dispatch({ type: 'spoken', value, tMs: mono() });

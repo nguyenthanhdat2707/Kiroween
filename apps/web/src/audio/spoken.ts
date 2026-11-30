@@ -88,6 +88,12 @@ export const PARTIAL_LAG_MS = 250;
 export const SPEECH_LATCH_LEAD_MS = 200;
 export const ONSET_QUIET_MS = 150;
 const QUIET_ABOVE_FLOOR_DB = 8;
+/**
+ * The mic runs without browser AGC (the DSP needs raw levels), and laptop mics often deliver speech near −40 dBFS.
+ * Only the copy fed to the recogniser is scaled so speech peaks sit near ASR_TARGET_DB (gain ≤ ASR_MAX_GAIN).
+ */
+const ASR_TARGET_DB = -22;
+const ASR_MAX_GAIN = 8;
 
 function blockDb(pcm: Float32Array): number {
   let sum = 0;
@@ -122,9 +128,12 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   let quietMs = 0;
   const streamNow = (): number => (streamStartMs ?? 0) + (fedSamples / o.sampleRate) * 1000;
 
-  const emitAt = (shown: string, text: string, onsetMs: number): void => {
+  let speechDb = -30; // running level of loud blocks (for the ASR gain)
+  const emitAt = (
+    shown: string, text: string, onsetMs: number, extra: Pick<SpokenCommand, 'unclear' | 'words'> = {},
+  ): void => {
     const latchedPosition = positionAt(history, onsetMs - lead);
-    o.emit({ text: shown, parse: parseVoiceCommand(text), latchedPosition, onsetMs: onsetMs as MonoMs });
+    o.emit({ text: shown, parse: parseVoiceCommand(text), latchedPosition, onsetMs: onsetMs as MonoMs, ...extra });
   };
 
   o.engine.onResult((r) => {
@@ -137,12 +146,20 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     utteranceSeenMs = null;
     utteranceOnsetMs = null;
     o.marker?.(null);
-    if (text === '' || text === '[unk]') return;
+    const words = r.words.map((w) => ({ word: w.word, conf: Math.round(w.conf * 100) / 100 }));
+    const unclear = r.words.some((w) => w.conf < minConf);
+    if (text === '' || text === '[unk]') {
+      // Everything was low-confidence: still report it so the card can say "nghe không rõ".
+      if (unclear && r.text.trim() !== '') {
+        emitAt(r.text, '[unk]', streamStartMs + (r.words[0]?.start ?? 0) * 1000, { unclear, words });
+      }
+      return;
+    }
     if (already !== null && text === already) return; // the fast path already acted on this word
     const first = r.words[0];
     const wordOnset = streamStartMs + (first ? first.start * 1000 : (fedSamples / o.sampleRate) * 1000);
     // The earlier of the energy onset and the first word's start: speech begins before the decoder's word boundary.
-    emitAt(r.text, text, energyOnset !== null ? Math.min(energyOnset, wordOnset) : wordOnset);
+    emitAt(r.text, text, energyOnset !== null ? Math.min(energyOnset, wordOnset) : wordOnset, { unclear, words });
   });
   o.engine.onPartial?.((t) => {
     if (!enabled) return;
@@ -169,8 +186,17 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       if (!enabled) return;
       if (streamStartMs === null) streamStartMs = b.receivedMs - (b.pcm.length / o.sampleRate) * 1000;
       fedSamples += b.pcm.length;
-      o.engine.feed(b.pcm, o.sampleRate);
       const db = blockDb(b.pcm);
+      // Gain for the recogniser only: follow the level of loud blocks, keep quiet blocks unscaled-relative.
+      if (db > floorDb + QUIET_ABOVE_FLOOR_DB) speechDb += 0.05 * (db - speechDb);
+      const gain = Math.min(ASR_MAX_GAIN, Math.max(1, 10 ** ((ASR_TARGET_DB - speechDb) / 20)));
+      if (gain > 1.05) {
+        const scaled = new Float32Array(b.pcm.length);
+        for (let i = 0; i < scaled.length; i++) scaled[i] = Math.max(-1, Math.min(1, b.pcm[i]! * gain));
+        o.engine.feed(scaled, o.sampleRate);
+      } else {
+        o.engine.feed(b.pcm, o.sampleRate);
+      }
       floorDb = db < floorDb ? db : floorDb + 0.002 * (db - floorDb);
       const blockMs = (b.pcm.length / o.sampleRate) * 1000;
       const quiet = db < floorDb + QUIET_ABOVE_FLOOR_DB;

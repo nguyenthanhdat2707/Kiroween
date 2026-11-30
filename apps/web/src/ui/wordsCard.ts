@@ -10,6 +10,8 @@ export interface WordsHeard {
   readonly parse: ParseResult;
   /** Outcome reported by the app after executing (overrides the parse description), e.g. "kích thước không hợp lệ". */
   readonly outcome?: Readonly<{ text: string; tone: 'ok' | 'info' | 'bad' }>;
+  /** Some words were dropped for low recogniser confidence. */
+  readonly unclear?: boolean;
 }
 
 export interface WordsCardView {
@@ -126,6 +128,9 @@ export function outcomeOf(h: WordsHeard): Readonly<{ text: string; cls: 'ok' | '
   if (h.parse.ok) {
     const what = describeIntent(h.parse.intent);
     return { text: h.outcome ? `${what} — ${h.outcome.text}` : what, cls: 'ok' };
+  }
+  if (h.unclear && (h.parse.reason === 'unknown' || h.parse.reason === 'empty')) {
+    return { text: 'Nghe không rõ — nói chậm, rõ từng chữ, gần micro hơn', cls: 'skip' };
   }
   const missing = h.parse.reason === 'missing-dimension' && h.parse.detail?.startsWith('thiếu');
   const text = missing ? h.parse.detail!.replace(/^t/, 'T') : REFUSAL_VI[h.parse.reason] ?? 'Không hiểu';

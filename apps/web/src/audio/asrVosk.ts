@@ -49,7 +49,7 @@ export async function createVoskEngine(
   const model = await Vosk.createModel(VOSK_MODEL_URL, -1);
   // Words missing from the small-vn lexicon (Vosk warns and drops them); kept in the parser for typed/digit input.
   const OOV = new Set(['px', 'cm', 'mm', 'pixel', 'milimet', 'centimet', 'xentimet', 'x']);
-  const grammar = JSON.stringify([...vocabulary.filter((w) => !OOV.has(w)), '[unk]']);
+  const grammar = JSON.stringify([...vocabulary.filter((w) => !w.split(' ').some((x) => OOV.has(x))), '[unk]']);
   const resultListeners: ((r: AsrResult) => void)[] = [];
   const partialListeners: ((t: string) => void)[] = [];
   let rec: VoskRecognizer;

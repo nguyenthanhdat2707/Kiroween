@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>C3 VocalHaunt — prototype (simulated input)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="vj-sim-banner" role="note" aria-label="Simulated input instructions">
+  <strong>SIMULATED INPUT</strong>
+  <span>No microphone is used. Hold
+    <span class="vj-kbd" data-kbd="1">1</span> "ee" ↑ ·
+    <span class="vj-kbd" data-kbd="2">2</span> "ah" ↓ ·
+    <span class="vj-kbd" data-kbd="3">3</span> "oo" ← ·
+    <span class="vj-kbd" data-kbd="4">4</span> "er" → ·
+    <strong class="glide">two keys = vowel glide (diagonal)</strong> ·
+    <span class="vj-kbd" data-kbd="shift">Shift</span> louder = dash ·
+    <span class="vj-kbd" data-kbd="0">0</span> audio stall · no key = silence (brake)</span>
+  <a href="../index.html">All prototypes</a>
+</div>
+
+<header class="vj-topbar">
+  <div class="vj-brand">VocalHaunt — 360° vowel-glide stick
+    <small>Revives UW Vocal Joystick continuous vowel space (2005) · Not a medical device</small></div>
+  <span class="vj-spacer"></span>
+  <span class="vj-mic" data-mic data-live="false">MIC OFF</span>
+</header>
+<div class="alerts">
+  <div class="vj-alert vj-alert--error" id="stall-alert" role="alert" hidden>Audio input has stalled. Lantern stopped. Release key 0 to resume.</div>
+</div>
+
+<main>
+  <!-- Screen 1: Calibration + Glide Check -->
+  <section class="vj-screen" id="s-cal" aria-labelledby="h-cal">
+    <h1 id="h-cal">1 · Calibrate &amp; Glide Check</h1>
+    <div class="cal-grid">
+      <div class="vj-panel">
+        <p>Arcade mode is silent (safe on speakers). Theremin mode is not in this prototype.</p>
+        <p><button class="vj-btn vj-btn--primary" id="start-mic">Start Mic (simulated) — the only pointer gesture</button></p>
+        <p id="cal-prompt" class="prompt" aria-live="polite">Press Start Mic to begin.</p>
+        <ol class="vj-steps" id="cal-steps">
+          <li><span>Silence</span><span class="vj-muted">noise floor</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>1 · "ee" ↑</span><span class="vj-muted">key 1</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>2 · "ah" ↓</span><span class="vj-muted">key 2</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>3 · "oo" ←</span><span class="vj-muted">key 3</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>4 · "er" →</span><span class="vj-muted">key 4</span><span class="vj-steps__status">waiting</span></li>
+        </ol>
+      </div>
+      <div class="vj-panel">
+        <h2>360° Glide Compass</h2>
+        <svg id="compass" viewBox="-110 -110 220 220" width="220" height="220" role="img" aria-label="Glide compass showing the blended direction vector">
+          <circle r="96" fill="none" stroke="var(--vj-border)" stroke-width="2"/>
+          <text y="-78" text-anchor="middle" fill="var(--vj-class-0)" font-size="14">↑ ee</text>
+          <text y="90" text-anchor="middle" fill="var(--vj-class-1)" font-size="14">↓ ah</text>
+          <text x="-80" y="5" text-anchor="middle" fill="var(--vj-class-2)" font-size="14">← oo</text>
+          <text x="80" y="5" text-anchor="middle" fill="var(--vj-class-3)" font-size="14">er →</text>
+          <line id="needle" x1="0" y1="0" x2="0" y2="0" stroke="var(--vj-accent)" stroke-width="6" stroke-linecap="round"/>
+          <circle r="6" fill="var(--vj-text)"/>
+        </svg>
+        <p class="vj-mono">Vector <span data-hud="vec">(0.00, 0.00)</span> · Mix <span data-hud="mix">—</span></p>
+        <p class="vj-note">Try holding 1 + 4 together: "ee→er" glide steers up-right. In CARDINAL mode the same input is ambiguous and the lantern holds still.</p>
+      </div>
+      <div class="vj-panel" id="go-panel" hidden>
+        <h2>Ready</h2>
+        <div class="vj-alert vj-alert--error" id="cal-fail" hidden></div>
+        <p id="sep-text"></p>
+        <div class="vj-dock">
+          <button class="vj-dwell vj-dwell--lg" data-blend aria-pressed="true"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Steering: <span data-hud="steer">BLEND 360°</span><span class="vj-dwell__state">dwell to switch</span></span></button>
+          <button class="vj-dwell vj-dwell--lg" id="btn-play"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Start Haunted Escape →</span></button>
+          <button class="vj-dwell vj-dwell--lg" id="btn-rerecord"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Re-record</span></button>
+          <button class="vj-dwell vj-dwell--lg vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2: Haunted Escape -->
+  <section class="vj-screen" id="s-game" aria-labelledby="h-game" hidden>
+    <h1 id="h-game">2 · Haunted Escape — level 1/1 <span class="vj-muted">Time <span data-hud="time">0.0 s</span> · Wall bumps <span data-hud="bumps">0</span></span></h1>
+    <p class="vj-muted hint">Reach EXIT. Ghost contact returns you to the last SAFE alcove. To pause: steer into a SAFE alcove and stay silent 0.6 s.</p>
+    <div class="game-wrap">
+      <canvas id="game" width="960" height="540" aria-label="Haunted Escape maze. Lantern steered by voice."></canvas>
+      <div class="pause" id="pause" hidden role="dialog" aria-labelledby="h-pause">
+        <h2 id="h-pause">Paused in safe alcove</h2>
+        <div class="pause-grid">
+          <button class="vj-dwell vj-dwell--lg" id="btn-resume"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Resume</span></button>
+          <button class="vj-dwell vj-dwell--lg" data-blend aria-pressed="true"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Steering: <span data-hud="steer">BLEND 360°</span></span></button>
+          <button class="vj-dwell vj-dwell--lg" id="btn-restart"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Restart level<span class="vj-dwell__state">undo the run</span></span></button>
+          <button class="vj-dwell vj-dwell--lg" data-recal><span class="vj-dwell__ring" aria-hidden="true"></span><span>Recalibrate</span></button>
+          <button class="vj-dwell vj-dwell--lg vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="vj-hud">
+      <div class="vj-hud__cell"><span class="vj-hud__label">Steering</span><span class="vj-hud__value" data-hud="steer">BLEND 360°</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Mix</span><span class="vj-hud__value" data-hud="mix">—</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Confidence</span><span class="vj-hud__value" data-hud="conf">—</span><div class="vj-meter" data-hud="confmeter"><div class="vj-meter__fill"></div><div class="vj-meter__tick"></div></div></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Voice gate</span><span class="vj-hud__value vj-gate" data-hud="vgate" data-open="false">CLOSED</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Motion gate</span><span class="vj-hud__value vj-gate" data-hud="motion" data-open="false">CLOSED</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Level</span><span class="vj-hud__value" data-hud="level">—</span></div>
+    </div>
+  </section>
+
+  <!-- Screen 3: Summary -->
+  <section class="vj-screen" id="s-sum" aria-labelledby="h-sum" hidden>
+    <h1 id="h-sum">3 · Escaped! Run summary</h1>
+    <div class="sum-grid">
+      <dl class="vj-panel stats">
+        <div><dt>Run time</dt><dd id="r-time">—</dd></div>
+        <div><dt>Wall bumps</dt><dd id="r-bumps">—</dd></div>
+        <div><dt>Ghost catches</dt><dd id="r-caught">—</dd></div>
+        <div><dt>Diagonal-glide share of movement</dt><dd id="r-diag">—</dd></div>
+        <div><dt>Mean confidence while moving</dt><dd id="r-conf">—</dd></div>
+      </dl>
+      <div class="vj-dock">
+        <button class="vj-dwell vj-dwell--lg" id="btn-again"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Play again</span></button>
+        <button class="vj-dwell vj-dwell--lg" data-blend aria-pressed="true"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Steering: <span data-hud="steer">BLEND 360°</span></span></button>
+        <button class="vj-dwell vj-dwell--lg" data-recal><span class="vj-dwell__ring" aria-hidden="true"></span><span>Recalibrate</span></button>
+        <button class="vj-dwell vj-dwell--lg vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="vj-cursor" id="cursor" hidden aria-hidden="true"><span class="vj-cursor__tag"></span></div>
+<div id="vj-status" class="vj-visually-hidden" role="status" aria-live="polite"></div>
+<script src="../shared/vj-sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

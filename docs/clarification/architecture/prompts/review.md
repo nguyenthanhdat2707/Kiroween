@@ -1,0 +1,3 @@
+# W2.2 — Architecture consistency review (Kiro, read-only)
+
+Review `docs/clarification/architecture/STACK.md` and `adr/*.md` against `.kiro/steering/*.md`, the current spec, `docs/spec-debate/SYNTHESIS.md`, `kiroween-research/runs/2026-11-29-research-driven/kiro-spike-a/REPORT.md` and `docs/clarification/COMMON.md`. Check: contradictions with the spec or steering; latency and privacy constraints; testability with the planned harness (Node replay for accuracy, Playwright fake mic for latency/silence); dependency creep; anything a 3-day implementation cannot absorb; decisions missing for consistent multi-agent work. Output only the JSON object (severity block/concern/nit with location, evidence, trigger, consequence, fix).

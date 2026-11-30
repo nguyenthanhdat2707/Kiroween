@@ -1,0 +1,1394 @@
+OpenAI Codex v0.172.0
+--------
+workdir: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a22d81-d2fc-7780-88ba-fde1eabfc11f
+--------
+user
+Read docs/spec-debate/v4/BRIEF.md and follow it. Your seat: (4) screening and selection. Score each candidate feature
+(colour palette, brush types, width options, freehand aids, eraser/editing, blink/mouth signals, "say it or point at it")
+on value for the user, learnability, risk, and effort before 2026-12-05; output a ranked minimal feature set and an
+explicit cut list. Be decisive.
+hook: SessionStart
+hook: SessionStart
+hook: SessionStart Completed
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll read the brief and project evidence, then rank the candidates and make explicit cuts for the December 5 deadline.
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc pwd in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 0ms:
+/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc 'test -d .codegraph && echo codegraph-present; cat docs/spec-debate/v4/BRIEF.md; cat .kiro/steering/product.md .kiro/steering/tech.md .kiro/steering/structure.md .kiro/steering/evidence.md' in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 36ms:
+# Debate v4 — hands-free drawing toolkit (colour, brush, width, drawing, editing)
+
+You are one independent seat in a debate. Read-only: do not edit any file, do not run builds or installs. Do not read
+~/.ssh, ~/.aws, ~/.kiro, ~/.claude*, ~/.codex, ~/.gemini, ~/.config, any .env file, and do not print environment
+variables. Write your answer to stdout only.
+
+## Product and user
+Ghostbrush / Vocal Joystick Web (`.kiro/steering/product.md`): a static web app for people who cannot use their hands.
+Pointing = head (MediaPipe face landmarker, absolute mapping ±22° yaw, One Euro + adaptive settle). Commands = Vietnamese
+speech through a local Vosk grammar (Words mode), parsed by rules (`apps/web/src/model/voiceIntent.ts`). Optional
+signals already available from the camera: blendshapes incl. `eyeBlinkLeft/Right`, `jawOpen`, `mouthPucker`, ... (not used
+for blinks yet). Deadline: 2026-12-05 05:00 Vietnam time (about 3.5 days of work left, one developer + agents).
+
+## What works today (owner confirmed on a real browser: squares are drawn)
+- Spoken shapes centred at the latched cursor: "hình vuông bốn phân", "hình tròn bán kính hai phân",
+  "hình chữ nhật rộng bốn phân cao hai phân", "đường thẳng năm phân" (1 cm = 37.8 CSS px).
+- Two-point shapes: "hình tròn" / "hình vuông" → move head → "chốt" or "xong".
+- Colours by voice: "màu đỏ/cam/vàng/xanh lá/xanh dương/tím/đen/hồng" (8 presets, `draw/model/state.ts`).
+- Width: two presets only, "nét to" (8 px) / "nét nhỏ" (3 px).
+- Freehand brush (new, untested by the owner): "vẽ tự do" pen down → head draws → "xong" pen up; "hủy" drops it.
+- Undo/redo by voice ("hoàn tác", "làm lại"); one undo per shape or stroke.
+- Guide card (Vietnamese) with steps, what was heard and the outcome; cursor rings (`ui/wordsCard.ts`, `ui/overlay.ts`).
+- Toolbar buttons exist (Line, Undo, Export, Pause, Recentre, Lock, Menu, Redo, History) but the Day-2 Menu/overlay
+  (colour/width/tool cells, `core/commandTable.ts`, `ui/overlay.ts`) is NOT wired in the app (`app.ts` passes no
+  `onAction`). Activating a toolbar control hands-free = point + say "chốt".
+- Measured: Vosk final result waits 0.9–2.8 s of silence; a fast path acts on complete partial results after
+  150–350 ms of quiet. Grammar decoding maps chatter onto command words, so the parser requires full phrases.
+- Design notes and earlier decisions: `docs/spec-debate/TOM-TAT-DEBATE-V3.md` (Vietnamese summary) and
+  `docs/spec-debate/INTERACTION-V3-DEBATE.md`.
+
+## Questions (answer every one; give a ranked recommendation, not a survey)
+1. **Colour:** voice names only, an on-screen palette (point + confirm), both, eyedropper from existing ink? How many
+   colours? How does the user see the current colour?
+2. **Brush types:** which are worth it (pen, marker/thick, highlighter, eraser, fill bucket, spray)? How are they chosen?
+3. **Width:** 2 presets, 3–4 presets, or spoken numbers ("nét năm")? Live preview of the width at the cursor?
+4. **Freehand with the head:** smoothing (beyond the pointer filter), pen down/up signal (voice, blink, mouth, dwell),
+   pausing mid-stroke, shape auto-correction (straighten lines, close circles)? What makes a stroke feel controlled?
+5. **Editing:** eraser vs undo granularity vs "delete the shape under the cursor" vs move/resize existing shapes.
+6. **Minimal memory load:** voice-only, on-screen-only, or "say it or point at it" (every voice command also has a big
+   on-screen target)? How many words must a new user learn to draw a simple card?
+7. **Blink / mouth:** should any of these signals be used (pen up/down, confirm), given involuntary blinks (10–20/min),
+   glasses, fatigue, and the voice already available? Concrete thresholds if yes.
+8. **Order of work for the deadline:** a ranked list of at most 6 items with a rough effort (hours) each, and what to cut.
+
+## Output format (≤ 150 lines, Markdown)
+- `## Recommendation` — one short paragraph: the overall interaction you propose.
+- `## Answers` — Q1–Q8, each with the choice, why, rejected alternatives in one line, risk.
+- `## Evidence` — mark each claim: confirmed-from-code (file:line), literature (author, year), or inference.
+- `## Disagreements to watch` — what another seat might argue against you.
+No praise, no filler.
+---
+inclusion: always
+---
+# Product — Vocal Joystick Web
+
+**What:** a static web app that lets a person move an on-page cursor and draw using voice sounds they choose themselves. It resurrects the University of Washington *Vocal Joystick* (Bilmes et al., 2005–2011; a C++ engine tied to Windows XP, no maintained release today). Kiroween 2026, category Resurrection.
+
+**Who:** people who cannot use their hands and for whom head tracking is hard. The demo user is the developer simulating that use; the app makes **no clinical claims**.
+
+**Interaction principle (owner-approved 2026-11-30, `docs/interaction-research/BAO-CAO.md`):** moving never draws; drawing is intentional. The canvas defaults to Move. Each stroke starts with a tool choice and ends after ≥ 500 ms of silence (D-18). Lines and circles are placed with two points and a live preview (D-19). Cursor speed is **fixed** by default; loudness→speed is only a fallback if experiment H3 fails (D-04). Dwell advances only while silent (D-01).
+
+**MVP (P0):** calibration of 4 self-chosen sounds (~20 s) with a separability warning; on-page cursor with confidence gating (stay still rather than move wrong); Voice Studio with per-stroke Freehand, two-point Line/Circle, preset colours and widths, one-operation Undo, PNG export; Halloween theme at WCAG AA with the Resurrection header. **P1:** Fitts benchmark (bits/s next to the 2009 paper numbers), extra widths. Demo: a Halloween card (D-21).
+**Out of scope:** OS-level cursor control, text entry (EdgeWrite), backend, accounts, telemetry.
+
+**Evidence baseline (spike, 2026-11-29):** 93.6% frame accuracy, ~43 ms latency in headless Chromium with fake-mic Hillenbrand WAV (8 speakers); 98.6% offline on 93 speakers for vowel set {i, ɑ, u, ɝ}. Not yet measured on a real laptop mic. Paper reference (Harada et al., CHI 2009, n=9, 10 sessions): 1.64 bits/s non-motor-impaired, 1.17 bits/s motor-impaired. Fitts demo target (P1, stretch): ≥ 0.8 bits/s.
+
+**Deadline:** submit before 2026-12-05 05:00 Vietnam time.
+---
+inclusion: always
+---
+# Tech
+
+- TypeScript (strict, no `any`), Vite, npm workspaces. Node 26.
+- Packages (ARCHITECTURE-v2, owner-approved 30/11): `@vj/contracts` (types only) ← `@vj/dsp` ← `@vj/vision` ← `@vj/fusion`, all pure TS with no DOM or browser APIs; `apps/web` holds adapters (mic worklet, camera + self-hosted MediaPipe Face Landmarker, clock, storage, canvas), the session reducer and UI. Commands: `ah` = PLACE, `ee` = CLUTCH (lock/release), `oo` = CANCEL/undo, silent open–close = PLACE in Voice-Rest; head = pointer.
+- `packages/vj-dsp`: pure TS, no DOM. Framing 25 ms Hamming / 10 ms hop at 16 kHz, pre-emphasis 0.97, FFT 512, 26 mel filters, MFCC c1..c12 (c0 dropped; loudness handled separately), diagonal Gaussian classifier, posterior confidence, motion gate. Must stay numerically equivalent to the spike reference `kiroween-research/runs/2026-11-29-research-driven/spikes/vj/vj-core.js` (max abs MFCC error ≤ 1e-5).
+- `apps/web`: AudioWorklet capture (`echoCancellation/noiseSuppression/autoGainControl: false`, `AudioContext({sampleRate:16000})`), UI, canvas. Depends on the four packages and the only runtime dependency `@mediapipe/tasks-vision` (exact pin, vendored with the documented usage-logger patch under `apps/web/public/vendor/`, ADR-013).
+- Tests: Vitest + fast-check (unit and property tests, deterministic seeds), Playwright with Chromium flags `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<wav>` for browser regression.
+- Hosting: static build on Vercel now; AWS (S3 + CloudFront) later. **Do not introduce AWS services, a backend, or any network call that carries audio-derived data.**
+- Dependencies: prefer none; any new runtime dependency needs a one-line justification in the PR/task notes.
+---
+inclusion: always
+---
+# Structure and ownership
+
+| Path | Content | Who may edit |
+|---|---|---|
+| `.kiro/specs/` | requirements / design / tasks | Kiro `vj-spec` only (others propose changes in `docs/spec-debate/`) |
+| `.kiro/steering/`, `AGENTS.md` | shared context | Coordinator (Claude Code) after user approval |
+| `packages/vj-dsp/src/`, `apps/web/src/` | app code | implementers (Claude Code / Codex workers via Orca) |
+| `packages/*/test/`, `apps/web/e2e/`, `tools/harness/` | property tests, unit tests, browser harness, Fitts scorer | Kiro `vj-test-builder` only |
+| `scripts/gate.sh` | local quality gate | Coordinator |
+| `docs/evidence/` | review JSON, gate verdicts, Kiro session ledger | written by gate/review runs; never hand-edited |
+| `infra/` | Vercel config notes, future AWS IaC | Coordinator |
+| `kiroween-research/` | research archive (read-only reference) | nobody |
+
+Rule: **whoever writes the implementation does not write or edit its tests.** A task is done only when `scripts/gate.sh` returns READY.
+---
+inclusion: auto
+name: evidence
+description: Rules for claims, numbers, review findings and Kiro-usage evidence. Use when writing specs, reviews, reports, README or the submission write-up.
+---
+# Evidence discipline
+
+- Every number in a spec, README or video script cites its source: paper (with n and baseline), spike result file, or a gate run in `docs/evidence/gates/`. Label measured vs estimated. Never invent numbers.
+- Review findings use severity `block | concern | nit`. A `block` finding must state **location** (file:line or section), **evidence** (quoted), **trigger** (when it fails) and **consequence**. Findings without all four are downgraded to `concern`.
+- "Done" means the gate ran and passed, not that an agent said so.
+- The submission write-up describes only Kiro features that actually ran, citing `docs/evidence/` and `.kiro/specs/*/tasks.meta.json`.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "rtk grep -n 'colour|color|width|freehand|undo|redo|onAction|jawOpen|eyeBlink|chốt|xong|hủy|nét|màu|partial|quiet' apps/web/src/model/voiceIntent.ts apps/web/src/draw/model/state.ts apps/web/src/app.ts apps/web/src/core/commandTable.ts apps/web/src/ui/wordsCard.ts apps/web/src/ui/overlay.ts; rtk read docs/spec-debate/TOM-TAT-DEBATE-V3.md; rtk read docs/spec-debate/INTERACTION-V3-DEBATE.md" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 68ms:
+138 matches in 6 files:
+
+apps/web/src/app.ts:62:[CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: h(...
+apps/web/src/app.ts:63:[CONTROL.export, { label: 'Export PNG', hint: h('ah → save', 'aim + “chốt”'),...
+apps/web/src/app.ts:65:? { label: 'Resume', hint: h('ah → resume', 'aim + “chốt”'), icon: 'play', cl...
+apps/web/src/app.ts:66:: { label: 'Pause', hint: h('ah → rest', 'aim + “chốt”'), icon: 'pause', disa...
+apps/web/src/app.ts:159:// Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chố...
+apps/web/src/app.ts:269:// Owner test T-asr: every recognised utterance and partial, kept in memory; ...
+apps/web/src/app.ts:305:partial: (text) => {
+apps/web/src/app.ts:307:asrLog.push({ atMs: Math.round(now()), partial: text });
+apps/web/src/app.ts:313:say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');...
+apps/web/src/app.ts:444:const { width, height } = e.bounds;
+apps/web/src/app.ts:446:layer.width = Math.max(1, Math.round(width * e.scale));
+apps/web/src/app.ts:450:out.width = layer.width;
+apps/web/src/app.ts:454:renderOperations(g, { operations: e.operations }, width, height, e.scale);
+apps/web/src/app.ts:456:o.fillRect(0, 0, out.width, out.height);
+apps/web/src/app.ts:506:case CONTROL.undo: action = { kind: 'undo' }; break;
+apps/web/src/app.ts:532:const { width, height } = m.layout.bounds;
+apps/web/src/app.ts:534:target: { x: width / 2, y: height / 2 },
+apps/web/src/app.ts:555:: ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nói “xong” để nhấc bút...
+apps/web/src/app.ts:556:: 'Quay đầu tới điểm thứ hai rồi nói “chốt” (hoặc “xong”). Nói “hủy” để bỏ.';...
+apps/web/src/core/commandTable.ts:1:// Command table (task 10.3, R8.1–R8.4, R9.6, R10.7, R?-command-table, R?-clu...
+apps/web/src/core/commandTable.ts:2:// credit: the cd command table and `route` sketch (kiroween-research/runs/20...
+apps/web/src/core/commandTable.ts:34:/** Move: undo the newest shape (blank canvas: nothing, "no shape yet"). */
+apps/web/src/core/commandTable.ts:35:| Readonly<{ kind: 'undo-one' }>;
+apps/web/src/core/commandTable.ts:51:redo: 'control:redo',
+apps/web/src/core/commandTable.ts:58:| Readonly<{ overlay: 'Menu'; cell: 'colour'; colour: string }>
+apps/web/src/core/commandTable.ts:59:| Readonly<{ overlay: 'Menu'; cell: 'width'; widthPx: number }>
+apps/web/src/core/commandTable.ts:60:| Readonly<{ overlay: 'History'; cell: 'close' | 'confirm' | 'redo' | 'all' }>
+apps/web/src/core/commandTable.ts:68:case 'colour': return `${OVERLAY_PREFIX.menu}colour:${c.colour}`;
+apps/web/src/core/commandTable.ts:69:case 'width': return `${OVERLAY_PREFIX.menu}width:${c.widthPx}`;
+apps/web/src/core/commandTable.ts:92:if (k === 'colour' && v.length > 0) return { overlay: 'Menu', cell: 'colour',...
+apps/web/src/core/commandTable.ts:94:if (k === 'width' && w !== null) return { overlay: 'Menu', cell: 'width', wid...
+apps/web/src/core/commandTable.ts:99:if (rest === 'close' || rest === 'confirm' || rest === 'redo' || rest === 'al...
+apps/web/src/core/commandTable.ts:152:* `oo` layers: Reanchor(Held) → Held, Held → Reanchor, overlay, draft (Armed/...
+apps/web/src/core/commandTable.ts:183:return { kind: 'undo-one' };
+apps/web/src/draw/model/state.ts:2:// credit: preset inks and widths follow the H4 bench (docs/experiments/h4/ap...
+apps/web/src/draw/model/state.ts:13:/** Eight preset colours, no free entry (R9.9; interaction v3 adds Red, Blue,...
+apps/web/src/draw/model/state.ts:25:/** Two preset widths in CSS px, no free entry (R9.9). */
+apps/web/src/draw/model/state.ts:30:export function isPresetColour(colour: string): boolean {
+apps/web/src/draw/model/state.ts:31:return INK_COLOURS.some((c) => c.value === colour);
+apps/web/src/draw/model/state.ts:34:export function isPresetWidth(widthPx: number): boolean {
+apps/web/src/draw/model/state.ts:35:return INK_WIDTHS_PX.includes(widthPx);
+apps/web/src/draw/model/state.ts:38:/** Text name of a preset colour, for the R9.9 status text. */
+apps/web/src/draw/model/state.ts:39:export function colourName(colour: string): string | null {
+apps/web/src/draw/model/state.ts:40:return INK_COLOURS.find((c) => c.value === colour)?.name ?? null;
+apps/web/src/draw/model/state.ts:44:return { operations: [], colour: INK_COLOURS[0]!.value, widthPx: INK_WIDTHS_P...
+apps/web/src/model/voiceIntent.ts:13:| Readonly<{ kind: 'shape'; shape: 'rect'; width?: Length; height?: Length }>
+apps/web/src/model/voiceIntent.ts:17:| 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | '...
+apps/web/src/model/voiceIntent.ts:19:| 'width-thick' | 'width-thin' | 'freehand';
+apps/web/src/model/voiceIntent.ts:23:| Readonly<{ kind: 'colour'; colour: ColourName }>
+apps/web/src/model/voiceIntent.ts:33:| Readonly<{ t: 'colour'; colour: ColourName | 'ambiguous' }>
+apps/web/src/model/voiceIntent.ts:35:type Dim = 'radius' | 'diameter' | 'side' | 'width' | 'height' | 'long' | 'le...
+apps/web/src/model/voiceIntent.ts:44:// confidence): heads are full phrases ("hình vuông", "màu đỏ"), very common ...
+apps/web/src/model/voiceIntent.ts:56:// Only colours that have a preset (white, brown, grey would only fail later ...
+apps/web/src/model/voiceIntent.ts:60:/** Colours are commands only after "màu": "màu đỏ". */
+apps/web/src/model/voiceIntent.ts:62:Object.entries(COLOUR_NAMES).map(([k, v]) => [`màu ${k}`, v]),
+apps/web/src/model/voiceIntent.ts:66:'hoàn tác': 'undo', 'quay lại': 'undo',
+apps/web/src/model/voiceIntent.ts:67:'làm lại': 'redo',
+apps/web/src/model/voiceIntent.ts:68:'hủy': 'cancel', 'huỷ': 'cancel',
+apps/web/src/model/voiceIntent.ts:69:'chốt': 'place',
+apps/web/src/model/voiceIntent.ts:70:// Finishes a two-point shape or a freehand stroke; acts only while one is pe...
+apps/web/src/model/voiceIntent.ts:71:'xong': 'confirm',
+apps/web/src/model/voiceIntent.ts:72:// Stroke width (two presets) and the freehand brush.
+apps/web/src/model/voiceIntent.ts:73:'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét nhỏ': 'width-thin', '...
+apps/web/src/model/voiceIntent.ts:74:'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
+apps/web/src/model/voiceIntent.ts:79:'chiều rộng': 'width', 'chiều ngang': 'width', 'rộng': 'width', 'ngang': 'wid...
+apps/web/src/model/voiceIntent.ts:112:...Object.entries(COLOURS).map(([p, colour]) => [p, { t: 'head', head: { t: '...
+apps/web/src/model/voiceIntent.ts:233:if (head.t === 'colour') {
+apps/web/src/model/voiceIntent.ts:234:if (head.colour === 'ambiguous') return { ok: false, reason: 'ambiguous', tex...
+apps/web/src/model/voiceIntent.ts:235:return strict(rest, text) ?? { ok: true, intent: { kind: 'colour', colour: he...
+apps/web/src/model/voiceIntent.ts:303:const longThenWide = (x: Measured, y: Measured) => x.dim === 'long' && y.dim ...
+apps/web/src/ui/overlay.ts:1:// Task 10.4 — overlay painter: pointer state, anchor marker, head-direction ...
+apps/web/src/ui/overlay.ts:2:// (R?-clutch, R?-undo-history, R8.6). Every state differs by stroke shape an...
+apps/web/src/ui/overlay.ts:37:/** Shapes an undo / back-to-mark would remove (canvas-local); drawn with a d...
+apps/web/src/ui/overlay.ts:45:/** What the recogniser hears right now (partial result), shown next to the c...
+apps/web/src/ui/overlay.ts:49:/** Tag shown at the cursor while point B is pending (Words mode: say “chốt”)...
+apps/web/src/ui/overlay.ts:53:function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: str...
+apps/web/src/ui/overlay.ts:55:const w = g.measureText(text).width + 10;
+apps/web/src/ui/overlay.ts:59:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:66:g.fillStyle = colour;
+apps/web/src/ui/overlay.ts:70:function ring(g: CanvasRenderingContext2D, p: Point, r: number, colour: strin...
+apps/web/src/ui/overlay.ts:71:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:72:g.lineWidth = width;
+apps/web/src/ui/overlay.ts:80:function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: numb...
+apps/web/src/ui/overlay.ts:83:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:91:function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): vo...
+apps/web/src/ui/overlay.ts:92:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:93:g.fillStyle = colour;
+apps/web/src/ui/overlay.ts:101:function crosshair(g: CanvasRenderingContext2D, p: Point, colour: string): vo...
+apps/web/src/ui/overlay.ts:102:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:123:const colour = warn ? C.warn : C.closed;
+apps/web/src/ui/overlay.ts:124:g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:150:return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+apps/web/src/ui/overlay.ts:154:return { x: op.a.x - h, y: op.a.y - h, width: 2 * h, height: 2 * h };
+apps/web/src/ui/overlay.ts:158:return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
+apps/web/src/ui/overlay.ts:162:return { x, y, width: Math.abs(op.b.x - op.a.x), height: Math.abs(op.b.y - op...
+apps/web/src/ui/wordsCard.ts:37:#gb-words{width:300px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
+apps/web/src/ui/wordsCard.ts:40:#gb-words ol li{display:flex;gap:6px;align-items:baseline;color:var(--vj-text...
+apps/web/src/ui/wordsCard.ts:41:#gb-words ol li::before{content:"○";width:14px;flex:none}
+apps/web/src/ui/wordsCard.ts:42:#gb-words ol li.done{color:var(--vj-text)}
+apps/web/src/ui/wordsCard.ts:43:#gb-words ol li.done::before{content:"✓";color:var(--vj-state-open);font-weig...
+apps/web/src/ui/wordsCard.ts:44:#gb-words ol li.now{color:var(--vj-text);font-weight:700}
+apps/web/src/ui/wordsCard.ts:45:#gb-words ol li.now::before{content:"▶";color:var(--vj-focus)}
+apps/web/src/ui/wordsCard.ts:47:.gb-wbox.live{border-color:var(--vj-focus)}
+apps/web/src/ui/wordsCard.ts:48:.gb-wbox.ok{border-color:var(--vj-state-open);border-width:3px}
+apps/web/src/ui/wordsCard.ts:49:.gb-wbox.bad{border-color:var(--vj-state-error);border-width:3px;border-style...
+apps/web/src/ui/wordsCard.ts:52:.gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted)}
+apps/web/src/ui/wordsCard.ts:53:.gb-wblock{font-weight:700;color:var(--vj-state-warn)}
+apps/web/src/ui/wordsCard.ts:54:.gb-wnext{font-weight:700;font-size:15px;color:var(--vj-focus);border:2px sol...
+apps/web/src/ui/wordsCard.ts:56:#gb-words ul li.ok::before{content:"✓ ";color:var(--vj-state-open);font-weigh...
+apps/web/src/ui/wordsCard.ts:57:#gb-words ul li.bad::before{content:"✗ ";color:var(--vj-state-error);font-wei...
+apps/web/src/ui/wordsCard.ts:58:#gb-words ul li.skip{color:var(--vj-text-muted)}
+apps/web/src/ui/wordsCard.ts:84:case 'rect': return i.width && i.height ? `hình chữ nhật ${len(i.width)} × ${...
+apps/web/src/ui/wordsCard.ts:88:case 'colour': return `đổi màu ${COLOUR_VI[i.colour] ?? i.colour}`;
+apps/web/src/ui/wordsCard.ts:89:case 'undo': return 'hoàn tác';
+apps/web/src/ui/wordsCard.ts:90:case 'redo': return 'làm lại';
+apps/web/src/ui/wordsCard.ts:91:case 'cancel': return 'hủy';
+apps/web/src/ui/wordsCard.ts:92:case 'place': return 'chốt điểm';
+apps/web/src/ui/wordsCard.ts:93:case 'confirm': return 'xong — chốt hình';
+apps/web/src/ui/wordsCard.ts:94:case 'width-thick': return 'nét to';
+apps/web/src/ui/wordsCard.ts:95:case 'width-thin': return 'nét nhỏ';
+[+18 more]
+# Tóm tắt debate tương tác v3 (đầu, giọng nói, khẩu hình, nháy mắt)
+
+Thời gian: 30/11/2026, 20:10–20:40 (phân tích và red team A), 22:00–22:30 (red team B và sửa theo phản biện).
+Tài liệu gốc (tiếng Anh): `INTERACTION-V3-DEBATE.md`, `redteam-v3-A.md`, `redteam-v3-B.md`, `proposal-v3.md`.
+
+## Ai đã tham gia
+
+| Ai | Vai trò |
+|---|---|
+| Claude (session điều phối) | Viết phân tích 5 góc nhìn (HCI, CV, Audio/ASR, ML local, kiến trúc), chạy spike, chọn phương án |
+| agy, Gemini Neon high | Red team A: đầu, state machine, phạm vi |
+| agy, Gemini Hydrogen high | Red team B: ASR, parser tiếng Việt, đơn vị, độ trễ |
+
+Giới hạn: 5 góc nhìn do một agent viết, chỉ phần phản biện là độc lập. Nếu cần debate đầy đủ hơn, chạy lại với 5 agent độc lập.
+
+## Quyết định
+
+**1. Điều khiển bằng đầu**
+- Giữ ánh xạ tuyệt đối và bộ lọc One Euro. Thêm lớp "đứng yên thích nghi": khi đầu gần như không cử động, con trỏ đứng im. Con trỏ di chuyển lại khi lệch quá bán kính tự học theo độ rung của camera, hoặc khi đầu quay nhanh. Chỉ đứng yên khi bộ lọc đã đuổi kịp, nên không làm con trỏ trễ thêm.
+- Mô phỏng: lúc giữ yên con trỏ trôi 0 px (cũ 3.5 px). Đây là số mô phỏng, cần dữ liệu đầu thật (phím T).
+- Loại: vùng chết cố định lớn (mất độ chính xác), ánh xạ tương đối có gia tốc (viết lại quá nhiều), chế độ tinh chỉnh (xung đột với ánh xạ tuyệt đối, dễ mỏi cổ; để sau 05/12).
+
+**2. Lời nói**
+- Vosk tiếng Việt chạy trong trình duyệt, chỉ cho nhận các từ của bộ lệnh, sau đó parser theo luật, rồi kiểm tra hợp lệ, rồi mới đến hệ thống lệnh của app. Không LLM, không train, không gửi dữ liệu ra ngoài.
+- Loại Web Speech API (gửi audio lên Google), Whisper (chậm, yếu với tiếng Việt), LLM nhỏ (thêm 0.2–2 s mỗi lệnh mà không cần thiết với bộ lệnh đóng), EC2 (luật cấm, thêm độ trễ mạng).
+- "Hình vuông bốn phân": hình vuông 4 cm, tâm tại điểm đã chốt. Thiếu kích thước thì dùng công cụ hai điểm. "cm" là cm theo bản vẽ (1 cm = 37.8 px).
+
+**3. Nói làm lệch đầu**
+- Chốt vị trí tại lúc bắt đầu từ đầu tiên, trừ 100 ms. Không đóng băng con trỏ khi đang nói.
+- Không dùng nháy mắt: chớp tự nhiên 10–20 lần/phút gây kích hoạt nhầm, mỏi mắt, kém khi đeo kính.
+- Nếu muốn khoá chủ động: nói "giữ" / "thả".
+
+**4. Luật tương tác**
+- Ba chế độ loại trừ nhau: Lời nói (mặc định), Âm thanh (ah/ee/oo, cần calibration), Voice-Rest.
+- Ưu tiên: mất mặt hoặc ra khỏi vùng làm việc > hủy > lệnh khác. Mỗi câu nói tối đa một lệnh.
+- Lệnh vẽ, màu, hoàn tác chạy khi con trỏ đang theo dõi hoặc đang giữ. Khi nghỉ hoặc mất mặt thì không chạy.
+
+## Số đo (máy Ryzen 5 7535HS)
+
+| Đo | Kết quả |
+|---|---|
+| Tốc độ Vosk (native) | nhanh hơn thời gian thực 22 lần |
+| Tải model trong Chromium | 5–10 s lần đầu |
+| Vosk chờ im lặng trước khi trả kết quả | 0.9–2.8 s → đã thêm đường tắt: 150 ms cho lệnh một từ, 350 ms cho lệnh dài |
+| Câu nói chuyện bị biến thành lệnh | 4/10 → 0/10 sau khi siết luật parser (giọng tổng hợp, chỉ là chỉ báo) |
+| Độ chính xác với giọng thật | **chưa biết**, cần bạn test (phím L) |
+
+## Red team A — điểm chính và xử lý
+
+| Phản biện | Xử lý |
+|---|---|
+| Lớp đứng yên làm khựng, nuốt cử động chậm | Đo lại: bước nhảy lúc thoát chỉ khoảng 2 px. Giữ lớp đứng yên, sửa spec R13.12 |
+| Chốt vị trí sai với phụ âm vô thanh ("h" trong "hình") | Chốt theo thời điểm từ đầu tiên của ASR, không theo bộ dò nguyên âm |
+| Hai kênh (âm thanh và lời nói) tranh nhau, bắn hai lệnh | Tách thành chế độ loại trừ nhau |
+| "nghỉ" bằng lời thì không thoát ra được bằng lời; dwell không tồn tại | Bỏ "nghỉ"/"tiếp tục"; bỏ nhắc tới dwell |
+| Các phần Ngày 2 chưa nối vào app | Đúng. Chế độ Lời nói không phụ thuộc vào chúng |
+| Chế độ tinh chỉnh gây mỏi cổ | Bỏ khỏi bản 05/12 |
+
+## Red team B — điểm chính và xử lý
+
+| Phản biện | Xử lý |
+|---|---|
+| Grammar dạng túi từ khiến câu nói chuyện ra từ lệnh, độ tin cậy vô dụng | Đúng (spike xác nhận). Parser bắt cụm lệnh đầy đủ ("hình vuông", "màu đỏ"), bỏ các từ quá phổ biến, chỉ cho từ đệm quanh lệnh |
+| Thời điểm chốt lệch sau Stop rồi Start; lấy vị trí cũ 5 s | Reset khi tắt; không còn trả vị trí cũ |
+| "chốt" phải chờ Vosk khoảng 1 s | Đường tắt dùng kết quả tạm khi người dùng đã im |
+| "một trăm rưỡi", "một trăm hai" đọc sai | Sửa thành 150 và 120 |
+| Kích thước chữ nhật trùng lặp ("rộng... rộng...") | Từ chối |
+| Màu không có sẵn (trắng, nâu, xám) | Bỏ khỏi bộ từ |
+| ASR chạy cả khi đang nghỉ hoặc calibration | Chỉ nghe khi ở màn vẽ, đang hoạt động, chế độ Lời nói |
+| cm không có thước tham chiếu | Chưa làm (để sau) |
+
+## Còn mở
+- Độ chính xác với giọng thật, câu nói chuyện thật, độ thoải mái: cần bạn test (`docs/build/OWNER-TEST-V3.md`).
+- Ngưỡng của lớp đứng yên: chỉnh lại theo file ghi đầu thật.
+- tasks.md chưa có task v3 (Kiro spec không ghi được, xem `tasks-v3-pending.md`).
+# Interaction v3 debate — head, voice, mouth, blink
+
+Status: DRAFT for red team (2026-11-30). Owner brief: stabilise head control first; add spoken parameterised
+commands in Vietnamese ("hình vuông 4 cm" at the latched cursor); resolve speech-vs-head conflict; one unified
+state machine. Deadline 2026-12-05 05:00 (VN).
+
+Evidence labels: **M** measured (file cited), **S** synthetic simulation (estimate), **L** literature, **I** inference.
+
+## 0. What the repo does today (confirmed by reading code)
+
+| Area | Current behaviour | Source |
+|---|---|---|
+| Head mapping | Absolute: yaw ±22° → stage width, pitch +10/−14° → height. 1280 px stage ⇒ **29 px per degree** of yaw. | `packages/vj-vision/src/head.ts` `project()`, `constants.ts` head |
+| Filter | One Euro (minCutoff 0.5 Hz, beta 0.05, dCutoff 1 Hz) then a fixed **4 px leash** (dead band). | `head.ts` `filterAngle`, `leash` |
+| Snap | Magnet 24 px to controls / preview point. | R13.5 |
+| Speech vs head | Fusion already latches the position at onset − 100 ms and shows it until decision. | `vj-fusion/src/fusion.ts`, R14.6 |
+| Clutch / re-anchor / recentre / rest | Exists (Held, Reanchor with offset, Rest on face lost 500 ms / work-zone exit 1 s, Recentre 1 s look-at-centre). | `vj-vision/src/clutch.ts`, R13.6–9 |
+| Voice commands | 3 self-recorded sounds → PLACE / CLUTCH / CANCEL via MFCC + DTW; bursts 120–700 ms, 300 ms pre-silence, plus mouth-motion confirmation. | R14, R20 |
+| Shapes | Line, Circle by two points; no square/rectangle; no sizes; units are CSS px. | `apps/web/src/model/index.ts` |
+| Blink | Not used anywhere. | grep `eyeBlink` → none |
+| Real head traces | **None** recorded: H4 owner logs hold audio traces only. | `docs/experiments/h4/h4-log-*.json` keys |
+
+Consequence: every head-stability number below is **S** or **L** until the owner records a pose trace (§6).
+
+## 1. Head control (priority 1)
+
+### 1.1 Problem size
+- **L**: webcam face-pose trackers jitter on the order of 0.1–0.3° frame-to-frame; postural sway and breathing
+  add slow drift of a fraction of a degree; speaking moves pitch by up to ~1° (jaw opening also biases
+  MediaPipe pitch). At 29 px/°, 0.3° ≈ 9 px — larger than the 4 px leash and the size of a small target.
+- **S** (`scratchpad/head/sim.mjs`, 20 seeds, jitter σ 0.12°, sway + 0.25 Hz breathing, speech bump 0.8°):
+
+| Scenario | Current (One Euro + leash 4 px) | Adaptive settle (below) |
+|---|---|---|
+| Holding still: wander over 3.5 s | 3.5 px | **0 px** |
+| Speaking 1.2 s while holding | 12.8 px | 8.8 px |
+| Deliberate 0.4° nudge (11.6 px): reached 90% | 2/20 runs | 11/20 runs |
+| Deliberate 10° move: t90 | 574 ms | 537 ms |
+
+Reading: (a) stillness can be made perfectly stable; (b) no filter separates a 0.8° speech nod from a
+deliberate 0.4° nudge by signal alone — speech must be handled by **latching**, not filtering; (c) sub-degree
+precision cannot come from the absolute mapping at 29 px/° — it needs a **gain change**, not more smoothing.
+
+### 1.2 Options
+
+| Option | Comfort | Accuracy | False moves | Latency | Effort | Verdict |
+|---|---|---|---|---|---|---|
+| A. Keep One Euro + bigger fixed leash (8–12 px) | ok | worse: every move lags a step, fine moves impossible | low | + | trivial | reject — trades precision for stillness globally |
+| B. **Adaptive settle with hysteresis**: enter "Settled" after speed < 2°/s for 150 ms, freeze; leave when deviation > max(0.2°, 3σ_jitter) or speed > 5°/s; σ learned online while slow; 120 ms glide on exit | good | same as today when moving, perfect when still | very low | none when moving | small, pure function in `vj-vision` | **adopt** |
+| C. Relative mapping with acceleration (mouse-like CD gain) | good for precision | high | drift; needs frequent recentre | low | large rewrite of head + clutch + tests | reject for this deadline |
+| D. **Fine mode** ("tinh chỉnh"): around the current cursor, gain ÷3 using the existing clutch offset machinery; auto-exit after the next PLACE/shape or "xong" | good | ~10 px/° ⇒ 0.3° jitter ≈ 3 px | low | none | medium (reuses offset) | **adopt (P1 after B)** |
+| E. Dwell-based auto-stabilise only near targets (magnet) | — | already exists (24 px) | — | — | — | keep as is |
+
+HCI/a11y view: B removes the main fatigue source (fighting jitter to hold still) without asking the user to
+hold still longer; D gives precision on demand with one spoken word instead of a gesture to remember.
+CV view: σ must be learned per session (camera, light, distance differ); thresholds are T3-tunable like the
+existing One Euro constants. Architecture view: B is a pure stage between `filterPose` and `leash`, testable by
+JSON replay (R13.10 stays true). Risk: a slow deliberate drift below 2°/s that stays inside the exit radius
+is swallowed — that is exactly what D is for.
+
+### 1.3 Recentre / re-anchor
+Keep the existing Rest → stable 1 s → new neutral and the clutch re-anchor. Add voice words "căn giữa"
+(recentre) and "nghỉ" / "tiếp tục" (Rest / resume through Reanchor so the cursor stays where it was and the new
+posture becomes the reference). No automatic neutral drift compensation (it silently moves the target; I).
+
+## 2. Spoken parameterised commands (priority 2)
+
+### 2.1 Layers (owner requirement)
+`ASR (text)` → `intent parser (pure, rule based)` → `validator` → `command system (existing session reducer)`.
+No model ever executes anything; the parser emits a typed intent, the validator rejects or clamps, the
+reducer applies it through the same path as a toolbar action (undoable).
+
+### 2.2 Recogniser options (privacy rule: no audio-derived data leaves the browser; no AWS)
+
+| Option | Vietnamese | Params (numbers) | Calibration | Latency | Resources | Integration | Verdict |
+|---|---|---|---|---|---|---|---|
+| Keep MFCC + DTW only | per-user templates | needs a template per phrase; cannot segment "hình vuông bốn xăng ti mét" | heavy recording | low | tiny | 0 | reject for params; keep for the 3 fast sounds |
+| Keyword spotting (sherpa-onnx KWS) | needs vi KWS model; open vocabulary numbers awkward | weak | none | low | small | medium-high (custom WASM build) | reject |
+| Web Speech API | good | good | none | low | none | low | **forbidden**: Chrome sends audio to Google |
+| **Vosk small-vn + restricted grammar (WASM, Web Worker)** | Kaldi model trained on vi | yes: grammar lists number words, units, shapes, colours | none | streaming; final after endpoint (spike §2.3) | model ~32 MB zip, CPU only | low: `vosk-browser` (Apache-2.0) | **adopt if spike passes** |
+| Whisper tiny/base via transformers.js (WebGPU/WASM) | tiny/base weak on vi; not streaming | yes | none | 1–3 s per utterance on CPU (L) | 75–150 MB, GPU optional | medium | fallback only |
+| STT + local LLM (0.5–1B) for intent | — | — | none | +0.2–2 s per command (I) | 0.5–1 GB RAM | medium | reject: grammar is closed, rule parser is exact and instant |
+| Local inference service / EC2 | — | — | — | network | cost | — | reject: rules forbid, adds latency |
+
+Restricted grammar matters twice: it raises accuracy (the decoder may only output command words) and it lowers
+false triggers on normal conversation (out-of-grammar speech decodes to `[unk]`, which the parser ignores).
+
+### 2.3 Spike results
+Machine: Ryzen 5 7535HS, 12 threads, 14 GB RAM. Python `vosk` (native, not WASM) with `vosk-model-small-vn-0.4`
+(33.7 MB zip). Scripts: `docs/spec-debate/sim/{spike,conf,decode}.py`, phrases `sim/phrases.txt`.
+Audio: espeak-ng `vi` and `vi-vn-x-south`, 15 commands + 5 chatter sentences, 16 kHz.
+
+| Measure | Result | Label |
+|---|---|---|
+| Model load | 0.27 s (native) | M |
+| Real-time factor, grammar decoding | **0.045** (22× faster than real time) | M |
+| Real-time factor, free decoding | 2.2 (slower than real time on this synthetic audio) | M |
+| Final result after the end of audio + 300 ms silence | p50 19.5 ms | M |
+| Peak RSS (Python + model) | 276 MB | M |
+| Exact command accuracy | grammar 3/30, free 2/30 | M, but **invalid proxy**: free decoding turns espeak "hình vuông bốn xăng ti mét" into "quyền cộng sản hồ chí minh" — espeak Vietnamese is unintelligible to the model |
+| Word confidence separates chatter? | **No**: chatter words reach 0.98 under grammar | M |
+| Chatter that becomes an action, first parser | 4/10 (e.g. "hôm nay trời đẹp quá" → "vuông đổi kích ba" → square 3 cm) | M |
+| Chatter that becomes an action, anti-chatter parser | **0/10** | M (synthetic) |
+
+Consequences: (1) speed and memory are fine; (2) accuracy is **unknown** until the owner speaks (T-asr);
+(3) the grammar forces chatter onto command words, so false-trigger protection must come from the parser:
+full-phrase heads ("hình vuông", "màu đỏ"), no very common words as commands ("thôi", "bỏ", "đặt", "đường"),
+only filler words around the command, several command words → silent refusal. WASM in the browser will be slower
+than native (I); the RTF margin (22×) leaves room.
+
+### 2.4 Command grammar (closed vocabulary)
+- Shapes: `hình tròn`/`tròn` [`bán kính` N | `đường kính` N] [unit]; `hình vuông`/`vuông` [`cạnh`] N [unit];
+  `hình chữ nhật` [`rộng`/`ngang`] N [unit] [`cao`/`dọc`] N [unit]; `đường thẳng`/`đường` [`dài`] N [unit].
+- Units: `xăng ti mét`/`xen ti mét`/`phân`/`cm` (default when omitted), `mi li mét`/`li`, `điểm ảnh`/`pixel`.
+- Numbers 0–999 in words: `không một … chín mười mươi mốt tư lăm năm trăm linh lẻ rưỡi phẩy`.
+- Colours: `đỏ, cam, vàng, xanh lá, xanh dương, tím, đen, trắng, hồng, nâu` ("màu" optional).
+- Edit: `hoàn tác`/`quay lại` (undo), `làm lại` (redo), `hủy`/`thôi` (cancel draft / overlay), `xóa hết` (needs
+  confirm "chắc chắn").
+- Pointer: `chốt`/`đặt` (PLACE), `giữ`/`thả` (clutch), `tinh chỉnh`/`xong` (fine mode), `căn giữa`, `nghỉ`,
+  `tiếp tục`.
+
+Semantics: a sized shape is created **centred at the latched cursor** (owner example) in one step.
+Missing size → arm the existing two-point tool (centre = latched point, drag size, confirm) — consistent with
+D-19, never a guess. Rectangle with one dimension → hint "thiếu chiều cao", no action. Line with length →
+horizontal through the latched point (direction cannot be spoken compactly; two-point tool stays for others).
+
+### 2.5 Units
+Document unit = CSS px; **1 cm = 37.795 CSS px** (CSS absolute unit, 96 dpi). The exported PNG and the canvas
+model use this. On-screen physical size depends on the display (zoom, DPI); the UI says "cm theo bản vẽ" and
+shows the px value. Physical-screen calibration (credit card) is out of scope for this deadline.
+Validation: 0.2 cm ≤ size ≤ canvas diagonal; the centre must be on the canvas; shapes may extend past the edge
+(clipped), oversize → reject with the limit spoken back in the HUD.
+
+## 3. Speech vs head conflict
+
+| Option | False moves | Effort for user | Recovery | Verdict |
+|---|---|---|---|---|
+| **Latch at speech onset − 100 ms** (exists for bursts) extended to whole utterances; cursor shows a lock ring until the command resolves | none during utterance | zero | "hủy" | **adopt** |
+| Freeze cursor for the whole recognition | same effect as latch but blocks re-aim if the user changes mind | zero | — | merged into latch (freeze display = latch) |
+| Auto-detect hold intent (settle) | — | zero | — | adopt as §1 B; complements latch |
+| Double / triple blink to lock | involuntary blinks 10–20/min (L) ⇒ double-blink false positives; eye fatigue; MediaPipe blink blendshape degrades with glasses and low light (I) | added gesture to learn | — | **reject** as default; no implementation now |
+| Voice "giữ" / "thả" | low | one word | yes | adopt (exists as clutch sound; add word) |
+
+Onset definition for utterances: first frame where the existing Voice_Gate opens for the segment that the ASR
+finalises; position history is already 1 s, extend to 3 s (utterances are longer than bursts).
+
+## 4. Unified interaction rules
+
+### 4.1 Pointer states
+`Waiting` → `Tracking.Moving` ⇄ `Tracking.Settled` (auto, §1 B) → `Latched` (speech onset; display frozen at
+latched point until the utterance resolves, max 3 s) → back to Tracking.
+`Fine` is a Tracking variant with gain ÷3 anchored at entry point. `Held` (clutch) and `Reanchor`, `Rest`,
+`SafetyHold` (face lost / work-zone exit) keep their current meaning.
+
+### 4.2 When the position is recorded
+Always the latched position at onset − 100 ms of the command's audio (burst or utterance), or the current
+settled position for dwell/mouth. Never the position at recognition time.
+
+### 4.3 Arbitration (one audio segment ⇒ at most one command)
+1. Safety first: face invalid / outside work zone / noise too high ⇒ no command, HUD says why.
+2. Each voiced segment is offered to both channels. Burst detector (120–700 ms) decides at segment end + 60 ms;
+   ASR decides at its endpoint.
+3. If the ASR returns an in-grammar parse for the segment ⇒ ASR wins, the burst candidate is dropped.
+4. If the ASR returns `[unk]`/empty or nothing within 400 ms of segment end ⇒ the burst candidate (if accepted
+   by DTW + mouth fusion) executes. Cost: sound commands wait ≤ 400 ms (to be measured; if too slow, sound
+   commands only when ASR is off).
+5. Command lockout 400 ms after any command (existing).
+6. `hủy` always wins over a pending draft; undo is always available and every spoken shape is one undo step.
+
+### 4.4 Ignored input
+Out-of-grammar speech, partial parses, numbers without a shape, colours while an overlay is open (applies to
+the overlay), any audio in Voice-Rest (except veto), anything during SafetyHold.
+
+### 4.5 Voice vs Voice-Rest
+Voice: ASR + burst sounds. Voice-Rest: ASR off, mouth open-close = PLACE, toolbar via dwell; switch by saying
+"nghỉ giọng" (Voice → Voice-Rest) or the Input_Mode control (back). Rationale: Voice-Rest exists for vocal
+fatigue; keeping ASR on would defeat it.
+
+### 4.6 Degraded modes
+Face lost: existing SafetyHold/Rest. Noise: if the noise floor estimate is above the gate threshold for 2 s,
+ASR is paused and the HUD shows "ồn quá — dùng menu"; menu + dwell + mouth still work.
+
+## 5. Scope and order before 05/12
+
+| Step | Content | Owner input needed |
+|---|---|---|
+| 1 | Settle stage (§1 B) + pose-trace recorder (JSON download, no network) | owner records 60 s: still / speak / small moves |
+| 2 | Intent parser + validator (pure TS, property tests) | none |
+| 3 | Sized shapes (square, rectangle, circle, line) + colour/undo intents through the reducer | none |
+| 4 | Vosk worker + grammar, self-hosted model, latch over utterance, arbitration | owner speaks the command list once (accuracy table) |
+| 5 | Fine mode (§1 D), voice words for recentre/rest | owner comfort rating |
+
+Not claimed: comfort, real accuracy, real latency — only owner trials can show these.
+
+## 6. Owner tests that only a human can do
+- T-head: 60 s pose trace (still 20 s, read a sentence 20 s, aim at 5 small targets) — replay through both filters.
+- T-asr: say each of ~25 commands twice in a normal room; record recognised text and latency (local log only).
+- T-comfort: 10 min drawing session, rating 1–5 for neck, voice, frustration.
+
+## 7. Red team A (agy, gemini-4-neon-high, `redteam-v3-A.md`) — responses
+
+| # | Finding | Response | Decision |
+|---|---|---|---|
+| 1 | Settle swallows slow aiming; breakaway lurch; breaks R13.12; sim not in repo | Partly accepted. Re-ran the sim with a jump metric and a third variant (continuous adaptive leash, the reviewer's direction). Max per-frame jump on exit: settle 2.2–2.5 px vs current 1.2–1.9 px — no 10–26 px lurch (the reviewer's figure is the radius, not the jump; glide spreads it). Slow 0.4° nudge reached 90%: settle 9/20 misses, current 18/20, adaptive leash 20/20 (it absorbs the whole nudge and stops r px short at the end of every move). R13.12 does need amending. Sim copied to `docs/spec-debate/sim/head-sim.mjs`. | **Keep settle**, amend R13.12 (bound = leash while Moving; frozen while Settled). Final thresholds only after the owner head trace (key T, §6). |
+| 2 | Utterance latch fails: unvoiced onsets (YIN 0.82), mid-phrase gaps, 1 s ring, face glitch aborts | Accepted. | Latch from **energy onset** (gate energy only, no YIN) of the utterance, minus 100 ms; history ring sized to 3 s by parameter; face validity checked at onset only (+ no Rest during the utterance); show a ring at the latched point, **do not freeze live tracking**. |
+| 3 | Dual channel race: burst waits 400 ms (R5.5) and one phrase can fire twice | Accepted. | **Mutually exclusive input modes**: Sounds (existing bursts, Vocal Joystick identity), Words (ASR only, bursts off), Voice-Rest. No race, no wait. |
+| 4 | Dead ends: manual Rest by voice cannot be left by voice; dwell does not exist; `xóa hết` confirm state missing; shapes in Held undefined | Accepted (dwell claim was my error). | Drop voice `nghỉ`/`tiếp tục` (look-away Rest with auto return already exists); `nghỉ giọng` only when Voice-Rest is calibrated, else HUD hint; drop `xóa hết` (undo + history cover it); in Held, spoken shapes/colour/undo apply at the held point (Held becomes the explicit "lock then speak" path). |
+| 5 | Scope: Day-2 modules not wired (`stepClutch`, `createFusion`, `matchTemplates` have 0 references in `apps/web/src`), all gates NOT_READY; R16.1 forbids another runtime dependency | Confirmed by grep and `docs/evidence/gates/`. R16.1 conflict is real: adding `vosk-browser` needs an explicit spec amendment (the owner made ASR mandatory). | Words mode replaces burst+DTW+fusion on the drawing path, so it needs less of the unwired Day-2 code, not more. Amend R16.1 to allow `vosk-browser` + self-hosted model. Wiring of Day-2 Sounds-mode modules stays a separate track. |
+| 6 | Fine mode fights absolute mapping, neck strain | Accepted. | Fine mode **out of the 05/12 release**. |
+| 7 | §4.4 colour-in-overlay contradiction | Accepted. | Spoken colour always sets ink colour; overlays are closed by `hủy`. |
+
+## 8. Red team B (agy, gemini-4-hydrogen-high, `redteam-v3-B.md`) — responses
+
+| # | Finding | Decision |
+|---|---|---|
+| 1 | Flat word-loop grammar inflates confidence; chatter maps to command words | Confirmed by spike (§2.3). Parser anti-chatter rules (full-phrase heads, "màu" prefix, no very common words, fillers only around the head, several heads → silent refusal). Real-voice accuracy still unknown (owner T-asr). |
+| 2 | Latch desync after Stop/Start; stale 5 s fallback | Controller resets on disable; ASR fed only in Voice Studio + live + Voice; `positionAt` returns null instead of the oldest sample. |
+| 3 | "chốt" waits for Vosk's endpoint (no endpointer API in 0.0.8) | Measured 0.9–2.8 s in Chromium WASM. Fast path from partial results: one word after 150 ms quiet, complete commands after 350 ms; unsized shapes wait for the final; final deduped. |
+| 4 | Number parser: "một trăm rưỡi", "một trăm hai" | Fixed (150, 120); duplicate rect dimensions → ambiguous. |
+| c | Unimplemented colours in the grammar | Removed (trắng, nâu, xám). |
+| c | Idle CPU / worker leak | Feed gating as #2; `dispose()` on destroy. |
+| c | No visual cm reference | Open (post-deadline). |
+| n | Dead "chấm" guard | Removed. |
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "nl -ba apps/web/src/app.ts | sed -n '45,185p;485,570p'; nl -ba apps/web/src/draw/model/state.ts | sed -n '1,90p'; nl -ba apps/web/src/ui/overlay.ts | sed -n '15,55p;195,295p'; rg -n 'onAction|width-thick|freehand|confirm|hold|stroke|cancel' apps/web/src/model/voiceCommands.ts apps/web/src/model/index.ts apps/web/src/ui/controls.ts apps/web/src/ui/overlay.ts; rg --files apps/web/src | rg 'voice|words|draw|controls'" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 0ms:
+    45	  denied: 'permission was denied',
+    46	  unavailable: 'no device was found or it is busy',
+    47	  failed: 'it could not start',
+    48	  stalled: 'it stopped sending data',
+    49	} as const;
+    50	
+    51	/** Face of every Fixed_Control target for the current mode (labels mirror the shared native operation). */
+    52	export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId, ControlFace> {
+    53	  const stopped = mode.availability === 'stopped';
+    54	  const rest = mode.availability === 'Rest';
+    55	  // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
+    56	  const h = (sound: string, word: string): string => (words ? word : sound);
+    57	  return new Map<TargetId, ControlFace>([
+    58	    [CONTROL.start, stopped
+    59	      ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
+    60	      : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
+    61	    [CONTROL.line, { label: 'Line', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
+    62	    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
+    63	    [CONTROL.export, { label: 'Export PNG', hint: h('ah → save', 'aim + “chốt”'), icon: 'image' }],
+    64	    [CONTROL.pause, rest
+    65	      ? { label: 'Resume', hint: h('ah → resume', 'aim + “chốt”'), icon: 'play', cls: 'pri' }
+    66	      : { label: 'Pause', hint: h('ah → rest', 'aim + “chốt”'), icon: 'pause', disabled: stopped }],
+    67	    [CONTROL.recentre, { label: 'Recentre', hint: 'look ahead', icon: 'target', disabled: stopped }],
+    68	    [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
+    69	  ]);
+    70	}
+    71	
+    72	export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
+    73	  const doc = root.ownerDocument;
+    74	  const win = doc.defaultView;
+    75	  const now = deps.now ?? (() => performance.now());
+    76	  const mono = (): MonoMs => now() as MonoMs;
+    77	  const store: ProfileStore = createProfileStore(deps.storage === undefined ? undefined : deps.storage);
+    78	  const mic = deps.mic ?? createMicFrameSource();
+    79	  const camera = deps.camera ?? createCameraSource();
+    80	
+    81	  // ---- view state not owned by the session ----
+    82	  let cursor: Point | null = null;
+    83	  let hovered: TargetId | null = null;
+    84	  let micLive = false;
+    85	  let cameraLive = false;
+    86	  let face: ScreenView['face'] = 'off';
+    87	  let calibration: CalibrationProgress | null = null;
+    88	  let notice: Notice = null;
+    89	  let calibrateAfterStart = false;
+    90	  let profileRequest = 0;
+    91	  /** Sounds the user chose per Command (R1.1); defaults are the suggested vowels. */
+    92	  const draftLabels: [string, string, string] = [...DEFAULT_LABELS];
+    93	
+    94	  const say = (text: string, tone: NonNullable<Notice>['tone'] = 'info'): void => { notice = { text, tone }; };
+    95	
+    96	  // ---- profile load (R1.11) ----
+    97	  const initial = store.load();
+    98	  initial?.classes.forEach((c, i) => { if (i < 3) draftLabels[i] = c.label; });
+    99	  const issue = store.lastIssue();
+   100	  if (issue?.kind === 'discarded') say(`The saved profile was invalid (${issue.reason}) and was removed. Please calibrate again.`, 'warn');
+   101	  else if (issue?.kind === 'unavailable') say('Browser storage is unavailable; a new calibration will last for this page only.', 'warn');
+   102	
+   103	  const screens = mountScreens(root, {
+   104	    onControl: (id, gesture) => onControl(id, gesture),
+   105	    onQuickCalibrate: (gesture) => quickCalibrate(gesture),
+   106	    onWordsOnly: () => {
+   107	      wordsMode = true;
+   108	      try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
+   109	      dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
+   110	    },
+   111	    onDeleteProfile: () => deleteProfile(),
+   112	    onLabel: (i, label) => { draftLabels[i] = label; },
+   113	    paint: {
+   114	      ink: (g, w, h, dpr) => renderOperations(g, session.state().draw.ink, w, h, dpr),
+   115	      preview: (g, cursorLocal, w, h, dpr) => {
+   116	        const d = session.state().draw;
+   117	        renderPreview(g, previewGeometry(d, cursorLocal), d.ink, w, h, dpr);
+   118	      },
+   119	    },
+   120	  });
+   121	  // Words mode is the default direction (owner, 2026-11-30): once chosen, open Voice Studio directly next time;
+   122	  // the vowel calibration stays available for Sounds mode only. Only this flag is stored, nothing audio-derived.
+   123	  const WORDS_KEY = 'vj-words-mode';
+   124	  const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
+   125	    : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+   126	  const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
+   127	  const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
+   128	  let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
+   129	
+   130	  // ---- pipeline over the audio clock ----
+   131	  const audioClock = createAudioClock();
+   132	  const clock: PipelineClock = {
+   133	    now: mono,
+   134	    timeOfSample: (i) => audioClock.timeOfSample(i),
+   135	    observe: (p) => audioClock.observe(p),
+   136	    acceptBlock: (b) => audioClock.acceptBlock(b),
+   137	    state: () => audioClock.state(),
+   138	    reset: (cause) => audioClock.reset(cause),
+   139	    log: () => audioClock.log(),
+   140	  };
+   141	  const dispatch = (e: AppEvent): void => session.dispatch(e);
+   142	  const tagNow = (request: number): Tag => {
+   143	    const m = session.state();
+   144	    return { generation: m.generation, context: m.context, request };
+   145	  };
+   146	
+   147	  let lastAvailability: string | null = null;
+   148	  let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
+   149	  const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
+   150	    decision: (d) => {
+   151	      if (d.kind !== 'command') return;
+   152	      // Words mode and Sounds mode are exclusive (interaction v3 §7 #3): no voice burst acts while ASR is on.
+   153	      if (spoken?.enabled && d.event.source === 'voice') return;
+   154	      dispatch({ type: 'command', value: d.event, tMs: mono() });
+   155	    },
+   156	    pointer: (p) => {
+   157	      if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
+   158	      spoken?.pushPointer({ tMs: p.tMs, position: p.position });
+   159	      // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
+   160	      const ph = session.state().draw.phase;
+   161	      if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
+   162	        dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
+   163	      }
+   164	    },
+   165	    faceState: (state) => {
+   166	      face = state;
+   167	      // Words-only entry: measure the head centre as soon as the face is tracked (no stored profile pose).
+   168	      if (autoCentre && state === 'ok' && session.state().screen === 'Voice Studio'
+   169	        && session.state().availability !== 'starting') {
+   170	        autoCentre = false;
+   171	        queueMicrotask(() => dispatch({ type: 'native-action', action: { kind: 'recentre' }, tMs: mono() }));
+   172	      }
+   173	      const m = session.state();
+   174	      if (m.availability === 'stopped' || m.availability === 'starting') return;
+   175	      const want = state === 'ok' ? 'live' : state === 'locked' ? 'locked' : state === 'rest' ? 'Rest' : 'waiting';
+   176	      if (want === lastAvailability) return;
+   177	      lastAvailability = want;
+   178	      dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
+   179	    },
+   180	    requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
+   181	  }, { layout: session.state().layout, context: session.state().context });
+   182	  pipeline.setProfile(initial);
+   183	
+   184	  const controller = createCalibrationController({ now });
+   185	  controller.onProgress((p) => { calibration = p; });
+   485	      case 'measure-centre':
+   486	        centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] };
+   487	        say('Look at the centre of the screen for 1 second…', 'info');
+   488	        break;
+   489	      case 'export-ink': void exportInk(fx); break;
+   490	      case 'voice-feedback':
+   491	        say(fx.text, fx.tone);
+   492	        // The executed outcome replaces the parse description on the card (e.g. size rejected, aim at the canvas).
+   493	        if (heardList.length > 0) heardList[0] = { ...heardList[0]!, outcome: { text: fx.text.replace(/^“[^”]*”: /, ''), tone: fx.tone } };
+   494	        break;
+   495	    }
+   496	  });
+   497	
+   498	  // ---- native controls: the same operations as the voice commands (R8.5) ----
+   499	  function onControl(id: TargetId, gesture: boolean): void {
+   500	    const m = session.state();
+   501	    let action: UiAction | null = null;
+   502	    switch (id) {
+   503	      case CONTROL.start: action = gesture ? { kind: 'start' } : null; break; // R12.2
+   504	      case CONTROL.stop: action = { kind: 'stop' }; break;
+   505	      case CONTROL.line: action = { kind: 'select-tool', tool: m.draw.phase.kind === 'Move' ? 'Line' : 'Move' }; break;
+   506	      case CONTROL.undo: action = { kind: 'undo' }; break;
+   507	      case CONTROL.export: action = { kind: 'export' }; break;
+   508	      case CONTROL.pause: action = { kind: m.availability === 'Rest' ? 'resume' : 'pause' }; break;
+   509	      case CONTROL.recentre: action = { kind: 'recentre' }; break;
+   510	      default: action = null;
+   511	    }
+   512	    if (action !== null) dispatch({ type: 'native-action', action, tMs: mono() });
+   513	  }
+   514	
+   515	  // ---- resize: a new stage is a layout change (equal geometry is a no-op in the session) ----
+   516	  const onResize = (): void => {
+   517	    const m = session.state();
+   518	    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap);
+   519	    dispatch({ type: 'layout-changed', layout, tMs: mono() });
+   520	  };
+   521	  // R12.5: page close stops every track and closes the audio context and the Vision_Runtime.
+   522	  const onPageHide = (): void => { controller.cancel(); mic.stop(); camera.stop(); };
+   523	  win?.addEventListener('resize', onResize);
+   524	  win?.addEventListener('pagehide', onPageHide);
+   525	
+   526	  // ---- frame loop: drive time-based steps and paint at most once per animation frame ----
+   527	  let raf = 0;
+   528	  // Interaction v3 overlay feedback (the H4 bench rings): centre target while Recentre measures, the latched point
+   529	  // while an utterance is recognised, what the recogniser hears, and why commands are blocked.
+   530	  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag' | 'wordsCard'> => {
+   531	    const m = session.state();
+   532	    const { width, height } = m.layout.bounds;
+   533	    const centreView = centre === null ? null : {
+   534	      target: { x: width / 2, y: height / 2 },
+   535	      progress: Math.max(0, Math.min(1, 1 - (centre.untilMs - t) / RECENTRE_HOLD_MS)),
+   536	    };
+   537	    if (listening !== null && t - listening.atMs > LISTEN_SHOW_MS) listening = null;
+   538	    const cursorTag: ScreenView['cursorTag'] = m.availability === 'stopped' || m.availability === 'starting' ? null
+   539	      : face === 'waiting' ? { text: 'LOOKING FOR FACE', tone: 'error' }
+   540	        : face === 'locked' ? { text: 'COMMANDS PAUSED', tone: 'warn' }
+   541	          : face === 'rest' || m.availability === 'Rest' ? { text: 'REST', tone: 'closed' }
+   542	            : null;
+   543	    const done = new Set<WordsStep>();
+   544	    if (micLive && cameraLive) done.add('devices');
+   545	    if (centred || m.profile !== null) done.add('centre');
+   546	    if (spoken !== null) done.add('model');
+   547	    if (done.size === 3 && face === 'ok' && m.availability === 'live') done.add('ready');
+   548	    const blocked = deviceError !== null ? `Lỗi thiết bị: ${deviceError}. Kiểm tra quyền camera/micro ở biểu tượng ổ khoá trên thanh địa chỉ.`
+   549	      : m.availability === 'stopped' ? 'Bấm “Bật camera và micro” ở giữa màn hình.'
+   550	      : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
+   551	        : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
+   552	          : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
+   553	    const ph = m.draw.phase;
+   554	    const pending = ph.kind !== 'Preview' ? null
+   555	      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nói “xong” để nhấc bút, “hủy” để bỏ nét này.'
+   556	        : 'Quay đầu tới điểm thứ hai rồi nói “chốt” (hoặc “xong”). Nói “hủy” để bỏ.';
+   557	    const wordsCard = wordsHints() ? {
+   558	      done, centreProgress: centreView?.progress ?? null, blocked, pending,
+   559	      listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
+   560	    } : null;
+   561	    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
+   562	  };
+   563	
+   564	  let alive = true;
+   565	  const frame = (): void => {
+   566	    if (!alive) return;
+   567	    const t = now();
+   568	    controller.tick(t);
+   569	    if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
+   570	    screens.render({
+     1	// Drawing state for the Voice Studio (task 6.1, R9.1, R9.9).
+     2	// credit: preset inks and widths follow the H4 bench (docs/experiments/h4/app.js COLORS / WIDTHS).
+     3	import type {
+     4	  DrawOperation, DrawPhase, DrawState, DrawTool, VoiceDrawState,
+     5	} from '../../model/index.ts';
+     6	
+     7	export type Tool = DrawTool;
+     8	export type Phase = DrawPhase;
+     9	export type Operation = DrawOperation;
+    10	
+    11	export type InkColour = Readonly<{ name: string; value: string }>;
+    12	
+    13	/** Eight preset colours, no free entry (R9.9; interaction v3 adds Red, Blue, Yellow, Pink for spoken colours). */
+    14	export const INK_COLOURS: readonly InkColour[] = Object.freeze([
+    15	  Object.freeze({ name: 'Pumpkin', value: '#EA580C' }),
+    16	  Object.freeze({ name: 'Violet', value: '#7C3AED' }),
+    17	  Object.freeze({ name: 'Green', value: '#16A34A' }),
+    18	  Object.freeze({ name: 'Ink', value: '#1B1B1F' }),
+    19	  Object.freeze({ name: 'Red', value: '#DC2626' }),
+    20	  Object.freeze({ name: 'Blue', value: '#2563EB' }),
+    21	  Object.freeze({ name: 'Yellow', value: '#CA8A04' }),
+    22	  Object.freeze({ name: 'Pink', value: '#DB2777' }),
+    23	]);
+    24	
+    25	/** Two preset widths in CSS px, no free entry (R9.9). */
+    26	export const INK_WIDTHS_PX: readonly number[] = Object.freeze([3, 8]);
+    27	
+    28	export const MOVE_PHASE: Phase = Object.freeze({ kind: 'Move' });
+    29	
+    30	export function isPresetColour(colour: string): boolean {
+    31	  return INK_COLOURS.some((c) => c.value === colour);
+    32	}
+    33	
+    34	export function isPresetWidth(widthPx: number): boolean {
+    35	  return INK_WIDTHS_PX.includes(widthPx);
+    36	}
+    37	
+    38	/** Text name of a preset colour, for the R9.9 status text. */
+    39	export function colourName(colour: string): string | null {
+    40	  return INK_COLOURS.find((c) => c.value === colour)?.name ?? null;
+    41	}
+    42	
+    43	export function initialVoiceDrawState(): VoiceDrawState {
+    44	  return { operations: [], colour: INK_COLOURS[0]!.value, widthPx: INK_WIDTHS_PX[0]! };
+    45	}
+    46	
+    47	/** Voice Studio opens with Tool Move, Phase Move and a blank canvas (R9.1). */
+    48	export function initialDrawState(): DrawState {
+    49	  return { ink: initialVoiceDrawState(), phase: MOVE_PHASE };
+    50	}
+    51	
+    52	/** Tool shown as text (R9.2): the Phase's tool, or Move. */
+    53	export function currentTool(phase: Phase): Tool | 'Move' {
+    54	  return phase.kind === 'Move' ? 'Move' : phase.tool;
+    55	}
+    15	  focus: '#2563EB', open: '#15803D', accent: '#C2410C', warn: '#8A5700', error: '#B91C1C',
+    16	  closed: '#6B6B78', text: '#1B1B1F', bg: '#FFFFFF',
+    17	});
+    18	
+    19	export interface OverlayView {
+    20	  readonly pointer: Pointer;
+    21	  /** Displayed cursor (stage coordinates) while tracking; null hides it. */
+    22	  readonly cursor: Point | null;
+    23	  readonly phase: DrawPhase;
+    24	  /** Canvas rectangle in stage coordinates; operations and point A are canvas-local. */
+    25	  readonly canvas: Rect;
+    26	  /**
+    27	   * Live head direction relative to the anchor pose, each axis in [-1, 1] (1 = the full yaw / pitch range).
+    28	   * Shown only while Held or Reanchor to prove the camera is live; null hides it.
+    29	   */
+    30	  readonly headDirection: Point | null;
+    31	  /** Neck margin reached (|offset| ≥ NECK_WARN_DEG): the vector turns to the warning style. */
+    32	  readonly neckWarn: boolean;
+    33	  /** Reanchor stable-pose progress in [0, 1]; null when unknown. */
+    34	  readonly reanchorProgress: number | null;
+    35	  /** Voice-Rest jaw progress in [0, 1] around the cursor; null when idle. */
+    36	  readonly jawProgress: number | null;
+    37	  /** Shapes an undo / back-to-mark would remove (canvas-local); drawn with a dashed outline and a count tag. */
+    38	  readonly removal: readonly DrawOperation[];
+    39	  /** First index (1-based) of the removal range for the tag text. */
+    40	  readonly removalFrom: number;
+    41	  /** Recentre in progress (interaction v3): the point to look at and the hold progress in [0, 1]. */
+    42	  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+    43	  /** Position latched for the utterance being recognised (stage coordinates); shown until the command resolves. */
+    44	  readonly latch?: Point | null;
+    45	  /** What the recogniser hears right now (partial result), shown next to the cursor. */
+    46	  readonly listening?: string | null;
+    47	  /** Why commands are not accepted right now (face lost, paused, rest); shown on the cursor. */
+    48	  readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
+    49	  /** Tag shown at the cursor while point B is pending (Words mode: say “chốt”); defaults to "B". */
+    50	  readonly previewHint?: string | null;
+    51	}
+    52	
+    53	function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
+    54	  g.font = '700 12px system-ui, sans-serif';
+    55	  const w = g.measureText(text).width + 10;
+   195	  g.globalAlpha = 0.35;
+   196	  g.fillStyle = C.focus;
+   197	  g.beginPath();
+   198	  g.arc(p.x, p.y, 8, 0, Math.PI * 2);
+   199	  g.fill();
+   200	  g.restore();
+   201	  ring(g, p, 14, C.focus, 2, [4, 3]);
+   202	}
+   203	
+   204	export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
+   205	  removalPreview(g, v);
+   206	  if (v.centre) paintCentre(g, v.centre);
+   207	  if (v.latch) paintLatch(g, v.latch);
+   208	  const p = v.pointer;
+   209	  switch (p.kind) {
+   210	    case 'Held': {
+   211	      ring(g, p.position, 26, C.warn, 2, [4, 3]);
+   212	      ring(g, p.position, 20, C.warn, 3, []);
+   213	      crosshair(g, p.position, C.warn);
+   214	      lockGlyph(g, p.position, C.warn);
+   215	      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
+   216	      tag(g, p.position, v.neckWarn ? 'LOCKED · near neck limit' : 'LOCKED', C.warn);
+   217	      return;
+   218	    }
+   219	    case 'Reanchor': {
+   220	      ring(g, p.position, 20, C.open, 3, []);
+   221	      crosshair(g, p.position, C.open);
+   222	      arc(g, p.position, 28, v.reanchorProgress ?? 0, C.open);
+   223	      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
+   224	      const pct = v.reanchorProgress === null ? '' : ` ${Math.round(v.reanchorProgress * 100)}%`;
+   225	      tag(g, p.position, `HOLD STILL${pct}`, C.open);
+   226	      return;
+   227	    }
+   228	    case 'SafetyHold': {
+   229	      if (p.position === null) return;
+   230	      ring(g, p.position, 18, C.error, 2, [3, 3]);
+   231	      g.strokeStyle = C.error;
+   232	      g.lineWidth = 2;
+   233	      g.beginPath();
+   234	      g.moveTo(p.position.x - 6, p.position.y - 6); g.lineTo(p.position.x + 6, p.position.y + 6);
+   235	      g.moveTo(p.position.x + 6, p.position.y - 6); g.lineTo(p.position.x - 6, p.position.y + 6);
+   236	      g.stroke();
+   237	      tag(g, p.position, 'FACE LOST', C.error);
+   238	      return;
+   239	    }
+   240	    case 'Rest': {
+   241	      if (p.position === null) return;
+   242	      ring(g, p.position, 18, C.closed, 2, [5, 4]);
+   243	      tag(g, p.position, 'REST', C.closed);
+   244	      return;
+   245	    }
+   246	    case 'Inactive':
+   247	    case 'Tracking':
+   248	      break;
+   249	  }
+   250	  if (v.cursor === null) {
+   251	    // No cursor yet (e.g. no face found): still say why, at the canvas centre.
+   252	    if (v.cursorTag) {
+   253	      const at = { x: v.canvas.x + v.canvas.width / 2, y: v.canvas.y + v.canvas.height / 2 };
+   254	      const tone = v.cursorTag.tone === 'error' ? C.error : v.cursorTag.tone === 'closed' ? C.closed : C.warn;
+   255	      ring(g, at, 14, tone, 3, [4, 3]);
+   256	      tag(g, at, v.cursorTag.text, tone);
+   257	    }
+   258	    return;
+   259	  }
+   260	  const phase = v.phase;
+   261	  const colour = phase.kind === 'Preview' ? C.accent : phase.kind === 'Armed' ? C.open : C.focus;
+   262	  if (phase.kind === 'Preview') {
+   263	    const a = { x: v.canvas.x + phase.a.x, y: v.canvas.y + phase.a.y };
+   264	    g.fillStyle = C.accent;
+   265	    g.beginPath();
+   266	    g.arc(a.x, a.y, 5, 0, Math.PI * 2);
+   267	    g.fill();
+   268	  }
+   269	  ring(g, v.cursor, 14, colour, 3, []);
+   270	  g.fillStyle = colour;
+   271	  g.beginPath();
+   272	  g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
+   273	  g.fill();
+   274	  if (v.jawProgress !== null) arc(g, v.cursor, 20, v.jawProgress, C.focus);
+   275	  if (v.cursorTag) {
+   276	    const tone = v.cursorTag.tone === 'error' ? C.error : v.cursorTag.tone === 'closed' ? C.closed : C.warn;
+   277	    ring(g, v.cursor, 14, tone, 3, [4, 3]);
+   278	    tag(g, v.cursor, v.cursorTag.text, tone);
+   279	  } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus);
+   280	  else if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
+   281	  else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? 'B', colour);
+   282	}
+rg: apps/web/src/model/voiceCommands.ts: No such file or directory (os error 2)
+rg: apps/web/src/ui/controls.ts: No such file or directory (os error 2)
+apps/web/src/ui/overlay.ts:2:// (R?-clutch, R?-undo-history, R8.6). Every state differs by stroke shape and a text tag, never by colour alone
+apps/web/src/ui/overlay.ts:41:  /** Recentre in progress (interaction v3): the point to look at and the hold progress in [0, 1]. */
+apps/web/src/ui/overlay.ts:59:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:65:  g.stroke();
+apps/web/src/ui/overlay.ts:71:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:76:  g.stroke();
+apps/web/src/ui/overlay.ts:83:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:88:  g.stroke();
+apps/web/src/ui/overlay.ts:92:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:97:  g.stroke();
+apps/web/src/ui/overlay.ts:102:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:109:  g.stroke();
+apps/web/src/ui/overlay.ts:124:  g.strokeStyle = colour;
+apps/web/src/ui/overlay.ts:130:  g.stroke();
+apps/web/src/ui/overlay.ts:141:  g.stroke();
+apps/web/src/ui/overlay.ts:169:  g.strokeStyle = C.error;
+apps/web/src/ui/overlay.ts:175:    g.strokeRect(v.canvas.x + b.x - pad, v.canvas.y + b.y - pad, b.width + 2 * pad, b.height + 2 * pad);
+apps/web/src/ui/overlay.ts:231:      g.strokeStyle = C.error;
+apps/web/src/ui/overlay.ts:236:      g.stroke();
+apps/web/src/model/index.ts:47:/** Free: a freehand stroke (spoken "vẽ tự do"); its path is `points`, A/B are the first/last points. */
+apps/web/src/model/index.ts:83:        | 'undo' | 'redo' | 'history' | 'export' | 'cancel'
+apps/web/src/model/index.ts:134:  /** Head pointer position while a freehand stroke is drawn (stage coordinates). */
+apps/web/src/model/index.ts:135:  | Readonly<{ type: 'stroke-point'; point: Point }>
+apps/web/src/model/index.ts:143:  | Readonly<{ type: 'centre-result'; tag: Tag; result: TaskResult<Pose, 'face-invalid' | 'timeout' | 'cancelled'> }>
+apps/web/src/model/index.ts:151:  | Readonly<{ type: 'cancel-timers'; context: ContextId }>
+apps/web/src/ui/wordsCard.ts
+apps/web/src/model/voiceIntent.ts
+apps/web/src/draw/render/index.ts
+apps/web/src/draw/model/operations.ts
+apps/web/src/draw/model/history.ts
+apps/web/src/draw/model/state.ts
+apps/web/src/draw/model/voiceShapes.ts
+apps/web/src/core/voiceIntent.ts
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The main deadline risk is integration: colour and width presets exist, but the app does not wire the menu action callback. Freehand also records pointer movement until the stop command resolves, so stopping cleanly needs validation before adding brush effects or camera gestures. I’m prioritising visible controls and reliable recovery.
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "nl -ba apps/web/src/core/voiceIntent.ts | sed -n '1,280p'; nl -ba apps/web/src/draw/model/operations.ts | sed -n '1,190p'; nl -ba apps/web/src/draw/model/history.ts | sed -n '1,130p'; nl -ba apps/web/src/model/voiceIntent.ts | sed -n '42,77p'; rg -n 'onAction|INK_COLOURS|INK_WIDTHS|colourName' apps/web/src/ui/screens.ts; rg -n 'stroke-point|Free|availability' apps/web/src/core/reducer.ts; rg --files apps/web/src | rg 'spoken|speech|vosk'" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 36ms:
+     1	// Re-export: the parser lives in model/ so draw/model and audio may import it (web import table).
+     2	export * from '../model/voiceIntent.ts';
+     1	// Pure drawing transitions (task 6.1, R9.1–R9.9). No DOM, no clock.
+     2	// credit: two-point Line/Circle with live preview follows the H4 bench (docs/experiments/h4/app.js addShape / Preview).
+     3	import type { Point } from '@vj/contracts';
+     4	import type { DrawState, VoiceDrawState } from '../../model/index.ts';
+     5	import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
+     6	import type { Operation, Phase, Tool } from './state.ts';
+     7	
+     8	export type PreviewShape = Omit<Operation, 'colour' | 'widthPx'>;
+     9	export type PlaceResult = Readonly<{ state: VoiceDrawState; nextPhase: Phase }>;
+    10	
+    11	export function distance(a: Point, b: Point): number {
+    12	  return Math.hypot(b.x - a.x, b.y - a.y);
+    13	}
+    14	
+    15	const copyPoint = (p: Point): Point => ({ x: p.x, y: p.y });
+    16	
+    17	/**
+    18	 * PLACE on the canvas at `p` (already the Latched_Position inside the canvas).
+    19	 * Move: nothing. Armed: set A, Phase Preview (R9.3). Preview: commit one Operation and return to Move
+    20	 * iff |pA| ≥ shapeMinPx, else nothing changes (R9.5). `tool` defaults to the Phase's tool.
+    21	 */
+    22	export function placeOnCanvas(
+    23	  s: VoiceDrawState, phase: Phase, p: Point, shapeMinPx: number, tool?: Tool,
+    24	): PlaceResult {
+    25	  if (phase.kind === 'Move') return { state: s, nextPhase: phase };
+    26	  const t = tool ?? phase.tool;
+    27	  if (phase.kind === 'Armed') {
+    28	    return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
+    29	  }
+    30	  if (t === 'Free') {
+    31	    // Freehand: the stroke is the recorded path plus the final point; a single dot is not a stroke.
+    32	    const points = [...(phase.points ?? [phase.a]), copyPoint(p)];
+    33	    if (points.length < 3) return { state: s, nextPhase: phase };
+    34	    const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx: s.widthPx };
+    35	    return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+    36	  }
+    37	  if (distance(phase.a, p) < shapeMinPx) return { state: s, nextPhase: phase };
+    38	  const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), colour: s.colour, widthPx: s.widthPx };
+    39	  return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+    40	}
+    41	
+    42	/** The preview segment (Line) or circle (centre A, radius |A cursor|): a pure function of A and the cursor (R9.4). */
+    43	export function previewGeometry(
+    44	  source: DrawState | Phase, cursor: Point, tool?: Tool,
+    45	): PreviewShape | null {
+    46	  const phase: Phase = 'phase' in source ? source.phase : source;
+    47	  if (phase.kind !== 'Preview') return null;
+    48	  const t = tool ?? phase.tool;
+    49	  if (t === 'Free') return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
+    50	  return { tool: t, a: phase.a, b: copyPoint(cursor) };
+    51	}
+    52	
+    53	/** Preset colour or width for later Operations only; anything else is ignored (R9.9). */
+    54	export function selectStyle(s: VoiceDrawState, colour?: string, widthPx?: number): VoiceDrawState {
+    55	  const c = colour !== undefined && isPresetColour(colour) ? colour : s.colour;
+    56	  const w = widthPx !== undefined && isPresetWidth(widthPx) ? widthPx : s.widthPx;
+    57	  return c === s.colour && w === s.widthPx ? s : { ...s, colour: c, widthPx: w };
+    58	}
+    59	
+    60	/** Remove the most recent Operation; no-op on a blank canvas (R9.8). */
+    61	export function undo(s: VoiceDrawState): VoiceDrawState {
+    62	  return s.operations.length === 0 ? s : { ...s, operations: s.operations.slice(0, -1) };
+    63	}
+    64	
+    65	// ---- DrawState-level helpers used by the session (share one implementation with native controls) ----
+    66	
+    67	/** A Tool selection discards A (R9.6); Move draws nothing (R9.1); Line/Circle arm the tool (R9.2). */
+    68	export function selectTool(d: DrawState, tool: Tool | 'Move'): DrawState {
+    69	  return { ink: d.ink, phase: tool === 'Move' ? MOVE_PHASE : { kind: 'Armed', tool } };
+    70	}
+    71	
+    72	/** A colour or width selection keeps A (R9.6). */
+    73	export function selectDrawStyle(d: DrawState, colour?: string, widthPx?: number): DrawState {
+    74	  const ink = selectStyle(d.ink, colour, widthPx);
+    75	  return ink === d.ink ? d : { ink, phase: d.phase };
+    76	}
+    77	
+    78	export function placeDraw(d: DrawState, p: Point, shapeMinPx: number): DrawState {
+    79	  const r = placeOnCanvas(d.ink, d.phase, p, shapeMinPx);
+    80	  return r.state === d.ink && r.nextPhase === d.phase ? d : { ink: r.state, phase: r.nextPhase };
+    81	}
+    82	
+    83	/** Drop a pending A and keep the armed tool and the ink. */
+    84	export function discardPreview(d: DrawState): DrawState {
+    85	  return d.phase.kind === 'Preview' ? { ink: d.ink, phase: { kind: 'Armed', tool: d.phase.tool } } : d;
+    86	}
+    87	
+    88	export function undoDraw(d: DrawState): DrawState {
+    89	  const ink = undo(d.ink);
+    90	  return ink === d.ink ? d : { ink, phase: d.phase };
+    91	}
+     1	// Shape history (task 9.1, R9.8, R?-undo-history): two stacks, one entry per COMPLETED shape. Pure: no DOM, no clock.
+     2	// credit: re-implements the H4 bench (docs/experiments/h4/history.js), which takes its ideas (no code copied) from
+     3	//  · Excalidraw packages/excalidraw/history.ts (MIT): undo stack + redo stack, a new change clears redo, ephemeral work never recorded;
+     4	//  · tldraw HistoryManager marks / bailToMark (idea only): "back to a mark" removes everything after one point in one step.
+     5	// The live entry list IS the undo stack (shapes are only ever added); an undo of n shapes pushes ONE batch on the redo
+     6	// stack so one redo restores exactly that batch with the same ids and z-order. Previews, menus, style changes, clutch
+     7	// and pointer moves are never recorded: the caller commits only a finished shape (cd findings, "Undo và feedback").
+     8	// The highlight (what the next undo would remove) is a view of the tail; it is never part of the operations the PNG gets.
+     9	import type { MonoMs } from '@vj/contracts';
+    10	import { CONSTANTS } from '@vj/dsp';
+    11	import type { DrawOperation } from '../../model/index.ts';
+    12	
+    13	const { UNDO_CHAIN_MS, HISTORY_THUMBS } = CONSTANTS.feedback;
+    14	
+    15	export type ShapeId = number;
+    16	export type HistoryEntry = Readonly<{ id: ShapeId; op: DrawOperation }>;
+    17	export type RedoBatch = readonly HistoryEntry[];
+    18	
+    19	export interface HistoryState {
+    20	  /** Committed shapes, oldest first: the undo stack and the drawing (z-order). */
+    21	  readonly entries: readonly HistoryEntry[];
+    22	  /** The same shapes as plain Operations (what the canvas renders and the PNG exports). */
+    23	  readonly operations: readonly DrawOperation[];
+    24	  /** Removed batches, newest last; each batch keeps the original order. */
+    25	  readonly redo: readonly RedoBatch[];
+    26	  /** Bumped by every change of `entries` or `redo`; a History panel confirms only against its own revision. */
+    27	  readonly revision: number;
+    28	  readonly nextId: ShapeId;
+    29	  /** After a single-step undo, the next `oo` until this time continues the chain (it never removes anything itself). */
+    30	  readonly chainUntilMs: MonoMs | null;
+    31	}
+    32	
+    33	const clampInt = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.floor(v)));
+    34	
+    35	const opsOf = (entries: readonly HistoryEntry[]): readonly DrawOperation[] => entries.map((e) => e.op);
+    36	
+    37	/** A blank history: no shapes, nothing to redo. */
+    38	export function createHistory(): HistoryState {
+    39	  return { entries: [], operations: [], redo: [], revision: 0, nextId: 1, chainUntilMs: null };
+    40	}
+    41	
+    42	/** A history whose entries are `ops` (oldest first), with fresh ids and an empty redo stack. */
+    43	export function historyFromOperations(ops: readonly DrawOperation[]): HistoryState {
+    44	  const entries = ops.map((op, i): HistoryEntry => ({ id: i + 1, op }));
+    45	  return { entries, operations: opsOf(entries), redo: [], revision: 0, nextId: entries.length + 1, chainUntilMs: null };
+    46	}
+    47	
+    48	/** The drawing as Operations (what the canvas renders and the PNG exports: never a highlight). */
+    49	export function operationsOf(h: HistoryState): readonly DrawOperation[] {
+    50	  return h.operations;
+    51	}
+    52	
+    53	/** A finished shape gets an id and clears redo (a new branch of history); the chain ends. */
+    54	export function commit(h: HistoryState, op: DrawOperation): HistoryState {
+    55	  const entries = [...h.entries, { id: h.nextId, op }];
+    56	  return {
+    57	    entries,
+    58	    operations: opsOf(entries),
+    59	    redo: [],
+    60	    revision: h.revision + 1,
+    61	    nextId: h.nextId + 1,
+    62	    chainUntilMs: null,
+    63	  };
+    64	}
+    65	
+    66	/**
+    67	 * Remove the newest `n` shapes as one batch (clamped to what exists). A stale `revision` (the caller previewed an
+    68	 * older history) changes nothing. Undo on a blank canvas changes nothing. A single-step undo at `tMs` opens the chain.
+    69	 */
+    70	export function undoBatch(h: HistoryState, n: number, revision: number, tMs: MonoMs | null = null): HistoryState {
+    71	  if (revision !== h.revision) return h;
+    72	  const k = clampInt(n, 0, h.entries.length);
+    73	  if (k === 0) return h;
+    74	  const cut = h.entries.length - k;
+    75	  const batch = h.entries.slice(cut);
+    76	  const entries = h.entries.slice(0, cut);
+    77	  const chainUntilMs = k === 1 && tMs !== null ? (tMs + UNDO_CHAIN_MS) as MonoMs : null;
+    78	  return { ...h, entries, operations: opsOf(entries), redo: [...h.redo, batch], revision: h.revision + 1, chainUntilMs };
+    79	}
+    80	
+    81	/** One step: undo the newest shape against the current revision. */
+    82	export function undoOne(h: HistoryState, tMs: MonoMs | null = null): HistoryState {
+    83	  return undoBatch(h, 1, h.revision, tMs);
+    84	}
+    85	
+    86	/** Restore the last removed batch at the end, same ids and order; nothing to redo changes nothing. */
+    87	export function redo(h: HistoryState): HistoryState {
+    88	  const batch = h.redo[h.redo.length - 1];
+    89	  if (batch === undefined) return h;
+    90	  const entries = [...h.entries, ...batch];
+    91	  return { ...h, entries, operations: opsOf(entries), redo: h.redo.slice(0, -1), revision: h.revision + 1, chainUntilMs: null };
+    92	}
+    93	
+    94	/** The batch the last undo pushed (what one redo restores), or null. */
+    95	export function lastRedoBatch(h: HistoryState): RedoBatch | null {
+    96	  return h.redo[h.redo.length - 1] ?? null;
+    97	}
+    98	
+    99	export const canUndo = (h: HistoryState): boolean => h.entries.length > 0;
+   100	export const canRedo = (h: HistoryState): boolean => h.redo.length > 0;
+   101	/** Size of the batch the next redo restores. */
+   102	export const redoSize = (h: HistoryState): number => h.redo[h.redo.length - 1]?.length ?? 0;
+   103	
+   104	/** The `n` newest shapes without removing them (what an undo of n would take away). */
+   105	export function tail(h: HistoryState, n: number): readonly HistoryEntry[] {
+   106	  return h.entries.slice(h.entries.length - clampInt(n, 0, h.entries.length));
+   107	}
+   108	
+   109	/** "Back to mark": how many shapes lie after the shape at `index` (−1 = everything). */
+   110	export function countAfter(h: HistoryState, index: number): number {
+   111	  return clampInt(h.entries.length - 1 - index, 0, h.entries.length);
+   112	}
+   113	
+   114	/** Whether a single-step undo chain is still open at `tMs`. */
+   115	export function chainActive(h: HistoryState, tMs: MonoMs): boolean {
+   116	  return h.chainUntilMs !== null && h.entries.length > 0 && tMs < h.chainUntilMs;
+   117	}
+   118	
+   119	/** Remaining chain fraction in [0, 1] for the countdown bar (0 when no chain). */
+   120	export function chainRemaining(h: HistoryState, tMs: MonoMs): number {
+   121	  if (!chainActive(h, tMs) || h.chainUntilMs === null) return 0;
+   122	  return Math.min(1, (h.chainUntilMs - tMs) / UNDO_CHAIN_MS);
+   123	}
+   124	
+   125	// ---- History panel (confirm-once batch undo) and strip --------------------------------------------
+   126	
+   127	/** An open History panel: how many newest shapes the confirmed undo removes, and the revision it previewed. */
+   128	export type HistoryPanel = Readonly<{ n: number; revision: number }>;
+   129	
+   130	/** Open on the current revision with N = 1; nothing to undo opens nothing. */
+    42	
+    43	// Anti-chatter rule (spike 2026-11-30: a grammar-restricted ASR maps ordinary speech onto command words with high
+    44	// confidence): heads are full phrases ("hình vuông", "màu đỏ"), very common words ("thôi", "bỏ", "đặt", "đường")
+    45	// are not commands, and only a few filler words may surround the command.
+    46	const SHAPES: Record<string, ShapeIntent['shape']> = {
+    47	  'hình tròn': 'circle', 'vòng tròn': 'circle',
+    48	  'hình vuông': 'square',
+    49	  'hình chữ nhật': 'rect',
+    50	  'đường thẳng': 'line', 'đoạn thẳng': 'line',
+    51	};
+    52	const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
+    53	  'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
+    54	  'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
+    55	  'xanh dương': 'blue', 'xanh nước biển': 'blue', 'xanh da trời': 'blue', 'lam': 'blue',
+    56	  // Only colours that have a preset (white, brown, grey would only fail later and compete in the ASR grammar).
+    57	  'tím': 'purple', 'đen': 'black', 'hồng': 'pink',
+    58	  'xanh': 'ambiguous',
+    59	};
+    60	/** Colours are commands only after "màu": "màu đỏ". */
+    61	const COLOURS: Record<string, ColourName | 'ambiguous'> = Object.fromEntries(
+    62	  Object.entries(COLOUR_NAMES).map(([k, v]) => [`màu ${k}`, v]),
+    63	);
+    64	/** Only commands the 05/12 release executes (proposal-v3 R24.4); the other SimpleIntentKinds stay reserved. */
+    65	const SIMPLE: Record<string, SimpleIntentKind> = {
+    66	  'hoàn tác': 'undo', 'quay lại': 'undo',
+    67	  'làm lại': 'redo',
+    68	  'hủy': 'cancel', 'huỷ': 'cancel',
+    69	  'chốt': 'place',
+    70	  // Finishes a two-point shape or a freehand stroke; acts only while one is pending (session).
+    71	  'xong': 'confirm',
+    72	  // Stroke width (two presets) and the freehand brush.
+    73	  'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét nhỏ': 'width-thin', 'nét mảnh': 'width-thin',
+    74	  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
+    75	  'giữ': 'hold', 'thả': 'release',
+    76	};
+    77	const DIMS: Record<string, Dim> = {
+100:  onAction?(action: UiAction): void;
+357:    onAction: (a) => cb.onAction?.(a),
+371:        if (m === undefined || cb.onAction === undefined) return;
+373:        cb.onAction(extraAction(id, m, anchor));
+382:    if (a === null || cb.onAction === undefined || lastView?.mode.screen !== 'Voice Studio') return;
+384:    cb.onAction(a);
+470:      b.disabled = (face.disabled ?? false) || cb.onAction === undefined;
+532:      actionsEnabled: cb.onAction !== undefined,
+rg: apps/web/src/core/reducer.ts: IO error for operation on apps/web/src/core/reducer.ts: No such file or directory (os error 2)
+apps/web/src/audio/spoken.ts
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+## Recommendation
+
+Ship a small, visible toolkit: existing shapes, one solid pen, eight colours, two widths, cancel, undo/redo and PNG export. Support spoken commands and large on-screen choices while the pen is up. Prioritise reliable freehand stopping over new drawing effects. Cut blink/mouth commands and advanced editing before **2026-12-05 05:00 Vietnam time**. All scores, effort estimates and proposed behaviours below are **inference**, not measured usability results.
+
+## Answers
+
+Scores: **value and learnability: 5 = best; risk: 5 = highest**. Effort estimates cover the selected scope, including verification; rows overlap and must not be summed.
+
+| Rank | Candidate and selected scope | Value | Learnability | Risk | Estimated effort | Decision |
+|---|---|---:|---:|---:|---|---|
+| 1 | “Say it or point at it”: visible core choices sharing voice actions | 5 | 5 | 3 | 6–8 h | Keep bounded scope |
+| 2 | Editing: cancel draft, whole-operation undo/redo | 5 | 5 | 2 | 3–4 h | Keep; cut eraser |
+| 3 | Colour palette: eight existing presets, voice + targets | 4 | 5 | 2 | 3–4 h | Keep |
+| 4 | Width: existing 3/8 px presets and selected-width sample | 4 | 5 | 1 | 2–3 h | Keep |
+| 5 | Freehand aids: clear state, reliable end/cancel, tracking-loss handling | 4 | 3 | 4 | 5–7 h | Keep only if verified |
+| 6 | Brush types: one solid pen; thick appearance through width | 3 | 5 | 1 | 1–2 h | Keep one; cut expansion |
+| 7 | Blink/mouth signals as new Words-mode commands | 2 | 2 | 5 | 8–16+ h | Cut |
+
+**Q1 — Colour.** Keep all **eight existing presets**, selectable by voice or labelled swatches. Show the current Vietnamese colour name, swatch and selected border persistently. Eight already exist; reducing them saves little implementation work. **Reject:** voice-only, extra colours, custom picker and eyedropper. **Risk:** head targeting and colour ambiguity; labels must distinguish choices without relying on hue alone. [E1–E3]
+
+**Q2 — Brushes.** Keep **one opaque solid pen**. “Nét to” changes width; it does not introduce another brush mode. Choose freehand through its visible tool target or “vẽ tự do”. **Reject:** separate marker, highlighter, spray, bucket and eraser. They add rendering or editing semantics without improving the basic card-making path enough for this deadline. **Risk:** the current freehand interaction still needs browser validation. [E2, E4]
+
+**Q3 — Width.** Keep **3 px and 8 px**, with two labelled line samples and a persistent selected-width sample. **Reject:** additional presets, spoken numeric widths and live cursor-width preview for this release. A visible sample provides useful feedback at lower integration cost. **Risk:** two widths limit expressive detail; accept that limitation. [E1, E2]
+
+**Q4 — Freehand.** Keep the existing pointer filtering; add no second smoothing layer without evidence that it helps. Use explicit voice start/end/cancel, with unmistakable **DRAWING / MOVE** feedback. Stopping must exclude the unwanted tail produced while saying “xong” or awaiting recognition; merely appending an earlier final point does not remove already recorded points. **Pause mid-stroke:** finish, rest, start another stroke. **Reject:** dwell, blink/mouth switching and automatic straightening/closing; use explicit shape tools instead. **Risk:** highest retained risk. If clean stopping and tracking-loss recovery cannot be verified, remove freehand from the release. [E4–E6]
+
+**Q5 — Editing.** Keep **“hủy” for the draft**, one completed shape/stroke per undo, and redo. Give Undo/Redo visible targets and clear outcome feedback. Encourage short freehand strokes so recovery costs less. **Reject:** eraser, partial-stroke undo, delete-under-cursor, move/resize and new history interactions. **Risk:** correcting an older mistake requires undoing later work; accept this rather than introducing selection ambiguity. [E5, E7]
+
+**Q6 — Memory load.** Choose **“say it or point at it” for core preset choices**, not every parameterised utterance. Expose shapes, pen, colours, widths, Undo/Redo and Export; print their spoken equivalents. Keep palette/tool changes unavailable during an active stroke; show “xong” and “hủy” prominently. **Learning target:** one spoken phrase, **“chốt”**, for a shape-only card through targets; freehand adds **“xong”** and **“hủy”**—three phrases total. This is a proposed target, not a measured result. **Reject:** voice-only and exhaustive command parity. **Risk:** visible targets still require usable head control and speech confirmation; this is not a speech-free fallback. [E2, E3, E8]
+
+**Q7 — Blink/mouth.** Add **neither** as pen switches or confirmation in Words mode. Available camera signals do not establish intentional, reliable commands. No thresholds are proposed because this release should not implement them. **Reject:** single/double blink, sustained eye closure and jaw-open toggles. **Risk:** users unable to speak remain underserved; this scope does not solve that access need.
+
+**Q8 — Deadline order.** Execute these six items in order; estimates include focused verification and assume one developer, without agent speedup.
+
+| Order | Deliverable | Estimated hours |
+|---|---|---:|
+| 1 | Prove the core card path and cancel/undo/redo recovery; fix blockers | 3–4 |
+| 2 | Wire visible core targets to shared actions; verify head + “chốt” activation | 3–4 |
+| 3 | Validate/fix freehand stop tails, cancel and tracking-loss behaviour | 5–7 |
+| 4 | Expose eight labelled colour targets and persistent selected colour | 2–3 |
+| 5 | Expose two width targets, selected sample and concise contextual instructions | 2–3 |
+| 6 | Real-browser card rehearsal, export check and applicable release gates | 5–7 |
+
+**Total estimate: 20–28 hours; reserve another 8 hours for integration failures.** Freeze feature scope by **2026-12-04 05:00 Vietnam time**, leaving the final day for verification and submission preparation. If effort exceeds the budget, cut freehand before weakening recovery or consuming verification time.
+
+**Ranked minimal feature set:** (1) visible core actions with speech equivalents; (2) cancel and whole-operation undo/redo; (3) eight colours; (4) two widths; (5) verified single-pen freehand. Retain the existing shape and export paths throughout.
+
+**Explicit cut list:** extra brush engines; highlighter; spray; fill bucket; eyedropper/custom colours; extra/numeric widths; live cursor-width preview; additional smoothing; shape auto-correction; resumable strokes; eraser; partial-stroke editing; delete-under-cursor; move/resize; expanded history UI; blink/mouth/dwell commands; exhaustive voice-to-target parity. Cut freehand too if its release checks fail.
+
+## Evidence
+
+- **E1 — confirmed-from-code:** `apps/web/src/draw/model/state.ts:14` defines eight colours; `:26` defines widths `[3, 8]`.
+- **E2 — confirmed-from-code:** `apps/web/src/model/voiceIntent.ts:46` defines shape phrases; `:60` requires the “màu” prefix; `:65` defines undo/redo, cancel, confirmation, width and freehand phrases.
+- **E3 — confirmed-from-code:** `apps/web/src/app.ts:103` supplies no `onAction` callback; `apps/web/src/ui/screens.ts:470` disables action controls when that callback is absent. Existing UI modules are not proof of working integration.
+- **E4 — confirmed-from-code:** `apps/web/src/app.ts:159` dispatches pointer samples while the freehand preview is active.
+- **E5 — confirmed-from-code:** `apps/web/src/draw/model/operations.ts:30` commits the recorded freehand points plus a final point as one operation.
+- **E6 — inference:** a latched endpoint alone cannot remove later samples already present in that recorded path; actual stop-tail severity remains unmeasured here.
+- **E7 — confirmed-from-code:** `apps/web/src/draw/model/history.ts:54` commits operations and clears redo; `:82` implements single-operation undo; `:87` restores the last removed batch.
+- **E8 — confirmed-from-code:** `apps/web/src/app.ts:555` presents freehand end/cancel guidance; `:556` presents two-point confirmation guidance.
+- **Inference:** rankings, scores, learning targets, estimates, freeze date and release cuts are screening judgments. No build, browser test or usability study was run for this read-only assessment.
+- **Inference:** the current brief is the decision baseline; steering documents describe older silence-ending behaviour and must not be treated as confirmation of current Words-mode semantics.
+
+## Disagreements to watch
+
+- **“Add an eraser; users expect one.”** It requires precise repeated pointing and new undo semantics. Whole-operation recovery wins this deadline.
+- **“Blink solves speech latency.”** It introduces a new recognition and calibration problem before the existing stop path is validated.
+- **“More smoothing makes freehand usable.”** It may also add lag or suppress intended detail. Require real head traces first.
+- **“Every voice command needs a target.”** Preset choices deserve targets; arbitrary spoken dimensions do not justify a new parameter-entry interface.
+- **“Freehand must ship for expressive value.”** Expressiveness does not compensate for unreliable stopping. Shapes can still produce the demo card.
+hook: Stop
+hook: Stop Completed
+tokens used
+46,066

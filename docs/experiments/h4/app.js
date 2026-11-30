@@ -146,7 +146,7 @@ export const REASON_VI = {
   'no-face-data': 'thiếu dữ liệu mặt quanh lúc nói', 'ui-changed': 'giao diện/chế độ vừa đổi', 'voice-veto': 'có tiếng nói gần lúc mở hàm',
   'open-short': 'mở hàm quá nhanh (<250 ms)', 'open-long': 'mở hàm quá lâu (>600 ms)', 'face-lost': 'mất mặt', 'cleared': 'xoá do đổi chế độ/tạm dừng',
   'mode-voice-disabled': 'chế độ Nghỉ giọng tắt lệnh giọng', 'talking': 'đang nói chuyện (hàm đóng–mở liên tục)', 'mouth-unmeasurable': 'miệng không đo được',
-  'too-few-frames': 'quá ít khung có cao độ',
+  'too-few-frames': 'quá ít khung có cao độ', 'head-fast': 'đầu quay nhanh (>90°/s)',
 };
 export const HINT_VI = {
   'not-calibrated-sound': 'làm hiệu chỉnh ở bước 4–6', 'not-calibrated-mouth': 'làm bước 7 (hàm)', 'unvoiced': 'nói thành tiếng rõ, không thì thầm',
@@ -154,7 +154,7 @@ export const HINT_VI = {
   'no-mouth': 'mở hàm rõ khi nói ah', 'pre-silence': 'ngừng ≥ 0,3 s trước khi nói', 'burst-short': 'kéo thêm chút (~0,25 s)', 'too-long': 'nói ngắn hơn',
   'stream-gap': 'thử lại', 'label-majority': 'nói dứt khoát một âm', 'posterior': 'nói dứt khoát một âm', 'lockout': 'đợi nửa giây rồi nói lại', 'locked': 'nhìn vào màn hình rồi thử lại',
   'no-face-onset': 'nhìn vào màn hình', 'voice-veto': 'im lặng khi mở–khép hàm', 'open-short': 'mở 0,25–0,6 s', 'open-long': 'mở 0,25–0,6 s', 'talking': 'ngừng nói rồi thử lại',
-  'mouth-unmeasurable': 'ngồi gần, đủ sáng, nhìn thẳng', 'too-few-frames': 'nói to và rõ hơn một chút',
+  'mouth-unmeasurable': 'ngồi gần, đủ sáng, nhìn thẳng', 'too-few-frames': 'nói to và rõ hơn một chút', 'head-fast': 'giữ đầu yên khi mở–khép hàm',
 };
 const EFFECT_VI = { 'set-A': 'đặt điểm A', 'commit-shape': 'lưu hình', 'hold': 'đã khóa', 'reanchor': 'nhả khóa, giữ yên…', 'back-to-held': 'về trạng thái khóa', undo: 'hoàn tác 1 hình', 'cancel-preview': 'huỷ hình đang vẽ',
   'noop:nothing-to-undo': 'chưa có hình', 'noop:nothing-to-redo': 'không có gì để làm lại', 'noop:no-target': 'không có nút hay canvas ở điểm này', 'noop:in-held': 'đang khóa: ee hoặc oo để nhả', 'noop:in-reanchor': 'đang nhả: giữ đầu yên',
@@ -194,8 +194,14 @@ const reasonKey = r => String(r || '').split(':')[0];
 const vi = r => { if (!r) return ''; const [k, ...rest] = String(r).split(':'); return (REASON_VI[k] || k) + (rest.length ? ' (' + rest.join(':') + ')' : ''); };
 const viHint = r => { const k = reasonKey(r); return REASON_VI[k] ? REASON_VI[k] + (HINT_VI[k] ? ' — ' + HINT_VI[k] : '') : vi(r); };
 // screen-reader status: one polite sentence per discrete event, never per frame (WCAG 4.1.3 / ARIA22). srAlert is for blocking problems only.
-let lastAnnounce = '';
-export const announce = t => { if (t === lastAnnounce) return; lastAnnounce = t; const e = $('srStatus'); if (e) e.textContent = t; };
+// A message identical to the previous one is still announced: the live region is cleared and set again on the next frame (a plain re-assignment of the same text is not announced).
+let lastAnnounce = '', announceRaf = 0;
+export const announce = t => {
+  const e = $('srStatus'); if (!e) return;
+  cancelAnimationFrame(announceRaf);
+  if (t === lastAnnounce && e.textContent === t) { e.textContent = ''; announceRaf = requestAnimationFrame(() => { e.textContent = t; }); return; }
+  lastAnnounce = t; e.textContent = t;
+};
 export const alertSr = t => { const e = $('srAlert'); if (e) e.textContent = t; };
 
 // One Euro filter. Credit: Casiez, Roussel, Vogel, CHI 2012 (https://gery.casiez.net/1euro/). Input = angle in degrees, time in seconds, so beta is in 1/degree (see C.ONE_EURO_BETA).
@@ -318,7 +324,7 @@ function poseFromMatrix(m) {
 }
 // A new centre also clears the clutch offset: the cursor goes back to the screen centre (v3 behaviour for recentre, rest-return, calibration).
 export function setCenter(yaw, pitch, how, extra) {
-  S.cal.center = { yaw, pitch, how }; S.off = { yaw: 0, pitch: 0 }; fYaw.reset(); fPitch.reset(); P.leashOn = false; bumpEpoch(); logEvent('center', Object.assign({ yaw, pitch, how }, extra || {}));
+  S.cal.center = { yaw, pitch, how }; S.off = { yaw: 0, pitch: 0 }; P.pendingJump = null; fYaw.reset(); fPitch.reset(); P.leashOn = false; bumpEpoch(); logEvent('center', Object.assign({ yaw, pitch, how }, extra || {}));
 }
 // luma of the camera picture (32×24, twice a second), for the "Tối quá" hint of the mouth detector (km T5)
 const lumaCv = document.createElement('canvas'); lumaCv.width = 32; lumaCv.height = 24;
@@ -374,6 +380,9 @@ function onDetection(res, tCap, wall, inferMs) {
     const fy = fYaw.filter(s.yawRel, t), fp = fPitch.filter(s.pitchRel, t); P.fyaw = fy; P.fpitch = fp;
     const frozen = !!S.restReason || !!S.recentering || !!S.clutch;
     if (!frozen) {
+      // First free sample after a release: the filters were just reset, so fy/fp ARE the first post-release filtered pose. Choose the offset so that this pose maps exactly onto the held point (no jump, no magnet).
+      const jumping = P.pendingJump;
+      if (jumping) S.off = { yaw: fy - invMapX(jumping.x), pitch: fp - invMapY(jumping.y) };
       const ey = fy - S.off.yaw, ep = fp - S.off.pitch;
       s.rawX = mapX(s.yawRel - S.off.yaw); s.rawY = mapY(s.pitchRel - S.off.pitch); s.tx = mapX(ey); s.ty = mapY(ep);
       // leash / dead-band: the displayed pointer stays put while the filtered target is within LEASH_PX, then follows keeping that distance.
@@ -384,12 +393,13 @@ function onDetection(res, tCap, wall, inferMs) {
       s.fx = P.fx; s.fy = P.fy;
       let x = s.fx, y = s.fy; refreshTargetsIfStale();
       const mag = clamp(C.MAGNET_PX, 0, 24);         // never above 24 CSS px
-      if (S.magnetOnTargets && mag > 0) { const h = hitTest(x, y); if (h && dist(x, y, h.x + h.w / 2, h.y + h.h / 2) <= mag) { x = h.x + h.w / 2; y = h.y + h.h / 2; } }
+      if (S.magnetOnTargets && mag > 0 && !jumping) { const h = hitTest(x, y); if (h && dist(x, y, h.x + h.w / 2, h.y + h.h / 2) <= mag) { x = h.x + h.w / 2; y = h.y + h.h / 2; } }   // no magnet on the release frame (it would snap to a button centre near the anchor)
       s.x = x; s.y = y; s.tgt = hitId(x, y);
       P.rawX = s.rawX; P.rawY = s.rawY; P.tx = s.tx; P.ty = s.ty; P.x = x; P.y = y; P.tgt = s.tgt;
-      if (P.pendingJump) {   // first free sample after a release: how far did the cursor move from the held point? (owner test: ≤ 1 px)
-        const j = P.pendingJump; P.pendingJump = null; const e = LOG.clutch[j.idx]; if (e) { e.firstFrameJumpPx = +dist(x, y, j.x, j.y).toFixed(2); }
-        emit('clutch', { kind: 'first-frame', jumpPx: dist(x, y, j.x, j.y) });
+      if (jumping) {   // how far did the cursor move from the held point? (owner test: ≤ 1 px)
+        P.pendingJump = null; const jp = dist(x, y, jumping.x, jumping.y), e = LOG.clutch[jumping.idx];
+        if (e) { e.firstFrameJumpPx = +jp.toFixed(3); e.offEstimate = e.off; e.off = { yaw: +S.off.yaw.toFixed(2), pitch: +S.off.pitch.toFixed(2) }; e.offOverLimit = Math.abs(S.off.yaw) > C.OFF_MAX_YAW_DEG || Math.abs(S.off.pitch) > C.OFF_MAX_PITCH_DEG; }
+        emit('clutch', { kind: 'first-frame', jumpPx: jp });
       }
     }
     P.yawRel = s.yawRel; P.pitchRel = s.pitchRel;
@@ -420,7 +430,8 @@ function refreshTargetsIfStale() { const n = performance.now(); if (n - lastTarg
 
 // ---------- clutch: Tracking → Held → Reanchor → Tracking (cd state machine; owner decision 2) ----------
 // Held: the cursor is frozen at the latched point, the preview (A→B) stays, the head is free. Offset-if-released-now is computed for the ghost needle and the 12° warning.
-// Reanchor: wait for a stable pose with the mouth closed and no voice, then off = pose − invMap(anchor): the cursor continues from the anchor with no jump.
+// Reanchor: wait for a stable pose with the mouth closed and no voice, then release. The offset is set on the FIRST free frame after the release: off = (first post-release filtered pose) − invMap(anchor),
+// so that frame maps exactly onto the held point (no jump). At release only an estimate from the newest sample is stored (used for the limit check and as a fallback).
 // Idea credit: Tracky Mouse "resume re-anchors the pointer" (updatePaused → mouseNeedsInitPos) and Project Gameface keeping prev_x/prev_y while skipping the first loops
 // (https://github.com/1j01/tracky-mouse and https://github.com/google/project-gameface, MIT / Apache-2.0 licences), re-implemented as an offset on an absolute mapping (cc/kc findings). No code copied.
 function clutchSample(s, fy, fp) {
@@ -437,7 +448,7 @@ function clutchSample(s, fy, fp) {
   if (rangeOf(k.buf.map(q => q.yawRel)) > C.REANCHOR_SWING_DEG || rangeOf(k.buf.map(q => q.pitchRel)) > C.REANCHOR_SWING_DEG) { k.buf = [s]; k.progress = 0; k.why = 'giữ đầu yên'; return; }
   k.progress = clamp((s.t - k.buf[0].t) / C.REANCHOR_STABLE_MS, 0, 1); k.why = 'giữ đầu yên';
   if (k.progress < 1 || k.buf.length < C.REANCHOR_MIN_SAMPLES) return;
-  const yaw = median(k.buf.map(q => q.yawRel)), pitch = median(k.buf.map(q => q.pitchRel)), off = { yaw: yaw - invMapX(k.x), pitch: pitch - invMapY(k.y) };
+  const yaw = s.yawRel, pitch = s.pitchRel, off = { yaw: yaw - invMapX(k.x), pitch: pitch - invMapY(k.y) };   // ESTIMATE from the newest sample (the stability window above only decides WHEN to release); the exact offset is fixed on the first free frame, see onDetection
   if (Math.abs(off.yaw) > C.OFF_MAX_YAW_DEG || Math.abs(off.pitch) > C.OFF_MAX_PITCH_DEG) { k.buf = [s]; k.progress = 0; k.why = 'đầu quá xa điểm khóa, quay gần lại'; return; }   // never jump: wait instead
   S.off = off; fYaw.reset(); fPitch.reset(); P.leashOn = true; P.x = P.fx = P.tx = k.x; P.y = P.fy = P.ty = k.y; P.offNow = { yaw: 0, pitch: 0, ratio: 0 };
   LOG.clutch.push({ t: +performance.now().toFixed(1), kind: 'reanchor', x: +k.x.toFixed(1), y: +k.y.toFixed(1), off: { yaw: +off.yaw.toFixed(2), pitch: +off.pitch.toFixed(2) }, waitMs: +(performance.now() - k.t0).toFixed(0), src: k.src });
@@ -446,6 +457,7 @@ function clutchSample(s, fy, fp) {
 }
 export function holdAt(x, y, src) {
   if (S.clutch || S.restReason || S.recentering) return 'noop:clutch-busy';
+  P.pendingJump = null;
   S.clutch = { kind: 'Held', x, y, t0: performance.now(), src };
   P.x = P.fx = P.tx = x; P.y = P.fy = P.ty = y; P.tgt = hitId(x, y); P.offNow = { yaw: 0, pitch: 0, ratio: 0 };
   bumpEpoch(); LOG.clutch.push({ t: +performance.now().toFixed(1), kind: 'hold', x: +x.toFixed(1), y: +y.toFixed(1), src, off: { yaw: +S.off.yaw.toFixed(2), pitch: +S.off.pitch.toFixed(2) }, phase: D.phase });
@@ -460,6 +472,15 @@ export function backToHeld(why) {
   const k = S.clutch; if (!k || k.kind !== 'Reanchor') return 'noop:not-reanchor';
   S.clutch = k.held; bumpEpoch(); LOG.clutch.push({ t: +performance.now().toFixed(1), kind: 'back-to-held', why }); announce('Vẫn đang khóa.'); emit('clutch', { kind: 'back-to-held', why }); return 'back-to-held';
 }
+// Public reset for the test harness (and any caller that must not leave the cursor frozen): drops a leftover Held / Reanchor without announcing a release.
+// Returns true when something was cleared. The filters are reset and the leash re-seeds, so the next frame follows the head.
+export function clearClutch(why) {
+  P.pendingJump = null;
+  const k = S.clutch; if (!k) return false;
+  S.clutch = null; fYaw.reset(); fPitch.reset(); P.leashOn = false; bumpEpoch();
+  LOG.clutch.push({ t: +performance.now().toFixed(1), kind: 'cleared', why: why || 'external', from: k.kind }); logEvent('clutch-clear', { why: why || 'external', from: k.kind }); emit('clutch', { kind: 'cleared', why });
+  return true;
+}
 // native Khoá/Nhả button and F9: uses the last displayed pointer position (cd); never a head-pointer target
 export function lockButton() {
   const k = S.clutch;
@@ -472,7 +493,7 @@ export function lockButton() {
 // ---------- rest / recentre ----------
 export function enterRest(reason) {
   if (S.restReason) return;
-  S.restReason = reason; S.recentering = null; S.clutch = null; P.stable.length = 0; clearCandidates('cleared');
+  S.restReason = reason; S.recentering = null; S.clutch = null; P.pendingJump = null; P.stable.length = 0; clearCandidates('cleared');
   D.A = null; D.tool = 'Move'; D.phase = 'Move'; closeMenu(true); closeHistory('rest', true); redrawInk(); bumpEpoch();
   logEvent('rest-enter', { reason }); announce(reason === 'manual' ? 'Tạm dừng.' : 'Nghỉ: ' + (reason === 'turn' ? 'đầu quay ra ngoài vùng' : 'mất mặt')); emit('rest', { on: true, reason });
 }
@@ -491,7 +512,7 @@ function restExitSample(s) {
   }
 }
 export function recenter() {
-  if (!S.mediaOn) return; S.clutch = null; S.recentering = { t0: performance.now(), buf: [] }; clearCandidates('cleared'); bumpEpoch(); logEvent('recenter-start');
+  if (!S.mediaOn) return; S.clutch = null; P.pendingJump = null; S.recentering = { t0: performance.now(), buf: [] }; clearCandidates('cleared'); bumpEpoch(); logEvent('recenter-start');
 }
 function recenterSample(s) {
   const r = S.recentering; r.buf.push(s);
@@ -759,7 +780,7 @@ function jawStep(s, wall) {
   if (J.state === 'idle') {
     if (s.jaw <= reset) J.noted = false;
     if (s.jaw > arm && !lk) {
-      if (blocked) { if (!J.noted) { J.noted = true; const r = !s.mq.ok ? 'mouth-unmeasurable' : s.talking ? 'talking' : 'mouth-unmeasurable'; finishRec(Object.assign(newRec('jaw', s.t), { label: 'jaw' }), wall, false, r); } return; }
+      if (blocked) { if (!J.noted) { J.noted = true; const r = !s.mq.ok ? 'mouth-unmeasurable' : s.talking ? 'talking' : 'head-fast'; finishRec(Object.assign(newRec('jaw', s.t), { label: 'jaw' }), wall, false, r); } return; }
       if (mm && !s.mopen) return;
       J.state = 'open'; J.tOnset = s.t; J.latch = latchAt(s.t); J.vetoed = false; J.lockSeen = null; J.rec = newRec('jaw', s.t); J.rec.label = 'jaw'; J.rec.lockAtOnset = lk;
       J.rec.armJaw = +arm.toFixed(3); J.rec.resetJaw = +reset.toFixed(3); J.rec.mouthCls = s.mcls; showMarker(J.latch); J.epoch = uiEpoch; J.progress = 0;
@@ -822,6 +843,7 @@ export function resizeCanvases() {
   for (const id of ['ink', 'ov']) { const c = $(id); c.width = Math.max(1, Math.round(W * dpr)); c.height = Math.max(1, Math.round(H * dpr)); }
   if (S.clutch && ow > 0 && oh > 0) { const k = S.clutch; k.x *= W / ow; k.y *= H / oh; P.x = P.fx = P.tx = k.x; P.y = P.fy = P.ty = k.y; if (k.held) { k.held.x = k.x; k.held.y = k.y; } }   // cd: keep the held point in normalised stage coordinates
   P.x = clamp(P.x, 0, W); P.y = clamp(P.y, 0, H); P.fx = clamp(P.fx, 0, W); P.fy = clamp(P.fy, 0, H);
+  if (P.pendingJump && ow > 0 && oh > 0) { P.pendingJump.x *= W / ow; P.pendingJump.y *= H / oh; P.fx = P.tx = P.pendingJump.x; P.fy = P.ty = P.pendingJump.y; }   // a release waiting for its first free frame keeps its held point
   redrawInk(); refreshTargets(); bumpEpoch(); renderHistoryUi(true); emit('layout', { W, H });
 }
 function strokeShape(g, kind, a, b) {
@@ -831,8 +853,8 @@ function strokeShape(g, kind, a, b) {
 }
 const histOp = (kind, extra) => { const e = Object.assign({ kind, count: HIS.shapes.length, redo: HIS.redoCount }, extra || {}); logEvent('hist-' + kind, { count: e.count, redo: e.redo }); emit('hist-op', e); };
 // a finished shape is the ONLY thing that enters the history (nothing while A/B are being chosen); a new shape clears Redo
-export function addShape(kind, a, b, ci = 0, wi = 0) { const sh = HIS.commit({ kind, a, b, ci, color: COLORS[ci], width: WIDTHS[wi] }); redrawInk(); renderHistoryUi(); return sh; }
-export function clearDrawing() { HIS.clear(); D.A = null; D.tool = 'Move'; D.phase = 'Move'; closeMenu(true); closeHistory('clear', true); redrawInk(); renderHistoryUi(true); bumpEpoch(); }
+export function addShape(kind, a, b, ci = 0, wi = 0) { const sh = HIS.commit({ kind, a, b, ci, color: COLORS[ci], width: WIDTHS[wi] }); UNDO.chainUntil = 0; redrawInk(); renderHistoryUi(); return sh; }
+export function clearDrawing() { HIS.clear(); UNDO.chainUntil = 0; D.A = null; D.tool = 'Move'; D.phase = 'Move'; closeMenu(true); closeHistory('clear', true); redrawInk(); renderHistoryUi(true); bumpEpoch(); }
 // Menu = a fixed toolbar button (dock:menu), no longer opened by voice. `below` puts the grid under the toolbar next to the pointer.
 export function openMenu(x, y, below) {
   const m = $('menu'); m.hidden = false;
@@ -1061,7 +1083,7 @@ export async function startMedia() {
   }
 }
 export function stopMedia(reason) {
-  gen++; S.mediaOn = false; S.recentering = null; S.clutch = null; clearCandidates('cleared'); hist.length = 0; closeMenu(true); closeHistory('stop', true);
+  gen++; S.mediaOn = false; S.recentering = null; S.clutch = null; P.pendingJump = null; clearCandidates('cleared'); hist.length = 0; closeMenu(true); closeHistory('stop', true);
   for (const t of trackList) { try { t.stop(); } catch (e) { /* ignore */ } }
   try { if (node) { node.port.onmessage = null; node.disconnect(); } } catch (e) { /* ignore */ }
   try { if (actx) actx.close(); } catch (e) { /* ignore */ }
@@ -1383,7 +1405,7 @@ export const H = { C, IMPL, S, P, D, PERF, LOG, STAGE, LABELS, METER, trace, hea
   redrawInk, setCenter, setCalBurstHandler, gateOpenDb, floorDb, seedFloor, attachD2, calibrated, calibrationMissing, setTune, resetTuning, REASON_VI, HINT_VI,
   liveTrackCount, getAnalyser, logEvent, vi, viHint, $, clamp, median, pctl, setSys, floatingRects, freeBox, openDrawer, setDrawer, resizeCanvases,
   // v4
-  history: HIS, undoN, redoOp, openHistory, closeHistory, setHistN, confirmHistory, doCancel, activate, holdAt, startReanchor, backToHeld, lockButton, noiseInfo, pushTicker, announce, undoPreview, renderHistoryUi,
+  history: HIS, undoN, redoOp, openHistory, closeHistory, setHistN, confirmHistory, doCancel, activate, holdAt, startReanchor, backToHeld, clearClutch, lockButton, noiseInfo, pushTicker, announce, undoPreview, renderHistoryUi,
   invMapX, invMapY, mapX, mapY, applyTheme: (t, persist) => applyTheme(t, persist),
   live: () => ({ label: A.liveLabel, post: A.livePost.slice(), gate: A.gateOpen, voiced: A.voicedNow, result: A.result, mouth: Object.assign({}, P.mouth) }) };
 $('btnStart').addEventListener('click', () => { startMedia(); });

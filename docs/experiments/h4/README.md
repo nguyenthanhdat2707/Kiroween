@@ -31,7 +31,26 @@ Hai nhóm độc lập: **Draw** = Move · Armed(tool) · Preview(tool, A) và *
 | **Rest** | `S.restReason` | đóng băng, A huỷ, overlay đóng, về Move; hình đã vẽ giữ | `turn`, `face-lost`, nút Tạm dừng (`manual`) | đầu yên 1 s trong vùng → đặt lại tâm (offset về 0); `manual` chỉ thoát bằng nút Tiếp tục | nhãn "NGHỈ" + vòng tiến độ |
 | **Inactive** | `!S.mediaOn` | ẩn | chưa Bắt đầu / Dừng | Bắt đầu | không vẽ con trỏ |
 
-Tách hai tâm (cd): `yawRel/pitchRel` (so với tâm hiệu chỉnh, **không** trừ offset) dùng cho vùng an toàn, Nghỉ và kiểm tra yên của Reanchor; `yawRel − off.yaw` dùng cho bản đồ ra màn hình. Offset chỉ đổi lúc nhả (`off = tư thế yên − invMap(điểm giữ)`) và về 0 khi đặt lại tâm. Đặt offset xong, bộ lọc One Euro và dây buộc được đặt lại, mẫu đầu tiên đặt đúng điểm giữ (không áp từ tính), và khung tự do đầu tiên ghi `firstFrameJumpPx` vào `__h4.clutch`.
+Tách hai tâm (cd): `yawRel/pitchRel` (so với tâm hiệu chỉnh, **không** trừ offset) dùng cho vùng an toàn, Nghỉ và kiểm tra yên của Reanchor; `yawRel − off.yaw` dùng cho bản đồ ra màn hình. Offset chỉ đổi lúc nhả và về 0 khi đặt lại tâm. **Cách tính offset khi nhả (sửa theo review v4):** cửa sổ yên 250 ms chỉ quyết định *khi nào* nhả. Lúc nhả, bộ lọc One Euro và dây buộc được đặt lại, rồi ở **khung tự do đầu tiên** `onDetection` tính `off = (tư thế đã lọc đầu tiên sau nhả) − invMap(điểm giữ)`. Vì bộ lọc vừa đặt lại, tư thế đã lọc đầu tiên chính là mẫu thô của khung đó, nên khung ấy ánh xạ đúng vào điểm giữ (không dùng trung vị cửa sổ, không áp từ tính). Khung đó ghi `firstFrameJumpPx` (kỳ vọng ≈ 0) và `off` thực dùng vào `__h4.clutch`; `offEstimate` là ước lượng lúc nhả (từ mẫu mới nhất, dùng cho kiểm giới hạn 22°/14°). Nhả bị chen ngang (Nghỉ, đặt lại tâm, khóa lại) thì bỏ chờ khung đầu tiên.
+
+### Kiểm số: nhả không nhảy
+
+Tính tay (chưa chạy mã), W = 1366, H = 768, `YAW_RANGE_DEG` 22, `PITCH_UP/DOWN_DEG` 10/14, điểm giữ (1100, 200). 1° yaw ≈ 31,045 px.
+
+| Đại lượng | Giá trị |
+|---|---|
+| `invMapX(1100)` = (1100/1366 − 0,5) × 44 | 13,4319° |
+| `invMapY(200)` = 10 − 200/768 × 24 | 3,75° |
+| Tư thế đã lọc đầu tiên sau nhả (ví dụ) | yaw 0,70°, pitch −0,20° |
+| **Cách mới**: `off.yaw` = 0,70 − 13,4319; `off.pitch` = −0,20 − 3,75 | −12,7319°; −3,95° |
+| `mapX(0,70 − off.yaw)` = `mapX(13,4319)` = (13,4319/44 + 0,5) × 1366 | **1100,000** |
+| `mapY(−0,20 − off.pitch)` = `mapY(3,75)` = (10 − 3,75)/24 × 768 | **200,000** |
+| Lệch so với điểm giữ | **0 px** (sai số số học ≈ 1e-13; log làm tròn 0,001) |
+| **Cách cũ** (trung vị cửa sổ yaw 0,55°, mẫu mới nhất 0,70°): khung đầu tiên | x = 1100 + 0,15° × 31,045 = 1104,66 → sau dây buộc 4 px còn nhảy **0,66 px** |
+| Cách cũ, chênh 0,30° | 9,31 − 4 = **5,31 px** |
+| Cách cũ, chênh 3° (mép cửa sổ yên) | 93,1 − 4 = **89,1 px**, cộng từ tính nếu gần nút |
+
+Ca biên: điểm giữ ở mép phải (x = 1366) cho `invMapX` = 22°, `off.yaw = fy − 22`, `mapX(22)` = 1366 (không kẹp lệch). Kiểm trên máy thật sau một lần nhả: `__h4.clutch.filter(e => e.kind === 'reanchor').map(e => e.firstFrameJumpPx)` phải gần 0; bài V4 chặng 3 chấm ≤ 1 px. Kiểm công thức trong console (cùng cửa sổ trình duyệt): `const { H } = await import('./app.js'); const x = 1100, y = 200, fy = 0.7, fp = -0.2, oy = fy - H.invMapX(x), op = fp - H.invMapY(y); [H.mapX(fy - oy), H.mapY(fp - op)]` trả về `[x, y]` (với `STAGE.W/H` hiện tại).
 
 ## Bảng lệnh (cd "Bảng phân giải lệnh")
 
@@ -145,7 +164,7 @@ Tất cả trong `C` / `IMPL` (`app.js`); những dòng có "panel" chỉnh đư
 - **Không có âm thứ tư và không earcon** (chủ dự án + ga). Không dùng giữ nguyên âm dài để khoá (kc), không chuỗi `mm` (cc).
 - **Menu không còn là phím tắt giọng** (chủ dự án). Ô "Khoá con trỏ" và "Xóa nhiều" trong lưới menu (ga) không làm: Khoá có nút riêng, Lịch sử có nút riêng.
 - Ticker giữ 3 dòng mới nhất, mờ sau 12 s nhưng không tự xoá dòng mới nhất (ga). Nút "Xóa nhiều" của ga = nút **Lịch sử** của chủ dự án.
-- **Thêm so với cd**: veto câm ghi `J.vetoFlashUntil` hiện "VETO! có tiếng" cạnh con trỏ; tick `talking` / `mouth-unmeasurable` làm lý do từ chối của hàm.
+- **Thêm so với cd**: veto câm ghi `J.vetoFlashUntil` hiện "VETO! có tiếng" cạnh con trỏ; tick `talking` / `mouth-unmeasurable` / `head-fast` làm lý do từ chối của hàm (`head-fast` = đầu quay > 90°/s; trước đây bị báo nhầm là "miệng không đo được").
 
 ## Chạy
 
@@ -190,7 +209,17 @@ Việc đọc nguồn do vòng nghiên cứu `kiroween-research/runs/2026-11-30-
 
 ## Chưa kiểm
 
-**Không có dòng mã nào của v4 đã chạy.** Phiên này không có shell, trình duyệt, hay máy chủ ngôn ngữ (lệnh chẩn đoán trả "typescript-language-server not installed"). Tôi chỉ đọc lại mã và dùng bộ phân tích cú pháp tree-sitter để thấy mọi hàm cấp cao của `app.js` được nhận diện; công cụ đó **không** bắt được lỗi chạy hay lỗi chính tả tên biến. Mở console ở lần chạy đầu. Cụ thể:
+**Không có dòng mã nào của v4 (kể cả bản sửa v4-fix) đã chạy.** Phiên này không có shell, trình duyệt, hay máy chủ ngôn ngữ. Tôi chỉ đọc lại mã; không có công cụ bắt lỗi chạy hay lỗi chính tả tên biến. Mở console ở lần chạy đầu. Cụ thể:
+
+**Bản sửa theo review v4 (`review-v4.json`): đã sửa trong mã, chưa chạy**
+- *Block, nhả khóa nhảy:* offset nay tính ở khung tự do đầu tiên từ tư thế đã lọc đầu tiên, không dùng trung vị; từ tính tắt ở khung đó (xem "Kiểm số: nhả không nhảy", số tính **tay**, không chạy). Chưa kiểm trên máy thật: (a) bộ lọc One Euro đặt lại thì mẫu đầu tiên có đúng bằng mẫu thô không (đọc mã: `filter` trả `v` khi `x === null`); (b) khung đầu tiên bị chen bởi mất mặt: chờ khung hợp lệ kế tiếp, chưa thử; (c) khung đầu có thể vượt giới hạn 22°/14° vài phần mười độ so với ước lượng lúc nhả, chỉ ghi `offOverLimit`, không chặn; (d) đổi cỡ cửa sổ giữa lúc nhả và khung đầu tiên: điểm chờ được co giãn, chưa thử.
+- *Concern, V4 chặng 3 kẹt khóa:* thêm `H.clearClutch` (mới, xuất ra `H`); gọi ở đầu mỗi chu kỳ và trong `finally` của mọi chặng V4. Chưa thử chặng timeout 45 s.
+- *Concern, chuỗi `oo` sau hình mới:* `addShape` và `clearDrawing` đặt `UNDO.chainUntil = 0`. Chưa nhìn bằng mắt.
+- *Concern, `preSilenceMs` ≈ 1e9:* `lastHoldT` và `streakPre` khởi tạo −Infinity, lượt đầu tiên sau reset có `preSilence = Infinity`, `app.js` ghi `null` (dòng `isFinite` giữ nguyên). Chưa kiểm mọi nơi đọc `preSilence`: phần `tests.js` tôi đọc không dùng nó; phần sau dòng ~820 chưa đọc lại.
+- *Nit, `head-fast`:* thêm lý do và gợi ý tiếng Việt; chưa thử quay đầu nhanh với hàm câm.
+- *Nit, `announce` trùng lặp:* câu giống câu trước nay xóa vùng đọc rồi đặt lại ở khung kế tiếp. Chưa thử với trình đọc màn hình thật (một số cần > 1 khung để đọc lại).
+- *Nit, `ONSET_HOPS` ≠ 2:* `held` của lượt lấy từ mảng hop của chuỗi strong. Chỉ đúng nếu mọi hop strong cũng là hop hold (YIN mở ⇒ YIN giữ): đọc mã thấy đúng, chưa thử với `ONSET_HOPS` khác 2 (không có trong panel).
+- Review nêu **chưa kiểm** và vẫn chưa kiểm: `style.css` không tràn ở 1366×768 và 1920×1080; phần đuôi bài hàm km (E/F) của `tests.js`; `VJ.mfcc` có trả mảng mới mỗi khung không (`frames[]` của burst dựa vào đó); thang `z` của landmark thật trong `mouthFeatures`.
 
 **Trang và bố cục**
 - Chưa đo tràn trang ở 1366×768 và 1920×1080. Ước lượng tay: thanh công cụ ~640 px (≤ 1500 px, đã ẩn dòng gợi ý) so với 719 px dành cho nó khi ngăn kéo mở ở 1366; thẻ nghe ~390 px cao; dải lịch sử + chip tải giọng chiếm ~190 px cột trái dưới thẻ điều khiển ~250 px. `html, body { overflow: hidden }` giữ nguyên nên trang không cuộn dù tính sai, nhưng thẻ có thể đè nhau. Bia T3/R tránh mọi `.fl` kể cả dải lịch sử.

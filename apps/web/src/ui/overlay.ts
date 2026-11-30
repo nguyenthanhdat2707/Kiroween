@@ -1,0 +1,227 @@
+// Task 10.4 — overlay painter: pointer state, anchor marker, head-direction vector, undo preview
+// (R?-clutch, R?-undo-history, R8.6). Every state differs by stroke shape and a text tag, never by colour alone
+// (ga/findings.md §3 A, WCAG 1.4.1). Held never draws a second full-screen ghost cursor: only a short vector at the
+// anchor, at most 2 × MAGNET_PX long, so the user is not lured to steer a ghost back to the lock point (cd critique).
+import type { Point } from '@vj/contracts';
+import { CONSTANTS } from '@vj/dsp';
+import type { DrawOperation, DrawPhase, Pointer, Rect } from '../model/index.ts';
+
+const { MAGNET_PX } = CONSTANTS.head;
+/** Longest head-direction vector drawn at the anchor (48 px). */
+export const HEAD_VECTOR_MAX_PX = 2 * MAGNET_PX;
+
+/** Light-theme tokens (same values as screens.ts). */
+const C = Object.freeze({
+  focus: '#2563EB', open: '#15803D', accent: '#C2410C', warn: '#8A5700', error: '#B91C1C',
+  closed: '#6B6B78', text: '#1B1B1F', bg: '#FFFFFF',
+});
+
+export interface OverlayView {
+  readonly pointer: Pointer;
+  /** Displayed cursor (stage coordinates) while tracking; null hides it. */
+  readonly cursor: Point | null;
+  readonly phase: DrawPhase;
+  /** Canvas rectangle in stage coordinates; operations and point A are canvas-local. */
+  readonly canvas: Rect;
+  /**
+   * Live head direction relative to the anchor pose, each axis in [-1, 1] (1 = the full yaw / pitch range).
+   * Shown only while Held or Reanchor to prove the camera is live; null hides it.
+   */
+  readonly headDirection: Point | null;
+  /** Neck margin reached (|offset| ≥ NECK_WARN_DEG): the vector turns to the warning style. */
+  readonly neckWarn: boolean;
+  /** Reanchor stable-pose progress in [0, 1]; null when unknown. */
+  readonly reanchorProgress: number | null;
+  /** Voice-Rest jaw progress in [0, 1] around the cursor; null when idle. */
+  readonly jawProgress: number | null;
+  /** Shapes an undo / back-to-mark would remove (canvas-local); drawn with a dashed outline and a count tag. */
+  readonly removal: readonly DrawOperation[];
+  /** First index (1-based) of the removal range for the tag text. */
+  readonly removalFrom: number;
+}
+
+function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
+  g.font = '700 12px system-ui, sans-serif';
+  const w = g.measureText(text).width + 10;
+  const x = p.x + 18;
+  const y = p.y - 28;
+  g.fillStyle = C.bg;
+  g.strokeStyle = colour;
+  g.lineWidth = 1.5;
+  g.setLineDash([]);
+  g.beginPath();
+  g.roundRect(x, y, w, 18, 4);
+  g.fill();
+  g.stroke();
+  g.fillStyle = colour;
+  g.fillText(text, x + 5, y + 13);
+}
+
+function ring(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, width: number, dash: readonly number[]): void {
+  g.strokeStyle = colour;
+  g.lineWidth = width;
+  g.setLineDash(dash);
+  g.beginPath();
+  g.arc(p.x, p.y, r, 0, Math.PI * 2);
+  g.stroke();
+  g.setLineDash([]);
+}
+
+function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number, colour: string): void {
+  const f = Math.max(0, Math.min(1, fraction));
+  if (f <= 0) return;
+  g.strokeStyle = colour;
+  g.lineWidth = 4;
+  g.setLineDash([]);
+  g.beginPath();
+  g.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
+  g.stroke();
+}
+
+function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void {
+  g.strokeStyle = colour;
+  g.fillStyle = colour;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(p.x, p.y - 3, 4, Math.PI, 0);
+  g.stroke();
+  g.fillRect(p.x - 6, p.y - 3, 12, 9);
+}
+
+function crosshair(g: CanvasRenderingContext2D, p: Point, colour: string): void {
+  g.strokeStyle = colour;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(p.x - 34, p.y); g.lineTo(p.x - 22, p.y);
+  g.moveTo(p.x + 22, p.y); g.lineTo(p.x + 34, p.y);
+  g.moveTo(p.x, p.y - 34); g.lineTo(p.x, p.y - 22);
+  g.moveTo(p.x, p.y + 22); g.lineTo(p.x, p.y + 34);
+  g.stroke();
+}
+
+/** Short arrow from the anchor in the live head direction, clamped to `HEAD_VECTOR_MAX_PX`; hollow head. */
+export function headVectorEnd(anchor: Point, dir: Point): Point {
+  const dx = Math.max(-1, Math.min(1, dir.x)) * HEAD_VECTOR_MAX_PX;
+  const dy = Math.max(-1, Math.min(1, dir.y)) * HEAD_VECTOR_MAX_PX;
+  const len = Math.hypot(dx, dy);
+  const k = len > HEAD_VECTOR_MAX_PX ? HEAD_VECTOR_MAX_PX / len : 1;
+  return { x: anchor.x + dx * k, y: anchor.y + dy * k };
+}
+
+function headVector(g: CanvasRenderingContext2D, anchor: Point, dir: Point, warn: boolean): void {
+  const end = headVectorEnd(anchor, dir);
+  const colour = warn ? C.warn : C.closed;
+  g.strokeStyle = colour;
+  g.lineWidth = 2.5;
+  g.setLineDash(warn ? [5, 3] : []);
+  g.beginPath();
+  g.moveTo(anchor.x, anchor.y);
+  g.lineTo(end.x, end.y);
+  g.stroke();
+  g.setLineDash([]);
+  const a = Math.atan2(end.y - anchor.y, end.x - anchor.x);
+  if (Math.hypot(end.x - anchor.x, end.y - anchor.y) < 4) return;
+  g.fillStyle = C.bg;
+  g.beginPath();
+  g.moveTo(end.x, end.y);
+  g.lineTo(end.x - 9 * Math.cos(a - 0.45), end.y - 9 * Math.sin(a - 0.45));
+  g.lineTo(end.x - 9 * Math.cos(a + 0.45), end.y - 9 * Math.sin(a + 0.45));
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+
+function bbox(op: DrawOperation): Rect {
+  if (op.tool === 'Circle') {
+    const r = Math.hypot(op.b.x - op.a.x, op.b.y - op.a.y);
+    return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
+  }
+  const x = Math.min(op.a.x, op.b.x);
+  const y = Math.min(op.a.y, op.b.y);
+  return { x, y, width: Math.abs(op.b.x - op.a.x), height: Math.abs(op.b.y - op.a.y) };
+}
+
+function removalPreview(g: CanvasRenderingContext2D, v: OverlayView): void {
+  if (v.removal.length === 0) return;
+  const pad = 8;
+  let last: Rect | null = null;
+  g.strokeStyle = C.error;
+  g.lineWidth = 2;
+  g.setLineDash([6, 4]);
+  for (const op of v.removal) {
+    const b = bbox(op);
+    last = b;
+    g.strokeRect(v.canvas.x + b.x - pad, v.canvas.y + b.y - pad, b.width + 2 * pad, b.height + 2 * pad);
+  }
+  g.setLineDash([]);
+  if (last === null) return;
+  const n = v.removal.length;
+  const to = v.removalFrom + n - 1;
+  const text = n === 1 ? `✕ Will remove 1 shape (#${to})` : `✕ Will remove ${n} shapes (#${v.removalFrom}–#${to})`;
+  tag(g, { x: v.canvas.x + last.x + last.width / 2 - 18, y: v.canvas.y + last.y - pad + 10 }, text, C.error);
+}
+
+/** Paints the overlay (stage coordinates, CSS px; the caller applies the device-pixel scale). */
+export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
+  removalPreview(g, v);
+  const p = v.pointer;
+  switch (p.kind) {
+    case 'Held': {
+      ring(g, p.position, 26, C.warn, 2, [4, 3]);
+      ring(g, p.position, 20, C.warn, 3, []);
+      crosshair(g, p.position, C.warn);
+      lockGlyph(g, p.position, C.warn);
+      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
+      tag(g, p.position, v.neckWarn ? 'LOCKED · near neck limit' : 'LOCKED', C.warn);
+      return;
+    }
+    case 'Reanchor': {
+      ring(g, p.position, 20, C.open, 3, []);
+      crosshair(g, p.position, C.open);
+      arc(g, p.position, 28, v.reanchorProgress ?? 0, C.open);
+      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
+      const pct = v.reanchorProgress === null ? '' : ` ${Math.round(v.reanchorProgress * 100)}%`;
+      tag(g, p.position, `HOLD STILL${pct}`, C.open);
+      return;
+    }
+    case 'SafetyHold': {
+      if (p.position === null) return;
+      ring(g, p.position, 18, C.error, 2, [3, 3]);
+      g.strokeStyle = C.error;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(p.position.x - 6, p.position.y - 6); g.lineTo(p.position.x + 6, p.position.y + 6);
+      g.moveTo(p.position.x + 6, p.position.y - 6); g.lineTo(p.position.x - 6, p.position.y + 6);
+      g.stroke();
+      tag(g, p.position, 'FACE LOST', C.error);
+      return;
+    }
+    case 'Rest': {
+      if (p.position === null) return;
+      ring(g, p.position, 18, C.closed, 2, [5, 4]);
+      tag(g, p.position, 'REST', C.closed);
+      return;
+    }
+    case 'Inactive':
+    case 'Tracking':
+      break;
+  }
+  if (v.cursor === null) return;
+  const phase = v.phase;
+  const colour = phase.kind === 'Preview' ? C.accent : phase.kind === 'Armed' ? C.open : C.focus;
+  if (phase.kind === 'Preview') {
+    const a = { x: v.canvas.x + phase.a.x, y: v.canvas.y + phase.a.y };
+    g.fillStyle = C.accent;
+    g.beginPath();
+    g.arc(a.x, a.y, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  ring(g, v.cursor, 14, colour, 3, []);
+  g.fillStyle = colour;
+  g.beginPath();
+  g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
+  g.fill();
+  if (v.jawProgress !== null) arc(g, v.cursor, 20, v.jawProgress, C.focus);
+  if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
+  else if (phase.kind === 'Preview') tag(g, v.cursor, 'B', colour);
+}

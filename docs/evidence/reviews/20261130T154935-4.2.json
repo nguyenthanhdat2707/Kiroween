@@ -1,0 +1,51 @@
+{
+  "verdict": "block",
+  "summary": "Task 4.2 fusion.ts never accepts a voice PLACE in production because the mouth-motion check has no baseline or amplitude on the path createFusion uses, and the test suite misses this because it only exercises fuseCandidate directly. The changed set also includes fusion.test.ts, scripts/gate.sh and scripts/gate_scope.py, which are outside 4.2's Owns: and belong to test-builder and Coordinator roles. I could not run git diff because the shell permission requests failed, so this review relies on file reads of the working tree.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "packages/vj-fusion/src/fusion.ts: hasPlaceMotion() and resolve() evidence construction",
+      "evidence": "const calibration = evidence.mouthBaseline && evidence.comfortableAmplitude ? evidence : config;\n  const baseline = calibration.mouthBaseline?.jawOpen;\n  const amplitude = calibration.comfortableAmplitude?.jawOpen;\n  if (baseline === undefined || amplitude === undefined || ... ) return false;",
+      "trigger": "Any voice PLACE handled by createFusion(mode, config). resolve() builds CandidateEvidence without mouthBaseline or comfortableAmplitude, and the config passed to createFusion carries no mouth profile (the test header states this: \"createFusion(mode, config) receives no mouth profile\").",
+      "consequence": "hasPlaceMotion returns false for every candidate, so every ah is rejected as no-mouth. No PLACE event is ever emitted, which breaks the Line/Undo/PNG slice (tasks 7.5, R14.5) and the one-event-per-accepted-candidate rule. The passing tests do not catch this because they call fuseCandidate with mouthBaseline set in evidenceFor.",
+      "requirement_id": "4.2 (R14.3–R14.7)",
+      "fix": "Pass the mouth baseline and comfortable amplitude into createFusion's config (or into DetectorEvidence) and copy them into the CandidateEvidence built in resolve(), then add a createFusion-level test that expects one command for a voiced PLACE with a jaw peak."
+    },
+    {
+      "severity": "block",
+      "location": "packages/vj-fusion/test/fusion.test.ts (header and all describe blocks)",
+      "evidence": "scope.json: \"outside_owns\": [\"packages/vj-fusion/test/fusion.test.ts\", \"scripts/gate.sh\", \"scripts/gate_scope.py\"]; test file header: \"// Task 5.3 [test] - @vj/fusion candidate fusion\"",
+      "trigger": "Task 4.2 is an [impl] sub-task. Its Owns: list is only packages/vj-fusion/src/{types,history,fusion}.ts, and structure.md says whoever writes the implementation does not write or edit its tests.",
+      "consequence": "The implementer has touched a test-owned file, so the gate's scope check fails and the test's independence is lost. The test may now be adjusted to fit the implementation, which weakens the 'exactly once / negative controls' evidence.",
+      "requirement_id": "none",
+      "fix": "Revert the changes to packages/vj-fusion/test/fusion.test.ts and let vj-test-builder (task 5.3) own it; keep only src/ changes in this task."
+    },
+    {
+      "severity": "block",
+      "location": "scripts/gate.sh and scripts/gate_scope.py (changed in this task)",
+      "evidence": "scope.json: \"changed\": [..., \"scripts/gate.sh\", \"scripts/gate_scope.py\"], \"outside_owns\": [..., \"scripts/gate.sh\", \"scripts/gate_scope.py\"]; structure.md: \"scripts/gate.sh | local quality gate | Coordinator\"",
+      "trigger": "A 4.2 implementer edits the gate itself. The gate is the verdict source for this task.",
+      "consequence": "The gate's scope and verdict rules were changed in the same run that is judging the task, so the READY verdict for 4.2 cannot be trusted as evidence.",
+      "requirement_id": "none",
+      "fix": "Revert scripts/gate.sh and scripts/gate_scope.py to the Coordinator version, and move any proposed gate change into docs/spec-debate/ or a Coordinator task."
+    },
+    {
+      "severity": "concern",
+      "location": "packages/vj-fusion/src/fusion.ts: hasPlaceMotion() threshold",
+      "evidence": "head.jawOpen - baseline + Number.EPSILON >= config.channelMotionFraction * amplitude",
+      "trigger": "tasks.md 4.2 specifies \"jawOpen ≥ CHANNEL_MOTION_FRACTION within MOUTH_WINDOW_MS\" (an absolute jawOpen comparison), but the code compares a baseline-relative delta against 25% of Comfortable_Amplitude.",
+      "consequence": "If the design intends the absolute reading, accepted and rejected peaks differ from the spec for users whose resting jaw baseline is nonzero.",
+      "requirement_id": "4.2 (R14.3–R14.4)",
+      "fix": "Confirm the formula against design.md; if the spec is absolute, change the comparison to head.jawOpen ≥ fraction × amplitude, or write a spec-debate proposal."
+    },
+    {
+      "severity": "nit",
+      "location": "packages/vj-fusion/test/fusion.test.ts: describe.skip 'CLUTCH and CANCEL accept any mouth channel (impl 10.2)'",
+      "evidence": "// enable in task 10.2 (Paired: 14.x)",
+      "trigger": "Task 10.2 starts.",
+      "consequence": "Skipped tests can be forgotten, leaving the CLUTCH/CANCEL mouth rule unverified.",
+      "requirement_id": "4.2 (R14.4)",
+      "fix": "Keep the TODO, and add the 10.2 task reference in the task list so the skip is tracked."
+    }
+  ]
+}

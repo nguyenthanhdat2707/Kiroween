@@ -7,12 +7,16 @@
 // the control faces, the calibration progress and the canvas painters.
 import type { Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { AppMode, Rect } from '../model/index.ts';
+import type { AppMode, Rect, UiAction } from '../model/index.ts';
+import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
+import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
+import { paintOverlay } from './overlay.ts';
 import { isUserGesture } from './start.ts';
+import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type ExtraId } from './toolbar.ts';
 
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
-export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop';
+export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -55,6 +59,18 @@ export interface ScreenView {
   readonly labels: readonly [string, string, string];
   /** Face of each control target by id; a target without a face is not drawn. */
   readonly controls: ReadonlyMap<TargetId, ControlFace>;
+  // ---- Day-2 feedback (task 10.4); all optional so a shell that does not supply them still renders ----
+  /** Live "what is heard" state (hud/ heardStep); null or absent hides the listen card. */
+  readonly heard?: ListenView | null;
+  /** Voice-load HUD (hud/ computeHud). */
+  readonly hud?: Readonly<{ secondsOpenPerMin: number; commandsPerMin: number; warn: boolean }> | null;
+  readonly redoCount?: number;
+  readonly chainRemainingMs?: number | null;
+  /** Head direction relative to the anchor pose, each axis in [-1, 1]; drawn while Held or Reanchor. */
+  readonly headDirection?: Readonly<{ x: number; y: number }> | null;
+  readonly neckWarn?: boolean;
+  readonly reanchorProgress?: number | null;
+  readonly jawProgress?: number | null;
 }
 
 export interface ScreenCallbacks {
@@ -65,6 +81,11 @@ export interface ScreenCallbacks {
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
   readonly paint: Painters;
+  /**
+   * Native actions of the Day-2 toolbar, history strip and HUD (clutch, menu, redo, history, back-to-mark,
+   * input mode). When absent those buttons are shown disabled.
+   */
+  onAction?(action: UiAction): void;
 }
 
 export interface ScreensHandle {
@@ -154,12 +175,12 @@ display:flex;align-items:center;gap:12px;justify-content:space-between}
 function installStyles(doc: Document): () => void {
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS);
+    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS);
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
   } catch {
     const el = doc.createElement('style');
-    el.textContent = CSS;
+    el.textContent = CSS + LISTEN_CSS + DOCK_CSS;
     doc.head.append(el);
     return () => el.remove();
   }
@@ -175,6 +196,10 @@ const ICONS: Readonly<Record<IconName, string>> = {
   pause: '<path d="M9 5v14M15 5v14"/>',
   target: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  menu: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
+  history: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -300,7 +325,41 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   sr.setAttribute('role', 'status');
   sr.setAttribute('aria-live', 'polite');
 
-  root.append(ink, targets, band, card, ov, sr);
+  // Day-2 panels: listen card (top right) and status dock (bottom left), both floating over the canvas.
+  const listen = mountListenCard(doc);
+  let removalFrom: number | null = null;
+  let lastView: ScreenView | null = null;
+  const dock = mountStatusDock(doc, {
+    onAction: (a) => cb.onAction?.(a),
+    onPreview: (from) => { removalFrom = from; },
+  });
+
+  root.append(ink, targets, band, card, listen.el, dock.el, ov, sr);
+
+  const extraButtons = new Map<ExtraId, HTMLButtonElement>();
+  const ensureExtra = (id: ExtraId): HTMLButtonElement => {
+    let b = extraButtons.get(id);
+    if (b === undefined) {
+      b = el('button', { className: 'gb-tgt' });
+      b.dataset.id = id;
+      b.addEventListener('click', () => {
+        const m = lastView?.mode;
+        if (m === undefined || cb.onAction === undefined) return;
+        const anchor = lastView?.cursor ?? { x: m.layout.canvas.x + m.layout.canvas.width / 2, y: m.layout.canvas.y + m.layout.canvas.height / 2 };
+        cb.onAction(extraAction(id, m, anchor));
+      });
+      extraButtons.set(id, b);
+      targets.append(b);
+    }
+    return b;
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    const a = keyAction(e.key);
+    if (a === null || cb.onAction === undefined || lastView?.mode.screen !== 'Voice Studio') return;
+    e.preventDefault();
+    cb.onAction(a);
+  };
+  doc.addEventListener('keydown', onKey);
 
   const buttons = new Map<TargetId, HTMLButtonElement>();
   const ensureButton = (id: TargetId): HTMLButtonElement => {
@@ -362,6 +421,33 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     }
     for (const [id, b] of buttons) if (!live.has(id)) { b.remove(); buttons.delete(id); }
 
+    // Native Day-2 toolbar buttons (Lock/Release, Menu, Redo, History) in the free run before Stop's guard gap.
+    lastView = v;
+    const extras = studio ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
+    const faces = extraFaces(mode, v.redoCount ?? 0);
+    const liveExtra = new Set<ExtraId>();
+    for (const t of extras) {
+      const id = t.id as ExtraId;
+      const shell = v.controls.get(id);
+      const f = faces.get(id);
+      if (f === undefined) continue;
+      const face = shell ?? f;
+      liveExtra.add(id);
+      const b = ensureExtra(id);
+      place(b, t.rect);
+      const key = `${face.label}|${face.hint}|${face.icon}`;
+      if (b.dataset.key !== key) {
+        b.dataset.key = key;
+        b.replaceChildren(icon(doc, face.icon), el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
+        b.setAttribute('aria-label', face.label);
+      }
+      if (face.pressed === undefined) b.removeAttribute('aria-pressed');
+      else b.setAttribute('aria-pressed', String(face.pressed));
+      b.disabled = (face.disabled ?? false) || cb.onAction === undefined;
+      b.classList.toggle('hov', v.hovered === id);
+    }
+    for (const [id, b] of extraButtons) if (!liveExtra.has(id)) { b.remove(); extraButtons.delete(id); }
+
     // Status band, between the toolbar and the canvas (or the card).
     const gap = Math.max(8, Math.floor(CONSTANTS.ui.MIN_TARGET_PX / 7));
     const bandTop = toolbarBottom + gap;
@@ -385,6 +471,32 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;
     btnRecal.disabled = mode.availability === 'starting';
+
+    // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
+    const heard = v.heard ?? null;
+    listen.el.hidden = heard === null;
+    if (!listen.el.hidden) {
+      listen.el.style.top = `${bandTop + bandH + gap}px`;
+      listen.el.style.right = `${gap}px`;
+      const p = mode.pointer.kind;
+      const state = mode.availability === 'stopped' ? { text: 'Off', tone: 'off' as const }
+        : p === 'Held' || p === 'Reanchor' ? { text: p === 'Held' ? 'Locked' : 'Releasing', tone: 'warn' as const }
+          : p === 'Rest' || mode.availability === 'Rest' ? { text: 'Rest', tone: 'off' as const }
+            : mode.inputMode === 'Voice_Rest' ? { text: 'Voice-Rest', tone: 'info' as const }
+              : { text: 'Ready', tone: 'ok' as const };
+      listen.update({ heard, labels: v.labels, calibrated: mode.profile !== null, state });
+    }
+
+    // Status dock: history strip and voice-load HUD (Voice Studio only).
+    dock.render({
+      visible: studio,
+      operations: mode.draw.ink.operations,
+      redoCount: v.redoCount ?? 0,
+      chainRemainingMs: v.chainRemainingMs ?? null,
+      inputMode: mode.inputMode,
+      hud: v.hud ?? null,
+      actionsEnabled: cb.onAction !== undefined,
+    });
 
     // Calibrate & Check card.
     card.hidden = studio;
@@ -463,28 +575,32 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       cb.paint.preview(g, local, c.width, c.height, dpr);
       g.restore();
     }
-    if (v.cursor !== null) {
-      const phase = mode.draw.phase.kind;
-      const colour = phase === 'Preview' ? '#C2410C' : phase === 'Armed' ? '#15803D' : '#2563EB';
-      g.save();
-      g.scale(dpr, dpr);
-      g.lineWidth = 3;
-      g.strokeStyle = colour;
-      g.beginPath();
-      g.arc(v.cursor.x, v.cursor.y, 14, 0, Math.PI * 2);
-      g.stroke();
-      g.fillStyle = colour;
-      g.beginPath();
-      g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-    }
+    const ops = mode.draw.ink.operations;
+    const from = removalFrom !== null && removalFrom < ops.length ? removalFrom : null;
+    g.save();
+    g.scale(dpr, dpr);
+    paintOverlay(g, {
+      pointer: mode.pointer,
+      cursor: v.cursor,
+      phase: mode.draw.phase,
+      canvas: c,
+      headDirection: v.headDirection ?? null,
+      neckWarn: v.neckWarn ?? false,
+      reanchorProgress: v.reanchorProgress ?? null,
+      jawProgress: v.jawProgress ?? null,
+      removal: studio && from !== null ? ops.slice(from) : [],
+      removalFrom: (from ?? 0) + 1,
+    });
+    g.restore();
   }
 
   return {
     render,
     stage,
     destroy() {
+      doc.removeEventListener('keydown', onKey);
+      listen.destroy();
+      dock.destroy();
       root.replaceChildren();
       uninstall();
     },

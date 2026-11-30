@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  Task 7.5 (test-owned). Bench page for png.spec.ts. Served by a Vite dev server rooted at apps/web, so it runs the REAL
+  createApp (src/app.ts) with its real screens, session, canvas renderer and PNG export. Only the two devices are stubbed
+  (no getUserMedia, nothing to capture), so the page can place shapes through native actions and export a PNG in Chromium.
+  Requirements: R9.10 (PNG = committed ink only), R9.8 (Undo), R9.3, R9.5, R12.2.
+  No network call is made by this page; nothing leaves the browser.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>png-bench</title>
+    <style>html,body{margin:0;height:100%}#app{position:fixed;inset:0}</style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from '/src/app.ts';
+
+      // A Profile only has to exist so the session opens Voice Studio; the pipeline is never fed audio in this bench.
+      const profile = {
+        schemaVersion: 2,
+        classes: [{ command: 'PLACE', label: 'ah' }, { command: 'CLUTCH', label: 'ee' }, { command: 'CANCEL', label: 'oo' }],
+        model: { means: [], variances: [] },
+        d2P95: [1, 1, 1],
+        trainingBurstCounts: [5, 5, 5],
+        silenceLevelDb: -79,
+        lowSeparabilityFlag: false,
+        neutralPose: { yawDeg: 0, pitchDeg: 0 },
+        mouthBaseline: { jawOpen: 0, mouthStretch: 0, mouthPucker: 0 },
+        comfortableAmplitude: { jawOpen: 0.5, mouthStretch: 0.5, mouthPucker: 0.5 },
+      };
+
+      const stubDevice = { start: async () => undefined, stop: () => undefined };
+      let app = null;
+      let request = 0;
+      const t = () => performance.now();
+
+      window.__bench = {
+        boot() {
+          app = createApp(document.getElementById('app'), { storage: null, mic: stubDevice, camera: stubDevice });
+          return this.state();
+        },
+        /** Give the session a Profile so it moves to Voice Studio (same event the calibration flow dispatches). */
+        loadProfile() {
+          const m = app.session().state();
+          request += 1;
+          app.session().dispatch({
+            type: 'profile-result', tag: { generation: m.generation, context: m.context, request }, profile, persisted: false, tMs: t(),
+          });
+          return this.state();
+        },
+        /** One native operation, the same operation the voice command performs (R8.5). */
+        act(action) {
+          app.session().dispatch({ type: 'native-action', action, tMs: t() });
+          return this.state();
+        },
+        state() {
+          const m = app.session().state();
+          return {
+            screen: m.screen,
+            availability: m.availability,
+            phase: m.draw.phase.kind,
+            tool: m.draw.phase.kind === 'Move' ? 'Move' : m.draw.phase.tool,
+            operations: m.draw.ink.operations.map((o) => ({ tool: o.tool, a: o.a, b: o.b, colour: o.colour, widthPx: o.widthPx })),
+            canvas: m.layout.canvas,
+            colour: m.draw.ink.colour,
+            widthPx: m.draw.ink.widthPx,
+          };
+        },
+        /** Decode PNG bytes (base64) and read back pixels, so the spec compares decoded pixels, not file sizes. */
+        async probe(base64, points) {
+          const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+          const signature = Array.from(bytes.slice(0, 8));
+          const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const c = document.createElement('canvas');
+          c.width = bmp.width;
+          c.height = bmp.height;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(bmp, 0, 0);
+          const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
+          const at = (x, y) => {
+            const i = (Math.round(y) * width + Math.round(x)) * 4;
+            return [data[i], data[i + 1], data[i + 2], data[i + 3]];
+          };
+          let inked = 0;
+          let minX = width, minY = height, maxX = -1, maxY = -1;
+          for (let y = 0; y < height; y += 1) {
+            for (let x = 0; x < width; x += 1) {
+              const i = (y * width + x) * 4;
+              if (data[i] !== 255 || data[i + 1] !== 255 || data[i + 2] !== 255 || data[i + 3] !== 255) {
+                inked += 1;
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          return {
+            signature, width, height, inked,
+            box: inked === 0 ? null : { minX, minY, maxX, maxY },
+            samples: points.map((p) => at(p.x, p.y)),
+          };
+        },
+        /** Known-answer control for the decoder: a 4×4 PNG with one pure red pixel at (1,2). */
+        async controlPng() {
+          const c = document.createElement('canvas');
+          c.width = 4;
+          c.height = 4;
+          const g = c.getContext('2d');
+          g.fillStyle = '#FFFFFF';
+          g.fillRect(0, 0, 4, 4);
+          g.fillStyle = '#FF0000';
+          g.fillRect(1, 2, 1, 1);
+          const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          let s = '';
+          for (const b of buf) s += String.fromCharCode(b);
+          return btoa(s);
+        },
+        destroy() { if (app !== null) { app.destroy(); app = null; } },
+      };
+      window.__benchReady = true;
+    </script>
+  </body>
+</html>

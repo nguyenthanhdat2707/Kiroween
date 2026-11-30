@@ -659,7 +659,7 @@ const v4Stage = (key, title, fn) => async () => {
   const r = begin('V4 · ' + title);
   try { const checks = await fn(r); V4.res[key] = { checks, verdict: verdict(checks) }; v4Render(); return true; }
   catch (e) { if (String(e.message) !== 'aborted') { console.error(e); H.setSys('Lỗi V4: ' + e.message, 'bad'); logEvent('test-error', { msg: String(e.message) }); } else banner('Đã dừng', 'Chặng bị dừng.'); return false; }
-  finally { v4t.target = null; v4t.nums = false; end(r); }
+  finally { v4t.target = null; v4t.nums = false; H.clearClutch('v4-stage-end'); end(r); }
 };
 // 1 · 0:00–2:15 quick calibration. It runs through runCal (which owns its own run), so this stage only reads the result.
 const v4s1 = async () => {
@@ -705,6 +705,7 @@ const v4s3 = v4Stage('s3', 'Khóa/nhả ×5', async r => {
   try {
     for (let i = 0; i < plan.length; i++) {
       const p = plan[i], b = H.freeBox(); v4t.target = p.edge === 'right' ? { x: b.x1 - 20, y: (b.y0 + b.y1) / 2 } : { x: (b.x0 + b.x1) / 2, y: b.y1 - 14 };
+      ev = null; H.clearClutch('v4s3-cycle-start');   // a Held left over from a timed-out cycle would answer every later hold with noop:clutch-busy
       ev = { log: [], cmds: [], drift: 0, faceLostMax: 0 }; const shapes0 = D.shapes.length; let aRef = null;
       if (p.A) { H.activate('menu:Line'); D.A = [b.x0 + 80, b.y0 + 90]; D.phase = 'Preview'; aRef = D.A; H.bumpEpoch(); }
       bn.since = null; bn.end = performance.now() + 25000;

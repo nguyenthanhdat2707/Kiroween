@@ -1,4 +1,4 @@
-import type { CandidateId, ContextId, MonoMs, Rejection } from '@vj/contracts';
+import type { CandidateId, ContextId, MonoMs, Mouth, Rejection, TargetId } from '@vj/contracts';
 import { CONSTANTS, REJECTION_ORDER } from '@vj/dsp';
 import { createHistory, latchAt, latestAt } from './history.ts';
 import type {
@@ -7,6 +7,9 @@ import type {
 } from './types.ts';
 
 const { head: headDefaults, fusion: historyDefaults } = CONSTANTS;
+// Held snapshots carry this synthetic target with live face eligibility and the held anchor.
+export const RESUME_CLUTCH_TARGET = 'control:ResumeClutch' satisfies TargetId;
+const mouthChannels: readonly (keyof Mouth)[] = ['jawOpen', 'mouthStretch', 'mouthPucker'];
 
 function rejected(
   candidate: Pick<DetectedCandidate, 'onsetMs'>,
@@ -32,32 +35,41 @@ function faceValid(face: FaceObservation | undefined, tMs: MonoMs): face is Face
     && tMs - face.head.tMs < headDefaults.FACE_LOCK_MS;
 }
 
-function hasPlaceMotion(candidate: DetectedCandidate, evidence: CandidateEvidence, config: FusionConfig): boolean {
+function hasMouthMotion(
+  candidate: Extract<DetectedCandidate, { ok: true }>, evidence: CandidateEvidence, config: FusionConfig,
+): boolean {
   const calibration = evidence.mouthBaseline && evidence.comfortableAmplitude ? evidence : config;
-  const baseline = calibration.mouthBaseline?.jawOpen;
-  const amplitude = calibration.comfortableAmplitude?.jawOpen;
-  if (baseline === undefined || amplitude === undefined || !Number.isFinite(baseline)
-    || !Number.isFinite(amplitude) || amplitude <= 0) return false;
-
-  // Final design §2.3 and H4 PROMPT-v4 use the jaw peak above the user's baseline.
-  return evidence.faceHistory.some(({ context, head, pointer }) =>
-    context === evidence.context && contextMatches(pointer, evidence) && head.faceFound
+  const frames = evidence.faceHistory.filter(({ context, head, pointer }) =>
+    context === evidence.context && contextMatches(pointer, evidence) && head.faceFound && pointer.eligible
     && head.tMs <= evidence.tMs && Math.abs(head.tMs - candidate.onsetMs) <= config.mouthWindowMs
-    && Number.isFinite(head.jawOpen) && head.jawOpen > baseline
-    && head.jawOpen - baseline + Number.EPSILON >= config.channelMotionFraction * amplitude,
   );
+  // H4 mouthCheck: PLACE uses the peak over rest; ee and oo use the observed range.
+  const channels = candidate.command === 'PLACE' ? ['jawOpen'] as const : mouthChannels;
+  return channels.some((channel) => {
+    const amplitude = calibration.comfortableAmplitude?.[channel];
+    if (amplitude === undefined || !Number.isFinite(amplitude) || amplitude <= 0) return false;
+    const samples = frames.map(({ head }) => head[channel]).filter(Number.isFinite);
+    if (samples.length === 0) return false;
+    const floor = candidate.command === 'PLACE' ? calibration.mouthBaseline?.jawOpen : Math.min(...samples);
+    if (floor === undefined || !Number.isFinite(floor)) return false;
+    const movement = Math.max(...samples) - floor;
+    return movement > 0 && movement + Number.EPSILON >= config.channelMotionFraction * amplitude;
+  });
 }
 
 export function fuseCandidate(candidate: DetectedCandidate, evidence: CandidateEvidence, config: FusionConfig): Decision {
   const { onsetMs } = candidate;
   const { pointerHistory, faceHistory, context, layoutRevision, tMs } = evidence;
-  const lookupMs = onsetMs - config.latchLeadMs;
-  const latchSample = latestAt(pointerHistory, lookupMs, (pointer) => pointer.tMs);
   const onset = latestAt(faceHistory, onsetMs, (face) => face.head.tMs);
   const commit = latestAt(faceHistory, tMs, (face) => face.head.tMs);
-  const latch = evidence.latch === undefined
+  const heldAtOnset = onset?.pointer.targetId === RESUME_CLUTCH_TARGET;
+  const heldAtCommit = commit?.pointer.targetId === RESUME_CLUTCH_TARGET;
+  const lookupMs = heldAtOnset ? onsetMs : onsetMs - config.latchLeadMs;
+  const latchSample = heldAtOnset ? undefined : latestAt(pointerHistory, lookupMs, (pointer) => pointer.tMs);
+  const latch = heldAtOnset ? null : (evidence.latch === undefined
     ? latchAt(pointerHistory, onsetMs, context, layoutRevision, config)
-    : evidence.latch;
+    : evidence.latch);
+  const heldPosition = heldAtOnset && heldAtCommit ? commit.pointer.position : null;
   const covered = evidence.faceWindowCovered
     ?? (commit !== undefined && commit.head.tMs >= onsetMs + config.mouthWindowMs);
 
@@ -66,19 +78,24 @@ export function fuseCandidate(candidate: DetectedCandidate, evidence: CandidateE
   const crossingContext = pointerHistory.some((pointer) =>
     pointer.tMs >= lookupMs && pointer.tMs <= tMs && !contextMatches(pointer, evidence),
   );
-  if (crossingContext || (latchSample && !contextMatches(latchSample, evidence))
+  const bothFacesValid = faceValid(onset, onsetMs) && faceValid(commit, tMs);
+  if (crossingContext || (bothFacesValid && heldAtOnset !== heldAtCommit) || (latchSample && !contextMatches(latchSample, evidence))
     || (latch && (latch.context !== context || latch.layoutRevision !== layoutRevision))
     || [onset, commit].some((face) => face && (face.context !== context || !contextMatches(face.pointer, evidence)))) {
     rejections.push({ reason: 'mode-changed' });
   }
-  if (evidence.lockedOut) rejections.push({ reason: 'locked-out' });
-  if (!latch) {
+  if (evidence.lockedOut || (heldAtOnset && candidate.ok && candidate.source === 'voice' && candidate.command === 'PLACE')) {
+    rejections.push({ reason: 'locked-out' });
+  }
+  if (!heldAtOnset && !latch) {
     rejections.push({ reason: 'face-invalid', detail: 'missing-latch' });
-  } else if (!covered || !faceValid(onset, onsetMs) || !faceValid(commit, tMs) || commit.pointer.raw === null) {
+  } else if (!covered || !bothFacesValid
+    || (heldAtOnset ? heldPosition === null : commit.pointer.raw === null)) {
     rejections.push({ reason: 'face-invalid', detail: 'face-stale' });
   }
-  if (candidate.ok && (candidate.command !== 'PLACE' || candidate.source !== 'voice'
-    || !hasPlaceMotion(candidate, evidence, config))) {
+  if (candidate.ok && (candidate.source === 'voice'
+    ? !hasMouthMotion(candidate, evidence, config)
+    : candidate.command !== 'PLACE')) {
     rejections.push({ reason: 'no-mouth' });
   }
 
@@ -87,8 +104,9 @@ export function fuseCandidate(candidate: DetectedCandidate, evidence: CandidateE
     if (rejection) return rejected(candidate, evidence, rejection);
   }
 
-  // The checks above require a successful detection, a latch and a valid commit pose.
-  if (!candidate.ok || !latch || !commit?.pointer.raw) {
+  const rawPosition = commit?.pointer.raw ?? heldPosition;
+  const latchedPosition = heldPosition ?? latch?.position;
+  if (!candidate.ok || !latchedPosition || !rawPosition) {
     throw new Error('Incomplete command evidence');
   }
   return {
@@ -101,9 +119,9 @@ export function fuseCandidate(candidate: DetectedCandidate, evidence: CandidateE
       onsetMs,
       command: candidate.command,
       source: candidate.source,
-      rawPosition: { ...commit.pointer.raw },
-      latchedPosition: { ...latch.position },
-      targetId: latch.targetId,
+      rawPosition: { ...rawPosition },
+      latchedPosition: { ...latchedPosition },
+      targetId: heldAtOnset ? RESUME_CLUTCH_TARGET : latch?.targetId ?? null,
     },
   };
 }
@@ -200,7 +218,9 @@ export function createFusion(mode: InputMode, config: FusionConfig): Fusion {
       if (latest && active.layoutRevision === null) active.layoutRevision = latest.layoutRevision;
       const layoutRevision = active.layoutRevision ?? 0;
       if (active.latch === undefined && latest && latest.tMs >= active.onsetMs - config.latchLeadMs) {
-        active.latch = latchAt(pointers, active.onsetMs, context, layoutRevision, config);
+        const lookup = latestAt(pointers, active.onsetMs - config.latchLeadMs, (pointer) => pointer.tMs);
+        active.latch = lookup?.targetId === RESUME_CLUTCH_TARGET
+          ? null : latchAt(pointers, active.onsetMs, context, layoutRevision, config);
       }
 
       const candidate = active.completed;

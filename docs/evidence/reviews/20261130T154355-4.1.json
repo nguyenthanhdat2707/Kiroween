@@ -1,0 +1,24 @@
+{
+  "verdict": "pass",
+  "summary": "I could not run git diff or read the spec requirement texts, because the shell permission request failed on every attempt. This review covers only the current contents of packages/vj-vision/src/{types,geometry,head}.ts, which are the three files in scope.json 'changed'; the diff itself and the test results were not checked. Two concerns about the pitch mapping and the work-zone pitch limit need owner confirmation against R13.x, and no block-level defect was found in what was read.",
+  "findings": [
+    {
+      "severity": "concern",
+      "location": "packages/vj-vision/src/head.ts, stepHeadPointer (work-zone check)",
+      "evidence": "params.yawRangeDeg + defaults.YAW_LOCK_MARGIN_DEG, defaults.TURN_LOCK_DEG,",
+      "trigger": "The work zone is called with TURN_LOCK_DEG (28) as the pitch-down limit. The constants manifest defines PITCH_DOWN_DEG=14 for pitch down, and head.ts never reads it.",
+      "consequence": "Head pitch down is allowed to 28 degrees before the work zone closes, not 14, so the pointer can stay live in a pose the manifest excludes.",
+      "requirement_id": "none",
+      "fix": "Pass defaults.PITCH_DOWN_DEG as the fourth argument to inWorkZone, or confirm in the spec that TURN_LOCK_DEG is intended for pitch."
+    },
+    {
+      "severity": "concern",
+      "location": "packages/vj-vision/src/head.ts, project()",
+      "evidence": "y: bounds.height * ((params.pitchUpDeg - pose.pitchDeg) / (params.pitchUpDeg + params.pitchDownDeg))",
+      "trigger": "The pose is relative to the neutral pose, so a neutral head (relative pitch 0) maps to y = height × 10/24, not the vertical centre.",
+      "consequence": "The resting pointer sits above centre, which can conflict with CENTRE_TOLERANCE_PX and the recentre behaviour if those assume the centre is the neutral point.",
+      "requirement_id": "none",
+      "fix": "Confirm the intended neutral position in the spec; if it is the centre, map relative pitch 0 to height/2 by using pitchUpDeg = pitchDownDeg or an offset."
+    }
+  ]
+}

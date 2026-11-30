@@ -1,0 +1,1 @@
+Edit packages/vj-fusion/test/fusion.test.ts (sub-task 5.3): task 10.2 has landed, so remove describe.skip from the block 'CLUTCH and CANCEL accept any mouth channel (impl 10.2)' and its header TODO. Run npx vitest run packages/vj-fusion/test and report. Follow docs/build/prompts/test-common.md.

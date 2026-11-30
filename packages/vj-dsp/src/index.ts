@@ -17,3 +17,6 @@ export * from './labelTrack.ts';
 export * from './evaluation.ts';
 export * from './verdict.ts';
 export * from './sweep.ts';
+export * from './dtw.ts';
+export * from './enrollment.ts';
+export * from './templateMatcher.ts';

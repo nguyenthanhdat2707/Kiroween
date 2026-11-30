@@ -44,7 +44,7 @@ START=$(date -Iseconds)
 echo "== $LABEL · Kiro $AGENT · $MODEL · $START =="
 echo "   prompt: $PROMPT"
 echo "   output: $OUTPUT"
-P="Follow the instructions in $PROMPT exactly. Your output file is $OUTPUT."
+P="Follow the instructions in $PROMPT exactly. Write every file your task lists (its Owns: paths); $OUTPUT is only where the coordinator will look first, it does not limit your scope."
 if [ "$AGENT" = spec ]; then
   kiro-cli chat --v3 --no-interactive --trust-workspace --mode spec --model "$MODEL" --trust-tools=read,write "$P" \
     --output-format stream-json >"$RAW/$SAFE-$TS.out" 2>"$RAW/$SAFE-$TS.err"

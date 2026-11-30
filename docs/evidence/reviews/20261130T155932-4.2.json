@@ -1,0 +1,24 @@
+{
+  "verdict": "block",
+  "summary": "Scoped review of packages/vj-fusion/src/fusion.ts and types.ts. Voice PLACE acceptance depends on a mouth profile that createFusion does not receive from its config unless the caller also supplies one per voice-end, so without that wiring every ah is rejected as no-mouth. Git diff commands failed on permission requests, so this review uses file reads of the working tree rather than the diff.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "packages/vj-fusion/src/fusion.ts: resolve(), evidence construction (`const { mouthBaseline, comfortableAmplitude } = active.mouthCalibration ?? config;`) and hasPlaceMotion()",
+      "evidence": "const { mouthBaseline, comfortableAmplitude } = active.mouthCalibration ?? config; ... if (baseline === undefined || amplitude === undefined || !Number.isFinite(baseline) || !Number.isFinite(amplitude) || amplitude <= 0) return false;",
+      "trigger": "createFusion(mode, config) is called with a config that has no mouthBaseline/comfortableAmplitude, and the voice-end evidence has no mouthCalibration (the default in the current DetectorEvidence path, and the test header says createFusion receives no mouth profile).",
+      "consequence": "hasPlaceMotion returns false for every candidate, so every voiced ah is rejected as no-mouth and no PLACE command is emitted. This blocks the Line/Undo/PNG slice that depends on PLACE (R14.5) and the one-event-per-accepted-candidate rule.",
+      "requirement_id": "4.2 (R14.3–R14.7)",
+      "fix": "Require the mouth profile in FusionConfig (or pass it on every voice-end), then add a createFusion-level test that expects one command for a voiced PLACE with a jaw peak above baseline."
+    },
+    {
+      "severity": "concern",
+      "location": "packages/vj-fusion/src/fusion.ts: hasPlaceMotion() threshold (`head.jawOpen - baseline + Number.EPSILON >= config.channelMotionFraction * amplitude`)",
+      "evidence": "tasks.md 4.2: \"fuseCandidate for ah (jawOpen ≥ CHANNEL_MOTION_FRACTION within MOUTH_WINDOW_MS)\"; code comment: \"Final design §2.3 and H4 PROMPT-v4 use the jaw peak above the user's baseline.\"",
+      "trigger": "A user whose resting jawOpen baseline is nonzero, so the baseline-relative delta and the absolute jawOpen comparison accept different peaks.",
+      "consequence": "Accepted and rejected ah peaks diverge from the task text for nonzero-baseline users; the spec wording and the implementation disagree.",
+      "requirement_id": "4.2 (R14.3–R14.4)",
+      "fix": "Check design.md §2.3; if it states the absolute form, compare head.jawOpen ≥ channelMotionFraction × amplitude, otherwise record the baseline-relative form in docs/spec-debate/."
+    }
+  ]
+}

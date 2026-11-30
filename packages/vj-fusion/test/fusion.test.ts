@@ -5,8 +5,6 @@
 // Properties: P27 (fusion rejection), P28 (one event per candidate, one reason per rejection),
 //             P29 (latch positions; exactly-once across resets for createFusion).
 // Interface source: packages/vj-fusion/src/{fusion,types}.ts, ARCHITECTURE-v2 sections 2-4.
-// TODO: enable describe 'fuseCandidate: CLUTCH and CANCEL accept any mouth channel (impl 10.2)' in task 10.2 (Paired: 14.x).
-//       It is describe.skip until then because its behaviour belongs to task 10.2, not the Day-1 gate.
 //
 // Scenario geometry (all times on a 25 ms grid): onset 2000, voiced end 2150, commit 2250. Face observations and
 // pointer samples cover 1700..2450. Mouth baseline is zero so the motion rule reads the same whether or not the
@@ -213,8 +211,7 @@ describe('fuseCandidate: PLACE needs jawOpen motion (Validates: R14.3, R14.4; Pr
   });
 });
 
-// enable in task 10.2 (Paired: 14.x)
-describe.skip('fuseCandidate: CLUTCH and CANCEL accept any mouth channel (impl 10.2) (Validates: R14.4; Property 27)', () => {
+describe('fuseCandidate: CLUTCH and CANCEL accept any mouth channel (impl 10.2) (Validates: R14.4; Property 27)', () => {
   it.each(['CLUTCH', 'CANCEL'] as const)('%s is accepted on any one of jawOpen, mouthStretch, mouthPucker and rejected with none', (command) => {
     for (const channel of MOUTH_KEYS) {
       expect(decide(command, { mouthAt: peak(channel, 0.5, ONSET) }).kind).toBe('command');

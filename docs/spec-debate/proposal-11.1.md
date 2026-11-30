@@ -1,0 +1,10 @@
+# Task 11.1 test properties for percentile rejection
+
+Task 11.1 and the km findings specify a standardized nearest-centroid classifier with a rejection radius of `MOUTH_REJECT_FACTOR × p95` for each class. The paired run passed all 32 clutch tests and 8 of 11 mouth tests. Three mouth properties need revision.
+
+- [mouth.test.ts:106](../../packages/vj-vision/test/mouth.test.ts#L106) requires every training frame to be accepted. [mouth.test.ts:117](../../packages/vj-vision/test/mouth.test.ts#L117) repeats this requirement for every `ah-shape` training frame. The generator can produce a class with 59 identical frames and one outlier. In one varying feature with an outlier of 1 and all other values 0, the centroid is 1/60. The outlier is 59 times farther away than the p95 distance. Standardization scales both distances equally, so the specified 1.5 multiplier rejects it.
+- [mouth.test.ts:160](../../packages/vj-vision/test/mouth.test.ts#L160) requires every selected pair's raw fixture midpoint to be rejected. The observed failing pair was `rest` and `ah-shape`. The fixture checks raw centroid separation. The classifier uses normalized distances and compares to the nearest of all six fitted centroids, whose radii also vary across runs. The raw separation check does not establish that the midpoint is outside those fitted radii.
+
+Keep the specified rejection rule. Test acceptance at or within the fitted radius and rejection immediately beyond it, including for a frame used in training. Use properly separated fixtures to test that negative samples stay outside the open class. For midpoint rejection, constrain the fixture so the normalized midpoint is outside every fitted radius, or assert against the measured cutoff for the nearest fitted centroid.
+
+The paired failures reproduced with seed `20261129`. Both task gates returned `NOT_READY` in the shared worktree. The gate's separate rerun was blocked by incomplete DSP imports and a busy browser port. [10.1 gate](../evidence/gates/20261130T163442-10.1.json) · [11.1 gate](../evidence/gates/20261130T163442-11.1.json)

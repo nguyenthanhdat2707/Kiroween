@@ -155,7 +155,7 @@ export function createNoiseModel(C, IMPL) {
 // vetoT: end time of the latest streak of VETO_HOPS hops with YIN hold ≥ YIN_CLOSE_SCORE and db ≥ floor + VETO_DB, independent of runs and labels (Voice-Rest veto).
 export function createSegmenter(C, IMPL) {
   const noise = createNoiseModel(C, IMPL), hopMs = IMPL.HOP_MS;
-  let run = null, quarantine = true, quiet = 0, streak = 0, streakFirst = null, streakPre = -1e9, lastHoldT = -1e9, vetoRun = 0, vetoT = -1e9, last = { strong: false, holds: false };
+  let run = null, quarantine = true, quiet = 0, streak = 0, streakFirst = null, streakHops = [], streakPre = -Infinity, lastHoldT = -Infinity, vetoRun = 0, vetoT = -1e9, last = { strong: false, holds: false };
   const summary = r => {
     const held = r.held, lastH = r.lastHold || r.first, span = lastH.n - r.first.n + 1, sf = held.map(x => x.sfm).filter(v => v != null);
     return { tOnset: r.first.t, lastOpenT: lastH.t, durMs: span * hopMs, n: span, nVoiced: held.length, voicedFrac: held.length / span,
@@ -169,7 +169,7 @@ export function createSegmenter(C, IMPL) {
     const floor = run ? run.floorAtOnset : noise.floor, maxHops = Math.round(C.BURST_MAX_MS / hopMs), endHops = C.END_CONFIRM_HOPS;
     const strong = h.db >= floor + C.ENERGY_OPEN_DB && h.yinOpen >= C.YIN_OPEN_SCORE, holds = h.db >= floor + C.ENERGY_HOLD_DB && h.yinHold >= C.YIN_CLOSE_SCORE;
     last = { strong, holds };
-    if (strong) { if (streak === 0) { streakFirst = h; streakPre = lastHoldT; } streak++; } else streak = 0;   // streakPre = last hold BEFORE this streak
+    if (strong) { if (streak === 0) { streakFirst = h; streakPre = lastHoldT; streakHops = []; } streakHops.push(h); streak++; } else streak = 0;   // streakPre = last hold BEFORE this streak (−Infinity when there was none since reset: preSilence is then Infinity, which callers log as null)
     vetoRun = h.yinHold >= C.YIN_CLOSE_SCORE && h.db >= noise.floor + C.VETO_DB ? vetoRun + 1 : 0; if (vetoRun >= C.VETO_HOPS) vetoT = h.t;
     if (holds) { quiet = 0; lastHoldT = h.t; } else quiet++;
     if (quarantine && quiet >= endHops) quarantine = false;
@@ -181,7 +181,7 @@ export function createSegmenter(C, IMPL) {
             ev.push({ type: 'end', reason: 'pre-silence', b: { tOnset: streakFirst.t, lastOpenT: h.t, durMs: 0, n: 0, nVoiced: 0, voicedFrac: 0, sfmMed: null, sfmCoverage: 0, sfmBase: null, floorAtOnset: floor, meanAboveFloor: 0, preSilence: pre, frames: [] } });
             quarantine = true; quiet = 0; streak = 0;
           } else {
-            run = { first: streakFirst, lastHold: h, held: [streakFirst, h], floorAtOnset: noise.floor, sfmBase: noise.sfmBase(), preSilence: pre };
+            run = { first: streakFirst, lastHold: h, held: streakHops.slice(), floorAtOnset: noise.floor, sfmBase: noise.sfmBase(), preSilence: pre };   // every strong hop of the streak is a hold hop (YIN open ⇒ hold), so the run starts with all of them, whatever ONSET_HOPS is
             ev.push({ type: 'start', t: streakFirst.t, preSilence: pre });
           }
         }
@@ -194,6 +194,6 @@ export function createSegmenter(C, IMPL) {
     noise.update(h.t);
     return ev;
   }
-  return { push, noise, reset(keepNoise) { clear(); lastHoldT = -1e9; vetoT = -1e9; if (!keepNoise) noise.reset(); },
+  return { push, noise, reset(keepNoise) { clear(); lastHoldT = -Infinity; vetoT = -1e9; if (!keepNoise) noise.reset(); },
     get running() { return run !== null; }, get quarantined() { return quarantine; }, get last() { return last; }, get vetoT() { return vetoT; }, get lastHoldT() { return lastHoldT; }, get streak() { return streak; } };
 }

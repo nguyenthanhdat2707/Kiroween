@@ -1,0 +1,15 @@
+{
+  "verdict": "pass",
+  "summary": "Reviewed the only file in both task 9.1's Owns and the scope `changed` list, `apps/web/src/draw/model/history.ts` (untracked, new). It implements the two-stack undo/redo, the revision guard, the batch redo and the chain timer that R9.8 and the task describe, and its `CONSTANTS.feedback` and `DrawOperation` imports resolve. One concern: a NaN count empties the whole history, and the modified tracked files outside Owns were not reviewed.",
+  "findings": [
+    {
+      "severity": "concern",
+      "location": "apps/web/src/draw/model/history.ts, undoBatch (const k = clampInt(n, 0, h.entries.length))",
+      "evidence": "const k = clampInt(n, 0, h.entries.length); if (k === 0) return h; const cut = h.entries.length - k; const batch = h.entries.slice(cut); const entries = h.entries.slice(0, cut);",
+      "trigger": "undoBatch is called with n = NaN. setPanelN passes a non-numeric value through clampInt, which returns NaN, and confirmPanel then forwards that n to undoBatch. Only the UI caller that supplies n is outside this file, so reachability is not confirmed.",
+      "consequence": "k is NaN, so the k === 0 guard does not fire. cut becomes NaN, slice(NaN) behaves like slice(0), and entries becomes []. Every shape moves into redo in one batch, and the canvas goes blank in a single confirm.",
+      "requirement_id": "9.8",
+      "fix": "In clampInt, return lo when v is NaN, e.g. `if (Number.isNaN(v)) return lo;` before Math.floor, or guard `if (!Number.isInteger(k) || k === 0) return h;` in undoBatch."
+    }
+  ]
+}

@@ -4,7 +4,9 @@
 
 Implements `requirements.md` (R1–R19) and `design.md`; module map and thin slice from ARCHITECTURE-v2 (§4, §9). Packages `@vj/contracts` (types only), `@vj/dsp`, `@vj/vision`, `@vj/fusion` in `packages/vj-{contracts,dsp,vision,fusion}`; `apps/web` holds adapters, reducer, UI. Edges: contracts ← dsp ← vision ← fusion.
 
-**Order.** Day 1 (1–8): camera → head pointer → voiced `ah` (energy + voicing + jaw gate) → Line A/B → Undo → PNG, minimal DSP. Day 2 (9–15): clutch, toolbar menu button, Voice-Rest, mouth classifier, undo/redo/history, rain-proof audio, "what is heard". Day 3 (16–20): themes, log/tuning, evaluation, evidence.
+**Order.** Day 1 (1–8): camera → head pointer → voiced `ah` (energy + voicing + jaw gate) → Line A/B → Undo → PNG, minimal DSP. Day 2 (9–15, plus block 21): clutch, toolbar menu button, Voice-Rest, mouth classifier, undo/redo/history, rain-proof audio, "what is heard", sound enrollment. Day 3 (16–20): themes, log/tuning, evaluation, evidence.
+
+**Amendment A1, sound enrollment (owner-approved, `docs/spec-debate/DESIGN-sound-enrollment.md`).** Block 21 (listed between 14 and checkpoint 15; numbered 21 so existing IDs stay stable) adds Chosen_Words, Enrollment, the distinctness check, the Verification_Round and the DTW template matcher, and extends earlier files only through the `(extends N.M)` paths in 21.1–21.3. Task 1.4 does not stub the three new dsp modules; 21.1 creates them. The Day-1 Gaussian path stays as the fallback for schema 2 Profiles.
 
 **Commands (owner, 30/11).** `ee` = CLUTCH (lock/release), `ah` = PLACE (confirm), `oo` = CANCEL (undo), silent open–close = PLACE in Voice-Rest. The menu is a toolbar button, not voice. `Command = 'PLACE' | 'CLUTCH' | 'CANCEL'`.
 
@@ -24,12 +26,13 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - Paired: 2.1. _Requirements: R12.1, R16.1_
   - [ ] 1.2 Contracts (types only) [impl]
     - Owns: `packages/vj-contracts/src/index.ts`.
-    - Shared types and `CommandEvent`, `Rejection` (closed R14.10 set + typed `detail`) per ARCHITECTURE-v2 §2.
+    - Shared types and `CommandEvent`, `Rejection` (closed R14.10 set + typed `detail`) per ARCHITECTURE-v2 §2. A1: the set changes in 21.1 (`unknown-sound` replaces `unknown-d2`; `ambiguous` and `inconsistent-take` added).
     - Paired: 2.1. _Requirements: R14.8, R14.10, R5.8, R?-command-table_
   - [ ] 1.3 Constants module [impl]
     - Owns: `packages/vj-dsp/src/{constants,types,credits}.ts`.
     - The one module for every named constant: frozen `CONSTANTS`, `TUNABLES` ({initial,min,max}), `TUNING_STEP` (name → T1–T6 | R | V4 | fixed), values as in the Constants manifest; no other file declares a threshold. Also `REJECTION_ORDER`, `CREDITED_FUNCTIONS`.
-    - Paired: 2.1. _Requirements: R6.3, R6.7, R14.10, R18.2, R?-clutch, R?-rain-segmentation, R?-mouth-classifier_
+    - A1: the manifest gains the enrollment/matcher group, `CAPTURE_TIMEOUT_MS` becomes 15000 and `TEACH_BURSTS` is removed; 21.1 makes those edits (extends 1.3), so this task's ownership is unchanged.
+    - Paired: 2.1. _Requirements: R1.5, R6.3, R6.7, R14.10, R18.2, R20.9, R?-clutch, R?-rain-segmentation, R?-mouth-classifier_
   - [ ] 1.4 Typed stubs (dsp, vision, fusion, web model) [impl]
     - Owns: `packages/vj-dsp/src/{index,framer,mfcc,energy,voicing,gaussian,gates,command,noiseFloor,calibration,profile,separability,wav,labelTrack,evaluation,verdict,sweep}.ts`, `packages/vj-vision/src/{index,types,geometry,head,clutch,mouth}.ts`, `packages/vj-fusion/src/{index,types,history,fusion,jaw}.ts`, `apps/web/src/model/**`.
     - Signatures per ARCHITECTURE-v2 §2–§4, bodies throw `NotImplemented`. Web model: closed `AppEvent`/`AppEffect`, `Pointer` (Tracking, Held, Reanchor, SafetyHold, Rest, Inactive), `Overlay` (None, Menu, History), `LayoutSnapshot`, `FaceFrame`.
@@ -57,8 +60,8 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - Paired: 5.1. _Requirements: R4.2–R4.5, R4.7, R4.8, R14.1, R14.2, R14.10_
   - [ ] 3.3 Minimal calibration, profile, separability [impl]
     - Owns: `packages/vj-dsp/src/{calibration,profile,separability}.ts` (extends 1.4).
-    - Capture tracker, `calibrateFromSignal`, schema-2 serialize/parse (never throws), pair metric; no Profile without all three classes; 2 s + 3 × (7 s + 2 s) = 29 s.
-    - Paired: 5.2. _Requirements: R1.1–R1.10, R2.1, R2.2, R2.4_
+    - Capture tracker, `calibrateFromSignal`, schema-2 serialize/parse (never throws), pair metric; no Profile without all three classes; Day-1 bound 2 s + 3 × (7 s + 2 s) = 29 s. A1: this is the Gaussian_Fallback path only. R1.6 is now 55 s / 105 s, and 21.1 replaces the bound with `calibrationMaxDurationMs` (53 s / 104 s, `CAPTURE_TIMEOUT_MS` 15000) in the same file; the 29 s bound has no gate use after 21.4.
+    - Paired: 5.2. _Requirements: R1.1–R1.10 (Day-1 path; reworked by 21.1), R2.2, R2.4 (A1: Gaussian_Fallback only; R2.1 moves to 21.1)_
 
 - [ ] 4. Day 1: vision and fusion (minimal)
   - [ ] 4.1 Geometry and Head_Pointer [impl]
@@ -77,8 +80,8 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - **P1, P2, P3, P4, P9, P10, P11, P16, P26** — R1.8, R3.2, R3.3, R4.2–R4.8, R6.1, R6.2, R14.1, R14.2
   - [ ] 5.2 Calibration, profile, separability tests [test]
     - Owns: `packages/vj-dsp/test/{calibration,profile,separability}*.test.ts`.
-    - 29000 ms ≤ 30 s; second failed class gives no Profile; noisy-room warning.
-    - **P5, P6, P7** — R1.5, R1.7, R1.10, R1.11, R2.1, R2.2, R2.4
+    - Day-1 bound 29000 ms ≤ 30 s (A1: superseded by R1.6; 21.4 extends this file with 53000 / 104000 ms against 55 s / 105 s); second failed class gives no Profile; noisy-room warning.
+    - **P5, P6, P7** — R1.5, R1.7, R1.10, R1.11, R2.2, R2.4 (A1: P5 moves to the Enrollment window in 21.4; P6 also covers schema 3; P7 is the Gaussian_Fallback only)
   - [ ] 5.3 Vision and fusion tests [test]
     - Owns: `packages/{vj-vision,vj-fusion}/test/{head,geometry,fusion,history}*.test.ts`.
     - Mapping monotonic, filter and leash tested apart; face gaps 119/120, 499/500 ms; latch sweep 0/100/150 ms; exactly once across resets.
@@ -111,7 +114,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - Paired: 19.2. _Requirements: R16.3, R16.5_
   - [ ] 6.7 Minimal calibration flow and shell [impl]
     - Owns: `apps/web/src/calibration/{controller,silence}.ts`, `apps/web/src/storage/{profile,store}.ts`, `apps/web/src/ui/{screens,start}.ts`, `apps/web/src/{app,main}.ts`.
-    - One start gesture, then calibration (silence, Neutral_Pose, three sounds, one retry, no skip, banner); validated Profile store; Voice Studio with cursor, fixed Line/Undo/Export, indicators, notice, 1366×768 without scroll.
+    - One start gesture, then calibration (silence, Neutral_Pose, three sounds, one retry, no skip, banner); validated Profile store; Voice Studio with cursor, fixed Line/Undo/Export, indicators, notice, 1366×768 without scroll. A1: word entry, the three Enrollments, the Distinctness_Check and the unverified/legacy banners replace the Day-1 three-sound step in 21.2 (extends this task).
     - Paired: 7.4. _Requirements: R1.2–R1.12, R1.14, R7.1, R12.2, R12.3, R12.7, R12.8_
 
 - [ ] 7. Day 1: web tests and slice proof
@@ -129,7 +132,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - _Requirements: R6.7, R16.2, R16.5_
   - [ ] 7.4 Calibration, store, screen tests [test]
     - Owns: `apps/web/e2e/unit/{calibrationController,stores,screens}*.test.ts`.
-    - Silence first; face <80% saves no pose; one retry then no Profile; no raw samples kept; delete leaves none; no skip path.
+    - Silence first; face <80% saves no pose; one retry then no Profile; no raw samples kept; delete leaves none; no skip path. A1: Enrollment, word and verification cases are tested in 21.5 (extends this file's `calibrationController*` and `stores*`).
     - **P6** — R1.2–R1.12, R1.14, R12.7
   - [ ] 7.5 Day-1 slice proof [test]
     - Owns: `apps/web/e2e/unit/slice.test.ts`, `apps/web/e2e/{slice,png}.spec.ts`, `apps/web/e2e/fixtures/png-bench.html`.
@@ -186,7 +189,8 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - Owns: `packages/vj-dsp/src/{noiseFloor,calibration}.ts` (calibration extends 3.3).
     - Floor ring of idle hops (p70, EMA rise, immediate fall). Veto when M ≥ B − `SFM_REL_MARGIN` only if the background qualifies, else log `sfm-skipped`. Teaching runs the same segmenter and rules (model-free checks, no teaching-only thresholds) and shows specific reasons.
     - Replaces the Day-1 absolute `SFM_VETO` = 0.5 (250–3500 Hz) with the room-relative check and removes the `SFM_VETO` constant from the constants module and manifest.
-    - Paired: 14.3. _Requirements: R1.4–R1.7, R1.15, R4.2, R4.5, R?-rain-segmentation_
+    - A1: the same segmenter and rules serve Enrollment Takes (`createTakeSegmenter` in 21.1, R1.16).
+    - Paired: 14.3. _Requirements: R1.4–R1.7, R1.15, R1.16, R4.2, R4.5, R?-rain-segmentation_
 
 - [ ] 13. Live "what is heard"
   - [ ] 13.1 Heard model and HUD [impl]
@@ -205,15 +209,41 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - **P?-clutch-nojump, P?-mouth, P25, P27, P30, P33** — R10.2–R10.6, R13.3, R13.6–R13.9, R14.3, R14.4, R14.7, R?-clutch, R?-mouth-classifier
   - [ ] 14.3 Rain-proof audio tests [test]
     - Owns: `packages/vj-dsp/test/{segment,noiseFloor,sfm,teach}*.test.ts`.
-    - 40 held hops + 6 rain hops without YIN: rejected once at hop 41; noise without two strong hops gives 0 bursts; B = 0.75 gives threshold 0.65; teaching in synthetic rain (floor −43 dB, gate open ≈54%) accepts 5/5 generated vowels; silence and ambient give zero events.
-    - **P?-segmentation, P?-sfm-relative** — R1.4–R1.7, R4.2–R4.9, R14.1, R14.2
+    - 40 held hops + 6 rain hops without YIN: rejected once at hop 41; noise without two strong hops gives 0 bursts; B = 0.75 gives threshold 0.65; teaching in synthetic rain (floor −43 dB, gate open ≈54%) accepts 5/5 generated vowels as Takes (A1: segmentation only; Take consistency is tested in 21.4); silence and ambient give zero events.
+    - **P?-segmentation, P?-sfm-relative** — R1.4–R1.7, R1.16, R4.2–R4.9, R14.1, R14.2
   - [ ] 14.4 Feedback and toolbar tests [test]
     - Owns: `apps/web/e2e/unit/{heard,hud}*.test.ts`, `apps/web/e2e/{clutch,listen}.spec.ts`.
     - Heard label independent of acceptance; a reason text for every `Rejection`; toolbar ≥70 px and keyboard operable without a camera; live region once per transition; one paint per frame.
     - **P35** — R4.11, R8.5–R8.8, R10.6, R15.1, R15.2, R?-heard-feedback
 
+- [ ] 21. Sound enrollment (A1: Chosen_Words, DTW template matcher; owner-approved `docs/spec-debate/DESIGN-sound-enrollment.md`)
+  - [ ] 21.1 Template matcher, enrollment logic, profile v3, constants [impl]
+    - Owns: `packages/vj-dsp/src/{dtw,enrollment,templateMatcher}.ts`, `packages/vj-dsp/src/{constants,types,credits}.ts` (extends 1.3), `packages/vj-dsp/src/profile.ts` (extends 3.3), `packages/vj-dsp/src/calibration.ts` (extends 3.3, 12.2), `packages/vj-dsp/src/{gates,command}.ts` (extends 3.2, 12.1), `packages/vj-dsp/src/index.ts` (extends 1.4), `packages/vj-contracts/src/index.ts` (extends 1.2).
+    - New files (not stubbed in 1.4): `dtw` (CMN, band-limited DTW_Distance with Euclidean cost, `commandDistance`); `enrollment` (`stepEnrollment` consistency and third-Take arbitration, `closeEnrollment`, `finalizeCommand`, intra and leave-one-out distances, `rejectBasis`/`rejectThreshold` credited, `distinctnessCheck`, `validateWords`, `createTakeSegmenter`, `enrollFromSignal`); `templateMatcher` (`commandDistances`, `matchCandidate`: `unknown-sound` then `ambiguous`, ties to the lowest index).
+    - Extends: constants manifest (enrollment/matcher group, `CAPTURE_TIMEOUT_MS` 15000, `TEACH_BURSTS` removed, `TUNABLES`/`TUNING_STEP` entries), `REJECTION_ORDER` (`unknown-sound`, `ambiguous`; `inconsistent-take` outside it) and `CREDITED_FUNCTIONS`; closed `Rejection` set in contracts; Profile schema 3 (`ProfileV3`, `usesTemplates`, Chosen_Word in `classes[i].label`, `templates`, `verified`; parse total, schema 2 still read, never rewritten); `finalizeProfile` for Enrollment drafts, `calibrationMaxDurationMs` (53 s / 104 s); `effectiveBurstParams` (700 ms limit for schema 3) and `createBurstTracker` calling `matchCandidate` for schema 3, Gaussian path unchanged for schema 2.
+    - Paired: 21.4. _Requirements: R1.1, R1.4–R1.11, R1.16–R1.21, R2.1, R2.5, R14.1, R14.2, R14.10, R18.2, R20.1–R20.10, R21.1–R21.5_
+  - [ ] 21.2 Enrollment runner, verification round, enrollment UI, word entry [impl]
+    - Owns: `apps/web/src/calibration/{enroll,verify}.ts`, `apps/web/src/ui/enroll.ts`, `apps/web/src/calibration/controller.ts` (extends 6.7), `apps/web/src/storage/{profile,store}.ts` (extends 6.7), `apps/web/src/ui/screens.ts` (extends 6.7, 10.4).
+    - `createEnrollmentRunner` (Takes from `createTakeSegmenter`, Capture_Window per R1.5, countdown and rest), `planVerification`, `resolvePrompt`, `verificationVerdict`, `commandSourcesEnabled`, `createVerificationRound`; `wordEntryView`, `enrollView` (word ≥ 32 px), `rejectionMessage`, `distinctnessMessage`; controller runs word entry, three Enrollments (one restart, no Profile on a second failure), Distinctness_Check, saves schema 3 with `verified` false, `reenroll` of one Command, `verify`; store loads schema 2 and 3 without writing; screens show the word, progress, rejection text, the verification result and the unverified and legacy banners.
+    - Paired: 21.5. _Requirements: R1.1, R1.4–R1.12, R1.14, R1.16–R1.21, R2.1, R2.5–R2.10, R8.7, R12.7, R21.4, R21.5_
+  - [ ] 21.3 Pipeline uses the template matcher [impl]
+    - Owns: `apps/web/src/pipeline/**` (extends 6.3, 11.3), `apps/web/src/core/session.ts` (extends 6.2, 10.3), `apps/web/src/hud/**` (extends 13.1), `apps/web/src/app.ts` (extends 6.7).
+    - `createRuntimePipeline` takes the Profile and `allowUnverified`; schema 3 uses `matchCandidate` and `effectiveBurstParams`, schema 2 the Gaussian_Fallback, no Profile or unverified (outside verification) gives no command source; `PipelineEvent` rejection carries `heard` (`nearest`, `second`); `setTuning` accepts `D_REJECT_FACTOR` and `MARGIN_FACTOR`. `profileState` (none, unverified, verified, legacy) drives the session: Voice Studio closed while unverified. HUD ticker text from `rejectionMessage`. `app.ts` builds the verification pipeline with `allowUnverified`.
+    - Paired: 21.5. _Requirements: R1.14, R2.6, R2.10, R8.7, R14.1, R14.2, R14.10, R18.2, R20.2–R20.7, R21.4_
+  - [ ] 21.4 Enrollment, matcher, profile v3 tests [test]
+    - Owns: `packages/vj-dsp/test/{dtw,enrollment,templateMatcher}*.test.ts`, `packages/vj-dsp/test/constants*.test.ts` (extends 2.1), `packages/vj-dsp/test/{command,rejection}*.test.ts` (extends 5.1), `packages/vj-dsp/test/{calibration,profile,separability}*.test.ts` (extends 5.2).
+    - Synthetic words (smooth c1..c12 trajectories, 15–70 Frames; repeats within `CONSIST_ABS`/4 noise and ±20% stretch; different word kept only if far); boundaries at 699/700/701 ms, matcher equal-to-threshold and equal-to-margin, `rejectBasis` equal and just below the nearest distance. Constants test covers the new group; `rejection*` covers the new closed set and order; `calibration*` replaces 29000 ms by 53000 / 104000 ms (≤ 55 s / 105 s); `profile*` covers schema 3 and schema 2 unchanged.
+    - **P39, P40, P41, P42, P43, P44, P45, P46, P47, P48, P49, P50, P51** — R1.1, R1.8, R1.17–R1.21, R2.1, R2.5, R20.1–R20.6, R20.10
+    - **P55, P56, P57, P58** — R1.9–R1.11, R1.16, R14.1, R20.7, R21.1–R21.5
+    - **Edited: P4, P5, P6, P7, P26** — R1.5, R1.6, R1.7, R1.8, R1.10, R1.11, R2.2, R2.4, R12.7, R14.1, R14.2
+  - [ ] 21.5 Enroll, verify, pipeline, store tests [test]
+    - Owns: `apps/web/e2e/unit/{enroll,verify}*.test.ts`, `apps/web/e2e/unit/pipeline*.test.ts` (extends 7.2), `apps/web/e2e/unit/{calibrationController,stores}*.test.ts` (extends 7.4), `apps/web/e2e/unit/slice.test.ts` (extends 7.5), `apps/web/e2e/unit/{heard,hud}*.test.ts` (extends 14.4).
+    - Fake runner and sources: R1.7 restart then no Profile; a Take that fails the distance is never accepted whichever Command is prompted (R1.20, example level); R1.12 delete removes words and Templates; R2.5 re-enrollment then a repeat check; R2.7 tick or cross per prompt; pass rule 8/9 with 0 wrong; schema 3 unverified gives no command source outside verification; schema 2 loads with no write; pipeline rejects `unknown-sound` and `ambiguous` with a message naming a Chosen_Word; the slice builds its schema 3 Profile through `enrollFromSignal`, marked verified; heard/hud have a text for every `Rejection`, including the new ones.
+    - **P52, P53, P54, P59** — R1.14, R1.18, R2.6, R2.8–R2.10, R8.7
+    - **Edited: P28, P6** — R1.10, R1.11, R12.7, R14.5, R14.10
+
 - [ ] 15. Checkpoint - Day 2
-  - Ensure all tests pass: `scripts/gate.sh` READY for 9.1–14.4; settings frozen before held-out scoring.
+  - Ensure all tests pass: `scripts/gate.sh` READY for 9.1–14.4 and 21.1–21.5; settings frozen before held-out scoring.
 
 - [ ] 16. Themes
   - [ ] 16.1 Light default, dark option [impl]
@@ -228,7 +258,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - Paired: 19.1. _Requirements: R17.1, R17.2, R18.2–R18.4_
   - [ ] 17.2 Tuning panel and mounts [impl]
     - Owns: `apps/web/src/ui/{tuningPanel,mounts}.ts`, `apps/web/src/ui/screens.ts` (extends 10.4).
-    - Collapsed panel with the R18.2 sliders (relative-SFM margin replaces the toggle), keyboard operable, not in the PNG, reset; Input_Mode control, theme switch, HUD switch offer, export-log control.
+    - Collapsed panel with the R18.2 sliders (relative-SFM margin replaces the toggle; A1 adds `D_REJECT_FACTOR` and `MARGIN_FACTOR`, ranges from `TUNABLES`), keyboard operable, not in the PNG, reset; Input_Mode control, theme switch, HUD switch offer, export-log control.
     - Paired: 19.2. _Requirements: R10.1, R15.2, R17.2, R18.1, R18.2, R18.5, R?-themes_
   - [ ]* 17.3 Robustness_Test screen (P1) [impl]
     - Owns: `apps/web/src/robustness/**`, `apps/web/src/ui/mounts.ts` (extends 17.2).
@@ -238,14 +268,14 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
 - [ ] 18. Evaluation tools
   - [ ] 18.1 Fixtures, evaluator, verdict, sweeps [impl]
     - Owns: `packages/vj-dsp/src/{wav,labelTrack,evaluation,verdict,sweep}.ts` (extends 1.4).
-    - `decodeWav`, label-track parse/serialize, deterministic `evaluateFixture`, take separation, `ownerAcceptanceVerdict` (PENDING without `owner` report), sweeps on Tuning_Takes only, `deriveSeparabilityThreshold`.
-    - Paired: 19.1. _Requirements: R2.3, R4.9, R4.10, R5.1–R5.7, R5.9_
+    - `decodeWav`, label-track parse/serialize, deterministic `evaluateFixture`, take separation, `ownerAcceptanceVerdict` (PENDING without `owner` report), sweeps on Tuning_Takes only, `deriveSeparabilityThreshold`. A1: `sweepTemplateParams` (DTW_BAND, CONSIST_*, DISTINCT_FACTOR, D_REJECT_FACTOR, MARGIN_FACTOR, MATCH_K) over Tuning_Takes and the Speech_Negative_Fixture, using 21.1 (wave order: after it).
+    - Paired: 19.1. _Requirements: R2.3, R4.9, R4.10, R5.1–R5.7, R5.9, R20.9_
 
 - [ ] 19. Day 3 tests and evidence
   - [ ] 19.1 Theme, log, tuning, evaluation tests [test]
     - Owns: `apps/web/e2e/unit/{contrast,themeImports,ownerLog,tuning}*.test.ts`, `packages/vj-dsp/test/{labelTrack,evaluation,verdict,sweep}*.test.ts`, `tools/harness/check-theme-imports.mjs`.
-    - Measured ratios of every declared pair in both themes with negative controls; theme isolation covers fusion and contracts; a slider drag applies once; `exportJson` makes no request.
-    - **P12, P13, P14, P15, P34, P37, P38** — R2.3, R5.1, R5.2, R5.7, R5.9, R11.2, R11.6, R12.7, R17.1, R17.2, R18.3, R18.4
+    - Measured ratios of every declared pair in both themes with negative controls; theme isolation covers fusion and contracts; a slider drag applies once, including `D_REJECT_FACTOR` and `MARGIN_FACTOR` (A1, clamped to `TUNABLES`); `exportJson` makes no request; `sweepTemplateParams` is deterministic and only reads Tuning_Takes.
+    - **P12, P13, P14, P15, P34, P37, P38** — R2.3, R5.1, R5.2, R5.7, R5.9, R11.2, R11.6, R12.7, R17.1, R17.2, R18.2, R18.3, R18.4, R20.9
   - [ ] 19.2 Browser specs [test]
     - Owns: `apps/web/e2e/{egress,screens,latency,silence}.spec.ts`.
     - Production `dist` with production headers, ≥60 s with fake devices, Stop, page close: zero off-origin or derived-payload requests, CSP asserted. Both themes fit 1366×768; p95 Processing_Latency ≤100 ms; silence and ambient zero events; T1 rates.
@@ -260,17 +290,18 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - _Requirements: R19.2–R19.7_
 
 - [ ] 20. Final checkpoint
-  - Ensure all tests pass: `scripts/gate.sh` READY for 1.1–19.3, typecheck clean, Vitest, fast-check and Playwright green; report verdict paths.
+  - Ensure all tests pass: `scripts/gate.sh` READY for 1.1–19.3 and 21.1–21.5, typecheck clean, Vitest, fast-check and Playwright green; report verdict paths.
 
 ## Constants manifest
 
 Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured on the combined build. Steps: T1 performance/egress, T2 command accuracy, T3 pointer and click, T4 spurious commands, T5 task time/voice load, T6 fatigue, R Robustness_Test, V4 clutch/undo/audio + mouth test. [a–b] = tunable range.
 
 - fixed (R6.3): SAMPLE_RATE_HZ=16000, FRAME_LENGTH=400, HOP_LENGTH=160, PRE_EMPHASIS=0.97, FFT_SIZE=512, MEL_FILTER_COUNT=26, CEPSTRUM_COUNT=12, VARIANCE_FLOOR_EPSILON=1e-3, VOICING_WINDOW_SAMPLES=640, YIN_LAG_MIN=40, YIN_LAG_MAX=200, SFM_MIN_HZ=250, SFM_MAX_HZ=3500.
-- gate (R, T4, V4): ENERGY_OPEN_DB=8 [4–14], ENERGY_HOLD_DB=5 [2–10], YIN_OPEN=0.82 [0.78–0.90], YIN_HOLD=0.72 [0.65–0.77], ONSET_HOPS=2, END_CONFIRM_HOPS=6, BURST_MIN_HOPS=12, BURST_MAX_HOPS=40, VOICED_FRAC_MIN=0.6 [0.3–0.9], PRE_SILENCE_MS=300; (R) SFM_VETO=0.5 (Day-1 absolute median flatness, 250–3500 Hz; removed by 12.2).
+- gate (R, T4, V4): ENERGY_OPEN_DB=8 [4–14], ENERGY_HOLD_DB=5 [2–10], YIN_OPEN=0.82 [0.78–0.90], YIN_HOLD=0.72 [0.65–0.77], ONSET_HOPS=2, END_CONFIRM_HOPS=6, BURST_MIN_HOPS=12, BURST_MAX_HOPS=40 (A1: Gaussian_Fallback; Profiles with Templates use ENROLL_BURST_MAX_MS = 70 hops, R14.1), VOICED_FRAC_MIN=0.6 [0.3–0.9], PRE_SILENCE_MS=300; (R) SFM_VETO=0.5 (Day-1 absolute median flatness, 250–3500 Hz; removed by 12.2).
 - floor, relative SFM (R, V4): NOISE_WINDOW_MS=2000, NOISE_UPDATE_MS=100, NOISE_MIN_SAMPLES=100, NOISE_RING_HOPS=200, FLOOR_SEED_PERCENTILE=0.70, FLOOR_RISE_MS=1000, NOISE_WARN_DBFS=−50, SFM_REL_MARGIN=0.10, SFM_BASE_MIN=0.55, SFM_BASE_MAD_MAX=0.15, SFM_COVERAGE_MIN=0.80, SFM_BASE_MIN_SAMPLES=100.
-- classifier (T2, T4): LABEL_MAJORITY=0.6, MEAN_POSTERIOR_MIN=0.75, D2_FACTOR=1.5 [1–3], D2_PERCENTILE=0.95, CONFIDENCE_THRESHOLD=0.5, COMMAND_LOCKOUT_MS=400; (T1) STALL_TIMEOUT_MS=500.
-- teaching (T2, V4): TEACH_BURSTS=5, TEACH_MIN_USABLE_HOPS=6, TEACH_MIN_HOPS_PER_CLASS=50, TEACH_SAME_FAILURE_N=3, SILENCE_MS=2000, COUNTDOWN_MS=1000, REST_MS=2000, CAPTURE_TIMEOUT_MS=7000, FACE_FOUND_MIN=0.8, SEPARABILITY_THRESHOLD=0.3 (replaced by the Tuning_Take value, R2.3), CALIB_QUICK_MAX_MS=60000, CALIB_TOTAL_MAX_MS=90000.
+- classifier (T2, T4): LABEL_MAJORITY=0.6, MEAN_POSTERIOR_MIN=0.75, D2_FACTOR=1.5 [1–3], D2_PERCENTILE=0.95, CONFIDENCE_THRESHOLD=0.5, COMMAND_LOCKOUT_MS=400 (A1: LABEL_MAJORITY, MEAN_POSTERIOR_MIN, D2_FACTOR, D2_PERCENTILE and CONFIDENCE_THRESHOLD apply to the Gaussian_Fallback only; Profiles with Templates use the enrollment/matcher group); (T1) STALL_TIMEOUT_MS=500.
+- teaching (T2, V4): TEACH_MIN_USABLE_HOPS=6, TEACH_MIN_HOPS_PER_CLASS=50, TEACH_SAME_FAILURE_N=3, SILENCE_MS=2000, COUNTDOWN_MS=1000, REST_MS=2000, CAPTURE_TIMEOUT_MS=15000 (A1; was 7000: a Capture_Window holds up to ENROLL_TAKES accepted plus ENROLL_MAX_RETRIES rejected Takes; R1.6 bound 53 s without restart, 104 s with one restart per Enrollment), FACE_FOUND_MIN=0.8, SEPARABILITY_THRESHOLD=0.3 (Gaussian_Fallback only; replaced by the Tuning_Take value, R2.3), CALIB_QUICK_MAX_MS=60000, CALIB_TOTAL_MAX_MS=90000.
+- enrollment/matcher (A1; T2 command accuracy, T4 spurious commands, R = RT4 re-test; sweeps on Tuning_Takes, frozen before Held_Out_Takes, R20.9; not live except where marked slider): ENROLL_MIN_CONSISTENT=4 [3–5], ENROLL_MAX_RETRIES=3 [1–5], ENROLL_BURST_MAX_MS=700 [400–1000] (T2), DTW_BAND=0.2 [0.1–0.4], CONSIST_FACTOR=1.8 [1.2–3], CONSIST_ABS=0.8 per Frame [0.3–2] (reset from the first owner session), DISTINCT_FACTOR=1.5 [1–3], MATCH_K=1 [1 or 2] (T2); D_REJECT_FACTOR=1.5 [1–3] and MARGIN_FACTOR=1.2 [1–2] (T2, T4, R; also Tuning_Panel sliders, R18.2). fixed: ENROLL_TAKES=5, VERIFY_PROMPTS=9 (3 per Command), VERIFY_PASS=8 (owner-approved), VERIFY_PROMPT_TIMEOUT_MS=5000 (proposed), ENROLL_WORD_MIN_PX=32 (R1.5).
 - silent veto (T3–T5, V4): VETO_DB_MARGIN=3, VETO_YIN=0.72, VETO_HOPS=3, VETO_LEAD_MS=300.
 - head (T3, R): YAW_RANGE_DEG=22 [15–35], PITCH_UP_DEG=10, PITCH_DOWN_DEG=14, TURN_LOCK_DEG=28, YAW_LOCK_MARGIN_DEG=6, ONE_EURO_MIN_CUTOFF_HZ=0.5 [0.1–2], ONE_EURO_BETA=0.05 [0–0.2], ONE_EURO_DCUTOFF_HZ=1, LEASH_PX=4 [0–10], MAGNET_PX=24 [0–24], MIN_IOD_PX=36, FACE_LOCK_MS=120, FACE_REST_MS=500, WORK_ZONE_REST_MS=1000, RECENTRE_HOLD_MS=1000, RECENTRE_TIMEOUT_MS=7000, CENTRE_TOLERANCE_PX=24; (T1) CAMERA_WIDTH=640, CAMERA_HEIGHT=480, CAMERA_FPS=30.
 - clutch (V4, T3): REANCHOR_STABLE_MS=250, REANCHOR_SWING_DEG=3, REANCHOR_MIN_SAMPLES=5, REANCHOR_TIMEOUT_MS=7000, REST_RETURN_STABLE_MS=1000, NECK_WARN_DEG=12.
@@ -280,11 +311,14 @@ Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured
 - history, feedback (V4, T5): UNDO_CHAIN_MS=3000, HISTORY_THUMBS=5, HEARD_HOPS=5, HEARD_CONSENSUS_HOPS=2, HEARD_RESULT_HOLD_MS=1500, TICKER_ROWS=3, TICKER_TTL_MS=12000.
 - HUD (T5, T6): HUD_WINDOW_MS=120000, HUD_COMMANDS_PER_MIN=10, HUD_OPEN_FRACTION=0.10.
 - UI, theme (T5): MIN_TARGET_PX=70, SHAPE_MIN_PX=40, STAGE_MIN=1366×768, PNG_SAVED_MS=3000, CONTRAST_TEXT=4.5, CONTRAST_LARGE=3, DEFAULT_THEME=light.
-- Removed: ENERGY_HYST_DB (= open − hold) and BURST_STUCK_MS (replaced by 12.1). SFM_VETO=0.5 stays for Day 1 and is removed by 12.2.
+- Removed: ENERGY_HYST_DB (= open − hold) and BURST_STUCK_MS (replaced by 12.1). SFM_VETO=0.5 stays for Day 1 and is removed by 12.2. TEACH_BURSTS (replaced by ENROLL_TAKES, 21.1).
 
 ## Notes
 
 - Owner items, not coding tasks: Day-1 laptop run; T1–T6 and V4 sessions (R5.3–R5.5, R13.11, R14.9 stay unproven until then; proxy fixtures are regression evidence only); owner PNG in `docs/evidence/demo/`; submission video. Cut order: requirements.md Introduction. Dropped for size: advanced range setup (R1.13), WAV-marker tool (R3.7).
+- Open, needs an owner decision: R1.6 arithmetic omits `COUNTDOWN_MS` (3 × 1000 ms); adding it gives 56 s against the 55 s limit (design.md `calibrationMaxDurationMs`).
+- Open, to confirm: schema 2 Profiles skip the Verification_Round and load on the Gaussian_Fallback with a banner (R2.10, R21.4).
+- Open, to confirm: Profiles with Templates use a 700 ms maximum burst (`ENROLL_BURST_MAX_MS`) instead of 400 ms (R14.1).
 
 ## Task Dependency Graph
 
@@ -302,14 +336,16 @@ Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured
     { "id": 8, "tasks": ["8"] },
     { "id": 9, "tasks": ["9.1", "10.1", "10.2", "11.1", "12.1", "13.1"] },
     { "id": 10, "tasks": ["10.3", "11.2", "12.2"] },
-    { "id": 11, "tasks": ["10.4", "11.3", "14.1", "14.2", "14.3"] },
-    { "id": 12, "tasks": ["14.4"] },
-    { "id": 13, "tasks": ["15"] },
-    { "id": 14, "tasks": ["16.1", "17.1", "18.1"] },
-    { "id": 15, "tasks": ["17.2", "19.1", "19.3"] },
-    { "id": 16, "tasks": ["17.3", "19.2"] },
-    { "id": 17, "tasks": ["19.4"] },
-    { "id": 18, "tasks": ["20"] }
+    { "id": 11, "tasks": ["10.4", "11.3", "14.1", "14.2", "14.3", "21.1"] },
+    { "id": 12, "tasks": ["14.4", "21.2", "21.4"] },
+    { "id": 13, "tasks": ["21.3"] },
+    { "id": 14, "tasks": ["21.5"] },
+    { "id": 15, "tasks": ["15"] },
+    { "id": 16, "tasks": ["16.1", "17.1", "18.1"] },
+    { "id": 17, "tasks": ["17.2", "19.1", "19.3"] },
+    { "id": 18, "tasks": ["17.3", "19.2"] },
+    { "id": 19, "tasks": ["19.4"] },
+    { "id": 20, "tasks": ["20"] }
   ]
 }
 ```
@@ -345,5 +381,6 @@ Pending requirements revision; the requirements run should add or map these.
 | Vendored patched MediaPipe, hash/egress checks, `vercel.json` | ARCHITECTURE-v2 §7, ADR-013; review-v2 #11 |
 | Slice test without probe hook; Owns on every sub-task, disjoint per wave; checkpoints without questions | review-mm #1, #6, #7, #13; ARCHITECTURE-v2 §5 |
 | Advanced range, WAV marker dropped | MULTIMODAL-REVISE3 size rule; cut order |
+| Sound enrollment: block 21 (21.1–21.5) between 14 and checkpoint 15 to keep IDs stable; later edits to earlier files through `(extends N.M)` Owns; constants group, `CAPTURE_TIMEOUT_MS` 15000, `TEACH_BURSTS` removed; Day-1 29 s bound superseded | AMEND-enrollment.md; DESIGN-sound-enrollment.md; requirements R1.6, R20, R21; design.md |
 
 **Sizes (estimates; the shell was unavailable, so nothing was measured).** tasks.md ≈ 36,000 bytes (±4,000, from line lengths; above the 30 KB aim because the constants manifest alone is ≈ 5 KB). requirements.md plus design.md ≈ 90,000 bytes (115,497 total in ARCHITECTURE-v2 minus the previous tasks.md, ≈ 25,000). Verify with `wc -c .kiro/specs/vocal-joystick/*.md`; the three files must total ≤ 90,000, so requirements.md and design.md must shrink to ≈ 54,000 together.

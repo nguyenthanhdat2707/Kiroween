@@ -27,6 +27,8 @@ export interface SpokenOptions {
   readonly sampleRate: number;
   readonly emit: (c: SpokenCommand) => void;
   readonly partial?: (text: string) => void;
+  /** Latched position of the utterance being heard (null when it resolves): drawn as a ghost marker. */
+  readonly marker?: (p: Point | null) => void;
   /** Words below this mean confidence are treated as unrecognised speech (`[unk]`). */
   readonly minWordConf?: number;
   /** Pointer history kept for latching (ms). Utterances last up to ~2.5 s plus the endpoint delay. */
@@ -123,6 +125,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     fast = null;
     firedText = null;
     utteranceSeenMs = null;
+    o.marker?.(null);
     if (text === '' || text === '[unk]') return;
     if (already !== null && text === already) return; // the fast path already acted on this word
     const first = r.words[0];
@@ -134,7 +137,10 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     o.partial?.(t);
     const text = t.trim();
     if (text === '') return;
-    if (utteranceSeenMs === null) utteranceSeenMs = streamNow();
+    if (utteranceSeenMs === null) {
+      utteranceSeenMs = streamNow();
+      o.marker?.(positionAt(history, utteranceSeenMs - PARTIAL_LAG_MS - lead));
+    }
     if (firedText !== null) return;
     if (fastEligible(text)) {
       const words = text.split(/\s+/).length;
@@ -157,6 +163,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
         firedText = fast.text;
         emitAt(fast.text, fast.text, (utteranceSeenMs ?? streamNow()) - PARTIAL_LAG_MS);
         fast = null;
+        o.marker?.(null);
       }
     },
     pushPointer(p) {

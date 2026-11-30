@@ -38,6 +38,14 @@ export interface OverlayView {
   readonly removal: readonly DrawOperation[];
   /** First index (1-based) of the removal range for the tag text. */
   readonly removalFrom: number;
+  /** Recentre in progress (interaction v3): the point to look at and the hold progress in [0, 1]. */
+  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+  /** Position latched for the utterance being recognised (stage coordinates); shown until the command resolves. */
+  readonly latch?: Point | null;
+  /** What the recogniser hears right now (partial result), shown next to the cursor. */
+  readonly listening?: string | null;
+  /** Why commands are not accepted right now (face lost, paused, rest); shown on the cursor. */
+  readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -162,8 +170,28 @@ function removalPreview(g: CanvasRenderingContext2D, v: OverlayView): void {
 }
 
 /** Paints the overlay (stage coordinates, CSS px; the caller applies the device-pixel scale). */
+function paintCentre(g: CanvasRenderingContext2D, c: Readonly<{ target: Point; progress: number }>): void {
+  ring(g, c.target, 22, C.open, 3, []);
+  crosshair(g, c.target, C.open);
+  arc(g, c.target, 30, c.progress, C.open);
+  tag(g, c.target, `LOOK HERE ${Math.round(c.progress * 100)}%`, C.open);
+}
+
+function paintLatch(g: CanvasRenderingContext2D, p: Point): void {
+  g.save();
+  g.globalAlpha = 0.35;
+  g.fillStyle = C.focus;
+  g.beginPath();
+  g.arc(p.x, p.y, 8, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+  ring(g, p, 14, C.focus, 2, [4, 3]);
+}
+
 export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
   removalPreview(g, v);
+  if (v.centre) paintCentre(g, v.centre);
+  if (v.latch) paintLatch(g, v.latch);
   const p = v.pointer;
   switch (p.kind) {
     case 'Held': {
@@ -206,7 +234,16 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     case 'Tracking':
       break;
   }
-  if (v.cursor === null) return;
+  if (v.cursor === null) {
+    // No cursor yet (e.g. no face found): still say why, at the canvas centre.
+    if (v.cursorTag) {
+      const at = { x: v.canvas.x + v.canvas.width / 2, y: v.canvas.y + v.canvas.height / 2 };
+      const tone = v.cursorTag.tone === 'error' ? C.error : v.cursorTag.tone === 'closed' ? C.closed : C.warn;
+      ring(g, at, 14, tone, 3, [4, 3]);
+      tag(g, at, v.cursorTag.text, tone);
+    }
+    return;
+  }
   const phase = v.phase;
   const colour = phase.kind === 'Preview' ? C.accent : phase.kind === 'Armed' ? C.open : C.focus;
   if (phase.kind === 'Preview') {
@@ -222,6 +259,11 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
   g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
   g.fill();
   if (v.jawProgress !== null) arc(g, v.cursor, 20, v.jawProgress, C.focus);
-  if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
+  if (v.cursorTag) {
+    const tone = v.cursorTag.tone === 'error' ? C.error : v.cursorTag.tone === 'closed' ? C.closed : C.warn;
+    ring(g, v.cursor, 14, tone, 3, [4, 3]);
+    tag(g, v.cursor, v.cursorTag.text, tone);
+  } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus);
+  else if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
   else if (phase.kind === 'Preview') tag(g, v.cursor, 'B', colour);
 }

@@ -1,0 +1,90 @@
+127.0.0.1 - - [26/Nov/2026 12:40:32] "GET /dsl/index.html?url=http://127.0.0.1:8765/data/syn100.db&s.settings.sql_time_limit_ms=60000&e4name=100-r3 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /dsl/e4-measure.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /dsl/shell.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /dsl/webworker.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /dsl/sw.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /pyodide/pyodide.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /data/syn100.db HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /pyodide/pyodide-lock.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /pyodide/python_stdlib.zip HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /pyodide/pyodide.asm.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:33] "GET /pyodide/pyodide.asm.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:34] "GET /dsl/sw.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:36] "GET /pyodide/setuptools-82.0.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:36] "GET /pyodide/pyparsing-3.3.2-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:36] "GET /pyodide/micropip-0.11.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /dsl/pypi/idna/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /dsl/pypi/python-multipart/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /dsl/pypi/typing-extensions/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /dsl/wheels/idna-3.20-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /dsl/wheels/python_multipart-0.0.15-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:37] "GET /pyodide/typing_extensions-4.15.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/datasette/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/datasette-1.0a44-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/click-default-group/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/hupper/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/mergedeep/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/aiofiles/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/httpx2/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/opentelemetry-api/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/sqlite-utils/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/pydantic/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/jinja2/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/click/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/pip/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/pluggy/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/itsdangerous/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/pyyaml/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/uvicorn/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/asyncinject/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/click_default_group-1.2.4-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/hupper-1.12.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/aiofiles-25.1.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/mergedeep-1.3.4-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/httpx2-2.16.2-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/sqlite_utils-4.2.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/itsdangerous-2.2.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/opentelemetry_api-1.45.2-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/pip-26.3-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/uvicorn-0.54.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/asyncinject-0.7-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/click/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/httpx2-jsfetch/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/click/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/pluggy/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/python-dateutil/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/sqlite-fts4/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/tabulate/index.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/h11/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/pypi/click/index.json HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/httpx2_jsfetch-1.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/sqlite_fts4-1.0.3-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /dsl/wheels/tabulate-0.10.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/pydantic-2.12.5-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/annotated_types-0.7.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/typing_inspection-0.4.2-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/markupsafe-3.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/jinja2-3.1.6-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/pydantic_core-2.41.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/pluggy-1.6.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/click-8.3.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/python_dateutil-2.9.0.post0-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/six-1.17.0-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:38] "GET /pyodide/h11-0.16.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:45] "GET /dsl/sw.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:40:47] "POST /result/dsl-100-r3 HTTP/1.1" 204 -

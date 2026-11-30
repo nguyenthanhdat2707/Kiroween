@@ -1,0 +1,122 @@
+#!/bin/sh
+#Updates Java key store with latest gutenberg root ca certificate. This script is called by gutenberg_ca_update.ffs script
+. ./util_funcs
+. ./constants
+
+JKS=/usr/java/lib/security/cacerts
+
+#Get MD5 of the gutenberg certificate from given java cert store
+getMD5OfGutenbergCert() {
+
+    TMP_GUTENBEGR_CERT=$(mktemp /tmp/temp.XXXXXX)
+    #exporting gutenberg ceritifacte
+    /usr/java/bin/cvm -jar keytool.jar -export -alias "amazon"  -keystore $1 -storepass changeit -file $TMP_GUTENBEGR_CERT
+    RES=$?
+    if [ $RES -ne 0 ] ; then
+	logmsg "C" "JKS" "export_status=$RES,file=$1" "exporting gutenberg cert failed"
+	return
+    else
+        #calculate md5sum
+        MD5=$(md5sum $TMP_GUTENBEGR_CERT | awk '{ print $1; }')
+    fi
+
+    if [ -f $TMP_GUTENBEGR_CERT ]; then
+        rm $TMP_GUTENBEGR_CERT
+    fi
+    echo "$MD5"
+}
+
+#MD5 of the updated gutenberg certificate 
+UPDATED_CERT_MD5=00492e7564dc9a403612c41302505702
+
+CURRENT_MD5=$(getMD5OfGutenbergCert $JKS)
+
+#Check whether the certificate is already updated
+if [  "${UPDATED_CERT_MD5}" = "${CURRENT_MD5}" ]; then
+    logmsg "W" "JKS" "gutenberg certificate is already updated"
+    echo "$CERTIFICATE_ALREADY_UPDATED.$NULL_ERROR_DATA" > $STATUS_FILE
+    return 0
+fi
+
+TMP_DIR=$(create_tmp_dir)
+RES=$?
+if [ $RES -ne 0  ] ; then
+    echo "$TMP_DIRECTORY_CREATION_FAILED.$RES" > $STATUS_FILE
+    return 1
+fi
+
+TMP_JKS=$TMP_DIR/cacerts
+
+cleanup() {
+    if [ -f $TMP_DIR ] ; then
+        rm -rf $TMP_DIR
+    fi
+}
+
+
+#Making a copy to work on
+cp $JKS $TMP_JKS
+
+#deleting exitsting cert
+/usr/java/bin/cvm -jar keytool.jar -delete -alias "amazon" -keystore $TMP_JKS -storepass changeit
+RES=$?
+ 
+if [ $RES -ne 0 ] ; then
+    logmsg "C" "JKS" "delete_status=$RES" "delete failed"
+    echo "$KEYTOOL_DELETE_FAILED.$RES" > $STATUS_FILE
+    cleanup
+    return 1 
+fi
+ 
+#importing the updated certificate
+/usr/java/bin/cvm -jar keytool.jar -import -noprompt -trustcacerts -alias "amazon" -file certificate.crt -keystore $TMP_JKS -storepass changeit
+RES=$?
+if [ $RES -ne 0 ] ; then
+   logmsg "C" "JKS" "import_status=$RES" "importing updated certificate failed"
+   echo "$KEYTOOL_IMPORT_FAILED.$RES" > $STATUS_FILE
+   cleanup
+   return 1
+fi
+
+#calculating the md5sum of the gutenberg certificate
+CURRENT_MD5=$(getMD5OfGutenbergCert $TMP_JKS)
+
+if [  "${UPDATED_CERT_MD5}" != "${CURRENT_MD5}" ]; then
+   logmsg "W" "JKS" "gutenberg certificate update failed"
+   echo "$MD5_MISMATCH.$CURRENT_MD5" > $STATUS_FILE
+   cleanup
+   return 1
+fi
+
+#Take a backup of the original file
+BACKUP_JKS=$TMP_DIR/cacerts.bak
+cp $JKS $BACKUP_JKS
+RES=$?
+
+if [ $RES -ne 0 ] ; then
+    logmsg "C" "JKS" "copy_statuus=$RES", "Creating backup JKS failed"
+    echo "$BACKUP_CREATION_FAILED.$RES" > $STATUS_FILE
+    cleanup
+    return 1
+fi
+
+#copying the modified keystore to root file system
+cp $TMP_JKS $JKS
+RES=$?
+if [ $RES -ne 0 ] ; then
+    logmsg "C" "JKS" "copy_status=$RES" "Copying updated JKS back to rootfs failed"
+    echo "$COPY_FAILED.$RES" > $STATUS_FILE
+    #Try to restore it from backup file
+    cp $BACKUP_JKS $JKS
+    RES=$?
+    if [ $RES -ne 0 ] ; then
+        logmsg "C" "JKS"  "copy_status=$RES", "Restoring JKS backup failed"
+        echo "$RESTORE_BACKUP_FAILED.$RES" > $STATUS_FILE
+    fi
+    cleanup
+    return 1
+fi
+ 
+logmsg "I" "JKS" "status=success" "Updating JKS completed successfully"
+echo "$SUCCESS.$NULL_ERROR_DATA" > $STATUS_FILE
+cleanup

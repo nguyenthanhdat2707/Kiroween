@@ -1,0 +1,65 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Write File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Đã ghi `kv/findings.md`. Tóm tắt kết quả kiểm chứng:
+
+- **Kiểm được:** `mapX` là ánh xạ tuyệt đối tuyến tính (app.js:202); `TURN_LOCK_DEG` = 28; sàn ồn −43.28 dBFS; burst vượt 400 ms (nhiều candidate 1.0–1.5 s); tham số 1€ filter trong bài báo gốc (Casiez 2012).
+- **Chưa kiểm được:** giấy phép Gameface (503), Tracky Mouse (URL đoán bị 404, không suy ra repo đúng), chế độ tương đối mặc định, `setCenter`/`recenter`, và claim "0/5 hai lần" (log chỉ cho thấy `calFramesPerClass` = [0,0,0]).
+- **Rủi ro lớn:** `ONE_EURO_BETA` = 0.05 cao hơn gợi ý khởi đầu của bài báo, nhưng phụ thuộc đơn vị đầu vào. Cần kiểm trước khi đổi.
+- **Thiếu:** `kc`, `cd`, `ga` chưa có `signals.md`/`findings.md`, nên tôi không kiểm được claim của họ.
+
+Tệp `kv/.probe` tôi tạo nhầm khi kiểm quyền ghi. Công cụ hiện tại không xoá được, nên cần xoá tay.
+KIRO_EXIT=0

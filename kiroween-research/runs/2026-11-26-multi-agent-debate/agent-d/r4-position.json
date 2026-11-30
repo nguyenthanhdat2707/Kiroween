@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "preferred_option": "RW",
+  "verdict_on_preferred": "CONDITIONAL GO",
+  "changed_since_r2": true,
+  "top_unresolved_disagreement": "D-C50: B gọi DESK V4 là chứng minh false-success giảm 2→0, nhưng profiles/core value do cùng model đặt, không có operator/end-user và E1 bị loại trạng thái request; chưa chứng minh E1+ đầy đủ đáng xây hơn RW/A.",
+  "top_next_experiment": "D-C51: task/value crossover với operator và end-user, khóa 2–3 task trước khi thấy K3a/K3b, 4–6 giờ công không gồm tuyển/chờ; direct K3b giữ core và giảm effort thì chuyển RW→E1+, chỉ cần dùng Synergy thì RW→A."
+}

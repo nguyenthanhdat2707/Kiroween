@@ -1,0 +1,20 @@
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /php/php.html?v=5.2&mode=req&e4name=php-5.2-req-r2 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /php/req.php HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-web-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-universal-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-util-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/wp-playground-common-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-logger-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/wasm-feature-detect-1.8.0/dist/esm/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-web-service-worker-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-fs-journal-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-scopes-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /php/ini-shim.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/php-wasm-stream-compression-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:09] "GET /pkgs/ini-4.1.2/lib/ini.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:10] "GET /pkgs/php-wasm-web-5-2-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:10] "GET /pkgs/php-wasm-web-5-2-3.1.66/jspi/php_5_2.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:10] "GET /pkgs/php-wasm-web-5-2-3.1.66/jspi/5_2_17/php_5_2.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:35:11] "POST /result/php-5.2-req-r2 HTTP/1.1" 204 -

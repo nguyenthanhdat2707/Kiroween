@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2e1fdd88-8eb7-48e1-bc52-2a4ce4f85006",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/explainer-kiroween-solutions-20261126-160700/candidate.archify.md",
+  "output": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/explainer-kiroween-solutions-20261126-160700/kiroween-solutions.html",
+  "specification": {
+    "sha256": "5804daa477535114ba856f57e12cfd3192148523516ccaa68eba6b083aeca6ea",
+    "bytes": 17237
+  },
+  "artifact": {
+    "sha256": "80b6d886b198a5621c3aad863c2d330bf078d3c4c10ae6f028cf015445c44a26",
+    "bytes": 1430766
+  },
+  "explainer": {
+    "preparedSha256": "3b182779a606bce1b145b2b30a88359403e3a4d1f78defa0d0a610527cf5c427",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "solution-arch",
+        "inline": true,
+        "sha256": "2523e97981f35e88b8f1525ea1feee0ccb0826c37b70a33203eb7ca0ad966cef",
+        "bytes": 1703
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "k3-pipeline",
+        "inline": true,
+        "sha256": "33e194ce7ed2f7925da80a276e2f1103635bf7a91266522184ef868b88d09847",
+        "bytes": 1249
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "e2-restore-flow",
+        "inline": true,
+        "sha256": "b7d324bda3349219d6a8f989e67ff0177969a540cb939e0d4b296f15952187d8",
+        "bytes": 1175
+      }
+    ]
+  }
+}

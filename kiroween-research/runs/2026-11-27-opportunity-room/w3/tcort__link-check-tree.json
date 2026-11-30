@@ -1,0 +1,25 @@
+{
+  "sha": "b9d093c479348aa4a7afe0efc3706fee01a1c8f8",
+  "date": "2026-07-28T09:58:46Z",
+  "paths": [
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE.md",
+    "README.md",
+    "index.js",
+    "lib/BlackHole.js",
+    "lib/LinkCheckResult.js",
+    "lib/proto/file.js",
+    "lib/proto/hash.js",
+    "lib/proto/http.js",
+    "lib/proto/https.js",
+    "lib/proto/mailto.js",
+    "package-lock.json",
+    "package.json",
+    "test/fixtures/file.md",
+    "test/fixtures/s p a c e/A.md",
+    "test/link-check.test.js"
+  ]
+}

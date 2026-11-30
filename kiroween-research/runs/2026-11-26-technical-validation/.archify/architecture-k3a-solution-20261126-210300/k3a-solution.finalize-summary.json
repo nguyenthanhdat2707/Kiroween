@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/candidate.json",
+    "sha256": "5cee9ec665dd0155a8a7dec2eee705ff6a692c0d3c9ba2e43cd03f919f316737",
+    "bytes": 4789
+  },
+  "artifact": {
+    "path": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/k3a-solution.html",
+    "sha256": "29f91c6ff59633fa7eada59e4194282604a80ac9524e5929fc2fa240d10defae",
+    "bytes": 853667
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/k3a-solution.finalize.json",
+    "summaryReceipt": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/k3a-solution.finalize-summary.json",
+    "browserCheckReceipt": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/k3a-solution.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.0",
+    "severity": "normal",
+    "summary": "Adds Code Analysis & Architecture Diagnosis, Story walkthroughs and 1080p video, PR walkthroughs, automatic architecture placement, and lighter installs.",
+    "checkedAt": "2026-11-23T23:58:24.587Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.0. A previous check at 2026-11-23T23:58:24.587Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:00e4ff53267aee7dabf22ed333360cd3e380db20271a50264ae146ee25cf2538"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5475,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

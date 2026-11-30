@@ -1,0 +1,2 @@
+{"v":"5.6","mode":"ext","http_status":200,"ok":true,"boot_ms":269,"run_ms":132,"peak_js_heap_bytes":1414013,"html":"EXT:Core,date,ereg,pcre,sqlite3,zlib,bcmath,calendar,ctype,filter,hash,json,SPL,PDO,pdo_sqlite,session,readline,Reflection,standard,Phar,tokenizer,zip count=1000 sll0096 0.99 C0=100","errors":[],"asyncMode":null,"final":true}
+{"driver": true, "done": true, "wall_s": 4.55, "peak_chrome_rss_sum_kb": 1083664, "peak_chrome_vmhwm_sum_kb": 1087200, "chromium": "Chromium 158.0.8127.36 Arch Linux"}

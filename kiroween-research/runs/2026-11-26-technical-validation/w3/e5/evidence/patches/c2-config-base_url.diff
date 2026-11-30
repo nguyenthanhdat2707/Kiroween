@@ -1,0 +1,11 @@
+--- orig/application/config/config.php	2026-11-26 12:54:48.183515736 +0700
++++ www/application/config/config.php	2026-11-26 12:55:06.423894897 +0700
+@@ -40,7 +40,7 @@
+ | path to your installation.
+ |
+ */
+-$config['base_url']	= '';
++$config['base_url']	= 'http://127.0.0.1:8765/www/';
+ 
+ /*
+ |--------------------------------------------------------------------------

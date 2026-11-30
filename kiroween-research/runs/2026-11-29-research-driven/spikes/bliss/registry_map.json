@@ -1,0 +1,117 @@
+{
+ "registry_rows": 6064,
+ "bciav_symbols": 6551,
+ "ids_in_both": 6063,
+ "only_registry": 1,
+ "only_bciav": 488,
+ "same_id_full_en_gloss_equal": 5954,
+ "same_id_synonym_list_equal": 5954,
+ "same_id_first_gloss_equal": 6014,
+ "random_sample_n": 150,
+ "sample_id_in_registry": 142,
+ "sample_id_and_first_gloss_match": 141,
+ "max_id_registry": 28084,
+ "max_id_bciav": 29880,
+ "first_gloss_mismatch_examples": [
+  [
+   "9010",
+   "indicator_(thing,plural)",
+   "indicator_(thing_plural)"
+  ],
+  [
+   "12357",
+   "airplane,aeroplane,plane",
+   "aeroplane,airplane,plane"
+  ],
+  [
+   "12404",
+   "apologize,apologise,regret_(express)-(to)",
+   "apologise,apologize,regret_(express)-(to)"
+  ],
+  [
+   "12916",
+   "bubble",
+   "bubble(s)"
+  ],
+  [
+   "13349",
+   "citizen",
+   "citizen_(OLD)"
+  ],
+  [
+   "14430",
+   "generalization",
+   "generalisation,generalization"
+  ],
+  [
+   "15935",
+   "organize,arrange-(to)",
+   "organise,organize,arrange-(to)"
+  ],
+  [
+   "17262",
+   "sterilization",
+   "sterilisation,sterilization"
+  ],
+  [
+   "17527",
+   "terrorize-(to)",
+   "terrorise,terrorize-(to)"
+  ],
+  [
+   "18222",
+   "weight_(a)",
+   "weight-(a)"
+  ],
+  [
+   "20513",
+   "cross_(a)",
+   "cross-(a)"
+  ],
+  [
+   "20515",
+   "star_of_David_(a)",
+   "star_of_David-(a)"
+  ]
+ ],
+ "only_bciav_examples": [
+  [
+   "24668",
+   "indicator_(female)_(OLD)"
+  ],
+  [
+   "24669",
+   "indicator_(first_person)_(OLD)"
+  ],
+  [
+   "24671",
+   "indicator_(indefinite_form)_(OLD)"
+  ],
+  [
+   "24672",
+   "indicator_(neutral)_(OLD)"
+  ],
+  [
+   "24673",
+   "indicator_(object_form)_(OLD)"
+  ],
+  [
+   "24676",
+   "indicator_(possessive_form)_(OLD)"
+  ],
+  [
+   "24678",
+   "indicator_(second_person)_(OLD)"
+  ],
+  [
+   "24679",
+   "indicator_(third_person)_(OLD)"
+  ]
+ ],
+ "only_registry_examples": [
+  [
+   "28006",
+   "attachment,fastening,joint,seam"
+  ]
+ ]
+}

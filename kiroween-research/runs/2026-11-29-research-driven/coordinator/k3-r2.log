@@ -1,0 +1,178 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Round 2 is finished. I appended 30 rows (K3-021 to K3-050) to `k3/catalog.md` and a "## Vòng 2" section to `k3/coverage.md`. Round-1 rows are unchanged. I searched for the page of each award or program list instead of guessing URLs.
+
+- **Total rows:** 50, against a target of at least 45. 30 are new, against a target of at least 25.
+- **Non-computing rows:** 18 new rows have a field other than Computer Science, against a target of 15. They cover medicine, psychology, engineering, agriculture, humanities, environmental science, physics, social sciences and biochemistry.
+- **Primary sources opened (XM):** 14 of the 30 new rows (47%), one short of half. Across all 50 rows, 16 (32%) are XM, so the 40% target is not met overall.
+- **Rows with practice maturity ≤ M3:** 23 of the 30 new rows, 34 of 50 overall.
+
+**Channels that worked**
+- The IEEE VIS Test of Time list gave 6 rows.
+- UIST Lasting Impact, ICSE Most Influential Paper, SIGIR Test of Time and the RSS Test of Time gave 5 rows between them. I took these from university news pages and search snippets, so they are SN.
+- The NASA Software Catalog gave 5 rows from the catalog entries.
+- One EU CORDIS project page gave 1 row.
+- Cochrane reviews and evidence summaries, read through the Europe PMC JSON API, gave 7 rows.
+- Research-to-practice-gap literature gave 6 rows: push-pull farming, two humanities projects that were lost or taken offline, a Citation Classic, a paper on dead bioinformatics tools, and the DARPA Open Catalog.
+
+**Channels that failed**
+- Fetching PMC pages returned 403, so I used Europe PMC instead.
+- The Voyager page returned 404.
+- CORDIS project 270351 returned 500.
+- The DHQ PDF can't be read as text.
+- The nature.com review redirected to a login page, which I did not follow.
+- The SIGIR page has only the rules, not a winners list.
+- The DARPA Open Catalog site did not open. A GitHub mirror says it is no longer in use.
+- I did not find pages for SIGCHI Lasting Impact, VLDB, ISMIR, CSCW or the KDD winners.
+- Searches turned up no specific NIH-funded tools whose grants ended, so that channel has no row of its own.
+
+**Saturation:** The catalog is not saturated outside computing. About half of the last 10 rows were genuinely new kinds of opportunity. Neuroscience, earth science, economics and chemistry have no rows, and humanities, agriculture and environmental science have few. I stopped because the row targets were met. The reasons are written up in `coverage.md`.
+
+Two known issues remain. K3-020's field is still Computer Science, because I did not rewrite round-1 rows. K3-029's first author is not confirmed, so the row names Tan as lead per the Purdue page.
+
+I wrote only inside `k3/`. I downloaded no code and left no temporary files.
+K3R2_EXIT=0

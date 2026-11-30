@@ -1,0 +1,50 @@
+{
+  "tables": [
+    "metadata",
+    "urndata",
+    "urndatarestr",
+    "workdata",
+    "workurnstructuretext",
+    "workurntext",
+    "workurntextnl",
+    "workurntextrestr",
+    "workurntextrestrnl"
+  ],
+  "counts": {
+    "metadata": 1,
+    "urndata": 1892,
+    "urndatarestr": 0,
+    "workdata": 14,
+    "workurnstructuretext": 14,
+    "workurntext": 14,
+    "workurntextnl": 0,
+    "workurntextrestr": 0,
+    "workurntextrestrnl": 0
+  },
+  "integrity_check": [
+    [
+      "ok"
+    ]
+  ],
+  "foreign_key_check": [],
+  "urns_with_underscore": {
+    "workdata": 0,
+    "urndata": 0
+  },
+  "workdata_titles_with_apostrophe": 14,
+  "sample_title_b01p06": "Kant's Werke - Schriften 1747–1756 : Principiorum primorum cognitionis metaphysicae nova dilucidatio",
+  "b01p06_first_5_urns": [
+    "urn:cts:kant:B01P06.Text:1",
+    "urn:cts:kant:B01P06.Text:1.1",
+    "urn:cts:kant:B01P06.Text:1.2",
+    "urn:cts:kant:B01P06.Text:1.3",
+    "urn:cts:kant:B01P06.Text:1.4"
+  ],
+  "b01p06_exact_1": [
+    [
+      "urn:cts:kant:B01P06.Text:1",
+      null
+    ]
+  ],
+  "object_count": 18
+}

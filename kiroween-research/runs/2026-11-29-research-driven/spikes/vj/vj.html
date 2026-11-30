@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike VJ — Vocal Joystick (browser)</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:16px;background:#111;color:#eee}
+ canvas{background:#1c1c1c;border:1px solid #444;display:block;margin-top:8px}
+ button{font:inherit;padding:6px 12px;margin-right:6px}
+ #status{margin:8px 0;min-height:1.4em} .k{display:inline-block;width:70px}
+ .bar{display:inline-block;height:10px;background:#6cf;vertical-align:middle}
+</style></head><body>
+<h2>Vocal Joystick spike (4 vowels → 4 directions, loudness → speed)</h2>
+<div>Mapping: <b>ee</b> /i/ ↑ · <b>ah</b> /ɑ/ ↓ · <b>oo</b> /u/ ← · <b>er</b> /ɝ/ → . Silence = stop.</div>
+<div style="margin-top:8px"><button id="cal">1. Calibrate (~22 s)</button><button id="go" disabled>2. Drive cursor</button></div>
+<div id="status">Mic processing off: echoCancellation/noiseSuppression/autoGainControl = false.</div>
+<div id="conf"></div>
+<canvas id="cv" width="640" height="420"></canvas>
+<script src="vj-core.js"></script>
+<script>
+const VOW = ['iy', 'ah', 'uw', 'er'], LABEL = ['ee', 'ah', 'oo', 'er'], DIR = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+const $ = id => document.getElementById(id), st = m => $('status').textContent = m;
+const params = new URLSearchParams(location.search);
+let ctx, model = null, gateDb = -50, onFrame = () => {}, mic = null;
+const LOG = []; window.__vj = { LOG };
+function rmsDb(f) { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1e-12); }
+async function ensureMic() {
+  if (mic) return mic;
+  ctx = new AudioContext({ sampleRate: VJ.SR });
+  mic = await VJ.openMic(ctx, (frame, meta) => onFrame(frame, meta));
+  window.__vj.settings = mic.settings; window.__vj.ctxRate = ctx.sampleRate; window.__vj.baseLatency = ctx.baseLatency;
+  return mic;
+}
+// ---- live calibration: 2 s silence (noise floor), then 5 s per vowel; frames above gate are kept ----
+async function calibrate() {
+  await ensureMic(); const samples = [], floor = []; let phase = 'floor', cur = -1, t0 = performance.now();
+  onFrame = (f) => { const db = rmsDb(f), c = VJ.mfcc(f);
+    if (phase === 'floor') floor.push(db); else if (phase === 'v' && db > gateDb) samples.push({ c, y: cur }); };
+  st('Stay silent 2 s (measuring noise floor)…'); await new Promise(r => setTimeout(r, 2000));
+  floor.sort((a, b) => a - b); gateDb = floor[Math.floor(floor.length * 0.9)] + 12;
+  for (let k = 0; k < 4; k++) { phase = 'pause'; st(`Get ready: sustain "${LABEL[k]}" …`); await new Promise(r => setTimeout(r, 1000));
+    cur = k; phase = 'v'; st(`Sustain "${LABEL[k]}" now (5 s)`); await new Promise(r => setTimeout(r, 5000)); }
+  phase = 'done'; model = VJ.fitGauss(samples, 4); model.gateDb = gateDb;
+  st(`Calibrated in ${((performance.now() - t0) / 1000).toFixed(1)} s. frames/class = ${model.cnt.join(', ')}; gate ${gateDb.toFixed(1)} dBFS`);
+  $('go').disabled = false; return model;
+}
+// ---- run: classify every 10 ms hop, move cursor ----
+function run(opts = {}) {
+  const cv = $('cv'), g = cv.getContext('2d'); let x = cv.width / 2, y = cv.height / 2; const hist = [];
+  g.fillStyle = '#1c1c1c'; g.fillRect(0, 0, cv.width, cv.height);
+  onFrame = (f, meta) => {
+    const t = performance.now(); const db = rmsDb(f); let cls = -1, margin = 0;
+    if (db > model.gateDb) { const c = VJ.mfcc(f); const r = VJ.classify(model, c); cls = r.cls; margin = r.margin; }
+    hist.push(cls); if (hist.length > 3) hist.shift();
+    const cnt = [0, 0, 0, 0]; hist.forEach(h => h >= 0 && cnt[h]++); const sm = cls < 0 ? -1 : cnt.indexOf(Math.max(...cnt));
+    const proc = performance.now() - t;
+    LOG.push({ tPerf: t, cls, sm, db: +db.toFixed(1), margin: +margin.toFixed(2), procMs: +proc.toFixed(4),
+               deliverMs: meta ? +((t - meta.tPerf)).toFixed(3) : null, audioQueueMs: meta ? +((meta.tRecv - meta.tAudio) * 1000).toFixed(2) : null });
+    if (sm >= 0) { const sp = Math.min(6, 1 + (db - model.gateDb) / 6); x = Math.max(4, Math.min(cv.width - 4, x + DIR[sm][0] * sp)); y = Math.max(4, Math.min(cv.height - 4, y + DIR[sm][1] * sp));
+      g.fillStyle = ['#f66', '#6f6', '#6cf', '#fc6'][sm]; g.fillRect(x - 2, y - 2, 4, 4); }
+    if (!opts.headless) st(sm >= 0 ? `${LABEL[sm]}  (${db.toFixed(0)} dBFS, proc ${proc.toFixed(2)} ms)` : 'silence');
+  };
+}
+$('cal').onclick = calibrate; $('go').onclick = () => run();
+// ---- headless test mode: ?test=<spk>&secs=N  — calibrate from testkit/<spk>_cal.wav, then classify the fake mic ----
+async function headless(spk, secs) {
+  const meta = await (await fetch(`testkit/${spk}.json`)).json();
+  const tmp = new AudioContext({ sampleRate: VJ.SR });
+  const buf = await tmp.decodeAudioData(await (await fetch(`testkit/${spk}_cal.wav`)).arrayBuffer());
+  const feats = VJ.featuresOf(buf.getChannelData(0)); const samples = [];
+  for (const [vi, a, b] of meta.cal_segments) for (const f of feats) if (f.t_ms >= a && f.t_ms <= b) samples.push({ c: f.c, y: vi });
+  model = VJ.fitGauss(samples, 4);
+  { // gate relative to calibration loudness (v2): 10th pct of calibration-frame dB minus 15 dB (v1 used a fixed -45 dBFS)
+    const x = buf.getChannelData(0), dbs = [];
+    for (const [vi, a, b] of meta.cal_segments) for (let s = Math.floor(a * 16); s + 400 <= b * 16; s += 160) { let e = 0; for (let i = 0; i < 400; i++) e += x[s + i] ** 2; dbs.push(10 * Math.log10(e / 400 + 1e-12)); }
+    dbs.sort((p, q) => p - q); window.__vj.relGateDb = dbs[Math.floor(dbs.length * 0.1)] - 15;
+    model.gateDb = +(params.get('gate') || -70); window.__vj.gateDb = model.gateDb; } // v3: headless isolates classification (fake-mic silence is digital zero); gating is tested live
+  await tmp.close();
+  await ensureMic(); run({ headless: true });
+  await new Promise(r => setTimeout(r, secs * 1000));
+  window.__vj.calFrames = samples.length; window.__vj.model = model; window.__vj.done = true;
+}
+if (params.get('test')) headless(params.get('test'), +(params.get('secs') || 8)).catch(e => { window.__vj.error = String(e); window.__vj.done = true; });
+</script></body></html>

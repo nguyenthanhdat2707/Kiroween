@@ -1,0 +1,22 @@
+{
+  "id": "17de9403-9ac4-4562-95ef-986d0a69db02",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 109116,
+      "handle": "term_d066a6f5-d966-4009-8f47-43ed57377d8f",
+      "tabId": "1aa2381c-ad34-44d1-82a0-ca6f8ba35985",
+      "paneKey": "1aa2381c-ad34-44d1-82a0-ca6f8ba35985:a4375c33-c0a4-45ac-8bfc-a3c142b39487",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@128a42bb",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "Debate A (agy API Neon high)",
+      "executionHostId": "local",
+      "incarnationId": "d4d2de0e-b98b-4bbe-a4ca-dfbfdfae9775",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "bc91b054-d318-48a4-b1de-947787c55fb9"
+  }
+}

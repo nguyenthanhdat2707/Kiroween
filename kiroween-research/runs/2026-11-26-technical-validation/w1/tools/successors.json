@@ -1,0 +1,9 @@
+{"_note": "Default: 'yes' when PhET HTML5 metadata (type=html) has a sim with the same name. Overrides below are judgement calls (SUY LUẬN) based on topic + PhET relatedSimulations field.",
+ "equation-grapher": ["partial", "https://phet.colorado.edu/en/simulations/graphing-quadratics", "HTML5 Graphing Quadratics covers y=ax^2+bx+c only; no cubic/quartic terms of the Flash sim (SUY LUẬN)"],
+ "mass-spring-lab": ["partial", "https://phet.colorado.edu/en/simulations/masses-and-springs", "HTML5 Masses and Springs is the successor of the Java/Flash spring lab topic; listed in relatedSimulations (SUY LUẬN)"],
+ "estimation": ["no", "", "no HTML5 sim with estimation topic in PhET HTML5 metadata"],
+ "lunar-lander": ["no", "", ""],
+ "normal-modes": ["no", "", "not in PhET HTML5 metadata 2026-11-26"],
+ "radiating-charge": ["no", "", ""],
+ "resonance": ["no", "", ""],
+ "stern-gerlach": ["no", "", ""]}

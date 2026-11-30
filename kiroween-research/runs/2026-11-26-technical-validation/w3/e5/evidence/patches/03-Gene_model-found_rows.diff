@@ -1,0 +1,28 @@
+--- orig/application/models/Gene_model.php	2026-11-26 12:54:48.187538452 +0700
++++ www/application/models/Gene_model.php	2026-11-26 13:24:11.432561332 +0700
+@@ -38,7 +38,7 @@
+ 		}
+ 
+ 		// Continue with the standard datatable
+-		$this->db->select("SQL_CALC_FOUND_ROWS
++		$this->db->select("
+ 						   CONCAT('<input type=\"checkbox\" id=\"',g.id,'\" />') AS `checkbox`,
+ 						   CONCAT('<a href=\"gene/details/', g.orf_id, '\">', g.orf_id, '</a>'),
+ 						   g.refseq_id, CONCAT('<i>', g.symbol, '</i>'), g.definition, g.category,
+@@ -71,6 +71,7 @@
+ 		}
+ 
+ 		// Pagination
++		$found_rows_sql = $this->db->get_compiled_select('', FALSE);
+ 		$sLimit = $this->input->post('iDisplayStart');
+ 		$sLength = $this->input->post('iDisplayLength');
+ 		if ($sLimit !== FALSE && $sLength != '-1') {
+@@ -82,7 +83,7 @@
+ 		$res = $query->result_array();
+ 
+ 		// Get the counts
+-		$query = $this->db->select('FOUND_ROWS() as `found_rows`', FALSE)->get();
++		$query = $this->db->query('SELECT COUNT(*) AS found_rows FROM (' . $found_rows_sql . ') AS t');
+ 		$iFilteredTotalTmp = $query->row_array();
+ 		$iFilteredTotal = $iFilteredTotalTmp['found_rows'];
+ 		$iTotal = $this->db->count_all_results('gene');

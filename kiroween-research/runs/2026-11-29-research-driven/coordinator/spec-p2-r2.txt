@@ -1,0 +1,5 @@
+Kiroween Research-driven run — phase P2 S2 gate screening, rater r2.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow RUN/prompts/p2-gates.md (binding; security rules from RUN/prompts/catalog-rules.md apply). Input RUN/p2/s1-input.md. Do not read RUN/p2/r1, r2, r3 folders other than your own.
+Write only inside RUN/p2/r2/. Output RUN/p2/r2/gates.md.
+Time box 40 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

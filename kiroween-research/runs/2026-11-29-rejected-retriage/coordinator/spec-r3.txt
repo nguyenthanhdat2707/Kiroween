@@ -1,0 +1,6 @@
+Kiroween Rejected Ideas Re-triage — R3 red team + synthesis (you are "synthesis").
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-rejected-retriage
+RES = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/r3-synthesis.md. They are binding.
+Write only inside RUN/synthesis/. Output: RUN/synthesis/report.md.
+Time box 30 minutes. Never wait for user input. Do not spawn subagents. Finish with Orca worker_done naming your output file and any failures.

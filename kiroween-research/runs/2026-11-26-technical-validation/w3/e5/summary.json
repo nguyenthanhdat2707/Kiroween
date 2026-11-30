@@ -1,0 +1,66 @@
+{
+ "experiment": "E5",
+ "status": "pass",
+ "falsifier_triggered": false,
+ "k3_level": "K3a: original Synergy backend (CodeIgniter 3.0-dev) executed in php-wasm (PHP 7.4.33) in headless Chromium, over SQLite converted from the original MySQL dump",
+ "metrics": {
+  "oracle_score": "9/10 (identical in 3/3 runs)",
+  "oracle_failed": ["3: pre-registered string 'Details for {refseq_id}' absent; the app's view prints the gene's orf_id ('Details for ssr8047'). Accession fallback itself worked (title 'NP_942441.1 | Synergy', ORF cell ssr8047). Oracle specification error, scored as fail as registered."],
+  "supplementary_non_scored": {"8b_network_neighbors_sll1852": "pass (379 nodes)", "10b_expression_sll1852": "pass (371 points, first exp 0.480187646948)"},
+  "patch_hunks_code": 8,
+  "patch_hunks_config": 2,
+  "patch_files_code": ["views/base/header.php (1)", "core/MY_Controller.php (1)", "models/Gene_model.php (3)", "models/Genelist_model.php (3)"],
+  "php_version_specific_changes": 0,
+  "php56_tried": false,
+  "db": {
+   "converter": "mysql2sqlite @ d14d22ad7029cdf4d11825ee3c96922e8fbb0122 (unmodified) + GNU awk 5.4.1 + sqlite3 3.54.1, inside run-isolated.sh",
+   "row_counts_match_dump_insert_tuples": "16/16 tables",
+   "baseline_defects": ["all 4 MySQL views (/*!50001 ... VIEW */) silently dropped, no error", "views use REGEXP and _utf8 introducer (SQLite lacks both)"],
+   "baseline_ok": ["\\' escapes preserved (e.g. 'primosomal protein N'')", "ENGINE/AUTO_INCREMENT/CHARSET options stripped", "FOREIGN KEY clauses kept"],
+   "manual_fixes": ["recreate 4 views from dump text without /*!50001*/ and _utf8 (evidence/patches/db-views.sql)"],
+   "sqlite_db_bytes": 211009536,
+   "mysql_dump_uncompressed_bytes": 151078282,
+   "sqlite_db_sha256": "95ebe6bf3896a9fe2fcc69cde4eed2deebe140eb1469a4ac8de7558a4afbe647",
+   "baseline_load_s": 49.7
+  },
+  "cold_first_page_ms_median": 3020,
+  "cold_first_page_ms_min_max": [2515, 3220],
+  "cold_breakdown_ms_median": {"php_boot": 709, "app_files_mounted": 1688, "db_mounted": 2409},
+  "request_ms_median": {"1_home": 313, "2_gene": 128, "3_gene_by_accession": 148, "4_motif": 80, "5_genetable": 246, "6_basket": 68, "7a_load_list": 381, "7_network_494_genes": 1479, "8_neighbors": 757, "9_motif_lists_regexp_view": 287, "10_expression": 81, "8b": 457, "10b": 80},
+  "peak_js_heap_mb_median": 641.7,
+  "peak_chrome_rss_sum_mb_median": 1722,
+  "idle_chromium_rss_sum_mb_baseline_from_E4": 1017,
+  "download_total_bytes": 227279640,
+  "download_by_category": {"db": 211009536, "php_wasm_binary": 13696639, "app_source": 1861407, "js_packages_and_harness": 712058},
+  "lost_features_not_tested": ["motifsearch/* (MEME)", "search/upload (Python 2.7)", "api/export_selection", "api/export_{gml,png,pdf}_network", "api/goenrichment", "api/motifenrichment", "api/export_plot", "api/run_tomtom", "api/export_motif_logo"]
+ },
+ "population_n": null,
+ "sample_n": 10,
+ "versions_pinned": {
+  "chromium": {"version": "158.0.8127.36 (system package)"},
+  "@php-wasm/web-7-4": {"version": "3.1.66", "php": "7.4.33", "sha256": "see ../evidence/sha256-artifacts.txt (E4)"},
+  "@php-wasm/web + universal + deps": {"version": "3.1.66", "sha256": "see ../evidence/sha256-artifacts.txt (E4)"},
+  "synergy_source": {"url": "https://zenodo.org/api/records/4320999/files/maehler/Synergy-v1.0.0.zip/content", "md5": "4c38e443721d9eadfd671f0fa6bb3420 (matches Zenodo)", "git_dir": "maehler-Synergy-1bd57de", "licence_zenodo_metadata": "other-open (repo LICENSE: MIT)"},
+  "synergy_dump": {"file": "synergy_db_20201214.sql.gz", "md5": "0c483fc0f19349c8d8a4599f3f604833", "sha256": "2b9d51e53a60105aef4f96d53c4f9509270df3a399688d9207feba4be58004e7"},
+  "mysql2sqlite": {"commit": "d14d22ad7029cdf4d11825ee3c96922e8fbb0122", "url": "https://raw.githubusercontent.com/mysql2sqlite/mysql2sqlite/d14d22ad7029cdf4d11825ee3c96922e8fbb0122/mysql2sqlite", "sha256": "2c8bcdb6bb9f46714dc5dab5177bc84bd939a67331b733a6d3a648b5eb587a70"},
+  "gawk": {"version": "5.4.1 (system)"},
+  "sqlite3_cli": {"version": "3.54.1 (system)"},
+  "sqlite_in_php_wasm": {"version": "3.51.0 (from E4)"}
+ },
+ "network_destinations": ["zenodo.org", "github.com (git ls-remote)", "raw.githubusercontent.com"],
+ "deviations_from_plan": [
+  "Oracle selection rule picked G1 = gene id 1 (6803r01: no refseq/definition, no corr edges > 5, no expression), so #8 and #10 expect empty results. Scored as registered; added non-scored 8b/10b with G3 = sll1852 (dated deviation appended to oracle-preregistered.md before the app ran).",
+  "Oracle #9 expected value computed with grep -E (POSIX ERE, same as MySQL REGEXP) on 'select name from genelist' inside the sandbox, because the sqlite3 CLI regexp extension rejects POSIX classes; the pre-registration allowed a non-SQL regex for this item.",
+  "Debug-only, in-memory instrumentation (declare(ticks) injected when writing PHP files into the Wasm FS, ?debugticks) was used to locate the hang; it is not part of the patched app and not used in scored runs.",
+  "Total download bytes computed from server-log paths x file sizes, because Resource Timing stopped at its 250-entry buffer.",
+  "Screenshots quantized to 64 colours with system ImageMagick to stay <= 300 KB.",
+  "Rule acknowledgement: E4's mirror_pypi.py called eval() on host on strings derived from PyPI metadata; this broke common rules 1 and 7. E5 host helpers (evaluate.py, aggregate_e5.py, inline parsers) only use json/regex/stat; converter, SQL, PHP and Chromium ran only inside run-isolated.sh."
+ ],
+ "failures": [
+  "First app runs hung indefinitely (no response, 400 s timeout): views/base/header.php runs `git describe` via the backtick operator; php-wasm logs 'popen(), proc_open() are unsupported on this PHP instance. Call php.setSpawnHandler()' and the request never resolves. Fixed by patch 01 (static 'v1.0.0').",
+  "Requests 5 and 9 returned HTTP 500 (SQL_CALC_FOUND_ROWS) before patches 03/04; request 9 then failed on missing REGEXP until patch 02.",
+  "First baseline conversion attempt failed with rc 127 (/usr/bin/time not installed); rerun with shell timestamps.",
+  "Oracle #3 fails by its pre-registered string (specification error, see metrics.oracle_failed)."
+ ],
+ "time_minutes": 42
+}

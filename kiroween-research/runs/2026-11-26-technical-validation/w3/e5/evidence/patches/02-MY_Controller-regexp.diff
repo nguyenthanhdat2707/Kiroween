@@ -1,0 +1,10 @@
+--- orig/application/core/MY_Controller.php	2026-11-26 12:54:48.186074652 +0700
++++ www/application/core/MY_Controller.php	2026-11-26 13:24:37.457179882 +0700
+@@ -4,6 +4,7 @@
+ 
+     public function __construct() {
+         parent::__construct();
++        $this->db->conn_id->createFunction('regexp', function ($p, $v) { return preg_match('/' . str_replace('/', '\/', $p) . '/i', $v); }, 2);
+     }
+ 
+     public function get_head_data($current_pane='', $title_prefix='', 

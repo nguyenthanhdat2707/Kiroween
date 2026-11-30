@@ -1,0 +1,5 @@
+{"phase":"mounted","php_boot_ms":710,"app_files":274,"app_mounted_ms":1643,"db_bytes":211009536,"db_mounted_ms":2347}
+{"phase":"probe","ms":298,"status":200,"body":"probe ok 7.4.33 2 genes=3599","errors":""}
+{"phase":"probewrite-start"}
+{"phase":"probewrite","ms":41,"status":200,"body":"open insert=true n=1 ms=26","errors":""}
+{"phase":"start","id":"x0"}

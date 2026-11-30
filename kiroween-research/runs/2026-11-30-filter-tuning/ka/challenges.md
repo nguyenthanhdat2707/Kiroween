@@ -1,0 +1,12 @@
+# KA · challenges · 2026-11-30
+
+Ghi chú: ở mốc ~20 phút tôi thử đọc `RUN/kb|kc|kd/signals.md`; không có tệp nào (ENOENT). Nên các phản biện dưới đây nhắm vào brief và thiết kế, không phải vào agent khác. Nếu có agent khác ghi tín hiệu về con trỏ đầu, KA chưa đối chiếu được.
+
+| # | Phản biện | Đối tượng | Bằng chứng | Hệ quả |
+|---|---|---|---|---|
+| 1 | "Hầu hết là tiếng ồn phòng" chưa được chứng minh. 16 burst 1–5 s trong ~62 s đầu có thể là chủ dự án vừa nói vừa thử, gõ phím, hoặc loa. Log không có âm thô, nên chưa biết. Nếu là nói chuyện, **bộ lọc ồn không giúp**; chỉ bộ lọc cận trường + cổng hàm giúp. | Brief | `h4-log-…json` `candidates[1..60]`; không có trường audio | Bước đầu của bài kiểm 10 phút là đọc sàn dB trong phòng yên, trước khi chỉnh gì |
+| 2 | Brief ghi 86 ứng viên, log có 89 (id 1–89). Sai lệch nhỏ nhưng gợi ý brief được viết từ bản tóm tắt chứ không từ log. | Brief | cùng file | Không đổi kết luận. Ghi để các agent khác không lặp số 86 |
+| 3 | Thiết kế yêu cầu `posterior ≥ 0,75` và đa số 60%, nhưng với 3 lớp và softmax T=1 mọi âm đều "thắng" một lớp. README H4 đã tự cảnh báo ("có thể gần như luôn >0,75"). Cổng này **không** loại được tiếng lạ; thiếu lớp "lạ"/khoảng cách tuyệt đối. | `final-design.md` §2.3 | `app.js` `post3`; `vj-core.js` `classify` | Thêm L7 (ngưỡng d² theo lớp). Có thể phải sửa nội dung bài T4 vì cổng này không còn gánh việc loại tiếng lạ |
+| 4 | `PRE_SILENCE_MS = 300` đo trên cổng nhạy cảm theo mức tuyệt đối. Khi cổng nhảy theo tiếng nền, pre-silence ≥300 ms có thể bị đạt do trùng hợp (id 48: 140 ms, pre 420 ms). Cổng thời gian này cần sàn nhiễu thích nghi mới có nghĩa. | `final-design.md` §2.3 | Log id 15, 30, 37, 40, 44, 48, 57 có pre ≥300 ms | Định nghĩa lại pre-silence theo "mức < sàn + 6 dB" |
+| 5 | Tôi đề xuất bắt chước kỹ thuật của Tokk, mà Tokk là đối thủ cùng giải. Đây là rủi ro tính mới và, nếu sao chép mã, nghĩa vụ ghi công MIT. Quy định Kiroween về tái dùng mã nguồn mở của thí sinh khác CHƯA RÕ. | Chính khuyến nghị của KA | `LICENSE` Tokk (MIT); `final-design.md` bảng đối thủ | Viết lại từ ý tưởng, ghi công. Chủ dự án nên kiểm quy định trước 5/12 |
+| 6 | Tôi không có số đo nào cho "Chromium NS hại nguyên âm ngắn". Khuyến nghị giữ NS tắt dựa trên suy luận và trên việc log đã chạy cấu hình đó. Nếu NS bật thật sự giúp trong phòng ồn của chủ dự án, khuyến nghị này sai. | Chính khuyến nghị của KA | Không có nguồn gốc | A/B ở phút 8–10 của bài kiểm |

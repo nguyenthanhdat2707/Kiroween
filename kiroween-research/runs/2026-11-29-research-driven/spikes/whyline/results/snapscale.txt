@@ -1,0 +1,4 @@
+nodes=100	snapshot median 0.160 ms (n=30 samples x10)
+nodes=1000	snapshot median 1.450 ms (n=30 samples x10)
+nodes=5000	snapshot median 7.220 ms (n=30 samples x10)
+nodes=20000	snapshot median 49.550 ms (n=30 samples x10)

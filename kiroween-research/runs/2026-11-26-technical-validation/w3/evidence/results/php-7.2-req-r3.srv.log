@@ -1,0 +1,16 @@
+127.0.0.1 - - [26/Nov/2026 12:36:08] "GET /php/php.html?v=7.2&mode=req&e4name=php-7.2-req-r3 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:08] "GET /php/req.php HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-universal-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-logger-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-util-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-stream-compression-3.1.66/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /php/ini-shim.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/ini-4.1.2/lib/ini.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/wasm-feature-detect-1.8.0/dist/esm/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-web-7-2-3.0.42/index.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-web-7-2-3.0.42/jspi/php_7_2.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /php/wasm72-jspi-url-shim.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:09] "GET /pkgs/php-wasm-web-7-2-3.0.42/jspi/7_2_34/php_7_2.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:36:11] "POST /result/php-7.2-req-r3 HTTP/1.1" 204 -

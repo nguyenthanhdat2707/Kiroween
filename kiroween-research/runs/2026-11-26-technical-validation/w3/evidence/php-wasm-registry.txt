@@ -1,0 +1,43 @@
+# npm registry check 2026-11-26T12:41:47+07:00 (registry.npmjs.org)
+@php-wasm/web-5-2 latest: 3.1.66
+@php-wasm/web-5-3 latest: E404
+@php-wasm/web-5-4 latest: E404
+@php-wasm/web-5-5 latest: E404
+@php-wasm/web-5-6 latest: E404
+@php-wasm/web-7-0 latest: E404
+@php-wasm/web-7-1 latest: E404
+@php-wasm/web-7-2 latest: 3.0.42
+@php-wasm/web-7-3 latest: 3.0.42
+@php-wasm/web-7-4 latest: 3.1.66
+@php-wasm/web-8-0 latest: 3.1.66
+@php-wasm/web-8-1 latest: 3.1.66
+@php-wasm/web-8-2 latest: 3.1.66
+@php-wasm/web-8-3 latest: 3.1.66
+@php-wasm/web-8-4 latest: 3.1.66
+@php-wasm/web-8-5 latest: 3.1.66
+
+## @php-wasm/universal@3.1.66 index.js (SupportedPHPVersions / LegacyPHPVersions):
+const PHPNextVersion = "next", SupportedPHPVersions = [
+  "8.5",
+  "8.4",
+  "8.3",
+  "8.2",
+  "8.1",
+  "8.0",
+  "7.4"
+], LatestSupportedPHPVersion = SupportedPHPVersions[0], SupportedPHPVersionsList = SupportedPHPVersions, LegacyPHPVersions = ["5.2"];
+
+## @php-wasm/web@0.1.18 (published 2023-04-11) php_*.wasm files:
+php_5_6.wasm
+php_7_0.wasm
+php_7_1.wasm
+php_7_2.wasm
+php_7_3.wasm
+php_7_4.wasm
+php_8_0.wasm
+php_8_1.wasm
+php_8_2.wasm
+
+## @php-wasm/web@0.6.0 (2024-02-05) wasm list (npm pack --dry-run): php_7_0..php_8_3, no 5.6
+## @php-wasm/web-5-2 description: PHP 5.2 WebAssembly binaries for web (legacy)
+## @php-wasm/web-7-2/7-3 last version 3.0.42 (2026-04-16), not referenced by @php-wasm/web@3.1.66 loader switch

@@ -1,0 +1,186 @@
+[
+  {
+    "target_claim_id": "A-C7",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C26 — ĐÃ XÁC MINH: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md chỉ kiểm ba SWF, 9/9 task và sáu lỗi tài liệu; không phải restore Synergy. Support nội dung claim, dispute cách kéo thành chứng minh baseline đã hoàn tất trong report/scores.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h clean restore gói Synergy bởi reviewer độc lập; thiếu file/tri thức ngoài bác bỏ việc chuyển E2 sang Synergy."
+  },
+  {
+    "target_claim_id": "A-C9",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C23 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md cho thấy chung SQLite nhưng khác task; không có dữ liệu người dùng để gọi K3b fallback tự nhiên. E1+ phải duyệt critical task, không lấy adapter làm thứ tự giá trị.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–6h task crossover K3a/K3b với operator và end-user; nếu K3b giữ mọi task đã khóa thì chấp nhận fallback cho mục tiêu đó."
+  },
+  {
+    "target_claim_id": "A-C10",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C25 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/results.csv và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md cung cấp nhãn eligibility/runtime; không có nhãn core value hay chiến lược tối ưu. 100% trùng E3 không chứng minh chọn strategy đúng theo task.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h gán nhãn độc lập critical task cho hồ sơ E3; cùng stack khác mục tiêu làm router stack-only chọn sai thì cần value contract."
+  },
+  {
+    "target_claim_id": "A-C12",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C26 — ĐÃ XÁC MINH giới hạn báo cáo: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/oracle-preregistered.md ghi không có MySQL được duyệt; /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md ghi sai oracle #3. Đồng ý không gọi 9/10 là fidelity 90%; câu 'AI không bao giờ tự chấm' là policy thiết kế, không kết quả thí nghiệm.",
+    "would_change_decision": false,
+    "refuting_experiment": "3–5h differential với baseline gốc nếu được phép; có thể bổ sung bằng chứng, không thay đổi lịch sử E5."
+  },
+  {
+    "target_claim_id": "A-C13",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C25 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md ghi agent tìm source/dump Synergy qua Zenodo; /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/results.csv có URL artifact. Không tìm được dump private không kéo theo cấm tìm public artifact. Cho phép retrieval có provenance và kiểm schema.",
+    "would_change_decision": true,
+    "refuting_experiment": "1–2h đọc mù metadata một ca có artifact công khai nhưng thiếu link trong README; tìm đúng đủ để bác mệnh đề không thể tìm."
+  },
+  {
+    "target_claim_id": "A-C18",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C24 — ĐÃ XÁC MINH mâu thuẫn report: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md có tổng 3599 gene, network494 node và #3 fail oracle. Subset chỉ 200 gene không giữ nguyên các kỳ vọng đó. Claim giảm dung lượng vẫn là giả thuyết hợp lệ; không chấp nhận báo 10/10 oracle gốc bằng tính lại expected.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h kiểm tập con theo oracle gốc đã khóa; nếu thay tổng/mạng, bắt buộc báo task/subset mới thay vì fidelity đầy đủ."
+  },
+  {
+    "target_claim_id": "A-C23",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C23 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/evidence/patches/README.md đã sửa shell header và phục hồi view trong baseline A; không phải lợi thế riêng A-E1. Subset/app2/AI ablation chưa có kết quả, chưa chứng minh E1 vượt A.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–8h held-out app và 4–6h task-value crossover; nếu không tăng task giữ được hoặc giảm effort thì giữ A."
+  },
+  {
+    "target_claim_id": "B-C1",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C29 — ĐÃ XÁC MINH giới hạn đo: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md xác nhận các số chính; cold start3.02s chỉ loopback, RSS toàn Chromium gồm idle~1GB. Không ngoại suy máy đích hoặc mạng thật.",
+    "would_change_decision": false,
+    "refuting_experiment": "1–2h cold-cache hai máy/mạng đích để kiểm budget task; không coi đó là rerun E5 giống môi trường."
+  },
+  {
+    "target_claim_id": "B-C3",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C28 — ĐÃ XÁC MINH: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md xác nhận restore SWF và lỗi tài liệu; không xác nhận gói PHP/SQLite Synergy. Bảng điểm baseline feasibility5 dựa trên phép ghép chưa kiểm.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h restore Synergy trên môi trường sạch offline; kết quả fail buộc sửa trước ship."
+  },
+  {
+    "target_claim_id": "B-C9",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C27 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md §6 ghi AI lợi ích chưa đo; /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/evidence/patches/README.md không có AI-vs-rule benchmark. Tất định không kéo theo chính xác100%; SPDX không quyết đủ quyền hay giá trị. Chấp nhận hash/runner tất định nhưng không chấp nhận ưu thế tổng quát đã chứng minh.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–6h AI/no-AI crossover held-out, đo expected sai, critical task bỏ sót và phút review; nếu AI không lợi thì bỏ module."
+  },
+  {
+    "target_claim_id": "B-C10",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C27 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md là n=1 không ablation. Nhãn GIẢ THUYẾT phù hợp, nhưng 'giá trị duy nhất' và AI4/5 của B-E1 không được chứng minh; AI có thể đề xuất value/task từ tài liệu, cũng phải đo.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–6h đối chứng checklist+người với AI+người; đủ task held-out, không chỉ patch E5 đã biết."
+  },
+  {
+    "target_claim_id": "B-C12",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C30 — ĐÃ XÁC MINH cho E5: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/oracle-preregistered.md không có MySQL được duyệt; giới hạn oracle được mô tả đúng. Không support ngoại suy runtime không còn tồn tại hoặc mọi evidence lịch sử chỉ có giá trị nội bộ.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h audit capture nội dung hoặc 3–5h dựng baseline được phép; có nguồn độc lập thì tăng cấp oracle, không nhận equivalence toàn app."
+  },
+  {
+    "target_claim_id": "B-C18",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C29 — ĐÃ XÁC MINH rằng chưa đo: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md ghi mạng thật chưa rõ, chưa thử giảm DB; /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md K3b chỉ DB tổng hợp≤100MB. Ngưỡng50MB chưa có user-derived budget.",
+    "would_change_decision": true,
+    "refuting_experiment": "1–2h máy/mạng đích và task đã khóa; nhỏ mà task thất bại thì không đủ điều kiện demo."
+  },
+  {
+    "target_claim_id": "B-C19",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C28 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md §5 vẫn yêu cầu origin riêng, engine pin và sandbox cho corpus tuyển chọn. /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md vẫn có lỗi hướng dẫn. Không upload không triệt tiêu rủi ro parser/script/browser hay sập demo.",
+    "would_change_decision": true,
+    "refuting_experiment": "3–4h clean restore và kiểm network/origin/quota trong vòng được phép; một dependency thiếu đủ bác bỏ bảo đảm tuyệt đối."
+  },
+  {
+    "target_claim_id": "B-C20",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C29 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md không xác nhận nhu cầu, tiết kiệm AI hay task phù hợp K3b. App2+50MB là engineering gates, không đủ verdict product GO; tắt PHP trong demo chưa đo giá trị fallback.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–6h task-value crossover; nếu operator không cần workbench hoặc K3b không giữ core thì lùi A/D-E."
+  },
+  {
+    "target_claim_id": "C-C4",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C31 — ĐÃ XÁC MINH ở tài liệu/mã: mở README https://raw.githubusercontent.com/WordPress/sqlite-database-integration/trunk/packages/mysql-on-sqlite/README.md và code https://raw.githubusercontent.com/WordPress/sqlite-database-integration/trunk/packages/mysql-on-sqlite/src/sqlite/class-wp-mysql-on-sqlite.php ngày26/11/2026; có xử lý SQL_CALC_FOUND_ROWS và REGEXP, giới hạn PDO như đã nêu. Không test trên CI/Synergy.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h tích hợp shim vào fixture/oracle đã khóa khi vòng cho phép; không cài mới trong vòng2."
+  },
+  {
+    "target_claim_id": "C-C5",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C31 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/evidence/patches/README.md ghi patch02=1,03=3,04=3: tổng7/8, không6/8. README shim mô tả PDO interface; config-only cho CI chưa chứng minh. Đưa logic vào shim không tự chứng minh fidelity.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h shim-vs-patch cùng task và oracle; tính integration, driver và semantic mismatch, không chỉ hunk app."
+  },
+  {
+    "target_claim_id": "C-C7",
+    "stance": "insufficient_evidence",
+    "checked_source": false,
+    "finding": "D-C32 — CHƯA RÕ: đã thử URL CDX được cite với limit3; web tool không truy cập được, curl không trả nội dung. Không tự xác minh ≥500 URL và chưa mở capture; index/status200 chưa đủ xác nhận oracle. Không tuyên bố số C sai.",
+    "would_change_decision": true,
+    "refuting_experiment": "2–3h audit30 capture chọn trước, kiểm nội dung gene/provenance/version và soft404; không dùng mismatch do thời gian làm lỗi resurrected app."
+  },
+  {
+    "target_claim_id": "C-C14",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C33 — ĐÃ XÁC MINH ngày26/11/2026: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github chặn regular Git files>100MiB; /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md DB211009536B. LFS/releases được docs nhắc; host+hash chưa tự chứng minh đáp ứng repo/clean restore.",
+    "would_change_decision": true,
+    "refuting_experiment": "3–4h clean clone/download host rồi offline task; con trỏ LFS/asset thiếu bác khả thi gói hiện tại."
+  },
+  {
+    "target_claim_id": "C-C22",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C34/D-C36 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md khác mục tiêu task; thang zero-hunk→data-only không là thứ tự giá trị. E1+ chọn theo task có thể chọn K3b ngay, hoặc refuse cả hai nếu MEME lõi.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–6h crossover task đã duyệt; nếu luôn prefer cùng thứ tự thì ladder hợp với corpus đó, chưa thành phổ quát."
+  },
+  {
+    "target_claim_id": "C-C23",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-C34 — SUY LUẬN: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md xác nhận backtick cụ thể gây treo; không chứng minh scanner liệt kê tên hàm tìm đủ gọi động. Giữ scanner như risk signal cộng deny/timeout; không xem âm tính là safe.",
+    "would_change_decision": true,
+    "refuting_experiment": "1–2h fixture gọi shell gián tiếp có quyền và runtime deny test trong vòng cho phép; scanner bỏ sót bác completeness, không chứng minh cần AI."
+  },
+  {
+    "target_claim_id": "C-C24",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C34 — ĐÃ XÁC MINH theo /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md và /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/results.csv: Kant được E3 ghi còn sống, PHP+dump6.02MB. Hợp vai hiệu chuẩn kỹ thuật; chưa xác minh data version/live fixture hay runtime extension; không bằng chứng corpus chết rộng.",
+    "would_change_decision": true,
+    "refuting_experiment": "4–8h kiểm cùng fixture/version nếu có quyền; trượt hoặc live data lệch thì không dùng làm gold differential."
+  },
+  {
+    "target_claim_id": "C-C25",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "D-C29 — ĐÃ XÁC MINH theo /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md Q3: Datasette synthetic10/100MB, startup22–25s, GROUP BY100MB~3.5s, harness tăng timeout60s; chưa Synergy211MB. Giới hạn fallback cần được đưa vào policy.",
+    "would_change_decision": true,
+    "refuting_experiment": "1–2h đo task K3b Synergy khi vòng cho phép; timeout/chi phí hơn K3a bác mặc định K3b nhẹ hơn."
+  }
+]

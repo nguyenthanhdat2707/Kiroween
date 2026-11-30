@@ -1,0 +1,71 @@
+{
+  "task": "v4",
+  "status": "pass",
+  "evidence_type": "desk",
+  "metrics": {
+    "total_cases": 18,
+    "divergences_path": 5,
+    "divergences_final_outcome": 4,
+    "e1_decisions": {
+      "K3a": 2,
+      "K3b": 2,
+      "refuse": 14,
+      "request_missing_artifacts": 0,
+      "K3b_direct": 0
+    },
+    "e1_plus_decisions": {
+      "K3a": 1,
+      "K3b_direct": 1,
+      "request_missing_artifacts": 3,
+      "refuse": 13
+    },
+    "false_success_e1": 2,
+    "false_success_e1_plus": 0,
+    "false_success_cases_e1": ["V4-01", "V4-06"],
+    "divergent_cases": ["V4-01", "V4-05", "V4-06", "V4-10", "V4-15"]
+  },
+  "claims_tested": [
+    {
+      "claim_id": "D-C6",
+      "result": "supported",
+      "evidence": "DESK V4-06 (Derrida's Margins): E1 rơi xuống K3b trên CSV/JSON phái sinh gây thành công giả (mất Solr + IIIF), chứng minh K3b đổi mục tiêu và không tương đương K3a; ngược lại V4-05 (AUTOTYP) và V4-15 (ECCE) cho thấy K3b hợp lệ khi giá trị cốt lõi là data_access_query."
+    },
+    {
+      "claim_id": "C-C22",
+      "result": "refuted",
+      "evidence": "DESK trên 18 ca: dùng K3a->K3b làm luật mặc định không qua cổng giá trị gây 2 ca thành công giả (V4-01, V4-06) và đi vòng qua K3a lỗi ở V4-05; C-C22 chỉ đúng ở vai trò thang phân bậc hiển thị sau khi đã kiểm giá trị cốt lõi."
+    },
+    {
+      "claim_id": "B-C27",
+      "result": "supported",
+      "evidence": "DESK r3-evidence/v4-eval-results.json: E1+ giảm rủi ro thành công giả từ 2 xuống 0 và phát hiện 2 ca có thể xin bổ sung hiện vật (V4-10, V4-15) cộng 1 ca K3b_direct (V4-05), nhưng bộc lộ nhược điểm trễ ở V4-01 và chi phí phân tích thừa nếu không đặt cổng cứng (sống/NC-ND/>200MB) trước bước lập hồ sơ giá trị."
+    },
+    {
+      "claim_id": "B-C28",
+      "result": "supported",
+      "evidence": "DESK đối chiếu V4-05, V4-06, V4-15, V4-18 xác nhận D-C6 đúng một phần: phải cấm hạ bừa K3a->K3b ở V4-06, nhưng vẫn cho phép K3b trực tiếp hoặc có duyệt khi mục tiêu là data_access_query."
+    },
+    {
+      "claim_id": "A-C9",
+      "result": "supported",
+      "evidence": "DESK xác nhận K3a và K3b dùng chung đầu vào dữ liệu ở V4-05/V4-15/V4-18, nhưng bổ sung điều kiện bắt buộc của E1+: không tự động lùi từ K3a sang K3b khi giá trị cốt lõi đòi hỏi interactive_app_behaviour (V4-06)."
+    },
+    {
+      "claim_id": "D-C25",
+      "result": "unresolved",
+      "evidence": "Không có trong agent-d/r1-claims.json; theo common-rules.md mục Independence không mở tệp r2-* của agent khác."
+    }
+  ],
+  "versions_pinned": {
+    "preregistration": "RUN/agent-b/r3-v4-prereg.md (locked 2026-11-27)",
+    "case_sources": "TV/w2/results.csv, TV/w2/report.md, TV/w3/e5/report.md",
+    "evaluator_script": "RUN/scratch/agent-b/v4/evaluate_v4.py (python3)"
+  },
+  "network_destinations": [
+    "raw.githubusercontent.com (acdh-oeaw/ecce/master/README.md, kingsdigitallab/archetype-scriba/master/README.md)",
+    "search_web tool queries for GitHub READMEs cited in TV/w2/results.csv"
+  ],
+  "deviations": [],
+  "failures": [],
+  "time_minutes": 18
+}

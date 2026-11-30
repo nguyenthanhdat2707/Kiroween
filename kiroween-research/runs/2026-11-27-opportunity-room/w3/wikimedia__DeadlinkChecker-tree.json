@@ -1,0 +1,23 @@
+{
+  "sha": "f4144953fe113cfb10c5743dc79f24fafae7b1fd",
+  "date": "2026-11-05T15:42:39Z",
+  "paths": [
+    ".gitattributes",
+    ".gitignore",
+    ".idea/DeadlinkChecker.iml",
+    ".idea/encodings.xml",
+    ".idea/modules.xml",
+    ".phpunit.result.cache",
+    ".travis.yml",
+    "LICENSE.txt",
+    "README.md",
+    "composer.json",
+    "composer.lock",
+    "phpcs.xml",
+    "phpunit.xml.dist",
+    "phpunit.xml.dist.bak",
+    "src/CheckIfDead.php",
+    "tests/checkIfDeadTest.php",
+    "tests/redirectConfirmationTest.php"
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/internetarchive/internetarchivebot/fe5a87d497029d3c3ac9c0073c6ec0260b858d41/composer.json",
+    "file": "internetarchive__internetarchivebot__composer.json"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/internetarchive/internetarchivebot/fe5a87d497029d3c3ac9c0073c6ec0260b858d41/composer.lock",
+    "file": "internetarchive__internetarchivebot__composer.lock"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/internetarchive/internetarchivebot/fe5a87d497029d3c3ac9c0073c6ec0260b858d41/app/src/testdeadlink.php",
+    "file": "internetarchive__internetarchivebot__app__src__testdeadlink.php"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/linkchecker/linkchecker/9b178bdafba75334626c0c8c32a5f544cdbe7ffd/doc/src/man/linkcheckerrc.rst",
+    "file": "linkchecker__linkchecker__doc__src__man__linkcheckerrc.rst"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/linkchecker/linkchecker/9b178bdafba75334626c0c8c32a5f544cdbe7ffd/linkcheck/plugins/regexcheck.py",
+    "file": "linkchecker__linkchecker__linkcheck__plugins__regexcheck.py"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/lycheeverse/lychee/f10ac2774dac100dfdbf014647487520a8ffe08d/lychee-lib/src/checker/website.rs",
+    "file": "lycheeverse__lychee__lychee-lib__src__checker__website.rs"
+  }
+]

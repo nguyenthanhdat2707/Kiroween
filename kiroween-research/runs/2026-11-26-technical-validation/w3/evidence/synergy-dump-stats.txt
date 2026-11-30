@@ -1,0 +1,75 @@
+file: synergy_db_20201214.sql.gz
+zenodo_record: https://zenodo.org/records/4320979 (API metadata: record.json)
+zenodo_size_bytes: 42787365  zenodo_md5: 0c483fc0f19349c8d8a4599f3f604833
+local_size_bytes: 42787365  local_md5: 0c483fc0f19349c8d8a4599f3f604833
+local_sha256: 2b9d51e53a60105aef4f96d53c4f9509270df3a399688d9207feba4be58004e7
+uncompressed_bytes: 151078282
+grep -c 'CREATE TABLE': 20
+header:
+-- MySQL dump 10.17  Distrib 10.3.25-MariaDB, for debian-linux-gnu (x86_64)
+--
+-- Host: localhost    Database: synergy2
+-- ------------------------------------------------------
+-- Server version	10.3.25-MariaDB-0ubuntu0.20.04.1
+CREATE TABLE names (4 *_view are /*!50001 placeholders for MySQL VIEWs):
+`ci_sessions`
+`coexplist_view`
+`corr`
+`experiment`
+`experiment_sample`
+`gene`
+`genelist`
+`genelist_gene`
+`go`
+`go_gene`
+`golist_view`
+`motif`
+`motiflist_view`
+`operon`
+`operon_gene`
+`promoter`
+`promoter_motif`
+`sample`
+`sample_gene`
+`tflist_view`
+ENGINE counts:
+     16 ENGINE=InnoDB
+      4 ENGINE=MyISAM
+INSERT statements per table (extended inserts):
+      8 INSERT INTO `corr`
+      1 INSERT INTO `experiment`
+      1 INSERT INTO `experiment_sample`
+      5 INSERT INTO `gene`
+      1 INSERT INTO `genelist`
+      3 INSERT INTO `genelist_gene`
+      1 INSERT INTO `go`
+      1 INSERT INTO `go_gene`
+     21 INSERT INTO `motif`
+      1 INSERT INTO `operon`
+      1 INSERT INTO `operon_gene`
+      2 INSERT INTO `promoter`
+     73 INSERT INTO `promoter_motif`
+      1 INSERT INTO `sample`
+     37 INSERT INTO `sample_gene`
+approx rows per table (count of '),(' + 1 per INSERT line) and INSERT bytes:
+corr 298137 7333199
+experiment 13 1896
+experiment_sample 371 4380
+gene 3599 4764292
+genelist 7362 273327
+genelist_gene 129884 2738274
+go 2082 162401
+go_gene 55628 617726
+motif 21848 21897524
+operon 423 7535
+operon_gene 993 14246
+promoter 3598 1523474
+promoter_motif 1640269 74571636
+sample 371 21175
+sample_gene 1142309 37125951
+TOTAL 3306887 151057036
+VIEW definitions (MySQL-specific: regexp, _utf8 introducer):
+/*!50001 VIEW `coexplist_view` AS select `gl`.`name` AS `name`,`gl`.`gobelowalpha` AS `gobelowalpha`,`gl`.`mingop` AS `mingop`,`gl`.`motifbelowalpha` AS `motifbelowalpha`,`gl`.`minmotifp` AS `minmotifp`,(select count(0) AS `count(0)` from `genelist_gene` where `genelist_gene`.`list_name` = `gl`.`name`) AS `count` from `genelist` `gl` where `gl`.`name` like _utf8'coexp%' */;
+/*!50001 VIEW `golist_view` AS select `gl`.`name` AS `name`,`go`.`description` AS `description`,`gl`.`gobelowalpha` AS `gobelowalpha`,`gl`.`mingop` AS `mingop`,`gl`.`motifbelowalpha` AS `motifbelowalpha`,`gl`.`minmotifp` AS `minmotifp`,(select count(0) AS `count(0)` from `genelist_gene` where `genelist_gene`.`list_name` = `gl`.`name`) AS `count` from (`genelist` `gl` join `go` on(`go`.`go` = `gl`.`name`)) where `gl`.`name` like _utf8'GO%' */;
+/*!50001 VIEW `motiflist_view` AS select `gl`.`name` AS `name`,`gl`.`gobelowalpha` AS `gobelowalpha`,`gl`.`mingop` AS `mingop`,`gl`.`motifbelowalpha` AS `motifbelowalpha`,`gl`.`minmotifp` AS `minmotifp`,(select count(0) AS `count(0)` from `genelist_gene` where `genelist_gene`.`list_name` = `gl`.`name`) AS `count` from `genelist` `gl` where `gl`.`name` regexp _utf8'[[:digit:]]+_[[:digit:]]+$' */;
+/*!50001 VIEW `tflist_view` AS select `gl`.`name` AS `name`,`gl`.`gobelowalpha` AS `gobelowalpha`,`gl`.`mingop` AS `mingop`,`gl`.`motifbelowalpha` AS `motifbelowalpha`,`gl`.`minmotifp` AS `minmotifp`,(select count(0) from `genelist_gene` where `genelist_gene`.`list_name` = `gl`.`name`) AS `count` from `genelist` `gl` where `gl`.`name` regexp _utf8'[slr]{3}[0-9]{4}' */;

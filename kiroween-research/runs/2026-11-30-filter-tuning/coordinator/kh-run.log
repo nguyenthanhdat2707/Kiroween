@@ -1,0 +1,214 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+Source is `core/src/tracky-mouse.js`. Fetching it with selective phrases.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+Defaults live in `core/src/settings.js`. Fetching it.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã ghi ba tệp vào `RUN/kh/`: `signals.md`, `findings.md` và `challenges.md`. Tôi không chạy mã nào và không cài gì. Không có tệp tạm cần dọn.
+
+**Kết quả chính:**
+- **Kiểu ánh xạ:** Tracky Mouse (MIT) và Project Gameface (Apache-2.0) đều mặc định dùng chuyển động tương đối. Tracky có `headTrackingTiltInfluence` mặc định 0, tức là đếm điểm 2D. Gameface lấy vận tốc từ vị trí đã làm mượt. Phán quyết tuyệt đối của R3 vì vậy là chọn ngược mặc định của cả hai dự án.
+- **Nguyên nhân "nhạy quá":** khi Tracky dùng góc tuyệt đối, dải mặc định là yaw 60° và pitch 25°. H4 hiện dùng yaw 30° và pitch 20°. Trên sân khấu 760×544, H4 ra 25,3 px/° (ngang) và 27,2 px/° (dọc). Tracky cùng sân khấu chỉ khoảng 12,7 và 21,8 px/°. Đây là suy luận của tôi, chưa đo trên máy của chủ dự án.
+- **Bộ lọc One Euro:** `ONE_EURO_BETA`=0,02 tính bằng độ gần như không có tác dụng. Ở 40°/s, tần số cắt chỉ lên khoảng 1,8 Hz, nên bộ lọc hầu như là thông thấp cố định 1 Hz.
+- **Chống rung khi đứng yên:**
+  - **Ngưỡng:** eViacam (GPL, chỉ đọc ý tưởng) và Tracky đặt ngưỡng sau bước gia tốc. Tác giả Tracky tự ghi rằng ngưỡng này làm con trỏ nhảy, và nêu "leash" như việc cần làm tiếp, chưa có mã.
+  - **Gameface:** dùng kernel Hamming 6 khung (`pointer_smooth`=6) và gia tốc sigmoid `SigmoidAccel(5, 0.3, 1.2)`. Gia tốc này tắt mặc định (`mouse_acceleration`=false).
+
+**Khuyến nghị cho H4** (giá trị khởi đầu, chưa đo):
+
+| Hằng số | Hiện tại | Đề xuất | Khoảng cho phép |
+|---|---|---|---|
+| `YAW_RANGE_DEG` | 15 | 22 | 15–30 |
+| `PITCH_UP_DEG` | 8 | 10 | 6–15 |
+| `PITCH_DOWN_DEG` | 12 | 16 | 10–22 |
+| `TURN_LOCK_DEG` | 20 | 30 | 25–40 |
+| `ONE_EURO_BETA` | 0,02 | 0,05 | 0,005–0,3 |
+| `LEASH_PX` (mới) | — | 4 | 0–12 |
+
+- **`TURN_LOCK_DEG`:** phải nâng cùng lúc với dải yaw, nếu không con trỏ bị khoá lệnh trước khi tới mép.
+- **`LEASH_PX`:** con trỏ chỉ đi theo khi đích cách xa hơn 4 px. Cần thêm khoảng 8 dòng vào `onDetection`. Tôi không sửa `app.js` vì phạm vi chỉ là nghiên cứu.
+- **Hằng số có thể chỉnh trong console:** `YAW_RANGE_DEG`, `PITCH_*` và `TURN_LOCK_DEG`. `ONE_EURO_*` chỉ có hiệu lực sau khi tải lại trang.
+
+`findings.md` có mã giả 28 dòng và bài kiểm tra 10 phút với chủ dự án.
+
+**Giới hạn:**
+- **Chưa mở được:** trang Apple Head Pointer chỉ trả về mục lục, còn Camera Mouse, tài liệu Windows và "easy-stop" của eViacam tôi không mở. Cả ba ghi là CHƯA RÕ.
+- **Chưa kết luận được:** vì thế chưa kết luận được rằng không nguồn nào có chế độ chậm giữ-để-giảm-gain. Chỉ đúng với Tracky Mouse và Gameface trong những tệp đã đọc.
+- **Không có số dòng:** công cụ đọc không trả số dòng, nên tôi trích theo tên tệp và tên hàm hoặc khoá.
+- **Không đọc được signals của agent khác:** các thư mục `kf`, `kg`, `ki` không có tệp. Các thách thức trong `challenges.md` nhắm vào thiết kế R3, bench H4 và chính khuyến nghị của tôi.
+KIRO_EXIT=0

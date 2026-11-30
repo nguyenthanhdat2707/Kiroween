@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "verdict_on_E1_plus": "CONDITIONAL GO",
+  "d_objection": "correct",
+  "preferred_option": "E1+",
+  "changed_since_r1": true,
+  "why": "Giữ nguyên NO-GO cho Option C (gộp K1 + AI router), nhưng điều chỉnh phương án ưu tiên từ A-E1 sang E1+ (Value-Driven Preservation) vì ba lý do dựa trên bằng chứng Vòng 2: (1) chấp nhận hoàn toàn phản biện D-C6 của Agent D (được hậu thuẫn bởi khung OAIS Significant Properties và dữ liệu E4/E5) rằng K3b làm đổi mục tiêu bảo tồn từ hành vi ứng dụng sang truy cập dữ liệu, do đó cần bước xác định giá trị cốt lõi do con người duyệt để chọn K3a, đi thẳng K3b (như NTS), hoặc từ chối trung thực thay vì fallback âm thầm; (2) tiếp thu 3 phát hiện kỹ thuật-pháp lý quan trọng từ Agent C (Wayback capture của Synergy làm oracle đối chứng lịch sử, giới hạn tệp 100 MiB của GitHub, và xung đột giấy phép OSL-3.0 vs GPL-2.0 — đồng thời bác bỏ C-C5 về việc nhúng shim GPL-2.0 vào CodeIgniter OSL-3.0); (3) tiếp thu cảnh báo D-C4 của Agent D rằng khôi phục độc lập E2 chưa từng chạy thử trên Synergy nên phải đưa thành điều kiện cổng R3. E1+ giữ nguyên phạm vi kỹ thuật của E1 (tăng <0,5 ngày công cho value-profile + 4 luật cổng giá trị trong Kiro specs/hooks) và chỉ đi tiếp nếu vượt qua các thí nghiệm R3 (app #2 Kant TSI, bộ test Router/Value Gate 17 ca E3, tối ưu DB/100 MiB, và restore E2 cho Synergy)."
+}

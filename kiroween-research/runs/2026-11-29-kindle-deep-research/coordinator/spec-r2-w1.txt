@@ -1,0 +1,5 @@
+Kiroween Kindle Deep Research — R2 researcher w1.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-kindle-deep-research
+Read and follow, in order: RUN/prompts/common-rules.md, RUN/prompts/r2-common.md, then RUN/prompts/r2-w1.md. They are binding.
+Write only inside RUN/w1/. Output: RUN/w1/r2.md (plus keep signals.md/challenges.md updated).
+Time box 40 minutes; use the time to try to refute your own top pick. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

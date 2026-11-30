@@ -1,0 +1,11 @@
+{
+ "source": "results/e5-final-r1.srv.log (paths) + file sizes; Resource Timing buffer capped at 250 entries so its sum is not used",
+ "http_get_200": 292,
+ "total_bytes": 227279640,
+ "by_category": {
+  "js_packages_and_harness": 712058,
+  "php_wasm_binary": 13696639,
+  "app_source_www": 1861407,
+  "db": 211009536
+ }
+}

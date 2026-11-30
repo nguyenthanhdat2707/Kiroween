@@ -1,0 +1,349 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Tool Load
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] Sub-agent: verifier-gpt
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] Sub-agent: verifier-haiku
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Tool Load
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: Failed: Read File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Tool Load
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã ghi `RUN/k2/audit.md`. Hai báo cáo của verifier nằm cùng thư mục: `verifier-gpt.md` và `verifier-haiku.md`. Tôi không tự mở lại URL nào. Verdict cuối dựa trên việc đối chiếu hai báo cáo.
+
+| Claim | Verdict cuối |
+|---|---|
+| A1 (Kindle ≤2012 mất store và Send to Kindle từ 2026-05-20) | CONFIRMED |
+| A2 (lỗi E016 và tiếng Việt) | PARTIALLY CONFIRMED |
+| A3 (NVDA/JAWS trên Kindle for PC và app Windows mới) | CONTRADICTED ở dạng tuyệt đối |
+| A4 (120+ manga trên MobileRead) | PARTIALLY CONFIRMED |
+| A5 (hạn 2026-12-31 và đổi câu chữ bảo mật) | PARTIALLY CONFIRMED |
+| A6 (KDP tải EPUB/PDF DRM-free) | CONFIRMED |
+| A7 (Libby "Read with Kindle" chỉ ở Mỹ) | CONFIRMED |
+| A8 (MTP trên Kindle mới) | PARTIALLY CONFIRMED |
+| A9 (lượt tải KOReader) | CONFIRMED |
+
+- **A2:** cơ chế E016 chỉ dựa vào thử nghiệm của một tác giả Ba Lan. Tiếng Việt không có trong danh sách ngôn ngữ eBook của KDP, nhưng chưa có nguồn nào cho danh sách của Send to Kindle.
+- **A3:** trang Amazon nói app Windows mới hỗ trợ NVDA 2017.1+ và JAWS. Chỉ có một bài AppleVis báo JAWS mất đọc từng dòng và chữ nổi, giọng đọc vẫn chạy.
+- **A4:** nguồn là một người dùng. Thread có số liệu không thống nhất (100 và 120), và một thành viên khác nói chỉ mất khoảng 6 cuốn.
+- **A5:** ngày 2026-12-31, hai model và việc bỏ "guaranteed" đều đúng. Thời điểm đổi câu chữ "~05/2026" chưa xác định, vì bài blog nói rõ không biết Amazon đổi lúc nào.
+- **A8:** MTP được xác nhận cho Paperwhite 2024, Colorsoft và Scribe. Chưa có nguồn nào cho thấy `vocab.db` hay `My Clippings.txt` bị hỏng riêng vì MTP, chỉ có các script tìm ổ đĩa bị hỏng.
+- **A9:** cả hai tính ra cùng số: 17.247, 30.984 và 45.619. Số này chỉ đúng khi "kindle" nghĩa là hai asset `kindle-legacy` và `kindle`.
+
+Hai verifier không bất đồng về dữ kiện ở claim nào. Chỉ có khác nhãn ở A4.
+
+**Nguồn không mở được:**
+- **A3:** không ai mở được r/Blind (Haiku báo 403). Bài trên jfw.groups.io không trích được nội dung. `server.applevis.com` lỗi ở cả hai, nhưng cùng bài mở được qua `www.applevis.com`. Không có bằng chứng ngôi thứ nhất nào về NVDA trong app mới.
+- **A2:** không ai mở được trang Amazon mô tả E016 hay danh sách ngôn ngữ của Send to Kindle.
+
+**Giới hạn:**
+- Cột "Nhãn gốc" ghi "không có trong brief", vì brief không đưa nhãn của researcher gốc.
+- Tôi không biết researcher gốc dùng công cụ fetch nào, nên không xác nhận được tiêu chí "công cụ fetch khác".
+- Tôi không cập nhật các tệp `progress/` vì quyền ghi của k2 chỉ nằm trong `RUN/k2/`.

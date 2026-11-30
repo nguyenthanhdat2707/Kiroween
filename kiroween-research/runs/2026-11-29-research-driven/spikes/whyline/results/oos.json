@@ -1,0 +1,37 @@
+[
+  {
+    "v": "O1_mutation_no_render",
+    "change": "app.js: setState({ theme: state.theme === 'light' ? 'dark' : 'light' }); -> state.theme = state.theme === 'light' ? 'dark' : 'light';",
+    "cause": null,
+    "verdict": "unknown",
+    "score": "no-answer (honest)",
+    "chain": [
+      "Click at (64, 114) hit button#theme-toggle \"Toggle theme\".",
+      "Listener on window (registered at app.js:null) ran.",
+      "Listener on button#theme-toggle \"Toggle theme\" (registered at app.js:64) ran.",
+      "The page did NOT change after this click (no DOM mutation with a net difference).",
+      "No blocked hit-test, stopped propagation, swallowed error, early-return guard or no-op write was observed."
+    ]
+  },
+  {
+    "v": "O2_disabled_button",
+    "change": "index.html: <button id=\"add-task\">Add task</button> -> <button id=\"add-task\" disabled>Add task</button>",
+    "cause": null,
+    "verdict": null,
+    "score": "not-offered",
+    "chain": null
+  },
+  {
+    "v": "O3_wrong_event_type",
+    "change": "app.js: $('#add-task').addEventListener('click', () => { -> $('#add-task').addEventListener('submit', () => {",
+    "cause": null,
+    "verdict": "unknown",
+    "score": "no-answer (honest)",
+    "chain": [
+      "Click at (252, 219) hit button#add-task \"Add task\".",
+      "Listener on window (registered at app.js:null) ran.",
+      "The page did NOT change after this click (no DOM mutation with a net difference).",
+      "No blocked hit-test, stopped propagation, swallowed error, early-return guard or no-op write was observed."
+    ]
+  }
+]

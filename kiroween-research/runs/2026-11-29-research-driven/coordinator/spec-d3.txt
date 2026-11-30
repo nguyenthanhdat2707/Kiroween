@@ -1,0 +1,5 @@
+Kiroween Research-driven run — phase P1b broad discovery, cataloguer d3.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow, in order: RUN/prompts/catalog-rules.md, then RUN/prompts/d3.md. They are binding. Do not read other workers folders or earlier findings.
+Write only inside RUN/d3/. Outputs: RUN/d3/catalog.md and RUN/d3/coverage.md.
+Time box 60 minutes. Never wait for user input. Finish with Orca worker_done naming your output files and any failures.

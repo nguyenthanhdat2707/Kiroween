@@ -1,0 +1,54 @@
+== stderr of baseline load (first 20 lines, count):
+0
+== awk stderr:
+== objects:
+table|ci_sessions
+table|corr
+table|experiment
+table|experiment_sample
+table|gene
+table|genelist
+table|genelist_gene
+table|go
+table|go_gene
+table|motif
+table|operon
+table|operon_gene
+table|promoter
+table|promoter_motif
+table|sample
+table|sample_gene
+table|sqlite_sequence
+view|coexplist_view
+view|golist_view
+view|motiflist_view
+view|tflist_view
+== row counts:
+ci_sessions 0
+corr 298137
+experiment 13
+experiment_sample 371
+gene 3599
+genelist 7362
+genelist_gene 129884
+go 2082
+go_gene 55628
+motif 21848
+operon 423
+operon_gene 993
+promoter 3598
+promoter_motif 1640269
+sample 371
+sample_gene 1142309
+sqlite_sequence 11
+== views query test:
+coexplist_view: 163
+golist_view: 2076
+motiflist_view: Error in 2nd command line argument: POSIX character classes not supported
+tflist_view: 146
+== sqlite page_count/page_size/freelist:
+4096
+51516
+0
+== index list:
+20

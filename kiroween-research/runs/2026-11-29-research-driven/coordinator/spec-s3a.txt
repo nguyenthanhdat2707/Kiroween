@@ -1,0 +1,5 @@
+Kiroween Research-driven run — phase P2 S3 card writer s3a.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow RUN/prompts/p2-s3-cards.md (binding; also RUN/prompts/common-rules.md for the card template and RUN/prompts/catalog-rules.md for security). Your items: RUN/p2/s3a/assignment.md.
+Write only inside RUN/p2/s3a/. Output RUN/p2/s3a/cards.md.
+Time box 45 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

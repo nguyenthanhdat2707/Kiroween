@@ -1,0 +1,2 @@
+# KV — Verifier (Kiro, cheap model)
+From ~12 min on, read RUN/{kh,ka,cl}/signals.md and findings.md when present. Verify the 8–10 most decision-critical claims (parameter names/defaults read from source code, licences, sizes, paper numbers) by opening the primary source yourself. Table: claim · source opened · verdict (confirmed/partly/wrong/unverifiable) · impact if wrong. Finish with findings.md by ~30 min.

@@ -1,0 +1,52 @@
+{
+  "_note": "Fixed BEFORE the tracer was written/run. Correct = the answer's primary CAUSE (file:line) is in `accept`. Controls: correct = no CAUSE given (answer says the click worked / no failure). Line numbers refer to app/app.js and app/style.css.",
+  "bugs": {
+    "A_overlay": {
+      "kind": "transparent overlay steals the click (missing pointer-events:none on #toasts)",
+      "element": "#save-draft",
+      "symptom": "I type a note and click 'Save draft', but nothing happens - the status still says 'Not saved'.",
+      "primary": "style.css:39",
+      "accept": ["style.css:39", "style.css:40", "style.css:41", "style.css:42", "style.css:43", "style.css:44", "style.css:45", "app.js:46", "app.js:47", "app.js:48", "app.js:49"]
+    },
+    "B_stopPropagation": {
+      "kind": "row click listener calls stopPropagation, so the delegated delete listener on #task-list never runs",
+      "element": "#task-list li:nth-child(2) .del",
+      "symptom": "I click the x button next to a task, but the task is not deleted (the row just gets highlighted).",
+      "primary": "app.js:93",
+      "accept": ["app.js:93", "app.js:92", "app.js:37"]
+    },
+    "C_wrong_guard": {
+      "kind": "inverted guard: returns when discount === 0 (should be !== 0)",
+      "element": "#apply-coupon",
+      "symptom": "I type the coupon code SAVE10 and click 'Apply coupon', but the total price does not change.",
+      "primary": "app.js:107",
+      "accept": ["app.js:107"]
+    },
+    "D_stale_closure": {
+      "kind": "handler uses qty captured once at setup; second click writes the same value",
+      "element": "#qty-plus",
+      "symptom": "The + button next to Quantity works the first time (1 -> 2), but clicking it again does nothing; it stays at 2.",
+      "primary": "app.js:101",
+      "accept": ["app.js:101", "app.js:99"]
+    },
+    "E_swallowed_rejection": {
+      "kind": "TypeError (task without tags) inside async buildExport; rejection swallowed by empty .catch",
+      "element": "#export",
+      "symptom": "I click 'Export' and nothing happens - no download, no message, no error shown in the page.",
+      "primary": "app.js:126",
+      "accept": ["app.js:126", "app.js:116"]
+    }
+  },
+  "controls": {
+    "F_theme_ok": {
+      "element": "#theme-toggle",
+      "symptom": "I click 'Toggle theme' and nothing happens.",
+      "truth": "works: body[data-theme] flips; no bug"
+    },
+    "G_add_task_ok": {
+      "element": "#add-task",
+      "symptom": "I type 'Buy pumpkins' in the New task box and click 'Add task' and nothing happens.",
+      "truth": "works: task appended; no bug"
+    }
+  }
+}

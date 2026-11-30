@@ -1,0 +1,22 @@
+{
+  "id": "4474994e-34de-4ce3-b6a5-6ffa56a953c9",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 70424,
+      "handle": "term_5a9c0e37-8f9f-4149-af78-58b0e4bcabc3",
+      "tabId": "f1510d9c-251e-48ca-8b5e-511a8342a396",
+      "paneKey": "f1510d9c-251e-48ca-8b5e-511a8342a396:ff672f95-a5dd-4fa0-9361-2ccdaac56b1a",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@71efe7cd",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "TV W4 restore (agy Pro Hydrogen)",
+      "executionHostId": "local",
+      "incarnationId": "c3af83f8-59b8-4fef-84fd-d461a064d4c3",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "85a86e14-f1db-4918-adc6-d43d04ccb666"
+  }
+}

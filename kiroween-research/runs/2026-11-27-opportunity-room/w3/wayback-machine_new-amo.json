@@ -1,0 +1,226 @@
+{
+  "id": 711438,
+  "authors": [
+    {
+      "id": 12373129,
+      "name": "Internet Archive",
+      "url": "https://addons.mozilla.org/en-US/firefox/user/12373129/",
+      "username": "InternetArchive",
+      "picture_url": null
+    }
+  ],
+  "average_daily_users": 38633,
+  "categories": [
+    "feeds-news-blogging",
+    "search-tools",
+    "other"
+  ],
+  "contributions_url": "",
+  "created": "2016-06-23T00:13:31Z",
+  "current_version": {
+    "id": 5502791,
+    "compatibility": {
+      "firefox": {
+        "min": "48.0",
+        "max": "*"
+      }
+    },
+    "edit_url": "https://addons.mozilla.org/en-US/developers/addon/wayback-machine_new/versions/5502791",
+    "file": {
+      "id": 4047136,
+      "created": "2022-12-22T05:12:20Z",
+      "hash": "sha256:75da413fee7c28e22ed61380f959888ec80c14e2a38f7b6f9d622f8a4ea853e4",
+      "is_mozilla_signed_extension": false,
+      "size": 1374853,
+      "status": "public",
+      "url": "https://addons.mozilla.org/firefox/downloads/file/4047136/wayback_machine_new-3.2.xpi",
+      "permissions": [
+        "activeTab",
+        "cookies",
+        "contextMenus",
+        "notifications",
+        "storage",
+        "webRequest",
+        "webRequestBlocking",
+        "https://archive.org/*",
+        "https://*.archive.org/*",
+        "https://hypothes.is/*",
+        "<all_urls>",
+        "http://*.wikipedia.org/*",
+        "https://*.wikipedia.org/*"
+      ],
+      "optional_permissions": [
+        "bookmarks"
+      ],
+      "host_permissions": [],
+      "data_collection_permissions": [],
+      "optional_data_collection_permissions": []
+    },
+    "is_strict_compatibility_enabled": false,
+    "license": {
+      "id": 6,
+      "is_custom": false,
+      "name": {
+        "en-US": "GNU General Public License v3.0 only"
+      },
+      "slug": "GPL-3.0-only",
+      "url": "https://spdx.org/licenses/GPL-3.0-only.html"
+    },
+    "release_notes": {
+      "en-US": "What's New in v3.2\n\nIn this version, we've introduced an option to Disable Notifications in Settings, and a new Auto Save Bookmarks feature.\n\nWe've fixed some bugs: Stay logged in after clearing cookies, prevent Auto Save from activating again on recently saved web pages, correctly handle blocked websites, and other minor bugs.\n\nAdditional tweaks: Added third option to Show Features setting, hide the count badge while saving, improved keyboard accessibility, and \"Show Context\" takes you directly to the relevant context."
+    },
+    "reviewed": "2023-01-05T14:23:20Z",
+    "version": "3.2"
+  },
+  "default_locale": "en-US",
+  "description": {
+    "en-US": "Welcome to the Official Internet Archive Wayback Machine Browser Extension! Go back in time to see how a website has changed through the history of the Web. Save websites, view missing <i>404 Not Found</i> pages, or read archived books &amp; papers.\n\nMost features will work without requiring an account including Save Page Now.\n\nSome features must be enabled from Settings. Turn on <i>Private Mode</i> to prevent automatic sending of data and to protect your privacy while browsing.\n\n<b>Features</b>\n\n\u2022 <b>Save Page Now</b> - Instantly save the page you are currently viewing in the Wayback Machine. Turn on <i>Auto Save Page</i> in settings to save pages that have not previously been saved, or <i>Auto Save Bookmarks</i> to save when bookmarking a page. Works while logged out, or log in for additional options.\n\n\u2022 <b>Oldest, Newest &amp; Overview</b> - View the first version of a page or the most recently saved in the Wayback Machine. Or view a calendar overview of all archived pages. Can also use by right-clicking over a page or link.\n\n\u2022 <b>Wayback Machine Count</b> - Display a count of snapshots of the current page stored in the Wayback Machine over the toolbar icon, and the date of last save in the popup.\n\n\u2022 <b>404 Not Found</b> - When an error occurs, automatically check if an archived copy is available. Checks against 4xx &amp; 5xx HTTP error codes.\n\n\u2022 <b>Contextual Notices</b> - Check for contextual information from fact checking organizations and origin websites.\n\n\u2022 <b>Relevant Resources</b> - View research papers and books while visiting Wikipedia, archived digitized books while visiting Amazon Books, and recommended TV News Clips while visiting news websites.\n\n\u2022 <b>URLs &amp; Collections</b> - Show a list of URLs captured under the current website, and what collections they are saved under.\n\n\u2022 <b>Site Map &amp; Word Cloud</b> - Present a sunburst diagram for the domain you are currently viewing, or create a <i>Word Cloud</i> from the link's anchor text of the page you are on.\n\n\u2022 <b>Annotations</b> - Provide a list of annotations for the current web page and domain, provided by <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/e19a7163e9776f82cebe761cd3f6260824073afd00fa998a07ee6ced83fa86e9/http%3A//Hypothes.is\" rel=\"nofollow\">Hypothes.is</a>.\n\n\u2022 <b>My Web Archive</b> - Save URLs to your public archive page on the Internet Archive.\n\n\u2022 <b>Tweets &amp; Share Links</b> - Search Twitter for information regarding your current page, or share archived links on social media.\n\n\nFor support, please email info@archive.org"
+  },
+  "developer_comments": null,
+  "edit_url": "https://addons.mozilla.org/en-US/developers/addon/wayback-machine_new/edit",
+  "guid": "wayback_machine@mozilla.org",
+  "has_eula": false,
+  "has_privacy_policy": true,
+  "homepage": {
+    "url": {
+      "en-US": "https://archive.org"
+    },
+    "outgoing": {
+      "en-US": "https://prod.outgoing.prod.webservices.mozgcp.net/v1/c4c1f2fe03e06706302b142ee83f6b57602502233fb5b41fb7da5d981363d717/https%3A//archive.org"
+    }
+  },
+  "icon_url": "https://addons.mozilla.org/user-media/addon_icons/711/711438-64.png?modified=ae444026",
+  "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/711/711438-32.png?modified=ae444026",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/711/711438-64.png?modified=ae444026",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/711/711438-128.png?modified=ae444026"
+  },
+  "is_disabled": false,
+  "is_experimental": false,
+  "is_noindexed": false,
+  "last_updated": "2023-01-05T14:23:20Z",
+  "name": {
+    "en-US": "Wayback Machine"
+  },
+  "previews": [
+    {
+      "id": 266583,
+      "caption": {
+        "en-US": "See how websites have changed through the history of the Web."
+      },
+      "image_size": [
+        1280,
+        800
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/266/266583.png?modified=1649876670",
+      "position": 0,
+      "thumbnail_size": [
+        533,
+        333
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/266/266583.jpg?modified=1649876670"
+    },
+    {
+      "id": 266584,
+      "caption": {
+        "en-US": "View archived copies of missing websites."
+      },
+      "image_size": [
+        1280,
+        800
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/266/266584.png?modified=1649876670",
+      "position": 1,
+      "thumbnail_size": [
+        533,
+        333
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/266/266584.jpg?modified=1649876670"
+    },
+    {
+      "id": 266585,
+      "caption": {
+        "en-US": "Instantly save the page you are currently viewing in the Wayback Machine."
+      },
+      "image_size": [
+        1280,
+        800
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/266/266585.png?modified=1649876670",
+      "position": 2,
+      "thumbnail_size": [
+        533,
+        333
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/266/266585.jpg?modified=1649876670"
+    },
+    {
+      "id": 268466,
+      "caption": {
+        "en-US": "View archived research papers and books referenced in Wikipedia."
+      },
+      "image_size": [
+        1280,
+        800
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/268/268466.png?modified=1649876675",
+      "position": 3,
+      "thumbnail_size": [
+        533,
+        333
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/268/268466.jpg?modified=1649876675"
+    },
+    {
+      "id": 266587,
+      "caption": {
+        "en-US": "See annotations for the current web page and domain provided by Hypothes.is."
+      },
+      "image_size": [
+        1280,
+        800
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/266/266587.png?modified=1649876670",
+      "position": 4,
+      "thumbnail_size": [
+        533,
+        333
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/266/266587.jpg?modified=1649876670"
+    }
+  ],
+  "promoted": [],
+  "ratings": {
+    "average": 4.1253,
+    "bayesian_average": 4.110369007085712,
+    "count": 375,
+    "text_count": 182
+  },
+  "ratings_url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-machine_new/reviews/",
+  "requires_payment": false,
+  "review_url": "https://addons.mozilla.org/en-US/reviewers/review/711438",
+  "slug": "wayback-machine_new",
+  "status": "public",
+  "summary": {
+    "en-US": "Welcome to the Official Internet Archive Wayback Machine Browser Extension! Go back in time to see how a website has changed through the history of the Web. Save websites, view missing 404 Not Found pages, or read archived books &amp; papers."
+  },
+  "support_email": {
+    "en-US": "info@archive.org"
+  },
+  "support_url": {
+    "url": {
+      "en-US": "https://archive.org/about/contact.php"
+    },
+    "outgoing": {
+      "en-US": "https://prod.outgoing.prod.webservices.mozgcp.net/v1/7269723bb06b91906908cc727fe301c4e2a058405c3c8acffcf1f82430f0a1d0/https%3A//archive.org/about/contact.php"
+    }
+  },
+  "tags": [
+    "search",
+    "wayback machine"
+  ],
+  "type": "extension",
+  "url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-machine_new/",
+  "versions_url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-machine_new/versions/",
+  "weekly_downloads": 338
+}

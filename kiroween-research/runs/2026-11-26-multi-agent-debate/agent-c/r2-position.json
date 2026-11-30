@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "verdict_on_E1_plus": "CONDITIONAL GO chỉ ở dạng khai báo giá trị tất định do operator ký + luật từ chối/chuyển hướng; NO-GO cho 'AI tự xác định giá trị cốt lõi' cho tới khi X8 (AI vs người mù) và X9 (mutation test oracle) cho thấy lợi ích.",
+  "d_objection": "partly",
+  "preferred_option": "C-E1 sửa đổi: một lớp stack PHP + MySQL dump, lõi tất định (shim MySQL-on-SQLite, spawn handler, chuyển DB có kiểm view), trường objective do operator khai báo thay cho tụt bậc K3a→K3b tự động, luật từ chối, oracle độc lập (stack gốc dựng lại nếu được duyệt, Wayback), Fidelity Card, gói E2 có restore độc lập trên chính Synergy. Lùi về baseline A nếu X3 trượt.",
+  "changed_since_r1": true,
+  "why": "(1) Chấp nhận phần đúng của D-C6 và bằng chứng KDL (DHQ 2019): K3b là đổi objective, thường được custodian chọn trước vì giá trị/rủi ro, nên C-C22 (K3b là bậc tụt tự động) sai. (2) Chấp nhận D-C4: E2 chưa kiểm trên Synergy, baseline A yếu hơn tôi trình bày. (3) Bỏ tiền đề 'runtime gốc đã mất': php:5.6-apache và mariadb:10.3 vẫn có trên Docker Hub, nên oracle dựng lại stack gốc mạnh hơn Wayback. Không đổi: NO-GO cho C, router tất định, X3 là phép thử quyết định."
+}

@@ -1,0 +1,41 @@
+{
+  "method": "Independent handwritten Python evaluation of URL root-set membership only; downloaded PHP was not executed; not an end-to-end IABot run",
+  "cases": [
+    {
+      "original": "https://discussions.apple.com/thread/8487253",
+      "final": "https://support.apple.com",
+      "roots": [
+        "apple.com",
+        "apple.com/",
+        "discussions.apple.com",
+        "discussions.apple.com/"
+      ],
+      "final_clean": "support.apple.com",
+      "matches_redirect_to_root_branch": false
+    },
+    {
+      "original": "https://discussions.apple.com/thread/8487253",
+      "final": "https://discussions.apple.com/",
+      "roots": [
+        "apple.com",
+        "apple.com/",
+        "discussions.apple.com",
+        "discussions.apple.com/"
+      ],
+      "final_clean": "discussions.apple.com",
+      "matches_redirect_to_root_branch": true
+    },
+    {
+      "original": "https://discussions.apple.com/thread/8487253",
+      "final": "https://apple.com/",
+      "roots": [
+        "apple.com",
+        "apple.com/",
+        "discussions.apple.com",
+        "discussions.apple.com/"
+      ],
+      "final_clean": "apple.com",
+      "matches_redirect_to_root_branch": true
+    }
+  ]
+}

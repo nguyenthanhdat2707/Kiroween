@@ -1,0 +1,398 @@
+[
+  {
+    "id": "D-C1",
+    "claim": "E5 báo backend gốc Synergy chạy 9/10 oracle với 8 hunk code và 2 config trên n=1; #3 sai oracle.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Đối chiếu log E5 chứng minh báo cáo khác kết quả thực."
+  },
+  {
+    "id": "D-C2",
+    "claim": "E5 không đối chiếu MySQL; oracle SQL và app cùng dùng SQLite chuyển đổi nên chưa chứng minh tương đương bản gốc.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/oracle-preregistered.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Tìm được baseline MySQL đã chạy và đối chiếu trong E5."
+  },
+  {
+    "id": "D-C3",
+    "claim": "E5 ghi bỏ bốn view, shell treo, mất Python2/MEME, tải 227MB; RSS toàn Chromium ~1.7GB và cold start loopback ~3s.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/evidence/patches/README.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Kiểm bằng chứng gốc bác bỏ các số hoặc cách mô tả môi trường."
+  },
+  {
+    "id": "D-C4",
+    "claim": "Restore E2 đạt 9/9 trên ba SWF, chưa kiểm gói Synergy, sáu lỗi hướng dẫn được báo cáo.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Có kiểm độc lập Synergy được ghi trong E2."
+  },
+  {
+    "id": "D-C5",
+    "claim": "Nhu cầu hành vi và trả tiền của operator/Synergy user chưa được chứng minh; proxy SLA không tương đương nhu cầu sản phẩm.",
+    "label": "CHƯA RÕ",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/progress/current-state.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Operator dùng ca riêng hoặc khách hàng cam kết nguồn lực với công cụ."
+  },
+  {
+    "id": "D-C6",
+    "claim": "B chỉ có giá trị hợp nhất khi chia sẻ evidence/state contract; K3b không phải fallback tương đương K3a.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Thử người dùng cho thấy menu đơn thuần đủ giải quyết task, hoặc K3b giữ cùng hành vi cần thiết."
+  },
+  {
+    "id": "D-C7",
+    "claim": "AI có thể giúp chẩn đoán/patch ngoại lệ nhưng không giai đoạn nào bắt buộc AI; lợi ích so checklist chưa đo.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Ablation không giảm ít nhất 25% active review hoặc sinh thêm false-success."
+  },
+  {
+    "id": "D-C8",
+    "claim": "Agent toàn quyền không được E5 chứng minh và không hợp cược deadline; tự tạo oracle có nguy cơ vòng tròn.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Thử mù app mới theo ngân sách với oracle khóa độc lập đạt an toàn và kết quả."
+  },
+  {
+    "id": "D-C9",
+    "claim": "Workbench theo recipe một adapter là đặt cược nhỏ hơn pipeline rộng, có thể tăng giá trị operator trên A.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Hai operator chỉ cần trang Synergy, không dùng evidence workflow."
+  },
+  {
+    "id": "D-C10",
+    "claim": "Hợp đồng intake/output, Fidelity Card đa chiều và trạng thái abstain là thiết kế khả dĩ, chưa triển khai.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Áp ba loại artifact làm schema không thể biểu đạt objective/loss hoặc quá tốn thao tác."
+  },
+  {
+    "id": "D-C11",
+    "claim": "Cần cô lập runtime, origin và quyền AI; Wasm không tự thay thế policy, pin dependency và license inventory.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://replayweb.page/docs/",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Kiểm threat model cho thấy bridge không có các quyền đã giả định hoặc kiểm soát đề xuất không chặn đường nguy hiểm."
+  },
+  {
+    "id": "D-C12",
+    "claim": "php-wasm và WordPress Playground cung cấp runtime PHP browser; Playground có Blueprint; php-wasm seanmorris khác gói @php-wasm của E5.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "https://github.com/seanmorris/php-wasm",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://playground.wordpress.net/",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Tài liệu/package provenance bác bỏ nhận diện công cụ hoặc khả năng nêu."
+  },
+  {
+    "id": "D-C13",
+    "claim": "Datasette Lite chạy Datasette bằng Pyodide trong browser; Ruffle là emulator Flash browser/native.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "https://github.com/simonw/datasette-lite",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://ruffle.rs/",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Kiểm tài liệu hoặc thử hợp lệ bác bỏ chức năng mô tả."
+  },
+  {
+    "id": "D-C14",
+    "claim": "ReplayWeb.page replay archive client-side; EAASI phục vụ bộ sưu tập giả lập; Emularity tải/ghép emulator files và repo nói dùng tại IA.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "https://replayweb.page/docs/",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://guides.library.yale.edu/softwarepreservationandemulation/eaasi",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://github.com/db48x/emularity",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Nguồn gốc bác bỏ mô tả chức năng; không suy thành hiệu quả trên Synergy."
+  },
+  {
+    "id": "D-C15",
+    "claim": "AWS Transform công bố discovery, agentic modernization và custom transformations có người tham gia.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "https://aws.amazon.com/transform/faq/",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Tài liệu chính thức không có capability đó; không đồng nghĩa đã thử bảo tồn offline."
+  },
+  {
+    "id": "D-C16",
+    "claim": "Rules chấm năm tiêu chí bằng nhau gồm Design/Presentation, yêu cầu Kiro, không bắt AI trong sản phẩm; hạn 05/12/2026 05:00 VN.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": [
+      {
+        "source": "https://kiroween.devpost.com/rules",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/competition/rules.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Rules chính thức cập nhật khác hạn, trọng số hoặc yêu cầu."
+  },
+  {
+    "id": "D-C17",
+    "claim": "Phải tách bitstream/data/task/restore; thiếu runtime gốc thì invariant không chứng minh equivalence và card cần baseline absent.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/validation/living-legacy-lab-niche-2026-11-23.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Baseline độc lập mới lấp được khoảng trống; counterexample chứng minh lớp kiểm đề xuất không phân biệt được lỗi đã biết."
+  },
+  {
+    "id": "D-C18",
+    "claim": "Khả năng mở rộng chỉ giả thuyết cho PHP/read-only/SQL nhỏ và SWF closure; không suy E4 thành NTS chạy.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "App thứ hai trong lớp không hoàn thành dưới cap 4h hoặc dependency unsupported."
+  },
+  {
+    "id": "D-C19",
+    "claim": "MVP E với K3a Synergy, card và gói độc lập có thể hoàn tất trước hạn nếu khóa một adapter.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/competition/rules.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Đến 01/12 chưa có restore và UI task thật, phải hạ A."
+  },
+  {
+    "id": "D-C20",
+    "claim": "Các test nhỏ operator/AI ablation/held-out/router/restore/performance/SQL có thể thay đổi quyết định; giờ là ước lượng.",
+    "label": "GIẢ THUYẾT",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Thử pilot cho thấy chi phí vượt cap hoặc không đủ ground truth để chấm."
+  },
+  {
+    "id": "D-C21",
+    "claim": "C chỉ conditional go với gate AI, app thứ hai, abstain, restore và demand; hiện A có bằng chứng hơn B/C/D.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w2/report.md",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "B/C/D vượt A trên held-out task/time/security với oracle độc lập."
+  },
+  {
+    "id": "D-C22",
+    "claim": "Điểm A–E là ước lượng chủ quan phục vụ xếp hạng; E nhỉnh A nhưng chưa thực nghiệm và khoảng cách không chắc.",
+    "label": "SUY LUẬN",
+    "evidence": [
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w3/e5/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/w4/report.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md",
+        "access_date": "2026-11-26"
+      },
+      {
+        "source": "https://kiroween.devpost.com/rules",
+        "access_date": "2026-11-26"
+      }
+    ],
+    "falsifiable_by": "Bằng chứng nhu cầu/effort mới làm đổi điểm hoặc đảo thứ tự."
+  }
+]

@@ -1,0 +1,330 @@
+{
+  "A": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Chạy thật Synergy không cần server (E5 9/10, V2.gz 71,4 MB), nhưng mới n=1, RSS >1,5 GB và chưa có bằng chứng nhu cầu H0.",
+      "claim_ids": ["B-C1", "B-C5", "B-C18"]
+    },
+    "technical_feasibility": {
+      "score": 4.5,
+      "reason": "K3a Synergy + V2.gz đã chạy kiểm chứng (E5, V2); chỉ còn thiếu kiểm khôi phục độc lập E2 trên chính gói Synergy (D-C4).",
+      "claim_ids": ["B-C1", "B-C3"]
+    },
+    "reusability": {
+      "score": 1.5,
+      "reason": "Gắn cứng n=1 Synergy, dù phần harness php-wasm và mysql2sqlite đã chứng minh tái dùng được ở V1.",
+      "claim_ids": ["B-C1", "B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 3.75,
+      "originality_score": 3,
+      "reproducibility_score": 4.5,
+      "reason": "Originality 3 (đóng gói app nghiên cứu lên Wasm+E2); Reproducibility 4.5 (3/3 lần chạy E5 khớp tuyệt đối, còn thiếu test E2 trên Synergy).",
+      "claim_ids": ["B-C1", "B-C3", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 3.5,
+      "reason": "Mạnh ở sản phẩm chạy thật và Design/Presentation (V2.gz giúp tải nhanh hơn), Kiro dùng lúc xây, nhưng Innovation/Impact hẹp vì n=1.",
+      "claim_ids": ["B-C1", "B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 4.5,
+      "reason": "Lõi kỹ thuật gần xong nhờ E5+V2; chỉ cần vỏ UI, NOTICE giấy phép và test E2 Synergy trong ~7,5 ngày.",
+      "claim_ids": ["B-C1", "B-C15"]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không có AI chạy trong sản phẩm.",
+      "claim_ids": ["B-C1"]
+    },
+    "weighted_total": 3.2625,
+    "weighted_total_excl_ai": 3.4342
+  },
+  "B": {
+    "practical_value": {
+      "score": 2.5,
+      "reason": "Gộp K1 đã bị E1 bác bỏ và chưa giải quyết khan hiếm đầu vào E3 (2/17); chỉ nhánh K3a/K3b có giá trị thực.",
+      "claim_ids": ["B-C2", "B-C4", "B-C7"]
+    },
+    "technical_feasibility": {
+      "score": 3,
+      "reason": "Từng engine chạy riêng được (V1, E1, E4), nhưng ghép 3 adapter và validator rời rạc trong 7,5 ngày nhiều rủi ro.",
+      "claim_ids": ["B-C7", "B-C16"]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Luật định tuyến và E2 tái sử dụng được, nhưng K1 không chia sẻ lõi kỹ thuật với K3.",
+      "claim_ids": ["B-C7", "B-C9"]
+    },
+    "originality_reproducibility": {
+      "score": 3.0,
+      "originality_score": 2,
+      "reproducibility_score": 4,
+      "reason": "Originality 2 (menu trên Ruffle/Datasette/php-wasm sẵn có); Reproducibility 4 (luật tất định hoàn toàn).",
+      "claim_ids": ["B-C7", "B-C9", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 2.5,
+      "reason": "Demo 3 nhánh khác bản chất dễ loãng trong video <3 phút và yếu ở Design/Innovation theo Rules §6.",
+      "claim_ids": ["B-C7", "B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 2.5,
+      "reason": "Phạm vi 3 adapter vượt sức ~7,5 ngày còn lại.",
+      "claim_ids": ["B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không sử dụng AI trong sản phẩm.",
+      "claim_ids": ["B-C9"]
+    },
+    "weighted_total": 2.625,
+    "weighted_total_excl_ai": 2.7632
+  },
+  "C": {
+    "practical_value": {
+      "score": 2.5,
+      "reason": "Mang gánh nặng K1 và đặt AI vào chỗ V1/V4 chứng minh không cần thiết (plumbing SAPI tất định, giá trị cần người chốt).",
+      "claim_ids": ["B-C2", "B-C4", "B-C9"]
+    },
+    "technical_feasibility": {
+      "score": 2,
+      "reason": "Quá phức tạp cho 7,5 ngày: 3 engine rời + AI discovery/router + sandbox thực thi mã lạ.",
+      "claim_ids": ["B-C7", "B-C13", "B-C16"]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Tham vọng rộng nhưng nghẽn ở nguồn app E3 và tính bất định của AI router.",
+      "claim_ids": ["B-C4", "B-C8", "B-C9"]
+    },
+    "originality_reproducibility": {
+      "score": 2.5,
+      "originality_score": 3,
+      "reproducibility_score": 2,
+      "reason": "Originality 3 (pipeline AI đa chiến lược); Reproducibility 2 (AI ở discovery/routing làm giảm khả năng tái lập).",
+      "claim_ids": ["B-C9", "B-C11"]
+    },
+    "hackathon_fit": {
+      "score": 2.5,
+      "reason": "Nguy cơ không hoàn thành sản phẩm mượt và giao diện rườm rà, trái khuyến nghị gọn của giám khảo Rules §6.",
+      "claim_ids": ["B-C15", "B-C16"]
+    },
+    "mvp_scope_cost": {
+      "score": 1.5,
+      "reason": "Quá tải phạm vi và thời gian debug trong ~7,5 ngày.",
+      "claim_ids": ["B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 1.5,
+      "reason": "V1 cho thấy lỗi thực là SAPI tất định; lợi ích AI patch vẫn chưa có ablation thực đo.",
+      "claim_ids": ["B-C10", "B-C16"]
+    },
+    "weighted_total": 2.325,
+    "weighted_total_excl_ai": 2.3684
+  },
+  "D": {
+    "practical_value": {
+      "score": 1.5,
+      "reason": "Rủi ro tự viết oracle sai (E5 #3), nhầm drift dữ liệu (V1 #1/#5) và tự bịa giá trị cốt lõi không đáng tin cậy.",
+      "claim_ids": ["B-C6", "B-C11"]
+    },
+    "technical_feasibility": {
+      "score": 1,
+      "reason": "Gãy ở thiếu quyền/dump E3, lỗi treo silent và ranh giới sandbox (vi phạm eval() E4).",
+      "claim_ids": ["B-C4", "B-C11", "B-C13"]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Chưa chứng minh tỷ lệ thành công tin cậy trên app chưa thấy.",
+      "claim_ids": ["B-C11", "B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 1.75,
+      "originality_score": 2.5,
+      "reproducibility_score": 1,
+      "reason": "Originality 2.5 (trùng agent di trú như AWS Transform/Copilot); Reproducibility 1 (tự trị không tất định).",
+      "claim_ids": ["B-C11", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 1.5,
+      "reason": "Rủi ro sập demo trực tiếp rất cao, thiếu minh bạch kiểm chứng.",
+      "claim_ids": ["B-C11", "B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 1,
+      "reason": "Chi phí token/sandbox và thời gian ổn định vượt xa 7,5 ngày.",
+      "claim_ids": ["B-C11", "B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Tự động hóa tối đa nhưng tự sinh lỗi nghiêm trọng hơn lợi ích.",
+      "claim_ids": ["B-C11"]
+    },
+    "weighted_total": 1.4375,
+    "weighted_total_excl_ai": 1.4605
+  },
+  "E1": {
+    "practical_value": {
+      "score": 3.5,
+      "reason": "V1 chứng minh lõi PHP+MySQL tổng quát (n=2) và V2.gz giải <100 MiB, nhưng V4 chứng minh tụt bậc mù gây 2 ca thành công giả.",
+      "claim_ids": ["B-C1", "B-C14", "B-C27"]
+    },
+    "technical_feasibility": {
+      "score": 4,
+      "reason": "Cơ chế K3a + SAPI plumbing (V1) + V2.gz (V2) đã thực nghiệm đạt; còn thiếu E2 Synergy và Datasette 211 MB.",
+      "claim_ids": ["B-C1", "B-C17", "B-C18"]
+    },
+    "reusability": {
+      "score": 3.5,
+      "reason": "Chạy đạt 2 kiến trúc PHP khác nhau (CodeIgniter + plain PHP/PDO ở V1) và có K3b cho AUTOTYP.",
+      "claim_ids": ["B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 4.0,
+      "originality_score": 3.5,
+      "reproducibility_score": 4.5,
+      "reason": "Originality 3.5 (thang trung thực + Fidelity Card + E2); Reproducibility 4.5 (3/3 lần chạy khớp ở cả E5 và V1).",
+      "claim_ids": ["B-C1", "B-C3", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 3.5,
+      "reason": "Sản phẩm chạy thật n=2 + V2.gz và dùng Kiro tốt, nhưng dễ bị bắt bẻ ở ca thành công giả kiểu Derrida.",
+      "claim_ids": ["B-C15", "B-C28"]
+    },
+    "mvp_scope_cost": {
+      "score": 4,
+      "reason": "Phạm vi một họ stack PHP+MySQL vừa khít ~7,5 ngày.",
+      "claim_ids": ["B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Lõi chạy tất định theo V1; AI chỉ dùng tùy chọn khi build/nháp, chưa có ablation.",
+      "claim_ids": ["B-C9", "B-C10"]
+    },
+    "weighted_total": 3.60,
+    "weighted_total_excl_ai": 3.7368
+  },
+  "E1+": {
+    "practical_value": {
+      "score": 4,
+      "reason": "Giữ ưu thế thực nghiệm V1 (n=2) + V2.gz (71,4 MB) và loại 2/2 ca thành công giả (V4), dù V4 mới là DESK và nhu cầu H0 chưa đo.",
+      "claim_ids": ["B-C5", "B-C27", "B-C28"]
+    },
+    "technical_feasibility": {
+      "score": 4,
+      "reason": "Dùng đúng lõi V1+V2 đã chạy thật, chỉ thêm cổng cứng (sống/quyền/cỡ) + value-profile.json (<0,5 ngày công).",
+      "claim_ids": ["B-C1", "B-C16", "B-C27"]
+    },
+    "reusability": {
+      "score": 4,
+      "reason": "Bao phủ có nguyên tắc cả K3a (Synergy, Kant), K3b_direct (AUTOTYP), request_missing_artifacts (ECCE/TVOF) và refuse (Derrida).",
+      "claim_ids": ["B-C14", "B-C17", "B-C27"]
+    },
+    "originality_reproducibility": {
+      "score": 4.25,
+      "originality_score": 4,
+      "reproducibility_score": 4.5,
+      "reason": "Originality 4 (hiện thực hóa OAIS Significant Properties thành cổng giá trị + Fidelity Card + E2); Reproducibility 4.5 (cổng và runner tất định).",
+      "claim_ids": ["B-C3", "B-C14", "B-C27"]
+    },
+    "hackathon_fit": {
+      "score": 4.5,
+      "reason": "Đáp ứng mạnh 5 tiêu chí 20% của Rules §6: Impact (giải pháp trung thực + V2.gz), Tech Impl (Kiro specs/hooks + SAPI plumbing), Design gọn, Innovation rõ, Presentation sắc nét.",
+      "claim_ids": ["B-C15", "B-C16", "B-C27"]
+    },
+    "mvp_scope_cost": {
+      "score": 4,
+      "reason": "Khả thi trong ~7,5 ngày khi đặt cổng cứng trước hồ sơ giá trị và cắt AI khỏi luồng runtime bắt buộc.",
+      "claim_ids": ["B-C16", "B-C20"]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Hạ từ 4 (R1) xuống 1: V1 cho thấy lỗi chính là SAPI plumbing tất định và V4 cho thấy chốt giá trị cần con người; lợi ích AI nháp chưa đo.",
+      "claim_ids": ["B-C9", "B-C10"]
+    },
+    "weighted_total": 3.9625,
+    "weighted_total_excl_ai": 4.1184
+  },
+  "RW": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Gắn 1 adapter Synergy nên giá trị hẹp như A, chỉ hơn ở quy trình/sổ kiểm tra cho operator.",
+      "claim_ids": ["B-C1", "B-C5"]
+    },
+    "technical_feasibility": {
+      "score": 4.5,
+      "reason": "Dựa trên E5 + V2.gz đã chạy thật; còn thiếu kiểm khôi phục E2 Synergy.",
+      "claim_ids": ["B-C1", "B-C3"]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Khóa 1 adapter bỏ qua bằng chứng tái sử dụng PHP+MySQL ở V1 (Kant) và bỏ qua K3b_direct (AUTOTYP).",
+      "claim_ids": ["B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 3.75,
+      "originality_score": 3,
+      "reproducibility_score": 4.5,
+      "reason": "Originality 3 (workbench task→loss→package); Reproducibility 4.5 (tất định hoàn toàn với V2.gz).",
+      "claim_ids": ["B-C1", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 3.5,
+      "reason": "Demo an toàn và gọn, nhưng chỉ n=1 nên yếu hơn E1+ ở Innovation và Impact.",
+      "claim_ids": ["B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 4.5,
+      "reason": "Rất vừa tầm ~7,5 ngày.",
+      "claim_ids": ["B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 0.5,
+      "reason": "Chỉ giữ AI như chẩn đoán tùy chọn không bắt buộc.",
+      "claim_ids": ["B-C10"]
+    },
+    "weighted_total": 3.3625,
+    "weighted_total_excl_ai": 3.5132
+  },
+  "X": {
+    "practical_value": {
+      "score": 3.5,
+      "reason": "Trình diễn trọn gói Synergy V2.gz (K3a), AUTOTYP (K3b), Derrida (refuse) và Kant (hiệu chuẩn), nhưng không nạp app mới trực tuyến.",
+      "claim_ids": ["B-C1", "B-C19", "B-C27"]
+    },
+    "technical_feasibility": {
+      "score": 4.5,
+      "reason": "Không có bước thực thi upload mã lạ trực tuyến, loại bỏ gần hết rủi ro sập demo.",
+      "claim_ids": ["B-C13", "B-C19"]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Bộ CLI/recipe tái dùng được trên repo GitHub, nhưng giao diện web chỉ là showcase tuyển chọn.",
+      "claim_ids": ["B-C17", "B-C19"]
+    },
+    "originality_reproducibility": {
+      "score": 4.0,
+      "originality_score": 3.5,
+      "reproducibility_score": 4.5,
+      "reason": "Originality 3.5 (đối chiếu đa ca theo giá trị cốt lõi); Reproducibility 4.5 (gói tĩnh khóa SHA-256).",
+      "claim_ids": ["B-C3", "B-C19"]
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Design/Presentation rất mượt, không lỗi upload; hơi kém E1+ ở tính tương tác của công cụ.",
+      "claim_ids": ["B-C15", "B-C19"]
+    },
+    "mvp_scope_cost": {
+      "score": 4.5,
+      "reason": "Rất an toàn cho ~7,5 ngày và phí hosting tĩnh gần 0.",
+      "claim_ids": ["B-C16", "B-C19"]
+    },
+    "real_value_of_ai": {
+      "score": 0.5,
+      "reason": "AI chỉ hỗ trợ trong lúc build bằng Kiro, không chạy trong sản phẩm.",
+      "claim_ids": ["B-C19"]
+    },
+    "weighted_total": 3.725,
+    "weighted_total_excl_ai": 3.8947
+  }
+}

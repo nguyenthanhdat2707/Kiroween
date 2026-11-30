@@ -1,0 +1,22 @@
+{
+  "id": "3cb977cb-d62a-4a0d-9ac6-a9f09c98b29d",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 25344,
+      "handle": "term_a55ded26-b6a4-43c3-a717-146e41d1d0c7",
+      "tabId": "3273c749-9b58-46f3-99b4-c63aea0e762c",
+      "paneKey": "3273c749-9b58-46f3-99b4-c63aea0e762c:17fbbee5-82a4-4470-9480-8eabd32ba3f6",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@504861e0",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "Debate R4 D (Codex gpt-6.1-sol medium, resumed)",
+      "executionHostId": "local",
+      "incarnationId": "60852409-f9c4-4d7a-94b6-5342a92ba52d",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "16ddc370-bbd4-4841-a078-bdb07eb7d51f"
+  }
+}

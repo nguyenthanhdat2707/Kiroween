@@ -1,0 +1,380 @@
+{
+  "when": "2026-11-29T08:56:33.831Z",
+  "chromium": "158.0.8127.36",
+  "reps": 30,
+  "warmup": 5,
+  "runs": 1,
+  "accuracy": [
+    {
+      "id": "A_overlay",
+      "cause": "style.css:39",
+      "verdict": "cause",
+      "kind": "hit-test",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 155,
+      "menu": [
+        "Why didn't clicking div#toasts do anything?",
+        "Why didn't clicking button#save-draft \"Save draft\" do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "B_stopPropagation",
+      "cause": "app.js:93",
+      "verdict": "cause",
+      "kind": "propagation",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 137,
+      "menu": [
+        "Why didn't clicking button.del \"×\" do anything?",
+        "Why didn't clicking li.selected do anything?",
+        "Why didn't clicking ul#task-list do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "C_wrong_guard",
+      "cause": "app.js:107",
+      "verdict": "cause",
+      "kind": "guard",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 109,
+      "menu": [
+        "Why didn't clicking button#apply-coupon \"Apply coupon\" do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "D_stale_closure",
+      "cause": "app.js:101",
+      "verdict": "cause",
+      "kind": "noop-write",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 99,
+      "menu": [
+        "Why didn't clicking button#qty-plus \"+\" do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "E_swallowed_rejection",
+      "cause": "app.js:126",
+      "verdict": "cause",
+      "kind": "error",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 125,
+      "menu": [
+        "Why didn't clicking button#export \"Export\" do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "F_theme_ok",
+      "cause": null,
+      "verdict": "worked",
+      "kind": "worked",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 110,
+      "menu": [
+        "Why didn't clicking button#theme-toggle \"Toggle theme\" do anything?"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "G_add_task_ok",
+      "cause": null,
+      "verdict": "worked",
+      "kind": "worked",
+      "score": "correct",
+      "actions": 2,
+      "askMs": 239,
+      "menu": [
+        "Why didn't clicking button#add-task \"Add task\" do anything?"
+      ],
+      "pageErrors": []
+    }
+  ],
+  "determinism": [
+    {
+      "id": "A_overlay",
+      "causes": [
+        "style.css:39"
+      ]
+    },
+    {
+      "id": "B_stopPropagation",
+      "causes": [
+        "app.js:93"
+      ]
+    },
+    {
+      "id": "C_wrong_guard",
+      "causes": [
+        "app.js:107"
+      ]
+    },
+    {
+      "id": "D_stale_closure",
+      "causes": [
+        "app.js:101"
+      ]
+    },
+    {
+      "id": "E_swallowed_rejection",
+      "causes": [
+        "app.js:126"
+      ]
+    },
+    {
+      "id": "F_theme_ok",
+      "causes": [
+        "none"
+      ]
+    },
+    {
+      "id": "G_add_task_ok",
+      "causes": [
+        "none"
+      ]
+    }
+  ],
+  "overhead": {
+    "A_overlay": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 0.22400000005960463,
+          "p95": 0.376000000089407,
+          "mean": 0.222933333337307
+        },
+        "wall": {
+          "n": 30,
+          "median": 25.38676000000123,
+          "p95": 76.72178599999825,
+          "mean": 30.08803550000048
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 0.20399999991059303,
+          "p95": 0.5120000000298023,
+          "mean": 0.23853333332637944
+        },
+        "wall": {
+          "n": 30,
+          "median": 16.005548000001,
+          "p95": 57.45625199999995,
+          "mean": 21.313389466666802
+        },
+        "traceRecords": 18
+      },
+      "ratioSyncMedian": 0.9107142850728136,
+      "ratioWallMedian": 0.6304683228580655
+    },
+    "B_stopPropagation": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 2.871999999880791,
+          "p95": 7.851999999880791,
+          "mean": 3.3829333333323404
+        },
+        "wall": {
+          "n": 30,
+          "median": 14.657363999998779,
+          "p95": 27.447732000000542,
+          "mean": 16.650952266666597
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 3.9040000000596047,
+          "p95": 8.596000000089408,
+          "mean": 4.398399999991059
+        },
+        "wall": {
+          "n": 30,
+          "median": 14.379629000002751,
+          "p95": 18.770790000002307,
+          "mean": 14.080902133333195
+        },
+        "traceRecords": 9118
+      },
+      "ratioSyncMedian": 1.3593314764002957,
+      "ratioWallMedian": 0.9810515042134417
+    },
+    "C_wrong_guard": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 0.3919999998807907,
+          "p95": 0.9640000000596046,
+          "mean": 0.41720000000298024
+        },
+        "wall": {
+          "n": 30,
+          "median": 11.8241909999997,
+          "p95": 17.698349999998754,
+          "mean": 11.45662023333328
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 0.36,
+          "p95": 0.6280000001192093,
+          "mean": 0.36813333335518844
+        },
+        "wall": {
+          "n": 30,
+          "median": 10.29716300000291,
+          "p95": 16.214380999997957,
+          "mean": 10.47314056666631
+        },
+        "traceRecords": 3658
+      },
+      "ratioSyncMedian": 0.9183673472180559,
+      "ratioWallMedian": 0.8708556044132889
+    },
+    "D_stale_closure": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 3.843999999910593,
+          "p95": 5.447999999970198,
+          "mean": 3.4729333333323393
+        },
+        "wall": {
+          "n": 30,
+          "median": 22.00054700000328,
+          "p95": 77.86997800000245,
+          "mean": 31.359808833334196
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 4.136000000089407,
+          "p95": 8.94800000011921,
+          "mean": 4.536
+        },
+        "wall": {
+          "n": 30,
+          "median": 21.88624400000117,
+          "p95": 50.98871800000052,
+          "mean": 24.4251925666671
+        },
+        "traceRecords": 8208
+      },
+      "ratioSyncMedian": 1.0759625390701366,
+      "ratioWallMedian": 0.9948045382688852
+    },
+    "E_swallowed_rejection": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 0.36,
+          "p95": 0.6720000000298023,
+          "mean": 0.36746666665871947
+        },
+        "wall": {
+          "n": 30,
+          "median": 10.232915000000503,
+          "p95": 27.975408999998763,
+          "mean": 13.249669533333266
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 0.42799999997019766,
+          "p95": 0.76,
+          "mean": 0.4606666666616996
+        },
+        "wall": {
+          "n": 30,
+          "median": 10.167595000006258,
+          "p95": 28.70880600000237,
+          "mean": 12.23227519999976
+        },
+        "traceRecords": 7298
+      },
+      "ratioSyncMedian": 1.1888888888061047,
+      "ratioWallMedian": 0.9936166771644013
+    },
+    "F_theme_ok": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 3.227999999970198,
+          "p95": 5.04,
+          "mean": 3.2894666666736203
+        },
+        "wall": {
+          "n": 30,
+          "median": 17.24716799998714,
+          "p95": 40.768385000003036,
+          "mean": 20.218463900000643
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 3.491999999880791,
+          "p95": 7.087999999970197,
+          "mean": 3.987333333323399
+        },
+        "wall": {
+          "n": 30,
+          "median": 19.864598000000115,
+          "p95": 47.643024000004516,
+          "mean": 22.77324726666702
+        },
+        "traceRecords": 8208
+      },
+      "ratioSyncMedian": 1.0817843865901582,
+      "ratioWallMedian": 1.151759987495624
+    },
+    "G_add_task_ok": {
+      "plain": {
+        "sync": {
+          "n": 30,
+          "median": 5.012000000029802,
+          "p95": 9.023999999910593,
+          "mean": 5.630399999981124
+        },
+        "wall": {
+          "n": 30,
+          "median": 14.084537000002456,
+          "p95": 28.089947000000393,
+          "mean": 20.983185866667192
+        }
+      },
+      "traced": {
+        "sync": {
+          "n": 30,
+          "median": 7.272000000029802,
+          "p95": 10.724000000059604,
+          "mean": 7.3789333333323395
+        },
+        "wall": {
+          "n": 30,
+          "median": 15.136320000005071,
+          "p95": 24.949360999991768,
+          "mean": 15.65791353333237
+        },
+        "traceRecords": 23258
+      },
+      "ratioSyncMedian": 1.450917797283831,
+      "ratioWallMedian": 1.0746764341633972
+    }
+  }
+}

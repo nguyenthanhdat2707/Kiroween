@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vocal Joystick — test micro</title>
+<style>
+ :root{--bg:#121212;--panel:#1d1d1f;--fg:#eee;--mut:#9a9a9a;--ok:#2fbf71;--bad:#e5484d;--warn:#f5a524;--acc:#5bb4ff}
+ *{box-sizing:border-box} body{font:15px system-ui,sans-serif;margin:0 auto;padding:16px;max-width:900px;background:var(--bg);color:var(--fg)}
+ h2{margin:4px 0 8px} .mut{color:var(--mut)} button{font:inherit;padding:9px 16px;margin:4px 6px 4px 0;border-radius:8px;border:1px solid #444;background:#2a2a2d;color:var(--fg);cursor:pointer}
+ button:disabled{opacity:.45;cursor:default} button.pri{background:var(--acc);color:#071521;border-color:var(--acc);font-weight:600}
+ .panel{background:var(--panel);border-radius:12px;padding:12px 14px;margin:10px 0}
+ #status{font-size:16px;min-height:24px} #status.bad{color:var(--bad)} #status.ok{color:var(--ok)} #status.warn{color:var(--warn)}
+ canvas{width:100%;display:block;background:#0b0b0c;border-radius:8px}
+ .row{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch} .row>div{flex:1 1 260px}
+ .big{font-size:56px;font-weight:700;text-align:center;line-height:1.1;padding:10px 0}
+ .box{border-radius:12px;padding:8px;text-align:center;border:3px solid #333;transition:background .08s,border-color .08s}
+ .box.ok{border-color:var(--ok);background:rgba(47,191,113,.15)} .box.bad{border-color:var(--bad);background:rgba(229,72,77,.15)} .box.idle{border-color:#333}
+ .cap{font-size:13px;color:var(--mut)} .chips span{display:inline-block;min-width:34px;padding:3px 6px;margin:2px;border-radius:6px;background:#2a2a2d;text-align:center;font-size:13px}
+ .chips .ok{background:var(--ok);color:#06140c} .chips .bad{background:var(--bad)} .chips .mid{background:var(--warn);color:#1b1200}
+ table{border-collapse:collapse;margin-top:8px} td,th{border:1px solid #444;padding:4px 10px;text-align:right}
+ .bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin-top:4px} .bar>div{height:100%;width:0;background:var(--acc)}
+ .cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px} .cal div{text-align:center}
+</style></head><body>
+<h2>Vocal Joystick — test bằng giọng thật</h2>
+<p class="mut">3 bước: <b>1) kiểm tra micro</b> → <b>2) dạy máy 4 âm</b> (mỗi âm 4 s) → <b>3) 12 lượt thử</b>, mỗi lượt 4 s, có báo đúng/sai ngay. Tổng ≈ 1,5 phút.</p>
+<div class="panel mut">Âm: <b>ee</b> = "i" (như "đi") · <b>ah</b> = "a" (như "ba") · <b>oo</b> = "u" (như "đu") · <b>er</b> = "ơ" cong lưỡi (như "her" giọng Mỹ). Kéo dài đều, không cần to.</div>
+<label class="mut"><input type="checkbox" id="noisy"> Tôi đang ở môi trường ồn</label>
+
+<div class="panel">
+ <div class="row">
+  <div><div class="cap">Âm lượng theo thời gian (vạch vàng = ngưỡng "có tiếng")</div><canvas id="lvl" width="560" height="130"></canvas></div>
+  <div><div class="cap">Dải tần số đang nghe (cột nhảy theo giọng)</div><canvas id="spec" width="320" height="130"></canvas></div>
+ </div>
+ <div id="status" class="mut">Bấm "1. Kiểm tra micro" để bắt đầu.</div>
+ <div><button id="check" class="pri">1. Kiểm tra micro</button><button id="start" disabled>2–3. Dạy máy + thử (≈ 1 phút)</button><button id="dl" disabled>Tải JSON</button></div>
+</div>
+
+<div class="panel" id="calPanel" hidden>
+ <div class="cap">Bước 2 — máy đang học giọng bạn. Thanh đầy = đủ mẫu.</div>
+ <div class="cal" id="cal"></div>
+</div>
+
+<div class="panel" id="trialPanel" hidden>
+ <div class="row">
+  <div class="box idle"><div class="cap">Hãy nói</div><div class="big" id="cue">—</div><div class="cap" id="cnt"></div></div>
+  <div class="box idle" id="hearBox"><div class="cap">Máy đang nghe thấy</div><div class="big" id="hear">·</div><div class="cap" id="hearCap">im lặng</div></div>
+ </div>
+ <div class="cap" style="margin-top:8px">Kết quả từng lượt (% khung đúng):</div><div class="chips" id="chips"></div>
+</div>
+<div id="out"></div>
+
+<script src="vj-core.js"></script>
+<script>
+const LABEL = ['ee', 'ah', 'oo', 'er'], $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const N_TRIALS = 12, SUSTAIN_MS = 4000, REST_MS = 1500, CAL_MS = 4000, MIN_CAL_FRAMES = 120, SILENT_DB = -90;
+function rmsDb(f) { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1e-12); }
+function setStatus(t, cls) { const e = $('status'); e.textContent = t; e.className = cls || 'mut'; }
+
+let ctx = null, mic = null, analyser = null, onFrame = () => {}, result = null, gate = null, lastDb = -120;
+const lvlHist = [];
+
+// ---------- visualisation (runs every animation frame while mic is open) ----------
+function draw() {
+  const c = $('lvl'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const y = db => H - Math.max(0, Math.min(1, (db + 100) / 90)) * H;   // -100..-10 dB
+  g.strokeStyle = '#333'; g.lineWidth = 1; for (const d of [-80, -60, -40, -20]) { g.beginPath(); g.moveTo(0, y(d)); g.lineTo(W, y(d)); g.stroke(); }
+  g.fillStyle = '#666'; g.font = '10px system-ui'; for (const d of [-80, -60, -40, -20]) g.fillText(d + ' dB', 2, y(d) - 2);
+  if (gate !== null) { g.strokeStyle = '#f5a524'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, y(gate)); g.lineTo(W, y(gate)); g.stroke(); g.setLineDash([]); }
+  const n = lvlHist.length, step = W / 300;
+  g.beginPath(); g.moveTo(W - n * step, H);
+  lvlHist.forEach((d, i) => g.lineTo(W - (n - i) * step, y(d)));
+  g.lineTo(W, H); g.closePath(); g.fillStyle = 'rgba(91,180,255,.35)'; g.fill();
+  g.beginPath(); lvlHist.forEach((d, i) => i ? g.lineTo(W - (n - i) * step, y(d)) : g.moveTo(W - (n - i) * step, y(d))); g.strokeStyle = '#5bb4ff'; g.lineWidth = 2; g.stroke();
+  // spectrum bars
+  if (analyser) {
+    const s = $('spec'), sg = s.getContext('2d'), SW = s.width, SH = s.height, buf = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(buf); sg.clearRect(0, 0, SW, SH);
+    const bars = 32, maxBin = Math.floor(buf.length * 4000 / (ctx.sampleRate / 2));   // 0–4 kHz (vowel formants)
+    for (let b = 0; b < bars; b++) {
+      let v = 0; const a = Math.floor(b * maxBin / bars), e = Math.max(a + 1, Math.floor((b + 1) * maxBin / bars));
+      for (let k = a; k < e; k++) v = Math.max(v, buf[k]);
+      const h = v / 255 * SH; sg.fillStyle = `hsl(${200 - b * 5},80%,${45 + v / 10}%)`; sg.fillRect(b * SW / bars + 1, SH - h, SW / bars - 2, h);
+    }
+    sg.fillStyle = '#666'; sg.font = '10px system-ui'; sg.fillText('0 Hz', 2, 10); sg.fillText('4 kHz', SW - 32, 10);
+  }
+  requestAnimationFrame(draw);
+}
+
+async function openMicOnce() {
+  if (mic) return;
+  ctx = new AudioContext({ sampleRate: VJ.SR });
+  mic = await VJ.openMic(ctx, (f, meta) => { const db = rmsDb(f); lastDb = db; lvlHist.push(db); if (lvlHist.length > 300) lvlHist.shift(); onFrame(f, meta, db); });
+  analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.6;
+  ctx.createMediaStreamSource(mic.stream).connect(analyser);
+  requestAnimationFrame(draw);
+}
+
+// ---------- step 1: mic check ----------
+$('check').onclick = async () => {
+  $('check').disabled = true; $('start').disabled = true;
+  try { await openMicOnce(); } catch (e) { setStatus('Không mở được micro: ' + e.message, 'bad'); $('check').disabled = false; return; }
+  setStatus('🤫 Giữ im lặng 2 giây để đo tiếng ồn nền…', 'warn');
+  const floor = []; onFrame = (f, m, db) => floor.push(db); await sleep(2000);
+  floor.sort((a, b) => a - b); const p90 = floor[Math.floor(floor.length * 0.9)];
+  if (p90 <= -115) {   // digital silence: muted / wrong device
+    setStatus('❌ Micro không có tín hiệu (im lặng tuyệt đối). Micro có thể đang bị TẮT TIẾNG hoặc chọn sai thiết bị. Bật micro rồi bấm kiểm tra lại.', 'bad');
+    onFrame = () => {}; $('check').disabled = false; return;
+  }
+  if (p90 > -50) {   // floor too loud: user spoke during the silence window, or room too noisy
+    setStatus(`⚠️ Lúc đo im lặng vẫn ồn (${p90.toFixed(0)} dB). Hãy im lặng hẳn trong 2 giây đầu, rồi bấm kiểm tra lại.`, 'bad');
+    onFrame = () => {}; $('check').disabled = false; return;
+  }
+  gate = p90 + 12; window.noiseFloorP90 = p90;
+  setStatus('🗣️ Giờ nói "aaa…" bình thường trong 3 giây — đường xanh phải vượt vạch vàng.', 'warn');
+  let voiced = 0, tot = 0; onFrame = (f, m, db) => { tot++; if (db > gate) voiced++; }; await sleep(3000); onFrame = () => {};
+  if (voiced / Math.max(1, tot) < 0.3) {
+    setStatus(`⚠️ Gần như không nghe thấy giọng (chỉ ${(100 * voiced / Math.max(1, tot)).toFixed(0)}% thời gian vượt ngưỡng). Nói to hơn / lại gần micro, rồi kiểm tra lại.`, 'bad');
+    $('check').disabled = false; return;
+  }
+  setStatus(`✅ Micro ổn: nền ${p90.toFixed(0)} dB, ngưỡng ${gate.toFixed(0)} dB, nghe thấy giọng ${(100 * voiced / tot).toFixed(0)}% thời gian. Bấm bước 2–3.`, 'ok');
+  $('check').disabled = false; $('start').disabled = false; $('check').textContent = '1. Kiểm tra lại micro';
+};
+
+// ---------- steps 2–3 ----------
+$('start').onclick = async () => {
+  $('start').disabled = true; $('check').disabled = true;
+  const R = { version: 'vj-live-2', feedback: true, started: new Date().toISOString(), ua: navigator.userAgent, settings: mic.settings, ctxRate: ctx.sampleRate,
+              baseLatency: ctx.baseLatency, noisy: $('noisy').checked, noiseFloorP90: window.noiseFloorP90, gateDb: gate, trials: [], frames: [], calAttempts: [0, 0, 0, 0] };
+  // ---- calibration with per-sound progress; repeat a sound if too few voiced frames ----
+  $('calPanel').hidden = false;
+  $('cal').innerHTML = LABEL.map((l, k) => `<div><b>${l}</b><div class="bar"><div id="cb${k}"></div></div><div class="cap" id="cc${k}">chờ</div></div>`).join('');
+  const samples = []; let cur = -1, on = false; const got = [0, 0, 0, 0];
+  onFrame = (f, m, db) => { if (on && db > gate) { samples.push({ c: VJ.mfcc(f), y: cur }); got[cur]++;
+    $('cb' + cur).style.width = Math.min(100, 100 * got[cur] / MIN_CAL_FRAMES) + '%'; $('cc' + cur).textContent = got[cur] >= MIN_CAL_FRAMES ? '✔ đủ' : 'đang nghe…'; } };
+  const tCal = performance.now();
+  for (let k = 0; k < 4; k++) {
+    for (let attempt = 1; attempt <= 3 && got[k] < MIN_CAL_FRAMES; attempt++) {
+      R.calAttempts[k] = attempt; on = false;
+      setStatus(attempt === 1 ? `Chuẩn bị âm "${LABEL[k]}"…` : `Chưa đủ mẫu cho "${LABEL[k]}" — làm lại, kéo dài và đều hơn.`, 'warn'); await sleep(1200);
+      cur = k; on = true; setStatus(`🗣️ Kéo dài "${LABEL[k]}" (4 giây)`, 'warn'); $('cc' + k).textContent = 'đang nghe…'; await sleep(CAL_MS); on = false;
+    }
+    if (got[k] < MIN_CAL_FRAMES) $('cc' + k).textContent = `⚠ chỉ ${got[k]} mẫu`;
+  }
+  R.calibSeconds = (performance.now() - tCal) / 1000;
+  const model = VJ.fitGauss(samples, 4); R.model = model; R.calFramesPerClass = model.cnt;
+  if (model.cnt.some(c => c < 30)) { setStatus('❌ Có âm gần như không thu được mẫu — không thể thử. Kiểm tra micro rồi tải lại trang.', 'bad'); onFrame = () => {}; window.h1Fatal = 'calibration: ' + model.cnt.join('/'); return; }
+
+  // ---- trials with live feedback ----
+  $('trialPanel').hidden = false; setStatus('Bước 3: nói đúng âm ở ô trái. Ô phải cho biết máy nghe ra gì: xanh = đúng, đỏ = sai.', 'mut');
+  const order = []; for (let r = 0; r < N_TRIALS / 4; r++) order.push(...[0, 1, 2, 3].sort(() => Math.random() - 0.5));
+  let trial = null; const hist = [];
+  onFrame = (f, meta, db) => {
+    const t = performance.now(); let cls = -1; if (db > gate) cls = VJ.classify(model, VJ.mfcc(f)).cls;
+    hist.push(cls); if (hist.length > 3) hist.shift(); const cnt = [0, 0, 0, 0]; hist.forEach(h => h >= 0 && cnt[h]++);
+    const sm = cls < 0 ? -1 : cnt.indexOf(Math.max(...cnt)), proc = performance.now() - t;
+    R.frames.push({ t: +t.toFixed(1), trial: trial ? trial.i : -1, target: trial ? trial.target : -1, phase: trial ? trial.phase : 'none', db: +db.toFixed(1), cls, sm, procMs: +proc.toFixed(3), deliverMs: +(t - meta.tPerf).toFixed(2) });
+    // live feedback
+    const box = $('hearBox');
+    if (sm < 0) { $('hear').textContent = '·'; $('hearCap').textContent = 'im lặng / quá nhỏ'; box.className = 'box idle'; }
+    else { $('hear').textContent = LABEL[sm]; const good = trial && trial.phase === 'sustain' && sm === trial.target;
+      $('hearCap').textContent = trial && trial.phase === 'sustain' ? (good ? 'ĐÚNG ✔' : 'SAI ✘') : 'đang nghỉ';
+      box.className = 'box ' + (trial && trial.phase === 'sustain' ? (good ? 'ok' : 'bad') : 'idle'); }
+  };
+  for (let i = 0; i < order.length; i++) {
+    trial = { i, target: order[i], phase: 'rest' }; $('cue').textContent = '…'; $('cnt').textContent = `nghỉ · lượt tiếp: ${i + 1}/${N_TRIALS}`; await sleep(REST_MS);
+    trial.phase = 'sustain'; const t0 = performance.now(); $('cue').textContent = LABEL[order[i]]; $('cnt').textContent = `lượt ${i + 1}/${N_TRIALS}`;
+    await sleep(SUSTAIN_MS);
+    // per-trial score (skip first 300 ms reaction time)
+    const fr = R.frames.filter(x => x.trial === i && x.phase === 'sustain' && x.t - t0 >= 300), voiced = fr.filter(x => x.cls >= 0), ok = voiced.filter(x => x.cls === order[i]).length;
+    const acc = voiced.length ? ok / voiced.length : 0, chip = document.createElement('span');
+    chip.className = voiced.length < fr.length * 0.3 ? 'mid' : acc >= 0.85 ? 'ok' : acc >= 0.6 ? 'mid' : 'bad';
+    chip.textContent = `${LABEL[order[i]]} ${voiced.length < fr.length * 0.3 ? 'nhỏ' : Math.round(acc * 100) + '%'}`; $('chips').appendChild(chip);
+    R.trials.push({ i, target: order[i], frames: fr.length, voiced: voiced.length, acc: +acc.toFixed(3) });
+  }
+  onFrame = () => {}; trial = null; $('cue').textContent = 'Xong ✔'; $('cnt').textContent = '';
+
+  // ---- score (same rule as vj-live-1) ----
+  const conf = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; let n = 0, ok = 0, okS = 0, gated = 0, restVoiced = 0, restN = 0;
+  const start = {}; for (const fr of R.frames) if (fr.phase === 'sustain' && start[fr.trial] === undefined) start[fr.trial] = fr.t;
+  for (const fr of R.frames) {
+    if (fr.phase === 'rest') { restN++; if (fr.cls >= 0) restVoiced++; continue; }
+    if (fr.phase !== 'sustain' || fr.t - start[fr.trial] < 300) continue;
+    n++; if (fr.cls < 0) { gated++; continue; } conf[fr.target][fr.cls]++; if (fr.cls === fr.target) ok++; if (fr.sm === fr.target) okS++; }
+  const proc = R.frames.map(f => f.procMs).sort((a, b) => a - b), q = p => proc[Math.min(proc.length - 1, Math.floor(proc.length * p))];
+  R.summary = { framesScored: n, gatedOut: gated, accOfVoiced: ok / Math.max(1, n - gated), accInclGated: ok / Math.max(1, n), accSmoothed3: okS / Math.max(1, n - gated),
+                confusion: conf, procMsP50: q(.5), procMsP95: q(.95), restFramesVoicedFrac: restVoiced / Math.max(1, restN),
+                verdictRule: 'PASS if accOfVoiced >= 0.85 (and gatedOut/framesScored <= 0.2); KILL if < 0.70' };
+  result = R; $('dl').disabled = false;
+  const s = R.summary, pct = x => (100 * x).toFixed(1) + '%', gf = s.gatedOut / Math.max(1, s.framesScored);
+  const verdict = s.accOfVoiced >= 0.85 && gf <= 0.2 ? ['PASS', 'ok'] : s.accOfVoiced < 0.70 ? ['DƯỚI NGƯỠNG', 'bad'] : ['CHƯA KẾT LUẬN', 'warn'];
+  setStatus(`Kết quả: ${verdict[0]} — đúng ${pct(s.accOfVoiced)} số khung có tiếng (bị chặn vì nhỏ: ${pct(gf)}).`, verdict[1]);
+  $('out').innerHTML = `<div class="panel"><b>Ma trận nhầm lẫn</b> (hàng = âm bạn nói, cột = máy đoán; số khung 10 ms)
+   <table><tr><th>nói \\ đoán</th>${LABEL.map(l => `<th>${l}</th>`).join('')}</tr>${conf.map((r, i) => `<tr><th>${LABEL[i]}</th>${r.map((v, j) => `<td style="color:${i === j ? 'var(--ok)' : v ? 'var(--bad)' : 'inherit'}">${v}</td>`).join('')}</tr>`).join('')}</table>
+   <p class="cap">Làm mượt 3 khung: ${pct(s.accSmoothed3)} · xử lý p95 ${s.procMsP95.toFixed(2)} ms · mẫu hiệu chỉnh ${R.calFramesPerClass.join('/')}</p></div>`;
+  mic.stream.getTracks().forEach(t => t.stop());
+};
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(result)], { type: 'application/json' }));
+  a.download = `vj-live2-${Date.now()}.json`; a.click(); };
+</script></body></html>

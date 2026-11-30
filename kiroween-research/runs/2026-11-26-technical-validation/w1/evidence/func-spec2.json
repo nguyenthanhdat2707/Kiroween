@@ -1,0 +1,217 @@
+{
+ "estimation": {
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     320,
+     283
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     320,
+     343
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "ES1",
+    "actions": [
+     {
+      "click": [
+       50,
+       57
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "ES2",
+    "actions": [
+     {
+      "click": [
+       80,
+       377
+      ],
+      "after": 300
+     },
+     {
+      "type": "5"
+     },
+     {
+      "click": [
+       176,
+       379
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "ES3",
+    "actions": [
+     {
+      "click": [
+       295,
+       428
+      ],
+      "after": 1500
+     },
+     {
+      "click": [
+       556,
+       392
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "normal-modes": {
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     120,
+     74
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     120,
+     134
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "NM1",
+    "actions": [
+     {
+      "drag": [
+       107,
+       100,
+       107,
+       60
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "NM2",
+    "actions": [
+     {
+      "click": [
+       462,
+       44
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "NM3",
+    "actions": [
+     {
+      "drag": [
+       136,
+       247,
+       136,
+       215
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "radiating-charge": {
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     120,
+     74
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     120,
+     134
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "RC1",
+    "actions": [
+     {
+      "drag": [
+       250,
+       187,
+       150,
+       187
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RC2",
+    "actions": [
+     {
+      "click": [
+       411,
+       113
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RC3",
+    "actions": [
+     {
+      "click": [
+       406,
+       229
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ }
+}

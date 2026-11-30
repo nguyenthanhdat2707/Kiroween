@@ -1,0 +1,2 @@
+{"v":"8.3","ok":true,"boot_ms":580,"run_ms":301,"peak_js_heap_bytes":10609274,"html":"<html><body><h1>PHP 8.3.36 / SQLite 3.51.0</h1><p>pdo_sqlite=yes mysqli=no</p><p id=q1>count=1000</p><ul id=q2><li>sll0096 0.99</li><li>sll0095 0.979</li><li>sll0094 0.969</li></ul><ul id=q3><li>C0=100</li><li>C1=100</li><li>C2=100</li></ul><p>php_ms=183</p></body></html>","errors":[],"asyncMode":null,"final":true}
+{"driver": true, "done": true, "wall_s": 4.03, "peak_chrome_rss_sum_kb": 1189228, "peak_chrome_vmhwm_sum_kb": 1190780, "chromium": "Chromium 158.0.8127.36 Arch Linux"}

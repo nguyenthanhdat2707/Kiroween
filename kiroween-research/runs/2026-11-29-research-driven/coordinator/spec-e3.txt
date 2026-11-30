@@ -1,0 +1,5 @@
+Kiroween Research-driven run — phase P1c non-English discovery, cataloguer e3.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow, in order: RUN/prompts/catalog-rules.md, RUN/prompts/e-common.md, then RUN/prompts/e3.md. They are binding. Do not read other workers folders or earlier findings.
+Write only inside RUN/e3/. Outputs: RUN/e3/catalog.md and RUN/e3/coverage.md.
+Time box 50 minutes. Never wait for user input. Finish with Orca worker_done naming your output files and any failures.

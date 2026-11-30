@@ -1,0 +1,22 @@
+{
+  "id": "e54c2564-0839-4a86-8dba-6a21057d95b6",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 62923,
+      "handle": "term_b3947d33-2cde-4fce-9d8a-a847c772e8c0",
+      "tabId": "7e31b7cc-40f0-460a-9ddf-21708192f680",
+      "paneKey": "7e31b7cc-40f0-460a-9ddf-21708192f680:f9304bcf-6144-406f-b52a-e09b906baaa3",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@714b2889",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "P3 W2 (agy Pro Hydrogen high)",
+      "executionHostId": "local",
+      "incarnationId": "6bc27165-a672-4319-afdf-4a4d7e427888",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "9349c73d-5a69-44a6-8031-7cddcee9b96e"
+  }
+}

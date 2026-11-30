@@ -179,3 +179,99 @@
 
 - Ban đầu cập nhật [ghi chép nghiên cứu](../validation/behavioral-capability-for-agents-2026-11-24.md) để giữ điều kiện thành công, đối chứng ALEX/LearnLib/Hoverfly/WireMock/Kiro và AWS/IBM/nghiên cứu black-box, mâu thuẫn “hành vi cũ” so với “quy tắc còn được phép dùng”, câu hỏi chưa được trả lời và phép thử kế tiếp. Bỏ phần lặp và ví dụ chưa có dữ liệu; không tính đây là phát hiện mới, không thay sổ **41/31/10/0/0**.
 - **Đính chính theo ý người dùng:** ý họ muốn lưu là **các ý tưởng cụ thể**, nên tạo [sổ 5 ý tưởng](../ideas/behavioral-resurrection-ideas-2026-11-25.md) với nguồn ý tưởng, đầu ra, đối thủ, nguy cơ loại và vai trò sản phẩm/hạ tầng. Ghi chép validation ở trên tiếp tục giữ chứng cứ; không thêm ứng viên vào sổ chính hay mở chu kỳ mới.
+
+## 2026-11-25 → 26 — Chu kỳ đa agent (Phase 1–3, Task B, nhiệm vụ di sản số)
+
+- **Bối cảnh:** chuyển sang quy trình đa agent có Coordinator, chạy trong Orca. Toàn bộ artifact nằm trong `runs/`, theo ngoại lệ người dùng đã duyệt cho thư mục này. Các tệp `progress/` không được cập nhật trong các phase trước (quyết định G6 còn mở). Mục này bù lại một lần.
+- **Các run:**
+  - [Phase 1 discovery](../runs/2026-11-25-phase1-discovery/);
+  - [Phase 2 đánh giá ứng viên](../runs/2026-11-25-phase2-candidate-evaluation/human/phase-2-report.md): B-P1 và A-P4 dẫn đầu, vị trí 3 hòa;
+  - [Task B bảo tồn số](../runs/2026-11-25-taskb-digital-preservation/human/taskb-decision-brief.md);
+  - [Phase 3 bốn không gian S2/T2/T3/T4](../runs/2026-11-25-phase3-7-knowledge-continuity/human/phase-3-decision-brief.md);
+  - [nhiệm vụ di sản số và Resurrection](../runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md).
+- **Nguồn mới then chốt:**
+  - giấy phép PhET: SWF/JAR cũ theo CC BY 3.0 US;
+  - Rhizome đóng Conifer (06/2026);
+  - KDL "Managing 100 DH Projects" (SLA khoảng £2.000/năm);
+  - WordPress Playground và Datasette Lite chạy backend trong trình duyệt;
+  - spec WACZ 1.1.1;
+  - file WACZ trên archive.org không có header CORS (phép kiểm một item).
+- **Bị loại hoặc thu hẹp:**
+  - T3 (tạp chí) và T4 (kho di sản) ở dạng chung trượt cổng theme;
+  - T2 bị một agent drop, hai agent thu hẹp;
+  - A-E3 (hộp thời gian cộng đồng) bị A tự rút;
+  - C-X3 (runtime theo session) ra ngoài phạm vi hackathon;
+  - K2 (dòng thời gian) không làm hướng riêng.
+- **Còn lại (NEEDS EVIDENCE, ngoài sổ):**
+  - **K1** phòng đọc runtime đã khai tử (PhET Flash/Java + bản HTML5), điểm Coordinator 62/100;
+  - **K3** hậu kỳ không máy chủ cho web app nghiên cứu, 60/100.
+
+  Bằng chứng không tách được hai hướng này. Chưa có hướng nào là PROMISING.
+- **Sổ chính 41/31/10/0/0 giữ nguyên.** Các ứng viên đa agent được chấm bằng rubric riêng, không đếm vào sổ.
+
+## 2026-11-26 — Kiểm chứng kỹ thuật K1/K3 (run `2026-11-26-technical-validation`)
+
+- **Bối cảnh:** sứ mệnh đã duyệt; cơ chế và MVP chưa chọn. 5 phép thử, 4 worker (Claude Sonnet ×2, Gemini Neon qua API key, Gemini Hydrogen qua tài khoản Pro), tối đa 2 worker cùng lúc. Nội dung lịch sử chỉ chạy trong bubblewrap không mạng.
+- **Nguồn/bằng chứng mới:**
+  - metadata PhET: 27 mô phỏng Flash, giấy phép CC BY-NC 4.0 + GPL (mâu thuẫn với trang licensing);
+  - Synergy (Zenodo 4320979/4320999, MIT + CC-BY-4.0, "end of its life");
+  - phiên bản php-wasm hiện có (PHP 5.2/5.6/7.2/7.4/8.x, không có `mysqli`); Pyodide 314 = Python 3.14.
+- **Bị loại hoặc thu hẹp:** tuyên bố "cứu chức năng" của K1 (falsifier E1); NTS khỏi vai trò corpus demo (NC-ND).
+- **Còn lại:** K3 với Synergy (cơ chế đã chạy được); K1 rút gọn. Chưa PROMISING vì thiếu bằng chứng nhu cầu.
+- **An ninh:** `agy --sandbox` không phải ranh giới thật; một vi phạm `eval()` trên dữ liệu tải về (W3, E4), không thấy dấu hiệu khai thác. Kiểm toán sau run sạch.
+- Sổ chính **41/31/10/0/0 giữ nguyên**.
+
+## 2026-11-26/27 — Multi-Agent Debate: pipeline hồi sinh đa chiến lược (run `2026-11-26-multi-agent-debate`)
+
+- **Bối cảnh:** đánh giá giả thuyết pipeline AI đa chiến lược (K3a | K3b | K1 + E2) so với baseline K3a + E2. 4 agent (Gemini Neon API, Gemini Hydrogen Pro, Claude Sonnet 5.5, GPT-6.1 Sol), 4 round, 17 task.
+- **Bằng chứng mới (R3):**
+  - V1: công thức Synergy chạy được Kant TSI (Zenodo 22769366) sau 2 sửa SAPI + 1 polyfill PHP 8; SQL 6/6, live 4/6 (2 drift).
+  - V2: Synergy gzip-at-rest 71,4 MB, 9/10 oracle khóa; RAM vẫn ≥ 1,3 GB; giấy phép OSL-3.0 + GPL-2.0 CHƯA RÕ.
+  - V4 (desk): value-first khác fidelity ladder ở 5/18 ca.
+- **Bị loại:** giả thuyết C (đa chiến lược + AI router) NO-GO 4/4; agent tự chủ NO-GO 4/4; shim MySQL-on-SQLite (xung đột giấy phép).
+- **Còn lại:** CONDITIONAL GO cho biến thể hẹp tất định (E1+ / E1+ tinh gọn / RW), biên hơn baseline chưa có thực nghiệm. Cổng chung: restore độc lập gói Synergy E2.
+- Báo cáo: [debate-report.md](../runs/2026-11-26-multi-agent-debate/human/debate-report.md). Sổ chính **41/31/10/0/0 giữ nguyên**.
+
+## Opportunity Room 27/11/2026 (đa agent: 4 subagent Claude P1–P2, 4 worker Orca đa model P3)
+
+- **Phạm vi:** website/hệ thống số từng mang giá trị lớn nhưng giá trị suy giảm, cả ngoài lập trình. File chính: [opportunity-room.md](../runs/2026-11-27-opportunity-room/opportunity-room.md).
+- **Ứng viên:** 21 (A-01…A-10, B-01…B-08, C-01, D-01, N1). Hai cụm hội tụ độc lập: forum/cộng đồng hỗ trợ đóng cửa; nền tảng đóng API/giao thức mở viện lý do AI scraping. Thêm thiết bị bị hãng bỏ rơi (O2) và Publisher (N1).
+- **Nguồn mới then chốt:** ForumArk/forumark (2026-11-26), lychee `--suggest --archive`, consumerrights.wiki, NIST Haney & Furman 2023 (n=412), Ubuntu Forums Archive (2026-06-12) và ubuntuforums.popey.com (2026-06-15), Wemo Ops Center 5.6.0 (2026-11-23), mẫu 35 + 20 URL Apple (301 về trang chủ; Wayback 70–86%).
+- **Bị loại:** Reddit RSS/API, Wayback × báo chí, Strava, báo địa phương, blog công thức, app xe cũ, Fandom, cổng dữ liệu liên bang, DB hobby, K-12 search, Discord (đứng riêng), D-01 Sunset kit, Afterlife Bridge Ubuntu, N1 Publisher.
+- **Còn lại có điều kiện:** O1-B (sửa link forum đã chết tại nơi trích dẫn), đối thủ mạnh nhất O2 (tra thiết bị bị bỏ rơi → đường cứu). Cả 4 worker P3 kết luận không hướng nào đủ mạnh như sứ mệnh/business.
+- **Luật:** thêm giải phụ Best Startup Project 10.000 USD, Best Ghost of Kiroween Past 2.000 USD, Best Kiro Crew App 1.000 USD (coordinator tự mở rules 27/11).
+- Ứng viên của run không tính vào sổ chính; **41/31/10/0/0 giữ nguyên**.
+
+## Kindle Deep Research 29/11/2026 (5 agent nghiên cứu đa model + 3 vai Kiro; run `2026-11-29-kindle-deep-research`)
+
+- **Phạm vi:** Kindle và hệ sinh thái quanh máy/dịch vụ bị ngừng hỗ trợ. File chính: [kindle-room.md](../runs/2026-11-29-kindle-deep-research/kindle-room.md).
+- **Agent:** W1 Codex GPT-6.1-Sol, W2 Gemini 4 Hydrogen (agy Pro), W3 Gemini 4 Neon (agy API), W4 Claude Opus 5.5, K1 Kiro/Grok 4.7; K0 Kiro/Sonnet 5.5 (chiến lược Kiro); K2 Kiro kiểm toán với 2 sub-agent GPT-5.6 Terra + Claude Haiku 5.5. kiro-cli cập nhật 1.29.3 → 3.7.1 (người dùng duyệt).
+- **Nguồn mới then chốt:** trang Amazon cắt 9 e-reader ≤2012 cả Send to Kindle (20/05/2026); Kindle for PC cũ hết hỗ trợ 30/06/2026 (app mới: Windows 11 x64); KDP EPUB/PDF DRM-free từ 20/01/2026; trang trợ năng Kindle for Windows (NVDA, JAWS, Narrator); danh sách ngôn ngữ chuyển đổi Send to Kindle (không có tiếng Việt, Séc, Ba Lan); E016 (Świat Czytników 10/09/2026) và E016Fixer (30/09), EPUB Tweaker (01/10); lượt tải KOReader gói Kindle cũ 17k → 31k → 45,6k; Libby–Kindle chỉ ở Mỹ.
+- **Bị loại:** Kindle ≤2012 như cơ hội; dịch vụ quanh Kindle (Vella, Goodreads API, textbook, highlights); S1 E016/EPUB ngôn ngữ; S2 trợ năng Windows (như sản phẩm); S3 đợt cắt kế tiếp; S4 Vocabulary → Anki.
+- **Còn lại:** S5 dữ liệu đọc (WEAK, đông đối thủ), chỉ đáng phép thử 3 file thật.
+- **Kết luận:** dừng hướng Kindle. Kiro dùng 38,31/4000 credits.
+- Ứng viên của run không tính vào sổ chính; **41/31/10/0/0 giữ nguyên**.
+
+## Re-triage ý tưởng bị loại 29/11/2026 (run `2026-11-29-rejected-retriage`)
+
+- **Lý do:** luật 22/11 ("đối thủ hiện hữu là đối chứng, không phải lý do loại") chưa từng áp ngược; 16/31 ý tưởng trong `ideas/rejected.md` bị loại chỉ vì "Khác biệt".
+- **Bàn giấy trước:** [retriage-2026-11-29.md](../ideas/retriage-2026-11-29.md), [cassette-deep-dive-2026-11-29.md](../ideas/cassette-deep-dive-2026-11-29.md). Một kết luận bàn giấy sai: "không có công cụ de-wow miễn phí trên trình duyệt" (có audiojs dewow, AudioWrench, WAIvePulse).
+- **Agent:** R1 W1 Gemini 4 Hydrogen High (agy Pro), W2 Gemini 4 Hydrogen Medium (agy API), W3 Codex gpt-6.2-sol medium, K4 Kiro/Claude Sonnet 5.5 (`.kiro/agents/retriage-k4.json`); R2 phản biện chéo W1→W3, W2→K4, K4→W1; R3 Claude Opus 5.5 high tổng hợp. Orca run `run_9ca12765e018`.
+- **Nguồn mới then chốt:** audiojs `@audio/denoise-dewow` 0.3.1 (23/11/2026); Tape Loader (25/11/2026); shred/tzxtools; viparse-corpus RESULTS (Tesseract 0,933 vs chuyển mã 0,982); in-rolls/legacy_devanagari (22/11/2026); edwin-luu/pointr; SingleFile extension; Briar maintenance mode (09/07/2026); Apple Support Community đóng 20/11/2026 (301 → support.apple.com, đã curl). Đối thủ cùng Kiroween 2026: Necrolink (link rot), Ghost Deck và TapeBack (cassette, trùng chủ đề), một bài HyperCard/HyperTalk.
+- **Bị loại thêm (STAY DEAD sau R2):** A-P2, C15, C02, C11, CS2, C31 (gộp vào C32), cùng các ý giữ chết (C05/C26 trùng Faxi/BlueKai Kiroween 2025, A-P1/C-P1 trùng GhostPipes/Watcher).
+- **Còn lại (WEAK):** C32 đa chữ viết, A-P4 hẹp (Apple threads), CS1; C20/C25 WEAK không xếp hạng.
+- **Sự cố:** Kiro engine mặc định v2 không nạp agent v3 (`--agent-engine v3`); Orca mở lại worker agy Pro qua route API (coordinator dừng và chạy lại trên Pro); vòng chờ `pgrep` tự khớp chính nó. Chi tiết: `runs/2026-11-29-rejected-retriage/coordinator/execution-log.md`.
+- **Chi phí:** Codex quota tuần 50% → 59% (một task W3); Kiro credits 56,22/4000.
+- Sổ chính **41/31/10/0/0 giữ nguyên**.
+
+## Research-driven Opportunity Discovery (29/11/2026)
+
+- **Điểm đọc chính:** [research-room.md](../runs/2026-11-29-research-driven/research-room.md). Nhật ký thực thi: `runs/2026-11-29-research-driven/coordinator/execution-log.md`.
+- **Phương pháp:** đổi từ problem-driven sang research-driven. P1: 5 lane theo nguồn gốc nghiên cứu (W1 Gemini Hydrogen, W2 Codex, W3 Gemini Neon, W4 Claude Sonnet, K1 Kiro Grok). Người dùng chặn P2 vì thu hẹp sớm → P1b: catalog theo 26 field OpenAlex (D1–D4) + kênh giải thưởng/chương trình công (K3); P1c: nguồn Trung/Nhật/Hàn, Việt/Đông Nam Á, Âu–Nga, bằng sáng chế hết hạn, báo cáo xám (E1–E4). P2: lọc mã → 3 rater khác họ (Codex, Claude, Kiro Grok) chấm 3 cổng → 18 thẻ đầy đủ.
+- **Catalog:** 470 công trình + 23 thẻ P1; 26/26 field; 76% đã mở nguồn gốc; 16 DOI/URL được coordinator kiểm ngẫu nhiên đều khớp (1 trang chặn bot không kiểm được).
+- **Kết quả:** 319 → 42 (≥2/3 rater) → 18 thẻ → **0 STRONG, 6 CONDITIONAL**: Vocal Joystick web, PLUMB→Mermaid sonification, EdgeWrite gamepad, Web Whyline, Blissymbolics + W3C WAI-Adapt, Classic Mac Type/Creator. Chết ở S3 vì "thứ đã chết vẫn sống/đã có người làm": OCR Hán-Nôm (Kim Hán Nôm, HCMUS 2025), IRAF (v2.18.2, 09/2026), Code Bubbles (commit 11/2026), OpenCFU (WeCFU), Quake-Catcher (MyShake), MYCIN (ELIZA EXHUMED thắng Kiroween 2025).
+- **Thay đổi tiêu chí do coordinator tự sửa:** C4 đo trùng hai cách tìm ở mức mẫu cơ hội thay vì mức công trình (0/50 ở mức công trình là tất yếu).
+- **Quy tắc model mới của người dùng:** Codex chỉ cho brainstorm/sàng lọc, effort vừa phải; Kiro dùng Grok 4.7.
+- **Sự cố:** Codex quota 5h lên 94% → S3 giao Claude; Codex r1 đọc file skill trong `~/.codex` lúc khởi động (tự báo); K3 vòng 1 (Haiku) đoán URL, chạy lại bằng Sonnet.
+- Sổ chính **41/31/10/0/0 giữ nguyên** (ứng viên research-driven không tính vào sổ cũ).
+- **Spike + rerank cuối (29/11 chiều):** VJ PASS có điều kiện (93,6% Chromium thật, 43 ms; chưa thử giọng người dùng); Bliss PASS (98% vs 48%, test gần trần, giấy phép BY/BY-SA mâu thuẫn); Whyline FAIL (Codex 5/5 chỉ từ code; tracer 0/3 ngoài mẫu); VJ+EdgeWrite không ghép. Rerank Codex high theo 5 tiêu chí chính thức: VJ 36/50 > Bliss 32 > PLUMB 30 > EdgeWrite 27 > Whyline 26 > Classic Mac 24. Đề xuất build VJ/VoiceDraw web sau live test.

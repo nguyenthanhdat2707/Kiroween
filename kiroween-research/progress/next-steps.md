@@ -35,3 +35,54 @@ Nếu thiếu dữ liệu/người dùng, giữ **NEEDS EVIDENCE** và không tr
 
 - Nếu cần Kiro credits, xem [điều kiện và biểu mẫu trên Devpost](https://kiroween.devpost.com/details/credit-info) trước **02/12/2026 03:00 giờ Việt Nam**; thời gian xét duyệt/cấp mã có độ trễ. Không gắn quyết định chọn ý tưởng vào việc credits chắc chắn được cấp.
 - Hạn nộp theo [Official Rules](https://kiroween.devpost.com/rules): **05/12/2026 05:00 giờ Việt Nam**. Khi một hướng vượt cổng bằng chứng và được chọn để xây, dự trù sản phẩm chạy được, ghi nhận cách dùng Kiro và video demo dưới 3 phút; xem [góc nhìn giám khảo](../competition/judges-brief-2026-11-24.md). Không thay trọng số chính thức hoặc nâng hạng ứng viên chỉ vì email.
+
+## Hướng mới sau chu kỳ đa agent (26/11)
+
+18. Chờ người dùng quyết định D1–D5 trong [tài liệu quyết định sản phẩm](../runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md).
+    - Nếu chọn **K1**: chạy phép thử residue trước (20–30 SWF/JAR PhET trong Ruffle, môi trường cô lập, **cần duyệt**). Kill rule: cuối ngày 2 chưa chạy được hiện vật nào thì hạ phạm vi.
+    - Nếu chọn **K3**: tìm trong 0,5 ngày một app nghiên cứu có source + dữ liệu + giấy phép, chuyển được sang SQLite. Không có thì dừng nhánh.
+    - Phép thử bên ngoài (V1 landing page, V3 thư cho chủ dự án, V5 hỏi thư viện) chỉ chạy khi được duyệt.
+    - Không xây trước khi có kết quả phép thử.
+
+## Hướng mới sau kiểm chứng kỹ thuật (26/11)
+
+19. Chờ người dùng quyết định D1–D5 trong [brief kiểm chứng kỹ thuật](../runs/2026-11-26-technical-validation/human/technical-validation-brief.md).
+    - Nếu chọn **K3/Synergy**: quyết định kích thước demo (toàn bộ 227 MB hay tập con có ghi rõ), sửa 6 lỗi tài liệu gói phục hồi, và cân nhắc thư cho tác giả Synergy (cần duyệt riêng).
+    - Nếu chọn **K1 rút gọn**: giải quyết mâu thuẫn giấy phép PhET trước.
+    - Lỗ hổng chưa đóng: bằng chứng người dùng muốn dùng (V1/V3) và ai trả tiền (H0).
+    - Không xây trước khi người dùng chọn.
+
+## Hướng mới sau Multi-Agent Debate (27/11)
+
+20. Chờ người dùng quyết định G1–G5 trong [báo cáo debate](../runs/2026-11-26-multi-agent-debate/human/debate-report.md).
+    - Đề xuất chạy N1 trước: đóng gói Synergy V2.gz + NOTICE, agent khác họ khôi phục offline (2–3 giờ). Trượt → sửa trước khi xây.
+    - N2: tải từ host thật trên laptop 8 GB. N3 (operator chọn K3a vs K3b) cần duyệt liên hệ người ngoài.
+    - Xin Kiro credits trước 02/12/2026 03:00 VN.
+    - Không xây trước khi người dùng chọn.
+
+## Hướng mới sau Opportunity Room (27/11)
+
+21. Chờ người dùng đọc [opportunity-room.md](../runs/2026-11-27-opportunity-room/opportunity-room.md) mục "Đọc nhanh" và mục 6, rồi chọn: theo O1-B, theo O2, quay lại K3/Synergy, hoặc dừng ở mức nghiên cứu.
+    - O1-B: chạy lychee `--suggest --archive wayback` trên 20 link Apple (cần duyệt nếu phải cài lychee); đo độ chính xác chọn bản lưu trên 50 URL; hỏi ≥2 moderator/maintainer (liên hệ người ngoài, cần duyệt).
+    - O2: thử với ≥10 hộ không chuyên thật (cần duyệt).
+    - Cập nhật `competition/rules.md` với các giải phụ mới.
+    - Không xây trước khi người dùng chọn. Hạn Kiro credits 02/12/2026 03:00 VN; hạn nộp 05/12/2026 05:00 VN.
+
+## Hướng mới sau Kindle Deep Research (29/11)
+
+22. Chờ người dùng đọc [kindle-room.md](../runs/2026-11-29-kindle-deep-research/kindle-room.md) mục "Kết quả" và chọn hướng. Đề xuất của coordinator: dừng Kindle.
+    - Nếu muốn giữ lĩnh vực đọc sách: phép thử S5 với 3 file thật (`My Clippings.txt`, `KoboReader.sqlite`, sidecar KOReader) qua KMate, Lexpad, Calibre, trước khi xây gì.
+    - Các hướng cũ vẫn mở: O1-B, O2 (mục 21), K3/Synergy (mục 20).
+    - Kiro: giữ mẫu agent kiểm toán + sub-agent khác họ model cho mọi quyết định lớn; khi build dùng specs → Analyze Requirements → design → tasks, steering kỷ luật bằng chứng, hook PreToolUse/PostToolUse (xem `runs/2026-11-29-kindle-deep-research/k0/kiro-strategy.md`).
+    - Còn ~6 ngày: hạn nộp 05/12/2026 05:00 VN. Credits Kiro đã nhận (4000, hết hạn ~01/01/2027).
+
+## Hướng mới sau Re-triage ý tưởng bị loại (29/11)
+
+23. Chờ người dùng đọc [báo cáo tổng hợp](../runs/2026-11-29-rejected-retriage/synthesis/report.md) và chọn.
+    - Đề xuất của synthesis: sáng 30/11 chạy song song phép thử C32 (≤½ ngày: 4 PDF tổng hợp TCVN3/Akruti/Zawgyi/Limon + 10 tài liệu viparse-corpus; đạt khi tự nhận đúng mã ≥3/4, syllable ≥0,95 ở ≥3/4, hơn Tesseract ≥5 điểm ở ≥2 chữ viết, và tìm được ≥2 bài người thật 2025–2026) và A-P4 (≈1 giờ: 50 link Apple, ≥80% có bản Wayback trước 10/11/2026 đúng thread, lychee không tự làm được, mở 4 trang Devpost snippet-only).
+    - Cả hai trượt → không build từ kho ý tưởng bị loại; quay lại K3/Synergy (mục 20) hoặc O1-B/O2 (mục 21).
+    - Quyết định build trước tối 30/11 (hạn credits 02/12 03:00, hạn nộp 05/12 05:00).
+
+## Sau Research-driven Discovery (29/11)
+
+24. Không thêm nghiên cứu bàn giấy cho 6 ứng viên CONDITIONAL; mỗi ứng viên có một phép thử rẻ quyết định (xem bảng S3 trong [research-room](../runs/2026-11-29-research-driven/research-room.md)): Vocal Joystick — spike phân loại nguyên âm ≥85%/4 hướng trên micro laptop; Whyline — 5 bug cài sẵn so với coding agent + chrome-devtools-mcp; Bliss — 50 câu đa nghĩa, LLM hơn tra từ điển ≥15 điểm %; Mermaid sonification — khác rõ so với đọc mã thô; EdgeWrite — ≥3 lời kể ngôi thứ nhất; Classic Mac — kiểm What the .SIT!?. Chạy spike cần người dùng duyệt (thực thi code). Quyết định build trước tối 30/11 (hạn credits 02/12 03:00, hạn nộp 05/12 05:00).

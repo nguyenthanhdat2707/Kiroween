@@ -44,7 +44,7 @@ Per frame: the mic yields Frames (energy, voicing, flatness, MFCC); every camera
 
 **Position and command meet only in Fusion.** Sounds never move the cursor (R14).
 
-**Layered audio gate (R4).** Per 10 ms hop: (1) `Frame_Energy` on raw PCM before pre-emphasis; (2) Noise_Floor seeded with the p70 of the 2 s silence, updated only while the gate is closed and voicing is below `YIN_OPEN_SCORE`, falling at once and rising with time constant `FLOOR_RISE_MS`; (3) open at energy ≥ floor + `ENERGY_OPEN_DB` and voicing ≥ `YIN_OPEN_SCORE`, hold at energy ≥ floor + `ENERGY_OPEN_DB` − `ENERGY_HYST_DB` and voicing ≥ `YIN_HOLD_SCORE`; (4) at Burst end: voiced fraction ≥ `VOICED_FRAC_MIN`, median flatness over 250–3500 Hz (FFT bins 8–112) ≤ `SFM_VETO`, mean d² ≤ `D2_FACTOR` × the class p95; (5) a gate open for `BURST_STUCK_MS` closes, the Burst is rejected, the floor resumes. Voicing is YIN on the latest 640 raw samples, lags 40–200 (80–400 Hz), score 1 − CMND at the first local minimum, 0 if none. The floor does not learn from a neutral face (ag challenge #4).
+**Layered audio gate (R4).** Per 10 ms hop: (1) `Frame_Energy` on raw PCM before pre-emphasis; (2) Noise_Floor seeded with the p70 of the 2 s silence, updated only while the gate is closed and voicing is below `YIN_OPEN_SCORE`, falling at once and rising with time constant `FLOOR_RISE_MS`; (3) open at energy ≥ floor + `ENERGY_OPEN_DB` and voicing ≥ `YIN_OPEN_SCORE`, hold at energy ≥ floor + `ENERGY_OPEN_DB` − `ENERGY_HYST_DB` and voicing ≥ `YIN_HOLD_SCORE`; (4) at Burst end: voiced fraction ≥ `VOICED_FRAC_MIN`, median flatness over 250–3500 Hz (FFT bins 8–112) ≤ `SFM_VETO`, mean d² ≤ `D2_FACTOR` × the class p95; (5) a gate open for `BURST_STUCK_MS` closes, the Burst is rejected, the floor resumes. Voicing is YIN on the latest 640 raw samples over lags 40–200 (80–400 Hz): the score is 1 − CMND at the first dip below the applicable threshold (`YIN_OPEN_SCORE` while the gate is closed, `YIN_HOLD_SCORE` while it is open), walked down to its local minimum, and 0 if CMND never dips below it. The first-local-minimum rule is not used: it rejects harmonic vowels (the first minimum at a sub-period lag scores 0.45 while the true period scores 0.99), whereas the dip rule passed 40/40 synthetic vowels and 0/40 noise (BUILD-ROOM 13:12; `docs/spec-debate/DECISION-dsp-day1.md` item 1). The Framer does not know the gate state, so each RawFrame carries both scores and the gate and tracker read the one for the current state. The floor does not learn from a neutral face (ag challenge #4).
 
 **Head pointer (R13).** With `rel` = angle minus Neutral_Pose, yaw increasing toward the stage right: `x = W·(yawRel + YAW_RANGE_DEG)/(2·YAW_RANGE_DEG)`, `y = H·(PITCH_UP_DEG − pitchRel)/(PITCH_UP_DEG + PITCH_DOWN_DEG)`, angles filtered by One Euro in degrees. **Anchor:** the Neutral_Pose maps to y = 10/24 = 41.7% of the stage height from the top, 8.3 percentage points above the vertical centre; there is no separate anchor constant. The Leash moves the displayed point only when the filtered target is more than `LEASH_PX` away. A face with inter-ocular distance (landmarks 33–263) below `MIN_IOD_PX` is faceFound false. Face-lost timers start at the first faceFound sample after the streams start (start-up grace).
 
@@ -67,7 +67,8 @@ Per frame: the mic yields Frames (energy, voicing, flatness, MFCC); every camera
 | gate | `ENERGY_OPEN_DB`=8 (4–14), `ENERGY_HYST_DB`=3 (1–6) | RT1–RT3, T4 |
 | gate | `YIN_OPEN_SCORE`=0.82 (0.78–0.90), `YIN_HOLD_SCORE`=0.72 (0.65–0.77, at least 0.05 below open) | RT1–RT4 |
 | gate | `FLOOR_RISE_MS`=1000, `FLOOR_SEED_PERCENTILE`=0.70, `SILENCE_MS`=2000, `NOISE_WARN_DBFS`=−50 | RT1 |
-| gate | `VOICED_FRAC_MIN`=0.6 (0.3–0.9), `SFM_VETO`=0.5 (toggle), `D2_FACTOR`=1.5 (1.0–3.0), `D2_PERCENTILE`=0.95, `BURST_STUCK_MS`=1500 | RT1–RT4 |
+| gate | `VOICED_FRAC_MIN`=0.6 (0.3–0.9), `D2_FACTOR`=1.5 (1.0–3.0), `D2_PERCENTILE`=0.95, `BURST_STUCK_MS`=1500 | RT1–RT4 |
+| gate | `SFM_VETO`=0.5 (toggle; absolute median spectral flatness over 250–3500 Hz; used by the Day-1 tracker, R4.5 and Property 11). Task 12.2 replaces it with the room-relative check and removes this constant | RT1, RT2 |
 | gate, *proposed* | `CONFIDENCE_THRESHOLD`=0.5 (a per-Frame vote floor; 0.5 excludes a two-class tie) | T2 |
 | gate, *proposed* | `STALL_TIMEOUT_MS`=500 (five times the 100 ms latency target of R3.5) | T1 |
 | burst | `END_SILENCE_MS`=60, `PRE_SILENCE_MS`=300, `MIN_BURST_MS`=120, `MAX_BURST_MS`=400, `VOTE_FRACTION`=0.6, `MEAN_POSTERIOR_MIN`=0.75, `COMMAND_LOCKOUT_MS`=400 | T2, T4 |
@@ -97,7 +98,7 @@ export type RejectionReason = 'low-energy'|'unvoiced'|'flat-spectrum'|'unknown-d
   |'low-confidence'|'no-mouth'|'face-invalid'|'locked-out'|'mode-changed'|'not-calibrated-sound';
 export const REJECTION_ORDER: readonly RejectionReason[];            // as documented above
 export type Mfcc12 = readonly [number,number,number,number,number,number,number,number,number,number,number,number];
-export interface RawFrame { index: number; energyDb: number; voicing: number; flatness: number; mfcc: Mfcc12; queueMs: number; }
+export interface RawFrame { index: number; energyDb: number; voicing: number /* at YIN_OPEN_SCORE */; voicingHold: number /* at YIN_HOLD_SCORE */; flatness: number; mfcc: Mfcc12; queueMs: number; }
 export interface GateParams { energyOpenDb: number; energyHystDb: number; yinOpenScore: number; yinHoldScore: number; floorRiseMs: number;
   voicedFracMin: number; sfmVeto: number | null; d2Factor: number; burstStuckMs: number; }
 export interface BurstParams { minBurstMs: number; maxBurstMs: number; endSilenceMs: number; preSilenceMs: number; voteFraction: number;
@@ -108,7 +109,7 @@ export function createStreamingFramer(onFrame: (f: RawFrame) => void): { push(s:
 export function frameWholeSignal(s: Float32Array): readonly RawFrame[];
 export function expectedFrameCount(n: number): number;               // floor((n-400)/160)+1, else 0
 export function frameEnergyDb(raw: Float32Array): number;            // the one Frame_Energy (R4.1)
-export function yinVoicing(window640: Float32Array): number;         // credited
+export function yinVoicing(window640: Float32Array, threshold: number): number;   // credited; first dip below `threshold`, walked to its local minimum, 0 if none
 export function spectralFlatness(power512: Float32Array): number;    // bins 8..112, credited
 export function percentileNearestRank(v: readonly number[], p: number): number;
 export function stepNoiseFloor(floorDb: number, energyDb: number, voicing: number, gateOpen: boolean, dtMs: number, p: GateParams): number;
@@ -270,11 +271,11 @@ For any energy sequence the floor starts at the seed, is frozen while the gate i
 **Validates: Requirements 4.2**
 
 ### Property 10: Voice gate
-For any (energy, voicing) sequence and floor, the gate starts closed, opens iff energy ≥ Entry_Level and voicing ≥ `YIN_OPEN_SCORE`, stays open while energy ≥ Release_Level and voicing ≥ `YIN_HOLD_SCORE`, keeps its state between those levels, and a sequence that never opens it yields no candidate.
+For any (energy, voicing) sequence and floor, the gate starts closed, opens iff energy ≥ Entry_Level and voicing ≥ `YIN_OPEN_SCORE`, stays open while energy ≥ Release_Level and voicing ≥ `YIN_HOLD_SCORE`, keeps its state between those levels, and a sequence that never opens it yields no accepted candidate; a voiced run that never reaches Entry_Level may yield exactly one diagnostic `low-energy` rejection (R14.10 precedence). `face-invalid`, `no-mouth`, `mode-changed` and lockout rejections are tested with Fusion (Properties 27–29), not here.
 **Validates: Requirements 4.3, 4.4, 4.7**
 
 ### Property 11: Burst screening
-For any Burst: voiced fraction below `VOICED_FRAC_MIN` gives `unvoiced`; median flatness above `SFM_VETO` (veto on) gives `flat-spectrum`; a gate open `BURST_STUCK_MS` closes and rejects; Frames below `CONFIDENCE_THRESHOLD` cast no vote.
+For any Burst: voiced fraction below `VOICED_FRAC_MIN` gives `unvoiced`; median flatness above `SFM_VETO` (the Day-1 absolute threshold, veto on) gives `flat-spectrum`; a gate open `BURST_STUCK_MS` closes and rejects; Frames below `CONFIDENCE_THRESHOLD` cast no vote.
 **Validates: Requirements 4.5, 4.6, 4.8**
 
 ### Property 12: Label track round trip and validation

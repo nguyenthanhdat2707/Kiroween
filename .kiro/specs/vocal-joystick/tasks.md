@@ -43,6 +43,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
   - [ ] 2.2 Harness, recorder, fixtures [test]
     - Owns: `apps/web/e2e/{playwright.config.ts,fixtures/README.md,fixtures/face/**}`, `tools/harness/{recorder/**,make-parity-fixture.mjs,make-proxy.mjs,fixtures/**}`, `packages/vj-dsp/test/fixtures/**`.
     - Chromium fake-device flags (tech.md); parity fixture from generated PCM with frozen oracle output; cleared-face y4m + aligned WAV; recorded landmarker JSON; take recorder.
+    - `make-proxy.mjs` labels the second class `CLUTCH` (not `MENU`) and uses harmonic vowel-like signals, not only pure tones.
     - _Requirements: R3.5, R5.1, R5.7, R6.1_
 
 - [ ] 3. Day 1: DSP (minimal)
@@ -184,6 +185,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
   - [ ] 12.2 Room floor, relative SFM, teaching path [impl]
     - Owns: `packages/vj-dsp/src/{noiseFloor,calibration}.ts` (calibration extends 3.3).
     - Floor ring of idle hops (p70, EMA rise, immediate fall). Veto when M ≥ B − `SFM_REL_MARGIN` only if the background qualifies, else log `sfm-skipped`. Teaching runs the same segmenter and rules (model-free checks, no teaching-only thresholds) and shows specific reasons.
+    - Replaces the Day-1 absolute `SFM_VETO` = 0.5 (250–3500 Hz) with the room-relative check and removes the `SFM_VETO` constant from the constants module and manifest.
     - Paired: 14.3. _Requirements: R1.4–R1.7, R1.15, R4.2, R4.5, R?-rain-segmentation_
 
 - [ ] 13. Live "what is heard"
@@ -265,7 +267,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
 Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured on the combined build. Steps: T1 performance/egress, T2 command accuracy, T3 pointer and click, T4 spurious commands, T5 task time/voice load, T6 fatigue, R Robustness_Test, V4 clutch/undo/audio + mouth test. [a–b] = tunable range.
 
 - fixed (R6.3): SAMPLE_RATE_HZ=16000, FRAME_LENGTH=400, HOP_LENGTH=160, PRE_EMPHASIS=0.97, FFT_SIZE=512, MEL_FILTER_COUNT=26, CEPSTRUM_COUNT=12, VARIANCE_FLOOR_EPSILON=1e-3, VOICING_WINDOW_SAMPLES=640, YIN_LAG_MIN=40, YIN_LAG_MAX=200, SFM_MIN_HZ=250, SFM_MAX_HZ=3500.
-- gate (R, T4, V4): ENERGY_OPEN_DB=8 [4–14], ENERGY_HOLD_DB=5 [2–10], YIN_OPEN=0.82 [0.78–0.90], YIN_HOLD=0.72 [0.65–0.77], ONSET_HOPS=2, END_CONFIRM_HOPS=6, BURST_MIN_HOPS=12, BURST_MAX_HOPS=40, VOICED_FRAC_MIN=0.6 [0.3–0.9], PRE_SILENCE_MS=300.
+- gate (R, T4, V4): ENERGY_OPEN_DB=8 [4–14], ENERGY_HOLD_DB=5 [2–10], YIN_OPEN=0.82 [0.78–0.90], YIN_HOLD=0.72 [0.65–0.77], ONSET_HOPS=2, END_CONFIRM_HOPS=6, BURST_MIN_HOPS=12, BURST_MAX_HOPS=40, VOICED_FRAC_MIN=0.6 [0.3–0.9], PRE_SILENCE_MS=300; (R) SFM_VETO=0.5 (Day-1 absolute median flatness, 250–3500 Hz; removed by 12.2).
 - floor, relative SFM (R, V4): NOISE_WINDOW_MS=2000, NOISE_UPDATE_MS=100, NOISE_MIN_SAMPLES=100, NOISE_RING_HOPS=200, FLOOR_SEED_PERCENTILE=0.70, FLOOR_RISE_MS=1000, NOISE_WARN_DBFS=−50, SFM_REL_MARGIN=0.10, SFM_BASE_MIN=0.55, SFM_BASE_MAD_MAX=0.15, SFM_COVERAGE_MIN=0.80, SFM_BASE_MIN_SAMPLES=100.
 - classifier (T2, T4): LABEL_MAJORITY=0.6, MEAN_POSTERIOR_MIN=0.75, D2_FACTOR=1.5 [1–3], D2_PERCENTILE=0.95, CONFIDENCE_THRESHOLD=0.5, COMMAND_LOCKOUT_MS=400; (T1) STALL_TIMEOUT_MS=500.
 - teaching (T2, V4): TEACH_BURSTS=5, TEACH_MIN_USABLE_HOPS=6, TEACH_MIN_HOPS_PER_CLASS=50, TEACH_SAME_FAILURE_N=3, SILENCE_MS=2000, COUNTDOWN_MS=1000, REST_MS=2000, CAPTURE_TIMEOUT_MS=7000, FACE_FOUND_MIN=0.8, SEPARABILITY_THRESHOLD=0.3 (replaced by the Tuning_Take value, R2.3), CALIB_QUICK_MAX_MS=60000, CALIB_TOTAL_MAX_MS=90000.
@@ -278,7 +280,7 @@ Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured
 - history, feedback (V4, T5): UNDO_CHAIN_MS=3000, HISTORY_THUMBS=5, HEARD_HOPS=5, HEARD_CONSENSUS_HOPS=2, HEARD_RESULT_HOLD_MS=1500, TICKER_ROWS=3, TICKER_TTL_MS=12000.
 - HUD (T5, T6): HUD_WINDOW_MS=120000, HUD_COMMANDS_PER_MIN=10, HUD_OPEN_FRACTION=0.10.
 - UI, theme (T5): MIN_TARGET_PX=70, SHAPE_MIN_PX=40, STAGE_MIN=1366×768, PNG_SAVED_MS=3000, CONTRAST_TEXT=4.5, CONTRAST_LARGE=3, DEFAULT_THEME=light.
-- Removed: ENERGY_HYST_DB (= open − hold), BURST_STUCK_MS and the absolute SFM_VETO=0.5 (replaced by 12.1, 12.2).
+- Removed: ENERGY_HYST_DB (= open − hold) and BURST_STUCK_MS (replaced by 12.1). SFM_VETO=0.5 stays for Day 1 and is removed by 12.2.
 
 ## Notes
 

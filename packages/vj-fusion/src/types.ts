@@ -39,9 +39,20 @@ export interface FaceObservation {
   readonly pointer: PointerSample;
 }
 
+export interface MouthCalibration {
+  readonly mouthBaseline: Mouth;
+  readonly comfortableAmplitude: Mouth;
+}
+
 export type DetectorEvidence = Readonly<{ context: ContextId }> & (
   | Readonly<{ kind: 'voice-onset'; onsetMs: MonoMs }>
-  | Readonly<{ kind: 'voice-end'; candidate: CommandCandidate; onsetMs: MonoMs; endMs: MonoMs }>
+  | Readonly<{
+      kind: 'voice-end';
+      candidate: CommandCandidate;
+      onsetMs: MonoMs;
+      endMs: MonoMs;
+      mouthCalibration?: MouthCalibration;
+    }>
   | Readonly<{ kind: 'face'; value: FaceObservation }>
   | Readonly<{ kind: 'gate'; value: GateObservation }>
 );

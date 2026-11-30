@@ -3,7 +3,7 @@ import { CONSTANTS, REJECTION_ORDER } from '@vj/dsp';
 import { createHistory, latchAt, latestAt } from './history.ts';
 import type {
   CandidateEvidence, Decision, DetectedCandidate, DetectorEvidence, FaceObservation, Fusion,
-  FusionConfig, FusionStep, GateObservation, InputMode, Latch, PointerSample,
+  FusionConfig, FusionStep, GateObservation, InputMode, Latch, MouthCalibration, PointerSample,
 } from './types.ts';
 
 const { head: headDefaults, fusion: historyDefaults } = CONSTANTS;
@@ -39,6 +39,7 @@ function hasPlaceMotion(candidate: DetectedCandidate, evidence: CandidateEvidenc
   if (baseline === undefined || amplitude === undefined || !Number.isFinite(baseline)
     || !Number.isFinite(amplitude) || amplitude <= 0) return false;
 
+  // Final design §2.3 and H4 PROMPT-v4 use the jaw peak above the user's baseline.
   return evidence.faceHistory.some(({ context, head, pointer }) =>
     context === evidence.context && contextMatches(pointer, evidence) && head.faceFound
     && head.tMs <= evidence.tMs && Math.abs(head.tMs - candidate.onsetMs) <= config.mouthWindowMs
@@ -113,6 +114,7 @@ interface PendingCandidate {
   layoutRevision: number | null;
   latch: Latch | null | undefined; // Undefined until camera coverage reaches the lookup.
   completed: DetectedCandidate | null;
+  mouthCalibration?: MouthCalibration;
 }
 
 interface ReceivedFace {
@@ -214,6 +216,7 @@ export function createFusion(mode: InputMode, config: FusionConfig): Fusion {
         || (lastCommandMs > -Infinity && gateClosedMs >= active.onsetMs);
       if (candidate.ok && !layoutChanged && !lockedOut && !coverage && now < deadline) continue;
 
+      const { mouthBaseline, comfortableAmplitude } = active.mouthCalibration ?? config;
       const evidence: CandidateEvidence = {
         id: active.id,
         context,
@@ -222,6 +225,8 @@ export function createFusion(mode: InputMode, config: FusionConfig): Fusion {
         pointerHistory: pointers,
         faceHistory: faces.map(({ observation }) => observation),
         gateHistory: gateHistory.values(),
+        mouthBaseline,
+        comfortableAmplitude,
         latch: active.latch,
         lockedOut,
         faceWindowCovered: coverage,
@@ -269,6 +274,7 @@ export function createFusion(mode: InputMode, config: FusionConfig): Fusion {
           active.completed = {
             ...evidence.candidate, onsetMs: evidence.onsetMs, endMs: evidence.endMs, source: 'voice',
           };
+          active.mouthCalibration = evidence.mouthCalibration;
         }
       }
       return resolve(now);

@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2022"
+    ],
+    "types": []
+  },
+  "include": [
+    "src/model/**/*.ts",
+    "src/theme/**/*.ts",
+    "src/layout/**/*.ts",
+    "src/draw/model/**/*.ts",
+    "src/hud/**/*.ts",
+    "src/log/**/*.ts",
+    "src/tuning/**/*.ts",
+    "src/robustness/**/*.ts",
+    "src/core/**/*.ts",
+    "src/pipeline/**/*.ts",
+    "src/camera/sample.ts"
+  ]
+}

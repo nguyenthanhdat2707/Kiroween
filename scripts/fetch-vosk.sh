@@ -10,12 +10,23 @@ URL="https://alphacephei.com/vosk/models/$MODEL.zip"
 SIZE=33656337           # bytes of the zip on 2026-11-30
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
+# Deterministic archive so its SHA-256 can live in public/vendor/SHA256SUMS (ADR-013 build check).
+pack() {
+  tar --sort=name --mtime='2026-01-01 00:00Z' --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' \
+    -cf - "$MODEL" | gzip -n -9 > "$OUT/$MODEL.tar.gz"
+}
 
 if [ ! -f "$OUT/vosk.js" ]; then
   (cd "$TMP" && npm pack vosk-browser@0.0.8 --silent >/dev/null && tar xzf vosk-browser-0.0.8.tgz)
   cp "$TMP/package/dist/vosk.js" "$OUT/vosk.js"
 fi
 
+if [ ! -f "$OUT/$MODEL.tar.gz" ] && [ -n "${VOSK_ZIP:-}" ]; then
+  # Reuse an already downloaded zip (VOSK_ZIP=/path/to/vosk-model-small-vn-0.4.zip).
+  [ "$(stat -c %s "$VOSK_ZIP")" = "$SIZE" ] || { echo "VOSK_ZIP has the wrong size"; exit 1; }
+  cp "$VOSK_ZIP" "$TMP/model.zip"
+  (cd "$TMP" && unzip -q model.zip && pack)
+fi
 if [ ! -f "$OUT/$MODEL.tar.gz" ]; then
   # The server is slow per connection: fetch 8 byte ranges in parallel.
   P=8; PART=$(( (SIZE + P - 1) / P ))
@@ -25,6 +36,7 @@ if [ ! -f "$OUT/$MODEL.tar.gz" ]; then
   done
   wait
   for i in $(seq 0 $((P - 1))); do cat "$TMP/part$i"; done > "$TMP/model.zip"
-  (cd "$TMP" && unzip -q model.zip && tar czf "$OUT/$MODEL.tar.gz" "$MODEL")
+  (cd "$TMP" && unzip -q model.zip && pack)
 fi
 ls -la "$OUT"
+(cd "$ROOT/apps/web/public/vendor" && sha256sum --check --ignore-missing SHA256SUMS | grep vosk)

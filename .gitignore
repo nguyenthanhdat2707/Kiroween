@@ -46,3 +46,6 @@ docs/experiments/h4/vendor/mediapipe/*.task
 kiroween-research/runs/2026-11-29-kindle-deep-research/w1/nvda-addon-catalog.json
 kiroween-research/runs/2026-11-29-kindle-deep-research/w1/epub33-spec.html
 .vitest/
+
+# Words-mode ASR assets (scripts/fetch-vosk.sh), ~34 MB, not committed
+apps/web/public/vendor/vosk/

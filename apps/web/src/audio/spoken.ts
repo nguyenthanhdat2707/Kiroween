@@ -55,10 +55,27 @@ export function positionAt(history: readonly PositionSample[], tMs: number): Poi
   return best?.position ?? null;
 }
 
-/** One-word commands that may fire from a partial result once the speaker is quiet (red team B #3). */
-const FAST_KINDS: ReadonlySet<string> = new Set(['place', 'cancel', 'hold', 'release']);
-/** Quiet time after a one-word partial before it fires (Vosk's own endpoint waits ≥ 500 ms). */
+/**
+ * Fast path (red team B #3): Vosk's own endpoint fires ~1.0–1.3 s after speech ends (measured in Chromium WASM,
+ * INTERACTION-V3-DEBATE §2.3). A complete command seen in the partial result fires once the speaker is quiet:
+ * one-word commands after FAST_QUIET_MS, longer ones after FULL_QUIET_MS. A shape without a size never fast-fires
+ * (the user may still be saying the size); it waits for the final result.
+ */
 export const FAST_QUIET_MS = 150;
+export const FULL_QUIET_MS = 350;
+
+export function fastEligible(text: string): boolean {
+  const p = parseVoiceCommand(text);
+  if (!p.ok) return false;
+  const i = p.intent;
+  if (i.kind !== 'shape') return true;
+  switch (i.shape) {
+    case 'circle': return i.radius !== undefined;
+    case 'square': return i.side !== undefined;
+    case 'line': return i.length !== undefined;
+    case 'rect': return i.width !== undefined && i.height !== undefined;
+  }
+}
 /** A partial word is first reported roughly this long after the word starts (estimate, tune with T-asr). */
 export const PARTIAL_LAG_MS = 250;
 const QUIET_ABOVE_FLOOR_DB = 8;
@@ -84,7 +101,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   let fedSamples = 0;
   let history: PositionSample[] = [];
   // Fast path state: a one-word command seen in the partial result, waiting for quiet.
-  let fast: { text: string; firstSeenMs: number } | null = null;
+  let fast: { text: string; quietNeededMs: number } | null = null;
+  let utteranceSeenMs: number | null = null; // stream time of the first non-empty partial of this utterance
   let firedText: string | null = null;
   let floorDb = Number.POSITIVE_INFINITY;
   let quietMs = 0;
@@ -101,6 +119,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     const already = firedText;
     fast = null;
     firedText = null;
+    utteranceSeenMs = null;
     if (text === '' || text === '[unk]') return;
     if (already !== null && text === already) return; // the fast path already acted on this word
     const first = r.words[0];
@@ -110,11 +129,13 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   o.engine.onPartial?.((t) => {
     if (!enabled) return;
     o.partial?.(t);
-    const word = t.trim();
+    const text = t.trim();
+    if (text === '') return;
+    if (utteranceSeenMs === null) utteranceSeenMs = streamNow();
     if (firedText !== null) return;
-    const p = word.split(/\s+/).length === 1 ? parseVoiceCommand(word) : null;
-    if (p?.ok && FAST_KINDS.has(p.intent.kind)) {
-      if (fast?.text !== word) fast = { text: word, firstSeenMs: streamNow() };
+    if (fastEligible(text)) {
+      const words = text.split(/\s+/).length;
+      fast = { text, quietNeededMs: words === 1 ? FAST_QUIET_MS : FULL_QUIET_MS };
     } else {
       fast = null;
     }
@@ -129,9 +150,9 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       const db = blockDb(b.pcm);
       floorDb = db < floorDb ? db : floorDb + 0.002 * (db - floorDb);
       quietMs = db < floorDb + QUIET_ABOVE_FLOOR_DB ? quietMs + (b.pcm.length / o.sampleRate) * 1000 : 0;
-      if (fast !== null && firedText === null && quietMs >= FAST_QUIET_MS) {
+      if (fast !== null && firedText === null && quietMs >= fast.quietNeededMs) {
         firedText = fast.text;
-        emitAt(fast.text, fast.text, fast.firstSeenMs - PARTIAL_LAG_MS);
+        emitAt(fast.text, fast.text, (utteranceSeenMs ?? streamNow()) - PARTIAL_LAG_MS);
         fast = null;
       }
     },
@@ -147,6 +168,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       fedSamples = 0;
       fast = null;
       firedText = null;
+      utteranceSeenMs = null;
       quietMs = 0;
       if (on) o.engine.reset();
     },

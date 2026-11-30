@@ -208,3 +208,16 @@ Not claimed: comfort, real accuracy, real latency — only owner trials can show
 | 5 | Scope: Day-2 modules not wired (`stepClutch`, `createFusion`, `matchTemplates` have 0 references in `apps/web/src`), all gates NOT_READY; R16.1 forbids another runtime dependency | Confirmed by grep and `docs/evidence/gates/`. R16.1 conflict is real: adding `vosk-browser` needs an explicit spec amendment (the owner made ASR mandatory). | Words mode replaces burst+DTW+fusion on the drawing path, so it needs less of the unwired Day-2 code, not more. Amend R16.1 to allow `vosk-browser` + self-hosted model. Wiring of Day-2 Sounds-mode modules stays a separate track. |
 | 6 | Fine mode fights absolute mapping, neck strain | Accepted. | Fine mode **out of the 05/12 release**. |
 | 7 | §4.4 colour-in-overlay contradiction | Accepted. | Spoken colour always sets ink colour; overlays are closed by `hủy`. |
+
+## 8. Red team B (agy, gemini-4-hydrogen-high, `redteam-v3-B.md`) — responses
+
+| # | Finding | Decision |
+|---|---|---|
+| 1 | Flat word-loop grammar inflates confidence; chatter maps to command words | Confirmed by spike (§2.3). Parser anti-chatter rules (full-phrase heads, "màu" prefix, no very common words, fillers only around the head, several heads → silent refusal). Real-voice accuracy still unknown (owner T-asr). |
+| 2 | Latch desync after Stop/Start; stale 5 s fallback | Controller resets on disable; ASR fed only in Voice Studio + live + Voice; `positionAt` returns null instead of the oldest sample. |
+| 3 | "chốt" waits for Vosk's endpoint (no endpointer API in 0.0.8) | Measured 0.9–2.8 s in Chromium WASM. Fast path from partial results: one word after 150 ms quiet, complete commands after 350 ms; unsized shapes wait for the final; final deduped. |
+| 4 | Number parser: "một trăm rưỡi", "một trăm hai" | Fixed (150, 120); duplicate rect dimensions → ambiguous. |
+| c | Unimplemented colours in the grammar | Removed (trắng, nâu, xám). |
+| c | Idle CPU / worker leak | Feed gating as #2; `dispose()` on destroy. |
+| c | No visual cm reference | Open (post-deadline). |
+| n | Dead "chấm" guard | Removed. |

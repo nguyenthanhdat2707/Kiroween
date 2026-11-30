@@ -1,0 +1,286 @@
+import type { CandidateId, ContextId, MonoMs, Rejection } from '@vj/contracts';
+import { CONSTANTS, REJECTION_ORDER } from '@vj/dsp';
+import { createHistory, latchAt, latestAt } from './history.ts';
+import type {
+  CandidateEvidence, Decision, DetectedCandidate, DetectorEvidence, FaceObservation, Fusion,
+  FusionConfig, FusionStep, GateObservation, InputMode, Latch, PointerSample,
+} from './types.ts';
+
+const { head: headDefaults, fusion: historyDefaults } = CONSTANTS;
+
+function rejected(
+  candidate: Pick<DetectedCandidate, 'onsetMs'>,
+  evidence: Pick<CandidateEvidence, 'id' | 'context' | 'tMs'>,
+  rejection: Rejection,
+): Decision {
+  return {
+    kind: 'rejected',
+    id: evidence.id,
+    context: evidence.context,
+    tMs: evidence.tMs,
+    onsetMs: candidate.onsetMs,
+    rejection,
+  };
+}
+
+function contextMatches(pointer: PointerSample, evidence: CandidateEvidence): boolean {
+  return pointer.context === evidence.context && pointer.layoutRevision === evidence.layoutRevision;
+}
+
+function faceValid(face: FaceObservation | undefined, tMs: MonoMs): face is FaceObservation {
+  return face !== undefined && face.head.faceFound && face.pointer.eligible
+    && tMs - face.head.tMs < headDefaults.FACE_LOCK_MS;
+}
+
+function hasPlaceMotion(candidate: DetectedCandidate, evidence: CandidateEvidence, config: FusionConfig): boolean {
+  const calibration = evidence.mouthBaseline && evidence.comfortableAmplitude ? evidence : config;
+  const baseline = calibration.mouthBaseline?.jawOpen;
+  const amplitude = calibration.comfortableAmplitude?.jawOpen;
+  if (baseline === undefined || amplitude === undefined || !Number.isFinite(baseline)
+    || !Number.isFinite(amplitude) || amplitude <= 0) return false;
+
+  return evidence.faceHistory.some(({ context, head, pointer }) =>
+    context === evidence.context && contextMatches(pointer, evidence) && head.faceFound
+    && head.tMs <= evidence.tMs && Math.abs(head.tMs - candidate.onsetMs) <= config.mouthWindowMs
+    && Number.isFinite(head.jawOpen) && head.jawOpen > baseline
+    && head.jawOpen - baseline + Number.EPSILON >= config.channelMotionFraction * amplitude,
+  );
+}
+
+export function fuseCandidate(candidate: DetectedCandidate, evidence: CandidateEvidence, config: FusionConfig): Decision {
+  const { onsetMs } = candidate;
+  const { pointerHistory, faceHistory, context, layoutRevision, tMs } = evidence;
+  const lookupMs = onsetMs - config.latchLeadMs;
+  const latchSample = latestAt(pointerHistory, lookupMs, (pointer) => pointer.tMs);
+  const onset = latestAt(faceHistory, onsetMs, (face) => face.head.tMs);
+  const commit = latestAt(faceHistory, tMs, (face) => face.head.tMs);
+  const latch = evidence.latch === undefined
+    ? latchAt(pointerHistory, onsetMs, context, layoutRevision, config)
+    : evidence.latch;
+  const covered = evidence.faceWindowCovered
+    ?? (commit !== undefined && commit.head.tMs >= onsetMs + config.mouthWindowMs);
+
+  const rejections: Rejection[] = [];
+  if (!candidate.ok) rejections.push(candidate.rejection);
+  const crossingContext = pointerHistory.some((pointer) =>
+    pointer.tMs >= lookupMs && pointer.tMs <= tMs && !contextMatches(pointer, evidence),
+  );
+  if (crossingContext || (latchSample && !contextMatches(latchSample, evidence))
+    || (latch && (latch.context !== context || latch.layoutRevision !== layoutRevision))
+    || [onset, commit].some((face) => face && (face.context !== context || !contextMatches(face.pointer, evidence)))) {
+    rejections.push({ reason: 'mode-changed' });
+  }
+  if (evidence.lockedOut) rejections.push({ reason: 'locked-out' });
+  if (!latch) {
+    rejections.push({ reason: 'face-invalid', detail: 'missing-latch' });
+  } else if (!covered || !faceValid(onset, onsetMs) || !faceValid(commit, tMs) || commit.pointer.raw === null) {
+    rejections.push({ reason: 'face-invalid', detail: 'face-stale' });
+  }
+  if (candidate.ok && (candidate.command !== 'PLACE' || candidate.source !== 'voice'
+    || !hasPlaceMotion(candidate, evidence, config))) {
+    rejections.push({ reason: 'no-mouth' });
+  }
+
+  for (const reason of REJECTION_ORDER) {
+    const rejection = rejections.find((failure) => failure.reason === reason);
+    if (rejection) return rejected(candidate, evidence, rejection);
+  }
+
+  // The checks above require a successful detection, a latch and a valid commit pose.
+  if (!candidate.ok || !latch || !commit?.pointer.raw) {
+    throw new Error('Incomplete command evidence');
+  }
+  return {
+    kind: 'command',
+    event: {
+      id: evidence.id,
+      context,
+      layoutRevision,
+      tMs,
+      onsetMs,
+      command: candidate.command,
+      source: candidate.source,
+      rawPosition: { ...commit.pointer.raw },
+      latchedPosition: { ...latch.position },
+      targetId: latch.targetId,
+    },
+  };
+}
+
+interface PendingCandidate {
+  readonly id: CandidateId;
+  readonly onsetMs: MonoMs;
+  layoutRevision: number | null;
+  latch: Latch | null | undefined; // Undefined until camera coverage reaches the lookup.
+  completed: DetectedCandidate | null;
+}
+
+interface ReceivedFace {
+  readonly observation: FaceObservation;
+  readonly receivedMs: MonoMs;
+}
+
+export function createFusion(mode: InputMode, config: FusionConfig): Fusion {
+  const pointerHistory = createHistory<PointerSample>(historyDefaults.POINTER_RING_CAPACITY, (pointer) => pointer.tMs);
+  const faceHistory = createHistory<ReceivedFace>(
+    historyDefaults.FACE_RING_CAPACITY, (face) => face.observation.head.tMs,
+  );
+  const gateHistory = createHistory<GateObservation>(historyDefaults.GATE_RING_CAPACITY, (gate) => gate.centerMs);
+  const pending = new Map<MonoMs, PendingCandidate>();
+  const cancelled: Decision[] = [];
+
+  let context: ContextId | null = null;
+  let nextId: CandidateId = 0;
+  let latestOnset = -Infinity;
+  let lastNow = -Infinity;
+  let cutoff = -Infinity;
+  let lockedUntil = -Infinity;
+  let lastCommandMs = -Infinity;
+  let gateClosedMs = Infinity;
+  let marker: Latch | null = null;
+  let markerUntil = -Infinity;
+
+  function clearEvidence(): void {
+    cutoff = lastNow;
+    pending.clear();
+    pointerHistory.clear();
+    faceHistory.clear();
+    gateHistory.clear();
+    gateClosedMs = Infinity;
+    marker = null;
+    markerUntil = -Infinity;
+  }
+
+  function advanceContext(nextContext: ContextId, now: MonoMs): void {
+    if (context !== null) {
+      for (const active of pending.values()) {
+        const rejection = active.completed?.ok === false && active.completed.rejection.reason === 'low-energy'
+          ? active.completed.rejection : { reason: 'mode-changed' } as const;
+        cancelled.push(rejected(active, { id: active.id, context, tMs: now }, rejection));
+      }
+      clearEvidence();
+    }
+    context = nextContext;
+  }
+
+  function register(onsetMs: MonoMs): PendingCandidate | undefined {
+    const existing = pending.get(onsetMs);
+    if (existing) return existing;
+    if (onsetMs <= Math.max(latestOnset, cutoff)) return undefined;
+    latestOnset = onsetMs;
+    const active: PendingCandidate = {
+      id: nextId++,
+      onsetMs,
+      layoutRevision: latestAt(pointerHistory.values(), onsetMs, (pointer) => pointer.tMs)?.layoutRevision ?? null,
+      latch: undefined,
+      completed: null,
+    };
+    pending.set(onsetMs, active);
+    return active;
+  }
+
+  function markerAt(now: number): Latch | null {
+    for (const active of pending.values()) {
+      if (active.latch) return active.latch;
+    }
+    return now < markerUntil ? marker : null;
+  }
+
+  function resolve(now: MonoMs): FusionStep {
+    let decision = cancelled.shift() ?? null;
+    if (marker !== null && now >= markerUntil) marker = null;
+    if (context === null || pending.size === 0) return { decision, marker, jawProgress: null };
+
+    const pointers = pointerHistory.values();
+    const faces = faceHistory.values();
+    const latest = pointers.at(-1);
+    for (const active of pending.values()) {
+      if (latest && active.layoutRevision === null) active.layoutRevision = latest.layoutRevision;
+      const layoutRevision = active.layoutRevision ?? 0;
+      if (active.latch === undefined && latest && latest.tMs >= active.onsetMs - config.latchLeadMs) {
+        active.latch = latchAt(pointers, active.onsetMs, context, layoutRevision, config);
+      }
+
+      const candidate = active.completed;
+      if (!candidate || decision !== null || now < candidate.endMs) continue;
+
+      const windowEnd = active.onsetMs + config.mouthWindowMs;
+      const deadline = windowEnd + config.faceLookaheadGraceMs;
+      const coverage = faces.some(({ observation, receivedMs }) =>
+        observation.head.tMs >= windowEnd && receivedMs <= deadline,
+      );
+      const layoutChanged = latest !== undefined && latest.layoutRevision !== layoutRevision;
+      const lockedOut = active.onsetMs < lockedUntil
+        || (lastCommandMs > -Infinity && gateClosedMs >= active.onsetMs);
+      if (candidate.ok && !layoutChanged && !lockedOut && !coverage && now < deadline) continue;
+
+      const evidence: CandidateEvidence = {
+        id: active.id,
+        context,
+        layoutRevision,
+        tMs: now,
+        pointerHistory: pointers,
+        faceHistory: faces.map(({ observation }) => observation),
+        gateHistory: gateHistory.values(),
+        latch: active.latch,
+        lockedOut,
+        faceWindowCovered: coverage,
+      };
+      decision = fuseCandidate(candidate, evidence, config);
+      pending.delete(active.onsetMs);
+      marker = active.latch ?? null;
+      markerUntil = now + config.latchHoldMs;
+      if (decision.kind === 'command') {
+        lastCommandMs = now;
+        lockedUntil = now + config.commandLockoutMs;
+        gateClosedMs = Infinity;
+      }
+    }
+
+    return { decision, marker: markerAt(now), jawProgress: null };
+  }
+
+  return {
+    update(evidence: DetectorEvidence, now: MonoMs): FusionStep {
+      if (now < lastNow || (context !== null && evidence.context < context)) {
+        return { decision: null, marker: markerAt(lastNow), jawProgress: null };
+      }
+      if (context !== evidence.context) advanceContext(evidence.context, now);
+      lastNow = now;
+
+      if (evidence.kind === 'face') {
+        const { value } = evidence;
+        if (value.context === context && value.pointer.context === context
+          && value.head.tMs === value.pointer.tMs && value.head.tMs > cutoff && value.head.tMs <= now) {
+          faceHistory.push({ observation: value, receivedMs: now });
+          pointerHistory.push(value.pointer);
+        }
+      } else if (evidence.kind === 'gate') {
+        const { value } = evidence;
+        if (value.context === context && value.centerMs > cutoff && value.throughMs <= now) {
+          gateHistory.push(value);
+          if (!value.gateOpen && value.centerMs > lastCommandMs) {
+            gateClosedMs = Math.min(gateClosedMs, value.centerMs);
+          }
+        }
+      } else if (mode === 'Voice' && evidence.onsetMs <= now) {
+        const active = register(evidence.onsetMs);
+        if (active && evidence.kind === 'voice-end' && active.completed === null) {
+          active.completed = {
+            ...evidence.candidate, onsetMs: evidence.onsetMs, endMs: evidence.endMs, source: 'voice',
+          };
+        }
+      }
+      return resolve(now);
+    },
+    timer(now: MonoMs): FusionStep {
+      if (now < lastNow) return { decision: null, marker: markerAt(lastNow), jawProgress: null };
+      lastNow = now;
+      return resolve(now);
+    },
+    reset(): void {
+      clearEvidence();
+      cancelled.length = 0;
+    },
+  };
+}

@@ -67,6 +67,11 @@ export interface ScreenView {
   readonly redoCount?: number;
   /** Words mode active: hints name spoken words instead of calibrated sounds. */
   readonly words?: boolean;
+  /** Interaction v3 overlay feedback (see OverlayView). */
+  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+  readonly latch?: Point | null;
+  readonly listening?: string | null;
+  readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
   readonly chainRemainingMs?: number | null;
   /** Head direction relative to the anchor pose, each axis in [-1, 1]; drawn while Held or Reanchor. */
   readonly headDirection?: Readonly<{ x: number; y: number }> | null;
@@ -601,6 +606,10 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       jawProgress: v.jawProgress ?? null,
       removal: studio && from !== null ? ops.slice(from) : [],
       removalFrom: (from ?? 0) + 1,
+      centre: studio ? v.centre ?? null : null,
+      latch: studio ? v.latch ?? null : null,
+      listening: studio ? v.listening ?? null : null,
+      cursorTag: studio ? v.cursorTag ?? null : null,
     });
     g.restore();
   }

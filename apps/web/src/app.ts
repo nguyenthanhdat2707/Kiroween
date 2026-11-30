@@ -246,6 +246,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
   // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
   let spoken: SpokenController | null = null;
+  let latchMarker: Point | null = null;
+  let listening: { text: string; atMs: number } | null = null;
+  const LISTEN_SHOW_MS = 1500;
   // Hints follow the mode the user is in (Words mode chosen or loaded), not whether the ASR is listening this instant.
   const wordsHints = (): boolean => session.state().inputMode === 'Voice' && (spoken !== null || spokenLoading || wordsChosen);
   // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
@@ -276,13 +279,19 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         engine,
         sampleRate: 16000,
         emit: (value) => {
+          listening = null;
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
           });
           dispatch({ type: 'spoken', value, tMs: mono() });
         },
-        partial: (text) => { if (text !== '') asrLog.push({ atMs: Math.round(now()), partial: text }); },
+        partial: (text) => {
+          if (text === '') return;
+          asrLog.push({ atMs: Math.round(now()), partial: text });
+          listening = { text, atMs: now() };
+        },
+        marker: (p) => { latchMarker = p; },
       });
       spoken.setEnabled(session.state().inputMode === 'Voice');
       say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
@@ -492,6 +501,24 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
 
   // ---- frame loop: drive time-based steps and paint at most once per animation frame ----
   let raf = 0;
+  // Interaction v3 overlay feedback (the H4 bench rings): centre target while Recentre measures, the latched point
+  // while an utterance is recognised, what the recogniser hears, and why commands are blocked.
+  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag'> => {
+    const m = session.state();
+    const { width, height } = m.layout.bounds;
+    const centreView = centre === null ? null : {
+      target: { x: width / 2, y: height / 2 },
+      progress: Math.max(0, Math.min(1, 1 - (centre.untilMs - t) / RECENTRE_HOLD_MS)),
+    };
+    if (listening !== null && t - listening.atMs > LISTEN_SHOW_MS) listening = null;
+    const cursorTag: ScreenView['cursorTag'] = m.availability === 'stopped' || m.availability === 'starting' ? null
+      : face === 'waiting' ? { text: 'LOOKING FOR FACE', tone: 'error' }
+        : face === 'locked' ? { text: 'COMMANDS PAUSED', tone: 'warn' }
+          : face === 'rest' || m.availability === 'Rest' ? { text: 'REST', tone: 'closed' }
+            : null;
+    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag };
+  };
+
   let alive = true;
   const frame = (): void => {
     if (!alive) return;
@@ -501,6 +528,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
       calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints()), words: wordsHints(),
+      ...overlayFeedback(t),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };

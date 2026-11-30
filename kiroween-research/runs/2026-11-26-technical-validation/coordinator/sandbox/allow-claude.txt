@@ -1,0 +1,2 @@
+# Minimum egress for Claude Code inference. Refine only from observed denies in egress.jsonl.
+api.anthropic.com

@@ -1,0 +1,80 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Kiểm chứng kỹ thuật K1 & K3 (E1–E5) và 4 lựa chọn cổng D1",
+    "subtitle": "Run 2026-11-26-technical-validation · 4 worker (W1–W4) + Coordinator",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-e1-e5-validation-20261126-210300/e1-e5-validation.html"
+  },
+  "lanes": [
+    { "id": "k1", "label": "W1 · K1 & BagIt (E1, E2)" },
+    { "id": "restore", "label": "W4 · Phục hồi độc lập (E2)" },
+    { "id": "k3", "label": "W2 & W3 · Serverless K3 (E3–E5)" },
+    { "id": "gate", "label": "Cổng quyết định D1", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "p_discover", "label": "Kiểm kê & Lọc", "fromCol": 0, "toCol": 1 },
+    { "id": "p_build", "label": "Đóng gói & Vá lỗi", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "p_verify", "label": "Chạy thật & Chốt D1", "fromCol": 4, "toCol": 5, "variant": "security" }
+  ],
+  "groups": [
+    { "id": "g_e1", "label": "E1: Triage & Kiểm chức năng PhET", "lane": "k1", "fromCol": 0, "toCol": 2 },
+    { "id": "g_e5", "label": "E5: Chạy app thật Synergy", "lane": "k3", "fromCol": 2, "toCol": 4, "variant": "emphasis" }
+  ],
+  "mainPath": ["w2_e3", "w3_e4", "w3_db", "w3_patch", "w3_e5", "d1_choice"],
+  "nodes": [
+    { "id": "w1_s0", "lane": "k1", "col": 0, "type": "database", "label": "E1 Step 0: API PhET", "sublabel": "27 Flash · 100 Java", "width": 148 },
+    { "id": "w1_s1", "lane": "k1", "col": 1, "type": "backend", "label": "E1 Step 1: Ruffle 0.8", "sublabel": "CDP + Chromium + bwrap", "width": 152 },
+    { "id": "w1_s2", "lane": "k1", "col": 2, "type": "frontend", "label": "E1 Step 2: 8x3 task", "sublabel": "24/24 đạt · A=6, B=0", "width": 148 },
+    { "id": "w1_bag", "lane": "k1", "col": 3, "type": "database", "label": "E2: Đóng BagIt 1.0", "sublabel": "52 file + Ruffle + oracle", "width": 152 },
+    { "id": "w4_e2", "lane": "restore", "col": 4, "type": "frontend", "label": "W4 E2: Khôi phục", "sublabel": "3/3 sim · 9/9 đạt · 0 mạng", "tag": "6 lỗi doc", "width": 156 },
+    { "id": "w2_e3", "lane": "k3", "col": 0, "type": "database", "label": "E3: Lọc 17 app cũ", "sublabel": "chọn Synergy (MIT)", "width": 148 },
+    { "id": "w3_e4", "lane": "k3", "col": 1, "type": "backend", "label": "E4: Đo Wasm runtime", "sublabel": "PHP 7.4 OK · no Py2", "width": 152 },
+    { "id": "w3_db", "lane": "k3", "col": 2, "type": "database", "label": "E5: SQLite 211 MB", "sublabel": "mysql2sqlite + 4 VIEW", "width": 148 },
+    { "id": "w3_patch", "lane": "k3", "col": 3, "type": "backend", "label": "E5: Vá 8 hunk code", "sublabel": "bỏ shell · regexp · COUNT", "width": 152 },
+    { "id": "w3_e5", "lane": "k3", "col": 4, "type": "frontend", "label": "E5: Synergy live", "sublabel": "9/10 oracle · 3,02 s", "tag": "227 MB / 1,7 GB", "width": 156 },
+    { "id": "k1_gate", "lane": "gate", "col": 3, "type": "security", "label": "Falsifier K1 bật", "sublabel": "PA3: K1 rút gọn", "tag": "xung đột license", "width": 152 },
+    { "id": "d1_choice", "lane": "gate", "col": 5, "type": "security", "label": "Cổng D1: K3a + E2", "sublabel": "PA1/PA2 đề xuất · D2–D5", "tag": "Chọn MVP", "width": 156 }
+  ],
+  "edges": [
+    { "id": "e_s0_s1", "from": "w1_s0", "to": "w1_s1", "label": "27/27 load", "variant": "default" },
+    { "id": "e_s1_s2", "from": "w1_s1", "to": "w1_s2", "label": "8 sim", "variant": "default" },
+    { "id": "e_s2_bag", "from": "w1_s2", "to": "w1_bag", "label": "3 sim", "variant": "default" },
+    { "id": "e_s2_k1gate", "from": "w1_s2", "to": "k1_gate", "label": "100% chạy", "variant": "security", "role": "error" },
+    { "id": "e_bag_w4", "from": "w1_bag", "to": "w4_e2", "label": "path only", "variant": "emphasis" },
+    { "id": "e_w4_d1", "from": "w4_e2", "to": "d1_choice", "label": "tái dùng E2", "variant": "emphasis" },
+    { "id": "e_e3_e4", "from": "w2_e3", "to": "w3_e4", "label": "Synergy", "variant": "emphasis" },
+    { "id": "e_e4_db", "from": "w3_e4", "to": "w3_db", "label": "PHP 7.4", "variant": "emphasis" },
+    { "id": "e_db_patch", "from": "w3_db", "to": "w3_patch", "label": "3,31M dòng", "variant": "emphasis" },
+    { "id": "e_patch_e5", "from": "w3_patch", "to": "w3_e5", "label": "hết treo", "variant": "emphasis" },
+    { "id": "e_e5_d1", "from": "w3_e5", "to": "d1_choice", "label": "PA1/PA2", "variant": "emphasis" },
+    { "id": "e_k1_d1", "from": "k1_gate", "to": "d1_choice", "label": "PA3 / Dừng", "variant": "dashed", "role": "branch" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Nhánh K1 (W1 -> W4)",
+      "items": [
+        "E1: 19 HTML5 + 8 Ruffle pass = 27/27 -> Falsifier bật",
+        "E2: W4 (Gemini mới) mở 3/3 sim, 9/9 task đạt offline"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Nhánh K3a (W2 -> W3)",
+      "items": [
+        "E3 chọn Synergy (MIT + CC-BY-4.0); E4 chốt php-wasm 7.4",
+        "E5 vá 8 hunk + tạo lại 4 VIEW -> 9/10 oracle trong trình duyệt"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "4 lựa chọn ở Cổng D1",
+      "items": [
+        "PA1: K3a Synergy | PA2: K3a + BagIt E2 (mạnh nhất)",
+        "PA3: K1 rút gọn (vướng license PhET) | PA4: Dừng"
+      ]
+    }
+  ]
+}

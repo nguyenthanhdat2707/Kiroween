@@ -1,0 +1,5 @@
+Kiroween Research-driven Opportunity Discovery — P1 researcher w3.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/w3.md. They are binding.
+Write only inside RUN/w3/. Outputs: RUN/w3/signals.md (early, keep updating), RUN/w3/challenges.md, RUN/w3/findings.md.
+Time box 50 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "A-C1",
+    "claim": "Bài toán bảo tồn ứng dụng cũ có hai nhóm người dùng tách biệt (operator/custodian giữ dự án hết grant như KDL ~100 dự án với SLA ~£2.000/năm và NBDC 89 CSDL, so với explorer tra cứu), nhưng hiện chưa có bằng chứng hành vi cho cổng khám phá mới (B-C26) và chưa có bằng chứng trả tiền cho công cụ bên ngoài (H0).",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-mission-heritage-resurrection/human/product-decision-brief.md (§2, §4, §6); RES/runs/2026-11-26-mission-heritage-resurrection/coordinator/product-concepts.md (§3, §4).",
+    "falsifiable_by": "Phỏng vấn/khảo sát có ghi nhận cam kết triển khai hoặc trả tiền của ít nhất 2 phòng lab DH/RSE và đo lượt sử dụng thật trên landing page/demo."
+  },
+  {
+    "id": "A-C2",
+    "claim": "Trong 17 ứng dụng nghiên cứu cũ quét qua KDL, CLLD, Princeton-CDH và Zenodo ở E3, chỉ 2/17 ứng dụng (Synergy và NTS) có đồng thời mã nguồn + dump CSDL nạp được + giấy phép công khai, trong đó NTS vướng giấy phép dữ liệu CC-BY-NC-ND-2.0.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w2/report.md (§1, §2); RES/runs/2026-11-26-technical-validation/w2/results.csv (17 dòng ứng viên).",
+    "falsifiable_by": "Quét một tập mẫu ngẫu nhiên lớn hơn (≥ 50 repo nghiên cứu đã archived) và đo tỷ lệ có đủ source + loadable SQL dump + giấy phép mở không NC/ND."
+  },
+  {
+    "id": "A-C3",
+    "claim": "Do phần lớn dự án đã ngừng không công bố dump CSDL tương thích công khai (A-C2), sản phẩm khả thi phải là quy trình owner-assisted decommissioning (chủ sở hữu/lab nộp repo + dump + giấy phép), không thể là cổng đại chúng 'dán URL web chết để tự hồi sinh'.",
+    "label": "SUY LUẬN",
+    "evidence": "Suy luận từ A-C2 và RES/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md (§1: chức năng backend không thể phục hồi từ capture công khai).",
+    "falsifiable_by": "Chứng minh tồn tại nguồn công khai quy mô lớn (≥ 30 app hết grant) có đủ mã nguồn + dump CSDL sạch + giấy phép mở mà bên thứ ba tự động thu thập được."
+  },
+  {
+    "id": "A-C4",
+    "claim": "E5 chứng minh backend PHP gốc của Synergy (CodeIgniter 3.0-dev) chạy trong trình duyệt qua php-wasm 7.4.33 đạt 9/10 oracle checks giống nhau ở 3/3 lần chạy với 8 hunk code + 2 config, nhưng phải tải 227,3 MB (DB SQLite 211 MB), tiêu tốn 1,72 GB peak RSS Chromium, mất toàn bộ tính năng Python 2.7/MEME, và mysql2sqlite âm thầm bỏ cả 4 VIEW MySQL.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w3/e5/report.md (toàn bộ); RES/runs/2026-11-26-technical-validation/w3/e5/evidence/patches/README.md.",
+    "falsifiable_by": "Tái chạy harness E5 trên môi trường sạch và đối chiếu lại metrics.json, download-bytes.json, oracle-eval-r*.json."
+  },
+  {
+    "id": "A-C5",
+    "claim": "Trong php-wasm, các lệnh gọi shell như backtick (`git describe`), exec, popen hoặc proc_open không trả lỗi mà làm request treo vĩnh viễn (timeout 400s) nếu không cài php.setSpawnHandler().",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w3/e5/report.md (§Phát hiện quan trọng: request treo khi app gọi shell).",
+    "falsifiable_by": "Thử gọi backtick/exec/popen trong @php-wasm/web-7-4@3.1.66 không có spawn handler và quan sát xem PHP có ném ngoại lệ ngay thay vì treo hay không."
+  },
+  {
+    "id": "A-C6",
+    "claim": "Thí nghiệm E1 kích hoạt falsifier đối với K1 (PhET Flash): 27/27 mô phỏng Flash tải và render 0 lỗi trên Ruffle 0.8.0 có sẵn, 19 có bản HTML5 kế nhiệm, 8 bản còn lại đạt 3/3 tác vụ; ngoài ra giấy phép PhET đang mâu thuẫn giữa trang licensing (CC BY 3.0 US) và metadata API (CC BY-NC 4.0 + GPL 2.0).",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w1/report.md (§1, §2, §4, §5); RES/runs/2026-11-26-technical-validation/human/technical-validation-brief.md (§2, §3).",
+    "falsifiable_by": "Kiểm chứng sâu hơn (toàn bộ teacher guide và độ đúng vật lý) trên 27 SWF PhET để xem có tỷ lệ lỗi chức năng đáng kể (> 20%) mà Ruffle 0.8.0 không xử lý được, đồng thời nhận xác nhận pháp lý chính thức từ PhET."
+  },
+  {
+    "id": "A-C7",
+    "claim": "Gói tự phục hồi chuẩn BagIt 1.0 kèm harness kiểm chứng offline (E2) đã được một agent khác họ model (Gemini Hydrogen) khôi phục độc lập đạt 3/3 mô phỏng và 9/9 tác vụ với 0 kết nối mạng, dù phát hiện 6 lỗi tài liệu RESTORE.md cần vá.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w4/report.md (§1–§4).",
+    "falsifiable_by": "Đưa gói E2 đóng gói cho K3a (Synergy) cho một người/agent độc lập khác chạy offline và kiểm tra xem tỷ lệ khôi phục có đạt 100% hay không."
+  },
+  {
+    "id": "A-C8",
+    "claim": "Giới hạn thực tế của runtime Wasm đo ở E4: không phiên bản php-wasm nào có extension mysqli; PHP 5.6 chỉ tồn tại ở gói cũ năm 2023 không còn bảo trì (@php-wasm/web@0.1.18, thiếu mbstring/iconv/openssl/curl); Pyodide chỉ chạy Python 3.14.2 (không có Python 2) và thiếu wheel Wasm cho zope.interface.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w3/report.md (§Q1, §Q2).",
+    "falsifiable_by": "Kiểm tra phiên bản mới hơn của @php-wasm/web hoặc Pyodide xem đã hỗ trợ mysqli, PHP 5.6 bảo trì chính thức, hoặc Python 2 hay chưa."
+  },
+  {
+    "id": "A-C9",
+    "claim": "Gộp K1 (Flash/Ruffle) vào chung pipeline với K3a/K3b tạo ra hai công cụ độc lập sau một menu vì K1 nhận nhị phân SWF, không dùng chuyển đổi DB/SQL/AST hay oracle SQL, và mang rủi ro falsifier + giấy phép PhET (A-C6); ngược lại K3a và K3b chia sẻ cùng xương sống dữ liệu/intake và K3b là tầng thoái lui tự nhiên của K3a.",
+    "label": "SUY LUẬN",
+    "evidence": "Đối chiếu kiến trúc K1 trong w1/report.md + w4/report.md với K3a/K3b trong w3/report.md + w3/e5/report.md.",
+    "falsifiable_by": "Thiết kế được một mô-đun lõi xử lý dùng chung (không chỉ lớp vỏ BagIt/UI) chiếm > 50% logic thực thi cho cả SWF/Ruffle lẫn PHP/SQLite."
+  },
+  {
+    "id": "A-C10",
+    "claim": "Strategy Router phải dựa trên quy tắc tất định thay vì AI vì các điều kiện định tuyến (ngôn ngữ, extension Wasm, phụ thuộc dịch vụ ngoài như Solr/IIIF, giới hạn kích thước DB, tính hợp lệ giấy phép) là ràng buộc cứng, cần tính tái lập và giải trình tuyệt đối.",
+    "label": "SUY LUẬN",
+    "evidence": "Kết quả phân loại 17 ứng viên E3 (w2/results.csv) và giới hạn runtime E4 (w3/report.md).",
+    "falsifiable_by": "Chứng minh trên tập ≥ 20 ứng dụng thực rằng một AI router vượt trội đáng kể (> 15% F1) so với bảng quy tắc tất định mà không gây phân loại sai nguy hiểm về giấy phép/runtime."
+  },
+  {
+    "id": "A-C11",
+    "claim": "Trong pipeline bảo tồn web app, AI chỉ thực sự hứa hẹn giá trị vượt công cụ tất định ở hai khâu có kiểm soát: (1) đề xuất patch tương thích tối giản cho SQL/code ở K3a (giới hạn hunk + diff + người duyệt) và (2) đề xuất ứng viên oracle từ mã nguồn + soạn nháp phần chú giải văn xuôi của Fidelity Card; mọi khâu Intake, Discovery tĩnh, Router, kiểm đếm DB, chạy Oracle, số liệu Fidelity Card và BagIt phải tất định.",
+    "label": "SUY LUẬN",
+    "evidence": "RES/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md (§0.5, §6) và các lỗi cụ thể của E5 (w3/e5/evidence/patches/README.md).",
+    "falsifiable_by": "Thử nghiệm đối chứng cho thấy dùng AI ở các khâu tất định (Router/Discovery/DB convert) đạt độ chính xác và tính tái lập cao hơn công cụ tất định."
+  },
+  {
+    "id": "A-C12",
+    "claim": "Khi thiếu MySQL gốc như ở E5, oracle chỉ xác nhận app đọc đúng DB SQLite đã chuyển đổi chứ chưa chứng minh tương đương tuyệt đối với MySQL gốc; ngoài ra lỗi oracle #3 trong E5 chứng minh kỳ vọng viết tay/agent vẫn có thể sai, nên AI không bao giờ được tự chấm pass/fail.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w3/e5/oracle-preregistered.md (§Giới hạn); RES/runs/2026-11-26-technical-validation/w3/e5/report.md (§Kết luận, §Oracle).",
+    "falsifiable_by": "Chạy differential testing giữa container MySQL + PHP gốc và bản php-wasm + SQLite trên cùng bộ request để đo mức sai lệch thực tế."
+  },
+  {
+    "id": "A-C13",
+    "claim": "Agent không thể tự đi tìm các hiện vật thiếu (như dump CSDL hay giấy phép) trên web cho một ứng dụng bất kỳ một cách đáng tin cậy vì phần lớn không công khai hoặc bị lệch schema/giấy phép (ví dụ AUTOTYP 2015 vs 2023); agent chỉ nên tạo Missing Artifact Request có cấu trúc gửi ngược cho operator.",
+    "label": "SUY LUẬN",
+    "evidence": "RES/runs/2026-11-26-technical-validation/w2/report.md (§1, §3); RES/runs/2026-11-26-technical-validation/w2/results.csv.",
+    "falsifiable_by": "Thử nghiệm cho agent tự tìm dump/config thiếu cho 10 repo archived không có sẵn link dữ liệu và đạt tỷ lệ đúng schema + đúng giấy phép ≥ 70%."
+  },
+  {
+    "id": "A-C14",
+    "claim": "Kiến trúc agent tự trị đầu–cuối (Option D) không phù hợp cho bài toán bảo tồn vì mất tính tái lập, rủi ro bảo mật/prompt injection khi chạy trên mã nguồn lịch sử không đáng tin (agy --sandbox không phải ranh giới thật; E4 từng vi phạm eval() trên metadata PyPI), và nguy cơ AI tự bịa hành vi thay vì giữ mã gốc.",
+    "label": "SUY LUẬN",
+    "evidence": "RES/runs/2026-11-26-technical-validation/human/technical-validation-brief.md (§5 An ninh); RES/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md (§5, §6).",
+    "falsifiable_by": "Xây dựng sandbox cô lập hoàn toàn và chứng minh agent tự trị đạt độ tái lập 100% và 0 hành vi bịa đặt trên ≥ 5 app cũ độc lập."
+  },
+  {
+    "id": "A-C15",
+    "claim": "Nhiều công cụ hiện hữu đã bao phủ từng tầng riêng lẻ: Archivematica (pipeline OAIS), EaaSI (giả lập OS trên server), ReplayWeb.page (WACZ), Endings/staticSearch (tĩnh hóa), Ruffle/Flashpoint (Flash), WordPress Playground (php-wasm), Datasette Lite (SQLite trên Pyodide), PGlite (Postgres Wasm), sql.js-httpvfs (HTTP Range SQLite), container2wasm/v86/CheerpX (giả lập container/OS trên Wasm), Rector/OpenRewrite (AST refactoring), AWS Transform/Copilot Modernization (di chuyển mã bằng AI), ReproZip/RO-Crate (đóng gói tái lập).",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "Tra cứu web ngày 2026-11-26: archivematica.org, softwarepreservationnetwork.org/eaasi, replayweb.page, endings.uvic.ca, github.com/ruffle-rs/ruffle, flashpointarchive.org, github.com/wordpress/wordpress-playground, github.com/simonw/datasette-lite, github.com/electric-sql/pglite, github.com/phiresky/sql.js-httpvfs, github.com/ktock/container2wasm, cheerpx.io, github.com/rectorphp/rector, aws.amazon.com/transform/faq/, reprozip.org, researchobject.org/ro-crate/.",
+    "falsifiable_by": "Kiểm tra lại tài liệu chính thức của từng công cụ để xem có công cụ nào đã tích hợp trọn vẹn cả chuỗi K3a→K3b + oracle + Fidelity Card + BagIt E2 hay chưa."
+  },
+  {
+    "id": "A-C16",
+    "claim": "Khoảng trống đổi mới thực sự không nằm ở tầng runtime Wasm hay lưu trữ mà ở chuỗi khép kín có kiểm chứng: chuyển đổi phân tầng web app hết grant (K3a Wasm gốc, thoái lui K3b) + oracle đăng ký trước + Fidelity Card hai lớp minh bạch tổn thất + gói BagIt E2 tự phục hồi độc lập.",
+    "label": "SUY LUẬN",
+    "evidence": "Đối chiếu bảng công cụ hiện hữu (A-C15) với bằng chứng E2 và E5 (A-C4, A-C7).",
+    "falsifiable_by": "Tìm thấy một công cụ/dịch vụ mã nguồn mở hiện có đã tự động hóa đầy đủ chuỗi K3a→K3b + Fidelity Card hai lớp + BagIt E2 có kiểm khôi phục độc lập."
+  },
+  {
+    "id": "A-C17",
+    "claim": "Khả năng tổng quát hóa của K3a vượt ra ngoài n = 1 (Synergy) sang ứng dụng PHP/SQL hoặc Python/SQL thứ hai hiện chưa được chứng minh bằng thực nghiệm.",
+    "label": "GIẢ THUYẾT",
+    "evidence": "E5 mới thực hiện trên đúng 1 ứng dụng là Synergy (RES/runs/2026-11-26-technical-validation/w3/e5/report.md).",
+    "falsifiable_by": "Chạy pipeline trên một ứng dụng thực thứ hai có mã nguồn + dump sạch (ví dụ Kant DB CC-BY-4.0 hoặc 1 app PHP/Python archived khác) và đo số hunk patch + tỷ lệ pass oracle."
+  },
+  {
+    "id": "A-C18",
+    "claim": "Chi phí tải về (227 MB) và RAM (1,72 GB) của bản web Synergy có thể giảm xuống mức thực dụng (≤ 40–50 MB tải nén, ≤ 1 GB RAM) bằng VACUUM/lược bỏ index phụ/nén Brotli-gzip hoặc chế độ tập con xác định (Verified Subset) gắn nhãn rõ trên Fidelity Card.",
+    "label": "GIẢ THUYẾT",
+    "evidence": "E5 ghi nhận DB SQLite 211 MB lớn hơn file SQL 151 MB do 20 index và chưa thử VACUUM hay nén (w3/e5/report.md §Convert DB).",
+    "falsifiable_by": "Thực hiện VACUUM + đo bỏ index phụ + nén gzip/Brotli và thử tập con 200 gen trên synergy.db, đo dung lượng tải, tốc độ truy vấn và peak RSS trong Chromium."
+  },
+  {
+    "id": "A-C19",
+    "claim": "AI copilot đề xuất patch tương thích K3a mang lại lợi thế đo được (về tỷ lệ sửa thành công hoặc thời gian) so với bộ chuyển đổi/quy tắc tĩnh thuần túy khi áp dụng trên ≥ 2 ứng dụng.",
+    "label": "GIẢ THUYẾT",
+    "evidence": "RES/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md (§6: 'có thể đo được, nhưng chưa đo').",
+    "falsifiable_by": "Thử nghiệm đối chứng (ablation) chạy bản tất định thuần vs bản có AI patch copilot trên Synergy và 1–2 ứng dụng PHP/SQL khác."
+  },
+  {
+    "id": "A-C20",
+    "claim": "Kiroween 2026 chốt hạn 05/12/2026 05:00 giờ VN (còn ~8 ngày), chấm vòng 2 trên 5 tiêu chí ngang trọng số 20% (Potential Impact, Technological Implementation đặc biệt cách dùng Kiro, Design, Innovation/Idea, Presentation), yêu cầu app chạy được, repo công khai có /.kiro, video < 3 phút, và không bắt buộc AI trong sản phẩm.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "RES/competition/rules.md; RES/competition/judges-brief-2026-11-24.md.",
+    "falsifiable_by": "Đối chiếu trực tiếp trang Official Rules của Kiroween 2026 nếu ban tổ chức có cập nhật mới."
+  },
+  {
+    "id": "A-C21",
+    "claim": "Trong 8 ngày còn lại, xây trọn Option C (K3a + K3b + K1 + AI Discovery/Router + Validation + Fidelity Card + E2) vượt quá ngân sách kỹ thuật và đe dọa tính hoàn thiện của sản phẩm chạy được; ngược lại, Option E1 (chỉ K3a→K3b cho web app CSDL, bỏ K1) khả thi và có đường lùi an toàn về Baseline A ở cuối Ngày 2.",
+    "label": "SUY LUẬN",
+    "evidence": "Dựa trên thời gian thực tế E5 (~42 phút chỉ riêng cho 1 app không UI), W1 (~50 phút), W4 (6 lỗi RESTORE.md) và hạn nộp 05/12/2026 (A-C20).",
+    "falsifiable_by": "Lập nguyên mẫu cả 3 nhánh K3a+K3b+K1 cùng UI/test/BagIt trong vòng ≤ 5 ngày mà không để hổng kiểm chứng hay xung đột giấy phép."
+  },
+  {
+    "id": "A-C22",
+    "claim": "Các công cụ chạy container/OS nguyên khối trong trình duyệt như container2wasm (QEMU/Bochs trong Wasm), v86 và CheerpX (Option E2) có thể giữ nguyên stack cũ (kể cả MySQL/Python 2/MEME) không cần vá mã, nhưng chịu đánh đổi nặng về kích thước ảnh, tốc độ giả lập CPU hoặc giấy phép thương mại (CheerpX); thông số thực tế trên Synergy hiện chưa đo.",
+    "label": "ĐÃ XÁC MINH",
+    "evidence": "Tra cứu web ngày 2026-11-26 về github.com/ktock/container2wasm, v86 và cheerpx.io; đánh giá trên Synergy là CHƯA RÕ do chưa thực nghiệm.",
+    "falsifiable_by": "Đóng gói Synergy + MySQL + Python 2 vào image container2wasm và đo thời gian boot, dung lượng tải và peak RSS trong Chromium."
+  },
+  {
+    "id": "A-C23",
+    "claim": "Option E1 vượt Baseline A (Synergy K3a + E2) nhờ giải quyết 3 lỗi thực nghiệm E5 (treo shell, mất VIEW, gánh nặng 227 MB), bổ sung tầng thoái lui K3b dùng chung đường ống DB, hợp đồng đầu vào/đầu ra tái sử dụng và tận dụng sâu Kiro specs/steering/hooks làm cổng kiểm soát chất lượng.",
+    "label": "SUY LUẬN",
+    "evidence": "Tổng hợp từ A-C4, A-C5, A-C9, A-C16, A-C20 và phân tích điểm rubric trong r1-scores.json.",
+    "falsifiable_by": "Nếu các phép thử T1–T3 cho thấy không chạy được app #2 và K3b fallback không đem lại giá trị demo rõ rệt hơn Baseline A."
+  },
+  {
+    "id": "A-C24",
+    "claim": "Chưa rõ các phòng lab DH/RSE hoặc tác giả ứng dụng nghiên cứu cũ (như tác giả Synergy, KDL) có chấp nhận đánh đổi mất tính năng phụ (Python 2/MEME) và mức tải phía trình duyệt để thay thế server sống hay không.",
+    "label": "CHƯA RÕ",
+    "evidence": "RES/runs/2026-11-26-technical-validation/human/technical-validation-brief.md (§3, §4 quyết định D3/V3 chưa thực hiện).",
+    "falsifiable_by": "Liên hệ trực tiếp tác giả Synergy và 2–3 kỹ sư bảo tồn DH/RSE (KDL/Endings) với bản demo thực tế để thu phản hồi định tính có ghi chép."
+  }
+]

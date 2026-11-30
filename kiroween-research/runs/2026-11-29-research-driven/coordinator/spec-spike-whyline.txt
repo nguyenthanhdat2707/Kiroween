@@ -1,0 +1,5 @@
+Kiroween research-driven run — S4 experimental spike `whyline`.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven
+Read and follow, in order: RUN/prompts/spike-common.md, then RUN/prompts/spike-whyline.md. They are binding.
+Work and write only inside RUN/spikes/whyline/. Output RUN/spikes/whyline/REPORT.md.
+Time box 60 minutes. Never wait for user input. Finish with Orca worker_done naming REPORT.md and your verdict.

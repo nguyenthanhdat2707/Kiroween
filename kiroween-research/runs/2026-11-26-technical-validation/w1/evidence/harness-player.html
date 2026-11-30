@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><title>player</title>
+<style>html,body{margin:0;padding:0;background:#808080;overflow:hidden}#c{position:absolute;left:0;top:0}</style>
+<div id=c></div>
+<script>
+window.__ev=[];const t0=performance.now();const L=(m)=>{window.__ev.push([Math.round(performance.now()-t0),m]);console.log("HARNESS "+m)};
+window.RufflePlayer=window.RufflePlayer||{};
+window.RufflePlayer.config={allowNetworking:"none",openUrlMode:"deny",allowScriptAccess:false,autoplay:"on",unmuteOverlay:"hidden",splashScreen:false,logLevel:"warn",publicPath:"ruffle/package/",polyfills:false,contextMenu:"off"};
+</script><script src="ruffle/package/ruffle.js"></script>
+<script>
+(async()=>{
+ const q=new URLSearchParams(location.search);const sim=q.get("sim");const w=+q.get("w"),h=+q.get("h");
+ const fv=(await (await fetch("sims/"+sim+"/flashvars.txt")).text()).trim();
+ const p=window.RufflePlayer.newest().createPlayer();p.id="player";p.style.width=w+"px";p.style.height=h+"px";
+ document.getElementById('c').appendChild(p);
+ // Harness-only: hide Ruffle's 'hardware acceleration disabled' modal (SwiftShader env artefact); SWF untouched.
+ setInterval(()=>{const m=p.shadowRoot&&p.shadowRoot.getElementById('hardware-acceleration-modal'); if(m) m.style.display='none';},200);
+ p.addEventListener("loadedmetadata",()=>L("META "+JSON.stringify(p.ruffle().metadata)));
+ p.addEventListener("loadeddata",()=>L("LOADEDDATA"));
+ try{ await p.ruffle().load({url:"sims/"+sim+"/"+sim+".swf",parameters:fv}); L("LOAD_OK"); }catch(e){ L("LOAD_FAIL "+e); }
+})();
+</script>

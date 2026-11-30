@@ -1,0 +1,70 @@
+<!doctype html><meta charset=utf-8><title>E4 php</title>
+<script type="importmap">{"imports":{
+ "@php-wasm/web":"/pkgs/php-wasm-web-3.1.66/index.js",
+ "@php-wasm/universal":"/pkgs/php-wasm-universal-3.1.66/index.js",
+ "@php-wasm/util":"/pkgs/php-wasm-util-3.1.66/index.js",
+ "@php-wasm/logger":"/pkgs/php-wasm-logger-3.1.66/index.js",
+ "@php-wasm/progress":"/pkgs/php-wasm-progress-3.1.66/index.js",
+ "@php-wasm/stream-compression":"/pkgs/php-wasm-stream-compression-3.1.66/index.js",
+ "@php-wasm/fs-journal":"/pkgs/php-wasm-fs-journal-3.1.66/index.js",
+ "@php-wasm/web-service-worker":"/pkgs/php-wasm-web-service-worker-3.1.66/index.js",
+ "@php-wasm/scopes":"/pkgs/php-wasm-scopes-3.1.66/index.js",
+ "@wp-playground/common":"/pkgs/wp-playground-common-3.1.66/index.js",
+ "@php-wasm/web-5-2":"/pkgs/php-wasm-web-5-2-3.1.66/index.js",
+ "@php-wasm/web-7-2":"/pkgs/php-wasm-web-7-2-3.0.42/index.js",
+ "@php-wasm/web-7-4":"/pkgs/php-wasm-web-7-4-3.1.66/index.js",
+ "@php-wasm/web-8-3":"/pkgs/php-wasm-web-8-3-3.1.66/index.js",
+ "wasm-feature-detect":"/pkgs/wasm-feature-detect-1.8.0/dist/esm/index.js",
+ "ini":"/php/ini-shim.js",
+ "php_5_6.js":"/pkgs/php-wasm-web-0.1.18/php_5_6.js",
+ "/pkgs/php-wasm-web-0.1.18/php_5_6.wasm":"/php/wasm56-url-shim.js",
+ "/pkgs/php-wasm-web-7-2-3.0.42/jspi/7_2_34/php_7_2.wasm":"/php/wasm72-jspi-url-shim.js",
+ "/pkgs/php-wasm-web-7-2-3.0.42/asyncify/7_2_34/php_7_2.wasm":"/php/wasm72-asyncify-url-shim.js"
+}}</script>
+<pre id=out></pre>
+<script type=module>
+const qs = new URLSearchParams(location.search); const v = qs.get('v'); const mode = qs.get('mode') || 'run';
+const name = qs.get('e4name') || ('php-' + v + (mode === 'run' ? '' : '-' + mode));
+let peakHeap = 0;
+const sample = () => { const m = performance.memory; if (m) peakHeap = Math.max(peakHeap, m.usedJSHeapSize); };
+setInterval(sample, 100);
+const post = (o) => fetch('/result/' + name, { method: 'POST', body: JSON.stringify(o) });
+const errors = [];
+addEventListener('error', e => errors.push(String(e.message)));
+addEventListener('unhandledrejection', e => errors.push(String(e.reason && (e.reason.stack || e.reason))));
+const t0 = performance.now();
+try {
+  const code = await (await fetch(mode === 'req' ? '/php/req.php' : mode === 'ext' ? '/php/ext.php' : '/php/test.php')).text();
+  let php, asyncMode = null;
+  if (v === '5.6') {
+    const { PHP } = await import('/pkgs/php-wasm-web-0.1.18/index-bdd9b9c8.js');
+    php = await PHP.load('5.6', mode === 'req' ? { requestHandler: { documentRoot: '/www', absoluteUrl: 'http://localhost' } } : {});
+  } else if (v === '7.2') {
+    const U = await import('@php-wasm/universal');
+    const { jspi } = await import('wasm-feature-detect');
+    asyncMode = (await jspi()) ? 'jspi' : 'asyncify';
+    const mod = await (await import('@php-wasm/web-7-2')).getPHPLoaderModule();
+    php = new U.PHP(await U.loadPHPRuntime(mod, { phpWasmAsyncMode: asyncMode }));
+  } else {
+    const { loadWebRuntime } = await import('@php-wasm/web');
+    const { PHP } = await import('@php-wasm/universal');
+    php = new PHP(await loadWebRuntime(v));
+  }
+  const tBoot = performance.now() - t0;
+  let r;
+  if (mode === 'req') {
+    php.mkdirTree('/www'); php.writeFile('/www/index.php', code);
+    if (v === '5.6') { r = await php.request({ url: '/index.php?p=sll00' }); }
+    else { const U = await import('@php-wasm/universal'); const h = new U.PHPRequestHandler({ php, documentRoot: '/www', absoluteUrl: 'http://localhost/' }); r = await h.request({ url: '/index.php?p=sll00' }); }
+  } else { r = await php.run({ code }); }
+  const tRun = performance.now() - t0 - tBoot;
+  const html = r.text;
+  sample();
+  const ok = html.includes('count=1000') && html.includes('sll0096 0.99') && html.includes('C0=100');
+  document.getElementById('out').textContent = html;
+  await post({ v, mode, http_status: r.httpStatusCode, ok, boot_ms: Math.round(tBoot), run_ms: Math.round(tRun), peak_js_heap_bytes: peakHeap, html, errors, asyncMode, final: true });
+} catch (e) {
+  sample();
+  await post({ v, ok: false, error: String(e && (e.stack || e)), errors, peak_js_heap_bytes: peakHeap, final: true });
+}
+</script>

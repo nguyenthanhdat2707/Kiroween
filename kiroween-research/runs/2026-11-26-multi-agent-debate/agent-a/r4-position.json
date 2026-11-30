@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "preferred_option": "E1+",
+  "verdict_on_preferred": "CONDITIONAL GO",
+  "changed_since_r2": true,
+  "top_unresolved_disagreement": "Bất đồng mạnh nhất với Agent C về shim MySQL-on-SQLite (GPL-2.0, C-C5) do chính V2 xác nhận 168/168 file CodeIgniter system mang OSL-3.0 (không tương thích GPL-2.0) và V1 cho thấy Kant dùng PDO prepared statements mà shim không hỗ trợ; đồng thời bất đồng với Agent D (RW cắt K3b_direct khỏi MVP) và Agent B (còn kỳ vọng AI patcher trong runtime dù V1 chứng minh các lỗi thực đều là plumbing tất định).",
+  "top_next_experiment": "N1 (2–3 giờ): đóng gói và chạy kiểm thử khôi phục độc lập BagIt E2 offline cho chính gói Synergy (V2.gz 71,4 MB, tách thư mục runtime GPL vs payload app OSL/MIT, đủ văn bản NOTICE.md) — nếu trượt thì cả Baseline A lẫn E1+ đều chưa được gắn nhãn E2 và phải sửa trước khi xây UI."
+}

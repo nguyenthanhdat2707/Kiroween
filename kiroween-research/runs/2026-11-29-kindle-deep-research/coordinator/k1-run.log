@@ -1,0 +1,214 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+Tôi bắt đầu góc dịch vụ quanh Kindle: ghi tín hiệu sớm, rồi đối chiếu nguồn gốc về Vella, Download & Transfer, Goodreads, KDP và các dịch vụ mất giá trị gần đây.
+[tool] Tool Load
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Đã có bốn tín hiệu từ nguồn Amazon và báo. Tôi ghi `signals.md` rồi mở trang gốc và tìm các dịch vụ còn lại.
+[tool] Write File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Pending
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Fetch URL
+Trang điều khoản Kindle (cập nhật 21/10/2026) xác nhận giấy phép, không phải quyền sở hữu. Tôi ghi phản biện và báo cáo.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Góc dịch vụ không cho một cơ hội đáng làm. Kết luận nằm ở `runs/2026-11-29-kindle-deep-research/k1/findings.md`.
+
+Cửa hàng, Kindle+, Family Library, Read & Listen, X-Ray và Popular Highlights vẫn chạy. Những gì thực sự mất là đường mang file đi và vài sản phẩm phụ: Vella đóng 2025-02-26 vì Amazon nói không đủ người dùng; thuê textbook số mới dừng 2025-07-01; Legacy Kindle for PC hết hỗ trợ 2026-06-30; Goodreads ngừng cấp API key từ 2020-12-08.
+
+Điểm khác vòng trước: từ 2026-01-20, người mua sách KDP đã xác nhận không DRM được tải EPUB/PDF. Sách tắt DRM trước 2025-12-09 phải được tác giả xác nhận lại. Sách mượn Kindle+ không được tải. Phần lớn thư viện mua vẫn khóa. Điều khoản Kindle cập nhật 2026-10-21 nói nội dung được cấp phép, không bán đứt.
+
+KDP đang giới hạn 2 tựa mới mỗi định dạng mỗi tuần. Khai báo AI chỉ gửi cho Amazon, không có nhãn cho người đọc trên guideline. Không có số người dùng nào truy được từ nguồn gốc.
+
+Đã đối chiếu w1 và w4. w1-C6 khớp phát hiện EPUB/PDF. w2, w3 và k0 chưa có `signals.md`.

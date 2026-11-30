@@ -1,0 +1,4 @@
+Kiroween multimodal Vocal Joystick — R3 arbiter (Codex).
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj
+Read and follow RUN/prompts/r3-arbiter.md (binding; references RUN/prompts/common-rules.md). Write only inside RUN/r2/. Output RUN/r2/final-design.md.
+Time box 20 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

@@ -1,0 +1,160 @@
+{
+ "run": "e5-final-r2",
+ "score": 9,
+ "of": 10,
+ "scored": [
+  {
+   "id": "1",
+   "pass": true,
+   "observed": {
+    "status": 200,
+    "title": "Synergy"
+   },
+   "expected": "status 200, title ...Synergy, home_view heading"
+  },
+  {
+   "id": "2",
+   "pass": true,
+   "observed": {
+    "status": 200,
+    "orf_cell": true,
+    "prom40": true,
+    "motif_rows": 111,
+    "refseq_cell_empty": true
+   },
+   "expected": {
+    "orf": "6803r01",
+    "motif_rows": 111,
+    "refseq/definition": "empty in DB"
+   }
+  },
+  {
+   "id": "3",
+   "pass": false,
+   "observed": {
+    "status": 200,
+    "details_for": false,
+    "orf_cell": true
+   },
+   "expected": {
+    "refseq": "NP_942441.1",
+    "orf": "ssr8047"
+   }
+  },
+  {
+   "id": "4",
+   "pass": true,
+   "observed": {
+    "status": 200,
+    "rows": 2,
+    "unique": 2
+   },
+   "expected": {
+    "rows": 2,
+    "unique": 2
+   }
+  },
+  {
+   "id": "5",
+   "pass": true,
+   "observed": {
+    "iTotalRecords": 3599,
+    "iTotalDisplayRecords": 53,
+    "rows": 10
+   },
+   "expected": {
+    "T5": 3599,
+    "F5": 53,
+    "rows": 10
+   }
+  },
+  {
+   "id": "6",
+   "pass": true,
+   "observed": {
+    "status": 200,
+    "basket_orfs": [
+     "6803r01",
+     "ssr8047"
+    ]
+   },
+   "expected": [
+    "6803r01",
+    "ssr8047"
+   ]
+  },
+  {
+   "id": "7",
+   "pass": true,
+   "observed": {
+    "load_list": "494",
+    "nodes": 494,
+    "edges": 778
+   },
+   "expected": {
+    "K7": "494",
+    "nodes": 494,
+    "edges": 778
+   }
+  },
+  {
+   "id": "8",
+   "pass": true,
+   "observed": {
+    "nodes": 0
+   },
+   "expected": {
+    "N8": 0
+   }
+  },
+  {
+   "id": "9",
+   "pass": true,
+   "observed": {
+    "iTotalRecords": 4977,
+    "iTotalDisplayRecords": 4977,
+    "rows": 10
+   },
+   "expected": {
+    "T9": 4977
+   }
+  },
+  {
+   "id": "10",
+   "pass": true,
+   "observed": {
+    "annot": 371,
+    "series": 0,
+    "points": 0,
+    "label": null
+   },
+   "expected": {
+    "A10": 371,
+    "S10": 0,
+    "label": "(no series expected)"
+   }
+  }
+ ],
+ "supplementary": [
+  {
+   "id": "8b",
+   "pass": true,
+   "observed": 379,
+   "expected": 379
+  },
+  {
+   "id": "10b",
+   "pass": true,
+   "observed": {
+    "points": 371,
+    "label": "sll1852",
+    "first_exp": 0.480187646948
+   },
+   "expected": {
+    "S10b": 371,
+    "label": "sll1852",
+    "first_exp": 0.480187646948
+   }
+  }
+ ]
+}

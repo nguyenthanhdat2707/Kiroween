@@ -1,0 +1,5 @@
+{"vowels": ["iy", "ah", "uw", "er"], "feat": "mfcc", "noise": null, "snr": null, "clf": "gauss", "n_speakers": 93, "n_test_frames": 5366, "calib_seconds_mean": 0.5575268817204301, "runtime_s": 7.7}
+P1 {'mean': 0.986, 'median': 1.0, 'worst': ['m01', 0.90625], 'pct_speakers_ge85': 1.0, 'frame_pooled': 0.986} [[1307, 0, 0, 0], [1, 1343, 4, 38], [10, 4, 1270, 4], [2, 1, 10, 1372]]
+P2 {'mean': 0.974, 'median': 1.0, 'worst': ['w30', 0.6451612903225806], 'pct_speakers_ge85': 0.978, 'frame_pooled': 0.974} [[1307, 0, 0, 0], [2, 1340, 2, 42], [4, 38, 1223, 23], [4, 22, 3, 1356]]
+P3 {'mean': 0.984, 'median': 1.0, 'worst': ['m24', 0.88], 'pct_speakers_ge85': 1.0, 'frame_pooled': 0.984} [[1307, 0, 0, 0], [2, 1349, 3, 32], [4, 8, 1256, 20], [2, 4, 10, 1369]]
+P4 {'mean': 0.983, 'median': 1.0, 'worst': ['w30', 0.7258064516129032], 'pct_speakers_ge85': 0.989, 'frame_pooled': 0.983} [[1307, 0, 0, 0], [2, 1344, 2, 38], [3, 17, 1257, 11], [4, 11, 3, 1367]]

@@ -1,0 +1,22 @@
+{
+  "id": "a977837d-238f-47fa-af24-6d2ba56b9fe6",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 109170,
+      "handle": "term_4bd1687b-e53c-4c7e-9794-834ae3017aee",
+      "tabId": "17ce7a16-6143-4ba7-a3b7-76fc1e722fb5",
+      "paneKey": "17ce7a16-6143-4ba7-a3b7-76fc1e722fb5:423a06f5-e3a8-44e9-b185-e42955496186",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@229b2cf2",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "Debate B (agy Pro Hydrogen high)",
+      "executionHostId": "local",
+      "incarnationId": "eb7903fb-2ddd-4ddc-8e87-be5ac8f866cc",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "bc91b054-d318-48a4-b1de-947787c55fb9"
+  }
+}

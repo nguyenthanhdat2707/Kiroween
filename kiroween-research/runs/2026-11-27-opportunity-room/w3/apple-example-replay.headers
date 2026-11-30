@@ -1,0 +1,56 @@
+HTTP/2 200 
+server: nginx
+date: Fri, 27 Nov 2026 08:25:28 GMT
+content-type: text/html;charset=utf-8
+x-archive-orig-server: Apple
+x-archive-orig-x-cache-id: discussions.apple.com/cdf3d36/en/254351747
+x-archive-orig-x-cache-time: Fri, 13 Nov 2026 17:46:04 GMT
+x-archive-orig-x-frame-options: SAMEORIGIN
+x-archive-orig-strict-transport-security: max-age=31536000; includeSubdomains
+x-archive-orig-service-worker-allowed: /
+x-archive-orig-x-content-type-options: nosniff
+x-archive-orig-content-security-policy: default-src 'self' *.apple.com;style-src 'self' 'unsafe-inline' *.apple.com *.apple.com.cn *.cdn-apple.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' www.youtube.com s.ytimg.com *.apple.com *.cdn-apple.com; connect-src 'self' *.apple.com *.cdn-apple.com;img-src 'self' data: *.apple.com *.cdn-apple.com;frame-src www.youtube.com; font-src 'self' *.apple.com *.apple.com.cn;
+x-archive-orig-x-xss-protection: 1; mode=block
+x-archive-orig-content-language: en-US
+x-archive-orig-x-request-id: cf736d8f51d149bc200af0b1f1f0aa52
+x-archive-orig-x-debug: uri=/thread/254351747;is_good_bot=1;is_allowed_ip=0;is_shield_bt_fail=1;redirect_to_verify_human=no;http_x_shield_bot_status=fail; reason=cookieAbsent
+x-archive-orig-access-control-allow-credentials: true
+x-archive-orig-access-control-allow-headers: *
+x-archive-orig-access-control-expose-headers: *
+x-archive-orig-cache-control: private, no-store, no-cache, max-age=0
+x-archive-orig-x-request-id: 06d4b630e3c48189ac3622fdd092bc73
+x-archive-orig-x-hc-debug: uab=1; aRL_ps=phoenix.corp.apple.com; aRL_p=23.227.197.86
+x-archive-orig-x-hc-bz-debug: uab=1;f_rl_s=bot; origin_ua_is_bot=1;
+x-archive-orig-vary: Accept-Encoding
+x-archive-orig-date: Mon, 16 Nov 2026 11:30:55 GMT
+x-archive-orig-transfer-encoding: chunked
+x-archive-orig-connection: keep-alive
+x-archive-orig-connection: Transfer-Encoding
+x-archive-orig-set-cookie: oid-communities=; Path=/; Domain=.apple.com; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly
+x-archive-orig-set-cookie: myacinfo=; Path=/; Domain=.apple.com; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly
+x-archive-orig-set-cookie: asc_user=; Path=/; Domain=.apple.com; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure
+x-archive-orig-x-frame-options: DENY
+cache-control: max-age=1800
+accept-ranges: bytes
+memento-datetime: Mon, 16 Nov 2026 11:30:54 GMT
+link: <https://discussions.apple.com/thread/254351747>; rel="original", <https://web.archive.org/web/timemap/link/https://discussions.apple.com/thread/254351747>; rel="timemap"; type="application/link-format", <https://web.archive.org/web/https://discussions.apple.com/thread/254351747>; rel="timegate"
+content-security-policy: default-src 'self' 'unsafe-eval' 'unsafe-inline' data: blob: archive.org web.archive.org web-static.archive.org wayback-api.archive.org athena.archive.org analytics.archive.org pragma.archivelab.org wwwb-events.archive.org
+x-archive-src: archiveteam_applediscussions_20261116115223_aaf10635/applediscussions_20261116115223_aaf10635.megawarc.warc.gz
+server-timing: captures_list;dur=0.450269, exclusion.robots;dur=0.048178, exclusion.robots.policy;dur=0.038281, esindex;dur=0.008149, cdx.remote;dur=7.829096, LoadShardBlock;dur=466.408282, PetaboxLoader3.resolve;dur=173.692255, PetaboxLoader3.datanode;dur=274.307308, load_resource;dur=97.633962
+x-app-server: wwwb-app220-dc8
+x-ts: 200
+x-tr: 590
+server-timing: TR;dur=0,Tw;dur=0,Tc;dur=1
+set-cookie: wb-p-SERVER=wwwb-app220; path=/
+cache-control: private
+x-location: All
+x-as: 7552
+x-rl: 0
+x-na: 0
+x-page-cache: MISS
+server-timing: MISS
+x-nid: Viettel Group
+referrer-policy: no-referrer-when-downgrade
+permissions-policy: interest-cohort=()
+x-sd: 0
+

@@ -1,0 +1,19 @@
+{
+  "agent": "C",
+  "stage": 2,
+  "questions_answered": 8,
+  "questions_unanswerable": 1,
+  "conflicts_raised": 10,
+  "claims_challenged": ["A-C12", "A-C9", "B-C33", "B-C36"],
+  "own_claims_relabelled": [],
+  "own_deliverables_changed": [
+    {"id": "C-X1", "change": "revised", "reason": "Adds a preservation-copy reference plus a CORS-enabled access copy limited to owner or open-licence content, because SWH does not take WACZ and an archive.org download lacked CORS in a header check; reuses ReplayWeb.page useRuffle and replay-with-info.", "triggered_by": "B"},
+    {"id": "C-X2", "change": "revised", "reason": "Adds an in-browser original-backend adapter family (PHP/Python plus SQLite via WebAssembly, as in WordPress Playground and Datasette Lite); the MVP still takes one profile.", "triggered_by": "B"},
+    {"id": "C-X3", "change": "revised", "reason": "Narrowed to artifacts that fail X2 (native, multi-service, mandatory DB server) and out of hackathon scope, since no A concept needs server-side execution; not withdrawn.", "triggered_by": "A"}
+  ],
+  "combinations": [
+    {"experience": "A-E2", "operating_models": ["B-M3", "B-M5"], "architecture": "C-X2", "fit": "Ruffle runs SWF fully client-side and can be embedded in replay, which matches the one-click reading room without server emulation, with originals at an obligated archive and a cheap access copy.", "blocking_conflicts": ["No rights-clear corpus of scholarly SWF works has been confirmed (B-V6).", "Ruffle residue on the target corpus is unmeasured (C-C42).", "No archive has yet agreed to take preservation copies (B-V5)."], "resurrection_anchor": "Adobe Flash end of life, 2020-12-31"},
+    {"experience": "A-E1", "operating_models": ["B-M5", "B-M3"], "architecture": "C-X1", "fit": "Several WACZ embeds on one page with Ruffle are existing ReplayWeb.page features, and the platform's cash cost is low.", "blocking_conflicts": ["A rights-clear lineage with two or more existing captures is needed, because the past cannot be recaptured.", "A live present-day pane can be blocked by X-Frame-Options or CSP frame-ancestors and cannot be reproduced.", "Third-party archives may not serve CORS.", "Explorer demand is unproven (B-V1)."], "resurrection_anchor": "Conditional: only if the lineage contains Flash or applet-era content"},
+    {"experience": "A-E3", "operating_models": ["B-M3", "B-M5"], "architecture": "C-X1", "fit": "Communities package their sites as WACZ before shutdown, the custodian holds the bytes and enforces access, and the catalogue keeps only non-sensitive metadata.", "blocking_conflicts": ["Consent, personal data and right-to-erasure handling is unresolved (B-C41, B-C43).", "The catalogue cannot enforce embargo once bytes reach the browser.", "The Resurrection anchor is weak."], "resurrection_anchor": null}
+  ]
+}

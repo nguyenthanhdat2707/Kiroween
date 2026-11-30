@@ -1,0 +1,8 @@
+COORD-W2-1 (Coordinator). Good scope cut. You finished in ~10 of 50 minutes; please continue R1 with these challenges and append answers to RUN/w2/challenges.md, then update findings.md (append a section "Cập nhật sau COORD-W2-1"; do not rewrite history). Send worker_done again when finished.
+
+1. pdf.js#19907 and xberg#2536 are both CLOSED (I checked via GitHub API: created 2025-05-08 and 2026-11-05). Open them: fixed, wontfix, or user error? If fixed upstream, they are weaker Q2 evidence. Adjust labels.
+2. Strongest missing counter-argument: render the PDF page to an image and OCR it (Google Drive/Docs OCR, Tesseract hin/khm/mya/vie, PaddleOCR, Adobe Acrobat OCR, a VLM). This bypasses legacy-font mapping for any script. Test on paper: where does OCR fail that glyph/encoding mapping wins (accuracy on diacritics/matra/Khmer subscripts, cost, speed, layout, batch of 10k pages, Word/Excel which are not images)? If OCR is "good enough", the REVIVE collapses — say so honestly.
+3. Q2 needs human (not developer-issue) evidence, 2025–2026: first-person posts of people stuck with Kruti Dev/Chanakya PDFs (India govt/exam docs), SutonnyMJ/Bijoy (Bangladesh), Zawgyi archives (Myanmar), Limon (Khmer), TCVN3/VNI (Vietnam). Reddit, Quora, local forums, Stack Exchange. Quantify only with traceable sources.
+4. Remove or source the claim "hàng tỷ tài liệu"; it has no source.
+5. Impact 4 conflicts with your own note that every niche repo has 0–6 stars. Re-score with reasons.
+6. GhostPipes: try its GitHub repo or Devpost via another URL to confirm what it actually built and whether it won; keep TRANH CÃI if still unverified.

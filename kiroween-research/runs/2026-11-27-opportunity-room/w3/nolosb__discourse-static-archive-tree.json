@@ -1,0 +1,32 @@
+{
+  "sha": "e4b9bb2d67856364f64e6c5171790407908ff977",
+  "date": "2026-04-16T18:10:19Z",
+  "paths": [
+    ".gitignore",
+    "Gemfile",
+    "Gemfile.lock",
+    "README.md",
+    "assets/css/archive.css",
+    "assets/css/post.css",
+    "assets/css/responsive.css",
+    "assets/css/topic-list.css",
+    "assets/css/topic.css",
+    "assets/js/archive.js",
+    "bin/generate",
+    "config.yml.example",
+    "lib/archive.rb",
+    "lib/archive/asset_pipeline.rb",
+    "lib/archive/database.rb",
+    "lib/archive/generator.rb",
+    "lib/archive/link_rewriter.rb",
+    "lib/archive/models.rb",
+    "lib/archive/renderer.rb",
+    "templates/404.html.erb",
+    "templates/categories.html.erb",
+    "templates/layout.html.erb",
+    "templates/search.html.erb",
+    "templates/topic.html.erb",
+    "templates/topic_list.html.erb",
+    "templates/user.html.erb"
+  ]
+}

@@ -1,0 +1,4 @@
+Filter-tuning research — worker cl (Claude).
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-filter-tuning
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/cl.md. Binding. Write only inside RUN/cl/. Outputs: signals.md, challenges.md, findings.md.
+Time box 30 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and failures.

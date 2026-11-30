@@ -1,0 +1,7 @@
+# CD — Design: interaction state machine with clutch, command vocabulary, undo semantics, plus audio segmentation fix (Codex)
+Design for the bench/product (pure reducer, ARCHITECTURE-v2 style):
+1. **Clutch state machine**: states (e.g. Tracking, Held/Locked, Re-anchor), events (voice `ah/ee/oo`, silent mouth, head turned away, face lost, timers), how unlock re-anchors the head neutral so the cursor continues **relatively** from the locked point (no jump); whether absolute mapping stays or becomes relative-with-clutch; interaction with Move/Armed/Preview/Menu/Rest; visible indicators.
+2. **Command vocabulary ≤5** mapping (which sound/gesture locks, unlocks, confirms, opens menu, undoes) avoiding conflicts; prove no ambiguous transition (table of state × command → next state).
+3. **Undo semantics**: one undo = one committed shape (and one lock/menu cancel?), undo depth, repeat/long-undo (e.g. repeated `oo`, or `oo` then hold for continuous undo with a visible countdown), redo yes/no, time limits, visual history strip with last N shapes highlighted before removal.
+4. **Audio fix** from the owner's rain log: burst boundaries from the voiced run (YIN hold) inside an energy gate; SFM veto relative to the room's own SFM baseline (e.g. veto only if burst SFM ≥ room median − margin is NOT met), teach step that tolerates rain; give pseudocode + constants. Read `ROOT/docs/experiments/h4/app.js` onAudioFrame and the log.
+Deliver reducer pseudocode (TypeScript-like), constants table, and the ≤10-min owner test.

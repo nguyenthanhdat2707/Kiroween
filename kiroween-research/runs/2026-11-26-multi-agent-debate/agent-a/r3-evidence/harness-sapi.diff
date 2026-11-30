@@ -1,0 +1,26 @@
+--- agent-d/v1/app.html
++++ agent-a/v1/app.html
+@@ -30,6 +30,7 @@
+  const {loadWebRuntime}=await import('@php-wasm/web');
+  const U=await import('@php-wasm/universal');
+  const php=new U.PHP(await loadWebRuntime('7.4'));
++ if(!RUN.includes('baseline')){await U.setPhpIniEntries(php,{output_buffering:'4096'});}
+  T.php_boot_ms=Math.round(performance.now()-t0);
+  const files=await(await fetch('/filelist.json')).json();
+  await Promise.all(files.map(async f=>{
+@@ -47,7 +48,14 @@
+  for(const[id,url]of PLAN){
+   await post(RUN+'-phase',{phase:'start',id});
+   const t=performance.now();let r,err=null;
+-  try{r=await h.request({url});}catch(e){err=String(e.stack||e);}
++  try{
++   if(!RUN.includes('baseline')){
++    const pathPart=url.split('?')[0];
++    const dir='/www'+pathPart.slice(0,pathPart.lastIndexOf('/'));
++    php.chdir(dir||'/www');
++   }
++   r=await h.request({url});
++  }catch(e){err=String(e.stack||e);}
+   const rec={id,url,ms:Math.round(performance.now()-t),status:r?.httpStatusCode??null,body:r?.text??null,errors:r?.errors??null,err};
+   if(id==='1')T.cold_first_page_ms=Math.round(performance.now()-t0);
+   await post(RUN+'-req-'+id,rec);reqs.push({...rec,body:undefined});

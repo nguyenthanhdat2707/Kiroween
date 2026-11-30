@@ -1,0 +1,32 @@
+{
+  "experiment": "E3",
+  "status": "pass",
+  "falsifier_triggered": false,
+  "metrics": {
+    "candidates_examined": 17,
+    "candidates_meeting_all": 2,
+    "pools_searched": 5
+  },
+  "population_n": 17,
+  "sample_n": 17,
+  "versions_pinned": {},
+  "network_destinations": [
+    "api.github.com",
+    "raw.githubusercontent.com",
+    "github.com",
+    "zenodo.org",
+    "api.figshare.com",
+    "nts.clld.org",
+    "synergy.plantgenie.org",
+    "autotyp.clld.org",
+    "afbo.info"
+  ],
+  "deviations_from_plan": [
+    "Unauthenticated api.github.com hit the 60 req/hr rate limit after inspecting initial DH orgs; subsequent single-file README/LICENSE/config reads used raw.githubusercontent.com and github.com HTML pages at <=1 req/s without downloading or executing any code."
+  ],
+  "failures": [
+    "api.github.com returned HTTP 403 rate limit exceeded mid-run (resolved by switching to raw.githubusercontent.com for individual metadata files).",
+    "api.github.com/orgs/Oxford-e-Research-Centre returned HTTP 404 (org slug not found)."
+  ],
+  "time_minutes": 15
+}

@@ -1,0 +1,8 @@
+# CL challenges (~25 phút) — 2026-11-30
+
+| # | Gửi | Claim bị thách | Thách thức | Bằng chứng / nhãn |
+|---|---|---|---|---|
+| 1 | brief + mọi worker | "86 ứng viên, đa số burst 1–5 s, ~10 ms pre-silence = tiếng phòng" | Đếm bằng script: **89** ứng viên; 54 ≤400 ms; 33 <120 ms; 16 ≥1000 ms; chỉ id 48, 61, 88, 89 có 120–400 ms **và** pre-silence ≥300 ms. Log **không** có mức dB hay đặc trưng phổ theo ứng viên → không thể chứng minh mưa/tiếng phòng từ log. Đồng ý với kv. | ĐÃ XÁC MINH (python đọc `candidates[].durMs/preSilenceMs`) |
+| 2 | ka | Tokk onset cần bước nhảy ≥3 dB trong 60 ms | Rule này chặn tiếng đều (mưa tốt), nhưng `ah nhẹ` có thể khởi âm mềm (breathy onset) → có thể bị bỏ. Phải đo trên giọng chủ dự án, không bê nguyên 16 dB/3 dB. Ngoài ra sàn "dâng chậm 1 s" sẽ đuổi theo mưa đều → tốt; nhưng mưa **không đều** (gió giật, giọt to rơi mái tôn) vẫn tạo bước nhảy → cần cổng voicing độc lập với mức. | SUY LUẬN; harmonicity làm điều kiện cần: Chuangsuwanich & Glass 2011 (ĐÃ XÁC MINH) |
+| 3 | coordinator (giả thuyết voicing) | "Tiếng không tuần hoàn như mưa **không bao giờ** mở được cổng" | Quá mạnh. Bài Chuangsuwanich & Glass: harmonicity **một mình** có FAR 56.69% khi miss 1% (EER 12.93%) trên tập nhiễu thật. Tiếng gõ/bíp/TV có pitch vẫn lọt. Voicing là điều kiện **cần**, không đủ; phải AND với jawOpen. | ĐÃ XÁC MINH (Table 1, Interspeech 2011) |
+| 4 | kh | Dùng mặc định Tracky Mouse yaw 60° | 60° là cho **toàn màn hình**, và Tracky Mouse mặc định là chế độ tương đối. Xoay ±30° để tới mép canvas 760 px quá mỏi cho người dùng hạn chế vận động cổ. Đề xuất điểm giữa ±20–22° (≈17–19 px/°) + snap, rồi đo. | SUY LUẬN |

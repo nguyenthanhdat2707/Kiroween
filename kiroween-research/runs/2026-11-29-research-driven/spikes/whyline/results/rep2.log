@@ -1,0 +1,18 @@
+ACCURACY
+  A_overlay                style.css:39   cause    correct          actions=2
+  B_stopPropagation        app.js:93      cause    correct          actions=2
+  C_wrong_guard            app.js:107     cause    correct          actions=2
+  D_stale_closure          app.js:101     cause    correct          actions=2
+  E_swallowed_rejection    app.js:126     cause    correct          actions=2
+  F_theme_ok               null           worked   correct          actions=2
+  G_add_task_ok            null           worked   correct          actions=2
+  bugs correct 5/5; controls correct 2/2
+DETERMINISM all identical across runs
+OVERHEAD (median ms: plain -> traced, ratio)
+  A_overlay                sync 0.224 -> 0.204 (x0.91)   wall 25.39 -> 16.01 (x0.63)  p95 sync 0.376 -> 0.512  records=18
+  B_stopPropagation        sync 2.872 -> 3.904 (x1.36)   wall 14.66 -> 14.38 (x0.98)  p95 sync 7.852 -> 8.596  records=9118
+  C_wrong_guard            sync 0.392 -> 0.360 (x0.92)   wall 11.82 -> 10.30 (x0.87)  p95 sync 0.964 -> 0.628  records=3658
+  D_stale_closure          sync 3.844 -> 4.136 (x1.08)   wall 22.00 -> 21.89 (x0.99)  p95 sync 5.448 -> 8.948  records=8208
+  E_swallowed_rejection    sync 0.360 -> 0.428 (x1.19)   wall 10.23 -> 10.17 (x0.99)  p95 sync 0.672 -> 0.760  records=7298
+  F_theme_ok               sync 3.228 -> 3.492 (x1.08)   wall 17.25 -> 19.86 (x1.15)  p95 sync 5.040 -> 7.088  records=8208
+  G_add_task_ok            sync 5.012 -> 7.272 (x1.45)   wall 14.08 -> 15.14 (x1.07)  p95 sync 9.024 -> 10.724  records=23258

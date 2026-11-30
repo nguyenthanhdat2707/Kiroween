@@ -1,0 +1,5 @@
+Kiroween Rejected Ideas Re-triage — R2 cross-reviewer w1.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-rejected-retriage
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/r2-crossreview.md. They are binding.
+Your target: RUN/w3/findings.md and RUN/w3/challenges.md. Your own R1 output is in RUN/w1/.
+Write only RUN/w1/r2-review.md. Time box 25 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

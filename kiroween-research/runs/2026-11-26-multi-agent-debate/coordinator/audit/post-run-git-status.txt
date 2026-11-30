@@ -1,0 +1,18 @@
+ M kiroween-research/progress/current-state.md
+ M kiroween-research/progress/next-steps.md
+ M kiroween-research/progress/research-log.md
+ M kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/execution-log.md
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/analysis/
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/architecture-tradeoffs.md
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/launch-c2.json
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/product-concepts.md
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/s2-outputs.sha256
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/s2-send-a.json
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/s2-send-b.json
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/s2-send-c.json
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/coordinator/s3-outputs.sha256
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/cross-review/
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/human/
+?? kiroween-research/runs/2026-11-26-mission-heritage-resurrection/prompts/agent-c2-s2-crossreview-spec.md
+?? kiroween-research/runs/2026-11-26-multi-agent-debate/
+?? kiroween-research/runs/2026-11-26-technical-validation/

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ae0870d7-4527-424f-b777-456fa2aa48c8",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/workflow-e1-e5-validation-20261126-210300/candidate.json",
+  "output": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/workflow-e1-e5-validation-20261126-210300/e1-e5-validation.html",
+  "specification": {
+    "sha256": "c5eb5bd4f871e97491f7d6d4ecaca4931fdaf9945c9d3655db144831b7180023",
+    "bytes": 5352
+  },
+  "artifact": {
+    "sha256": "d7e55275fcec78e0a793ab1eae6c4d34817af1ae246e20102eb4715ff86db8e8",
+    "bytes": 855259
+  }
+}

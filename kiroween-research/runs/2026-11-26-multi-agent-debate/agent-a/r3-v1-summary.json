@@ -1,0 +1,131 @@
+{
+  "task": "v1",
+  "executed_by": "A (takeover from D)",
+  "status": "pass",
+  "evidence_type": "experiment",
+  "metrics": {
+    "db_conversion": {
+      "mysql_dump_bytes": 6309469,
+      "sqlite_db_bytes": 6717440,
+      "awk_seconds": 0.177,
+      "sqlite_seconds": 0.956,
+      "tables_total": 9,
+      "tables_row_matched": 9,
+      "views_triggers_procs_dropped": 0,
+      "integrity_check": "ok",
+      "foreign_key_check_errors": 0,
+      "urns_with_underscore": 0
+    },
+    "runs": {
+      "a_baseline_dsn": {
+        "http_200": 0,
+        "sql_pass": 0,
+        "live_pass": 0,
+        "cold_first_page_ms": 447
+      },
+      "a_sapi_only": {
+        "http_200": 4,
+        "sql_pass": 4,
+        "live_pass": 3,
+        "cold_first_page_ms": 449
+      },
+      "a_patched_3_repeats": {
+        "repeats": 3,
+        "all_body_sha256_identical": true,
+        "http_200": 6,
+        "sql_pass": 6,
+        "sql_total": 6,
+        "live_pass": 4,
+        "live_total": 6,
+        "live_mismatch_proven_drift": 2,
+        "php_boot_ms_median": 191,
+        "app_mounted_ms_median": 310,
+        "db_mounted_ms_median": 325,
+        "cold_first_page_ms_median": 429,
+        "request_ms_medians": {
+          "1": 16,
+          "2": 5,
+          "3": 7,
+          "4": 8,
+          "5": 6,
+          "6": 10
+        },
+        "resource_encoded_bytes": 26055911,
+        "resource_count": 132,
+        "peak_js_heap_bytes_median": 26414866,
+        "peak_chrome_rss_sum_kb_median": 1134268
+      }
+    },
+    "patches": {
+      "app_config_hunks": 1,
+      "app_code_hunks": 1,
+      "app_code_hunk_limit": 15,
+      "harness_sapi_hunks": 2,
+      "categories": {
+        "config": 1,
+        "php_version_polyfill": 1,
+        "reusable_sapi_plumbing": 2,
+        "mechanical_sql": 0,
+        "shell": 0
+      }
+    }
+  },
+  "claims_tested": [
+    {
+      "claim_id": "A-C17",
+      "result": "supported",
+      "evidence": "r3-evidence/a-patched-r1-evaluation.json, r2, r3; r3-evidence/kant-app.diff — Kant TSI (app PHP+MySQL thứ 2) chạy đạt 6/6 SQL-derived (3/3 lần lặp) và 4/6 live-derived (2/6 drift có chứng cứ) trên php-wasm 7.4 với 1 hunk code + 1 hunk config + 2 hunk SAPI plumbing. Lưu ý n=2 chỉ chứng minh khả thi trên PHP+MySQL nhẹ, không chứng minh tỷ lệ thành công chung."
+    },
+    {
+      "claim_id": "B-E1+",
+      "result": "supported",
+      "evidence": "r3-v1-report.md §3, §5 — Tái sử dụng được toàn bộ lõi mysql2sqlite + php-wasm 7.4 trên một ứng dụng PHP+MySQL thứ hai, nhưng lộ 2 yêu cầu SAPI mới (chdir cho multi-entry PHP, output_buffering=4096) và polyfill PHP 8→7.4 cần bổ sung vào plumbing chuẩn."
+    },
+    {
+      "claim_id": "C-C24",
+      "result": "supported",
+      "evidence": "r3-evidence/conversion.json, r3-evidence/a-patched-r1-evaluation.json — Kant TSI (Zenodo 22769366, 6,02 MB SQL, CC-BY-4.0 / MIT code) chạy tốt trên php-wasm 7.4 và cho phép đối chiếu live với urncts.eu, tuy nhiên có version drift thực tế giữa dump 2026-09-15 và live 2026-11-27 ở 2/6 route."
+    },
+    {
+      "claim_id": "D-C19",
+      "result": "supported",
+      "evidence": "r3-v1-report.md §3–§5 — Đạt trên lớp ứng dụng PHP đọc dữ liệu nhẹ (n=2), nhưng đồng thời xác nhận cảnh báo của D rằng cần SAPI plumbing riêng cho multi-entry PHP, còn 3 câu SQL MySQL-specific ngoài 6 route mẫu và n=2 chưa chứng minh tổng quát hóa rộng hay khôi phục độc lập E2."
+    },
+    {
+      "claim_id": "A-C13",
+      "result": "unresolved",
+      "evidence": "V1 sử dụng gói Zenodo đã công bố sẵn đầy đủ source + SQL dump; thí nghiệm không kiểm năng lực agent tự tìm hiện vật bị thiếu."
+    },
+    {
+      "claim_id": "D-C25",
+      "result": "unresolved",
+      "evidence": "ID D-C25 không tồn tại trong r1-claims.json của Agent D (chỉ có D-C1..D-C22); nếu ý chỉ C-C25 (Datasette Lite K3b), V1 không chạy Datasette Lite nên chưa kiểm."
+    }
+  ],
+  "versions_pinned": {
+    "php_wasm_package": "@php-wasm/web-7-4@3.1.66",
+    "php_version": "7.4.33",
+    "sqlite_in_php_wasm": "3.51.0",
+    "sqlite3_cli": "3.54.1",
+    "gawk": "5.4.1",
+    "mysql2sqlite_commit": "d14d22ad",
+    "mysql2sqlite_sha256": "2c8bcdb6bb9f46714dc5dab5177bc84bd939a67331b733a6d3a648b5eb587a70",
+    "chromium": "Chromium 158.0.8127.36 Arch Linux",
+    "kant_sql_sha256": "9dd75bd3b28b594c0016c7e98eb98b6d07b6bb6a954b1c7d89430e21bf30589f",
+    "src_package_zip_sha256": "1b5c89117c0a4bd86e9a8e6e4c760d6e24a89462a7f9adb56178b87c7e4efdaa",
+    "kant_baseline_db_sha256": "590ae9ddb2d89825ef3c68330f3b615ad827625c5a52a9be077248fc8b3633bf",
+    "php_7_4_wasm_asyncify_sha256": "fe9aaacbe1740fc2937fcd58c7196f658d56a8ec605820c8efec1a7241cf051c"
+  },
+  "network_destinations": [
+    "None by Agent A (0 live requests; reused 6 pre-fetched captures in scratch/agent-d/v1/live/ from https://urncts.eu/textservice/kant and Zenodo 22769366 downloads in scratch/agent-d/quarantine/)"
+  ],
+  "deviations": [
+    "Không có sai lệch nào so với bản đăng ký trước đã khóa của Agent D (RUN/agent-d/r3-v1-prereg.md). Agent A kế thừa bản đăng ký trước và các bản chụp live của D, tự kiểm lại hash/DB và chạy mới hoàn toàn baseline (a-baseline-dsn), kiểm SAPI (a-sapi-only) và 3 lần chạy sau vá (a-patched-r1..r3) trong sandbox độc lập."
+  ],
+  "failures": [],
+  "time_minutes": {
+    "agent_d_before_takeover": 9,
+    "agent_a_takeover": 11,
+    "total": 20
+  }
+}

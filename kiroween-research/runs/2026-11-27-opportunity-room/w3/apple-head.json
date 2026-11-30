@@ -1,0 +1,82 @@
+[
+  {
+    "url": "https://discussions.apple.com/thread/8487253",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:15 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/7341139",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:17 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/7814292",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:19 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/7491958",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:21 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/7154458",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:23 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/253322672",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:25 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/250932769",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:27 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/251101296",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:29 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/250852440",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:31 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  },
+  {
+    "url": "https://discussions.apple.com/thread/255743439",
+    "exit": 0,
+    "headers": "HTTP/1.1 301 Moved Permanently\nServer: Apple\nContent-Type: text/html\nContent-Length: 162\nLocation: https://support.apple.com\nAccess-Control-Allow-Credentials: true\nAccess-Control-Allow-Headers: *\nAccess-Control-Expose-Headers: *\nX-Frame-Options: SAMEORIGIN\nX-Content-Type-Options: nosniff\nX-HC-BZ-Debug: uab=0;f_rl_s=human; origin_ua_is_bot=0; \nDate: Fri, 27 Nov 2026 08:16:32 GMT\nConnection: keep-alive\nX-Frame-Options: DENY\n\n",
+    "stderr": "",
+    "C_code": "301",
+    "C_location": "https://support.apple.com/"
+  }
+]

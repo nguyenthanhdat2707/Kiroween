@@ -1,0 +1,86 @@
+{
+  "indexed_at_utc": "2026-11-28T19:08:20.233809+00:00",
+  "note": "Data snapshots only; downloaded code not executed; capture time not publication time.",
+  "files": [
+    {
+      "path": "e016-article.html",
+      "bytes": 236235,
+      "sha256": "18fe7b2eb69e99d0df233ce4a026c720b385831879e7dde8171888a76c606951"
+    },
+    {
+      "path": "e016-publication-metadata.txt",
+      "bytes": 274,
+      "sha256": "2285dd013f66069e068fdc0d2e2f7bb1d1deaa4c30511885db48806d928e95d9"
+    },
+    {
+      "path": "e016-fixer-source.html",
+      "bytes": 23797,
+      "sha256": "967942faf2dd000630713877a2cc3311c4e6d52590d8918a4c325f4ffb9dac46"
+    },
+    {
+      "path": "kindle-lab-showcase.epub",
+      "bytes": 51276,
+      "sha256": "d1495fb4284f7e379126054c0a1fad13f88304542de8339b2665d7ba85c7dec2"
+    },
+    {
+      "path": "kindle-lab-showcase-inspection.json",
+      "bytes": 371,
+      "sha256": "f194015dcbbc1c60236644fb0305ddedd7d4861347de820fb845156c47d64088"
+    },
+    {
+      "path": "fastfinge-kindle-note.json",
+      "bytes": 3208,
+      "sha256": "dc4d8910bd914c352b248699d14e3b277f007bbee99f2b0e59c75d2b270916af"
+    },
+    {
+      "path": "fastfinge-screenreader-test.json",
+      "bytes": 4797,
+      "sha256": "008c2df0492ff108c35e28bb0d173886f8efe1f1c663060ffa30804ce4ef6b67"
+    },
+    {
+      "path": "epubtest-kindle-nvda-509.html",
+      "bytes": 25836,
+      "sha256": "7008a613a37a5f2bb830321311a8e14dcf3af79ce167c49fb67e3ad28e5f0547"
+    },
+    {
+      "path": "calibre-mtp-driver.py",
+      "bytes": 39821,
+      "sha256": "204e184e8ff2ba5dd44f379aa3fb91c374f6e71031e4a918a04453979446aaa4"
+    },
+    {
+      "path": "nvda-kindle.py",
+      "bytes": 16459,
+      "sha256": "b35938321132dfe7ed721bec809d86972e07e041dcc40ec6af97fe67263aa7bf"
+    },
+    {
+      "path": "psamim-kindle2anki.py",
+      "bytes": 9905,
+      "sha256": "0695fef303b2cd4de1721a848965b9418e7f024b8cad9f20a71361f7d9d4cf1f"
+    },
+    {
+      "path": "nvda-kindle-release-2026.2.py",
+      "bytes": 16477,
+      "sha256": "62b4ec50e0d0b902710cf2455debb6fdf432d3bdd403adb574c0ad34ba1e6339"
+    },
+    {
+      "path": "nvda-kindle-release-2026.3.1.py",
+      "bytes": 16459,
+      "sha256": "b35938321132dfe7ed721bec809d86972e07e041dcc40ec6af97fe67263aa7bf"
+    },
+    {
+      "path": "epub-tweaker-commit.json",
+      "bytes": 62372,
+      "sha256": "b50c0284a1548a33846fb9a8a2e4e4a0acc1fab7229de89bd827642bf1d6ab85"
+    },
+    {
+      "path": "epubqtools-earlier-xsi-commit.json",
+      "bytes": 5580,
+      "sha256": "59a5608628e794fdb45f9e1bed03addca0e0a7976a11c214da1c3ae1d414ad5a"
+    },
+    {
+      "path": "nvda-addon-catalog.json",
+      "bytes": 11287307,
+      "sha256": "47d1fb9ba458f7af07b1a09019ba4e7df76872de333da7289bddbe00c75862e7"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+ "case-1": "C_wrong_guard",
+ "case-2": "F_theme_ok",
+ "case-3": "A_overlay",
+ "case-4": "E_swallowed_rejection",
+ "case-5": "G_add_task_ok",
+ "case-6": "B_stopPropagation",
+ "case-7": "D_stale_closure"
+}

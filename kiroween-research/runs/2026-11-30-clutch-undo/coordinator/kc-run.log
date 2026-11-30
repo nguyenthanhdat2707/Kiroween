@@ -1,0 +1,171 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Tool Call
+[tool] status: Failed: Tool Call
+[tool] Load steering: evidence
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=disclose_context to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: Load steering: evidence
+[tool] Tool Load
+[tool] status: Completed
+[tool] Load steering: evidence
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=disclose_context to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: Load steering: evidence
+[tool] Load steering: evidence
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=disclose_context to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: Load steering: evidence
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] Code Intelligence
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã viết xong `findings.md`, `signals.md` và `challenges.md` trong `RUN/kc/`. Chưa có phép đo nào trên máy chủ dự án. Mọi hằng số và bài thử trong báo cáo vẫn là đề xuất.
+
+**Phát hiện chính**
+- **Clutch trong mã nguồn mở:** Tracky Mouse, Gameface và Talon chỉ có công tắc tạm dừng hiển thị trạng thái. Không dự án nào có kiểu "khoá con trỏ, quay lại nhìn, rồi mở khoá".
+- **Mở khoá không được làm con trỏ nhảy:**
+  - Tracky Mouse khi tiếp tục thì đưa con trỏ về giữa màn hình.
+  - Gameface bỏ qua 100 vòng lặp đầu nhưng vẫn cập nhật mốc, nên không có bước nhảy.
+  - Con trỏ tuyệt đối của ta cần bù độ lệch lúc mở khoá thay vì đặt lại tâm.
+- **Cách bật/tắt có sẵn để dùng lại:** Tracky Mouse bật/tắt bằng giữ nhắm mắt 2000 ms, có thanh tiến trình tăng giảm đối xứng và âm quét. Tôi đề xuất áp mẫu này cho âm giữ dài `CLUTCH_HOLD_MS` = 700, dài hơn burst tối đa 400 ms của lệnh ngắn.
+- **Khoá tách khỏi Nghỉ:** Khoá giữ nguyên bản xem trước và đóng băng con trỏ. Nghỉ vẫn huỷ bản xem trước như thiết kế cũ.
+- **Undo:** Excalidraw và tldraw đều dùng hai ngăn xếp (undo/redo), mỗi mục là một thao tác đã hoàn tất. Excalidraw chặn Undo khi đang vẽ dở. tldraw có `bailToMark` và `squashToMark` để quay về một mốc xa. Tôi đề xuất:
+  - Undo xoá một hình.
+  - Redo chỉ bằng nút trên màn hình.
+  - Dải lịch sử có "về mốc này" thay cho việc lặp `oo`.
+  - Chỉ "Xoá hết" mới cần xác nhận.
+- **Bài thử cho chủ dự án:** `findings.md` có bài thử L1–L3 và U1–U2, khoảng 10 phút, với ngưỡng đạt/trượt bằng số.
+
+**Giới hạn**
+- Chưa tìm thấy mã bật/tắt hay "wait time" của eViacam, và chưa tìm thấy cử chỉ nào gọi `toggle_active` của Gameface. Hai điểm này ghi CHƯA RÕ.
+- Giấy phép Excalidraw và tldraw chưa mở. Với tldraw tôi chỉ dùng ý tưởng, không chép mã.
+- Không đọc được `signals.md` của agent khác, nên `challenges.md` nhắm vào `final-design.md` thay vì vào lập trường của đồng nghiệp.
+- Hai lần nạp `steering::evidence` bị lỗi quyền. Tôi dùng nhãn bằng chứng theo `common-rules`.
+- Công cụ đọc không trả số dòng nên nguồn được trích theo tên tệp và hàm.
+
+Tôi không tạo tệp tạm. Không có công cụ nào để gọi `worker_done`.
+
+Các tệp trong `RUN/kc/`:
+- `findings.md`
+- `signals.md`
+- `challenges.md`
+KIRO_EXIT=0

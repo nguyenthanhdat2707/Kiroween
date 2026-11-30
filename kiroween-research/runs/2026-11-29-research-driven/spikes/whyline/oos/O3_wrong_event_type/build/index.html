@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pumpkin Patch Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+  <main id="app">
+    <header>
+      <h1>Pumpkin Patch Planner</h1>
+      <button id="theme-toggle">Toggle theme</button>
+    </header>
+
+    <section id="tasks-panel">
+      <h2>Tasks</h2>
+      <div class="row-input">
+        <input id="new-task" placeholder="New task">
+        <button id="add-task">Add task</button>
+      </div>
+      <ul id="task-list"></ul>
+      <button id="export">Export</button>
+    </section>
+
+    <section id="order-panel">
+      <h2>Pumpkin order</h2>
+      <div class="qty">
+        <span>Quantity:</span>
+        <span id="qty-value">1</span>
+        <button id="qty-plus">+</button>
+      </div>
+      <div class="row-input">
+        <input id="coupon" placeholder="Coupon code">
+        <button id="apply-coupon">Apply coupon</button>
+      </div>
+      <p id="price"></p>
+    </section>
+
+    <section id="notes-panel">
+      <h2>Notes</h2>
+      <textarea id="draft" rows="3"></textarea>
+      <p id="draft-status">Not saved</p>
+      <button id="save-draft">Save draft</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

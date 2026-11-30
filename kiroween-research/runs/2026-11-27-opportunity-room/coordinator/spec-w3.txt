@@ -1,0 +1,5 @@
+Kiroween Opportunity Room — P3 reviewer W3.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-27-opportunity-room
+Read and follow, in order: RUN/prompts/p3-common-rules.md, then RUN/prompts/p3-w3.md. They are binding.
+Write only inside RUN/w3/. Output: RUN/w3/p3-review.md.
+Time box 60 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

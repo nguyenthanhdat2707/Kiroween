@@ -1,0 +1,8 @@
+# KM — Improve mouth-opening detection without training a big model (Kiro)
+Owner (30/11): "mouth detection is not perfect yet; a full ML model would do better, but we cannot build one now — how can we improve it?" Bench: `ROOT/docs/experiments/h4/app.js` (uses MediaPipe Face Landmarker blendshapes `jawOpen`, `mouthStretch*`, `mouthPucker`; per-user baseline + comfortable amplitude; thresholds at 25%/50%). Known issues: blendshape MAD ≈0.2 (model card), jawOpen suppressed when head tilts down (Tracky Mouse #97), beard/low light, talking/yawning false triggers.
+Research and recommend, with evidence, cheap improvements usable in a browser now:
+1. **Geometric features from the 478 landmarks**: inner-lip gap / mouth aspect ratio (MAR) normalised by inter-ocular distance or face height; which landmark indices (verify from MediaPipe canonical mesh docs/source); pitch compensation using the pose matrix.
+2. **Personalised few-shot classifier trained in the browser in milliseconds** from calibration samples (e.g. nearest-centroid / kNN / logistic regression over 52 blendshapes + geometric features), including **negative classes recorded during calibration** (rest, talking, smiling, yawning) — the Tokk `background` + per-label distance threshold idea (MIT). Cite related work (e.g. AdaptaFace personalisation results, MAR blink/yawn detection papers).
+3. Temporal logic: hysteresis, minimum open duration, velocity of opening, rejection while head moving fast or face too small/dark.
+4. Lighting/face-quality checks and user prompts.
+Main table: technique · evidence · expected gain · cost (ms, lines of code) · risk. Recommend a concrete pipeline with constants and a 5-minute owner test (open/close 20×, talk 30 s, smile/yawn, head down): numeric pass/fail.

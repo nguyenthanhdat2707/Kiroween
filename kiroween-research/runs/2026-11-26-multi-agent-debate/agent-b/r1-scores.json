@@ -1,0 +1,248 @@
+{
+  "A": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Giải quyết thật bài toán giữ Synergy không server kèm E2, nhưng mới phục vụ 1 app và nặng 227 MB / 1,7 GB RAM.",
+      "claim_ids": ["B-C1", "B-C5", "B-C18"]
+    },
+    "technical_feasibility": {
+      "score": 5,
+      "reason": "Cả K3a (9/10 oracle) lẫn E2 (9/9 khôi phục độc lập) đều đã được kiểm chứng chạy thật.",
+      "claim_ids": ["B-C1", "B-C3"]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Patch gắn cứng với Synergy; chỉ tái sử dụng được khung BagIt E2 và harness php-wasm.",
+      "claim_ids": ["B-C1", "B-C3"]
+    },
+    "originality_reproducibility": {
+      "score": 4.0,
+      "originality_score": 3,
+      "reproducibility_score": 5,
+      "reason": "Originality 3 (đóng gói app nghiên cứu PHP lên Wasm+E2 khá mới); Reproducibility 5 (3/3 lần chạy khớp + E2 độc lập 9/9).",
+      "claim_ids": ["B-C1", "B-C3", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 3,
+      "reason": "Đạt Tech Impl và sản phẩm chạy thật theo Rules §6, nhưng thiếu AI trong sản phẩm và tải 227 MB dễ làm giám khảo chờ lâu.",
+      "claim_ids": ["B-C1", "B-C15", "B-C18"]
+    },
+    "mvp_scope_cost": {
+      "score": 5,
+      "reason": "Lõi kỹ thuật đã xong, chỉ cần 2–3 ngày dựng UI trình diễn và đóng gói E2, chi phí vận hành bằng 0.",
+      "claim_ids": ["B-C1", "B-C3", "B-C15"]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không có AI chạy trong luồng sản phẩm; AI chỉ tham gia lúc agent nghiên cứu vá mã thử nghiệm E5.",
+      "claim_ids": ["B-C1"]
+    },
+    "weighted_total": 3.45,
+    "weighted_total_excl_ai": 3.63
+  },
+  "B": {
+    "practical_value": {
+      "score": 2,
+      "reason": "Bao phủ K1/K3b vốn đã có Ruffle/Datasette sẵn, trong khi K3a thiếu xử lý ngữ nghĩa nên không tự vá app mới được.",
+      "claim_ids": ["B-C2", "B-C6", "B-C9"]
+    },
+    "technical_feasibility": {
+      "score": 3,
+      "reason": "Khung menu tất định dễ làm nhưng không giải được lỗi SQL_CALC_FOUND_ROWS, mất VIEW và treo shell ngoài Synergy.",
+      "claim_ids": ["B-C6", "B-C7"]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Tái sử dụng được lớp intake/licence/E2, nhưng chuyển đổi K3a bị giới hạn vào vài mẫu quy tắc cứng.",
+      "claim_ids": ["B-C6", "B-C7", "B-C9"]
+    },
+    "originality_reproducibility": {
+      "score": 3.0,
+      "originality_score": 2,
+      "reproducibility_score": 4,
+      "reason": "Originality 2 (ghép 3 công cụ sẵn có sau menu rule); Reproducibility 4 (tất định nhưng khó lặp lại trên app PHP lạ).",
+      "claim_ids": ["B-C6", "B-C7", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 2,
+      "reason": "Dễ bị nhìn nhận là bộ menu ghép công cụ sẵn, yếu ở Innovation và thiếu điểm nhấn AI/Kiro trong 3 phút demo.",
+      "claim_ids": ["B-C7", "B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 3,
+      "reason": "Chi phí runtime thấp, nhưng tốn công viết bộ chuyển đổi thủ công rời rạc cho cả 3 nhánh trong 8 ngày.",
+      "claim_ids": ["B-C7", "B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Lựa chọn không sử dụng AI trong sản phẩm.",
+      "claim_ids": ["B-C9"]
+    },
+    "weighted_total": 2.50,
+    "weighted_total_excl_ai": 2.63
+  },
+  "C": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Giải quyết kịch bản danh mục đa dạng kiểu KDL, nhưng gộp nhánh K1 dư thừa và chưa có đủ app mẫu đầu vào (2/17 ở E3).",
+      "claim_ids": ["B-C2", "B-C4", "B-C5", "B-C7"]
+    },
+    "technical_feasibility": {
+      "score": 2,
+      "reason": "Quá tải kỹ thuật cho 8 ngày: 3 engine rời rạc + Discovery + Missing Request + Router + sandbox chạy mã người dùng.",
+      "claim_ids": ["B-C7", "B-C13", "B-C16"]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Thiết kế hướng tái sử dụng rộng, nhưng thực tế bị nghẽn bởi thiếu dump CSDL công khai và sự khác biệt giữa K1/K3a/K3b.",
+      "claim_ids": ["B-C4", "B-C7", "B-C8"]
+    },
+    "originality_reproducibility": {
+      "score": 2.5,
+      "originality_score": 3,
+      "reproducibility_score": 2,
+      "reason": "Originality 3 (tích hợp nhiều lớp nhưng từng phần trùng đối thủ); Reproducibility 2 (AI discovery/routing làm kết quả khó ổn định).",
+      "claim_ids": ["B-C7", "B-C9", "B-C11", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 3,
+      "reason": "Ý tưởng tham vọng theo Innovation, nhưng nguy cơ giao diện phức tạp (trái ý thích gọn của giám khảo) và không chạy mượt kịp 05/12.",
+      "claim_ids": ["B-C15", "B-C16"]
+    },
+    "mvp_scope_cost": {
+      "score": 1,
+      "reason": "Phạm vi 8 khâu × 3 chiến lược vượt xa thời lượng ~8 ngày và đội hình ≤3 người.",
+      "claim_ids": ["B-C13", "B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 3,
+      "reason": "AI hữu ích ở vá mã K3a và nháp chú giải, nhưng bị lạm dụng sang Router/Discovery nơi rule tất định làm tốt hơn.",
+      "claim_ids": ["B-C9", "B-C10"]
+    },
+    "weighted_total": 2.525,
+    "weighted_total_excl_ai": 2.50
+  },
+  "D": {
+    "practical_value": {
+      "score": 1,
+      "reason": "Rủi ro sai lệch âm thầm (mất VIEW, tự viết sai oracle) khiến sản phẩm không đáng tin cho nghiên cứu hay bảo tồn.",
+      "claim_ids": ["B-C6", "B-C11"]
+    },
+    "technical_feasibility": {
+      "score": 1,
+      "reason": "Không kiểm soát được treo vô thời hạn của php-wasm, rò rỉ sandbox và sai số khi thiếu ground truth MySQL.",
+      "claim_ids": ["B-C6", "B-C11", "B-C12", "B-C13"]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Nhận bất kỳ repo nào trên lý thuyết, nhưng tỷ lệ chạy đúng có kiểm chứng trên app lạ chưa rõ và khó tái lập.",
+      "claim_ids": ["B-C11", "B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 2.0,
+      "originality_score": 3,
+      "reproducibility_score": 1,
+      "reason": "Originality 3 (tương đồng agent di trú mã như AWS Transform/Copilot); Reproducibility 1 (tự trị không tất định, dễ trôi spec).",
+      "claim_ids": ["B-C11", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 1,
+      "reason": "Xác suất gãy live demo rất cao, thiếu minh bạch quy trình kiểm chứng theo tiêu chí Tech Impl & Presentation.",
+      "claim_ids": ["B-C11", "B-C15"]
+    },
+    "mvp_scope_cost": {
+      "score": 1,
+      "reason": "Tốn token, chi phí sandbox và thời gian debug hành vi agent ngoài tầm 8 ngày.",
+      "claim_ids": ["B-C11", "B-C16"]
+    },
+    "real_value_of_ai": {
+      "score": 2,
+      "reason": "Tự động hóa tối đa nhưng lỗi tự sinh (sai oracle, sửa bừa) triệt tiêu phần lớn lợi ích.",
+      "claim_ids": ["B-C11"]
+    },
+    "weighted_total": 1.35,
+    "weighted_total_excl_ai": 1.32
+  },
+  "E1": {
+    "practical_value": {
+      "score": 4,
+      "reason": "Đánh trúng khoảng trống web+DB hết grant (K3a), có đường lùi K3b giữ dữ liệu khi quá ngưỡng vá và chế độ subset giảm RAM/tải.",
+      "claim_ids": ["B-C1", "B-C5", "B-C14", "B-C16", "B-C18"]
+    },
+    "technical_feasibility": {
+      "score": 4,
+      "reason": "Kế thừa trọn vẹn kết quả E4/E5/E2, bỏ nhánh K1 rời rạc và bỏ bước crawler tự tìm dump; còn ẩn số khả năng áp dụng cho app PHP thứ 2.",
+      "claim_ids": ["B-C1", "B-C3", "B-C16", "B-C17"]
+    },
+    "reusability": {
+      "score": 4,
+      "reason": "Phục vụ trực tiếp lớp ứng dụng PHP/MySQL cũ (chiếm tỷ trọng lớn ở đại học/DH) kèm Datasette fallback cho mọi dump SQLite.",
+      "claim_ids": ["B-C14", "B-C16", "B-C17"]
+    },
+    "originality_reproducibility": {
+      "score": 4.0,
+      "originality_score": 4,
+      "reproducibility_score": 4,
+      "reason": "Originality 4 (workbench K3a→K3b fallback + Thẻ độ trung thực tách lớp + BagIt E2 chưa có sản phẩm phủ trọn); Reproducibility 4 (cổng và oracle tất định, diff khóa hash).",
+      "claim_ids": ["B-C3", "B-C9", "B-C10", "B-C14"]
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Mạnh đều 5 tiêu chí Rules §6: vấn đề rõ (Impact), Kiro specs/hooks + AI patcher (Tech Impl), luồng 1 trục gọn (Design), video <3 phút thuyết phục (Presentation).",
+      "claim_ids": ["B-C10", "B-C15", "B-C16"]
+    },
+    "mvp_scope_cost": {
+      "score": 4,
+      "reason": "Vừa khít 8 ngày nếu khóa vào 1 họ stack (PHP/MySQL) với kill-gate ngày 2; chạy client-side nên phí server gần 0.",
+      "claim_ids": ["B-C16", "B-C17", "B-C20"]
+    },
+    "real_value_of_ai": {
+      "score": 4,
+      "reason": "AI đặt đúng điểm tạo giá trị đo được (vá 8+ hunk vượt mysql2sqlite, đề xuất oracle) dưới kiểm soát duyệt của người dùng.",
+      "claim_ids": ["B-C6", "B-C10"]
+    },
+    "weighted_total": 4.00,
+    "weighted_total_excl_ai": 4.00
+  },
+  "E2": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Đem lại trải nghiệm trình diễn mượt (so sánh K3a vs K3b + Thẻ độ trung thực + tải gói E2), nhưng không cho phép xử lý app mới tự động.",
+      "claim_ids": ["B-C1", "B-C3", "B-C19"]
+    },
+    "technical_feasibility": {
+      "score": 5,
+      "reason": "Mọi phần tử chạy thật đã được kiểm chứng xong ở E4/E5/E2, gần như 0 rủi ro sập kỹ thuật.",
+      "claim_ids": ["B-C1", "B-C3", "B-C19"]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Chỉ tái sử dụng ở mức template Thẻ độ trung thực và quy chuẩn đóng gói BagIt E2.",
+      "claim_ids": ["B-C3", "B-C19"]
+    },
+    "originality_reproducibility": {
+      "score": 4.0,
+      "originality_score": 3,
+      "reproducibility_score": 5,
+      "reason": "Originality 3 (đặt K3a cạnh K3b và Fidelity Card rất rõ ràng); Reproducibility 5 (đóng gói tĩnh kiểm chứng trước 100%).",
+      "claim_ids": ["B-C1", "B-C3", "B-C14", "B-C19"]
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Rất mạnh về Design & Presentation (chạy ngay, không lỗi upload), Kiro dùng sâu ở khâu chế tác; hơi yếu ở tính mới nếu chỉ có 1–2 ca dựng sẵn.",
+      "claim_ids": ["B-C15", "B-C19"]
+    },
+    "mvp_scope_cost": {
+      "score": 5,
+      "reason": "Phạm vi cực kỳ an toàn cho 8 ngày và chi phí bằng 0 trên static host.",
+      "claim_ids": ["B-C16", "B-C19"]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "AI chủ yếu hỗ trợ lúc xây dựng bằng Kiro và nháp chú giải tĩnh, không tạo năng lực xử lý động trong sản phẩm.",
+      "claim_ids": ["B-C19"]
+    },
+    "weighted_total": 3.65,
+    "weighted_total_excl_ai": 3.79
+  }
+}

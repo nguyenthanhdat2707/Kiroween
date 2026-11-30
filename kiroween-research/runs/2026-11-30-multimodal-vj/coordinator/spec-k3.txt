@@ -1,0 +1,5 @@
+Kiroween multimodal Vocal Joystick research — R1 worker k3.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/k3.md. They are binding (incl. the Debate section).
+Write only inside RUN/k3/. Outputs: RUN/k3/signals.md (early, with your position), RUN/k3/challenges.md, RUN/k3/findings.md.
+Time box 30 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

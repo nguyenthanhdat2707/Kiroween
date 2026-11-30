@@ -1,0 +1,100 @@
+bank total_tags= 51
+    25 noun sloping land (especially the slope beside a body of water); "they pulled the canoe up on t
+    20 noun a financial institution that accepts deposits and channels the money into lending activiti
+    2 verb tip laterally; "the pilot had to bank the aircraft"
+bat total_tags= 16
+    11 verb strike with, or as if with a baseball bat; "bat the ball"
+    2 verb wink briefly; "bat one's eyelids"
+    2 noun nocturnal mouselike mammal with forelimbs modified to form membranous wings and anatomical
+light total_tags= 189
+    46 noun (physics) electromagnetic radiation that can produce a visual sensation; "the light was fi
+    23 noun any device serving as a source of illumination; "he stopped the car and turned off the lig
+    14 adj of comparatively little physical weight or density; "a light load"; "magnesium is a light 
+spring total_tags= 58
+    25 noun the season of growth; "the emerging buds were a sure sign of spring"; "he will hold office
+    15 verb move forward by leaps and bounds; "The horse bounded across the meadow"; "The child leapt 
+    5 verb develop into a distinctive entity; "our plans began to take shape"
+bark total_tags= 7
+    4 noun tough protective covering of the woody stems and roots of trees and other woody plants
+    1 verb speak in an unfriendly tone; "She barked into the dictaphone"
+    1 noun a noise resembling the bark of a dog
+match total_tags= 49
+    16 verb be compatible, similar or consistent; coincide in their characteristics; "The two stories 
+    12 verb provide funds complementary to; "The company matched the employees' contributions"
+    6 verb bring two objects, ideas, or people together; "This fact is coupled to the other one"; "Ma
+right total_tags= 208
+    41 noun an abstract idea of that which is due to a person or governmental body by law or tradition
+    27 noun location near or direction toward the right side; i.e. the side to the south when a person
+    20 adj free from error; especially conforming to fact or truth; "the correct answer"; "the correc
+present total_tags= 234
+    60 adj temporal sense; intermediate between past and future; now existing or happening or in cons
+    40 verb give an exhibition of to an interested audience; "She shows her dogs frequently"; "We will
+    39 adj being or existing in a specified place; "the murderer is present in this room"; "present a
+fall total_tags= 144
+    43 verb descend in free fall under the influence of gravity; "The branch fell from the tree"; "The
+    21 verb move downward and lower, but not necessarily all the way; "The temperature is going down";
+    16 verb pass suddenly and passively into a state of body or mind; "fall into a trap"; "She fell il
+plant total_tags= 111
+    63 noun buildings for carrying on industrial labor; "they built a large plant to manufacture autom
+    37 noun (botany) a living organism lacking the power of locomotion
+    8 verb put or set (seeds, seedlings, or plants) into the ground; "Let's plant flowers in the gard
+date total_tags= 34
+    23 noun the specified day of the month; "what is the date today?"
+    3 noun a participant in a date; "his date never stopped talking"
+    3 noun a meeting arranged in advance; "she asked how to avoid kissing at the end of a date"
+kind total_tags= 130
+    126 noun a category of things distinguished by some common characteristic or quality; "sculpture is
+    4 adj having or showing a tender and considerate and helpful nature; used especially of persons 
+    0 adj agreeable, conducive to comfort; "a dry climate kind to asthmatics"; "the genial sunshine"
+mean total_tags= 304
+    93 verb mean or intend to express or convey; "You never understand what I mean!"; "what do his wor
+    89 verb have as a logical consequence; "The water shortage means that we have to stop taking long 
+    43 verb denote or connote; "`maison' means `house' in French"; "An example sentence would show wha
+rock total_tags= 26
+    14 noun a lump or mass of hard consolidated mineral matter; "he threw a rock at me"
+    6 verb move back and forth or sideways; "the ship was rocking"; "the tall building swayed"; "She 
+    6 noun material consisting of the aggregate of minerals like those making up the Earth's crust; "
+train total_tags= 62
+    24 noun public transport provided by a line of railway cars coupled together and drawn by a locomo
+    14 verb create by training and teaching; "The old master is training world-class violinists"; "we 
+    9 verb undergo training or instruction in preparation for a particular role, function, or profess
+tie total_tags= 39
+    13 verb fasten or secure with a rope, string, or cord; "They tied their victim to the chair"
+    5 verb finish a game with an equal number of points, goals, etc.; "The teams drew a tie"
+    5 noun neckwear consisting of a long narrow piece of material worn (mostly by men) under a collar
+pupil total_tags= 9
+    8 noun a learner who is enrolled in an educational institution
+    1 noun the contractile aperture in the center of the iris of the eye; resembles a large black dot
+    0 noun a young person attending school (up through senior high school)
+well total_tags= 161
+    76 adv (often used as a combining form) in a good or proper or satisfactory manner or to a high s
+    30 adv thoroughly or completely; fully; often used as a combining form; "The problem is well unde
+    16 adv indicating high probability; in all likelihood; "I might well do it"; "a mistake that coul
+key total_tags= 30
+    14 noun metal device shaped in such a way that when it is inserted into the appropriate lock the l
+    8 adj serving as an essential component; "a cardinal rule"; "the central cause of the problem"; 
+    4 noun something crucial for explaining; "the key to development is economic integration"
+current total_tags= 35
+    17 adj occurring in or belonging to the present time; "current events"; "the current topic"; "cur
+    11 noun a flow of electricity through a conductor; "the current was measured in amperes"
+    6 noun a steady flow of a fluid (usually from natural causes); "the raft floated downstream on th
+close total_tags= 192
+    38 adj at or within a short distance in space or time or having elements near each other; "close 
+    32 verb move so that an opening or passage is obstructed; make shut; "Close the door"; "shut the w
+    23 adj close in relevance or relationship; "a close family"; "we are all...in close sympathy with
+hard total_tags= 98
+    37 adj not easy; requiring great physical or mental effort to accomplish or comprehend or endure;
+    20 adj dispassionate; "took a hard look"; "a hard bargainer";
+    15 adj resisting weight or pressure
+duck total_tags= 17
+    10 verb to move (the head or body) quickly downwards or away; "Before he could duck, another stone
+    4 noun small wild or domesticated web-footed broad-billed swimming bird usually having a depresse
+    3 verb submerge or plunge suddenly
+line total_tags= 204
+    51 noun a formation of people or things one beside another; "the line of soldiers advanced with th
+    20 noun a mark that is long relative to its width; "He drew a line on the chart"
+    15 noun a formation of people or things one behind another; "the line stretched clear around the c
+mouse total_tags= 14
+    14 noun any of numerous small rodents typically resembling diminutive rats having pointed snouts a
+    0 verb to go stealthily or furtively; "..stead of sneaking around spying on the neighbor's house"
+    0 verb manipulate the mouse of a computer

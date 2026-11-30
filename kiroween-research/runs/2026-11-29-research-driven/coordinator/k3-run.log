@@ -1,0 +1,137 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+I'll start with the award lists and program pages in parallel.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+USENIX returned a usable list. Next I'll check the other award pages and program sources.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+Most guessed award URLs returned 404. I'll switch to the program sources, which have public APIs.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+OpenAlex works and NASA's catalog loads. I'll follow the SIGIR redirect (new origin, so it needs its own fetch), pull NASA catalog entries, and check OpenAlex for classic-paper awards outside computing.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+The SIGIR page has no winner list, and the NASA search page returns no results. Next I'll check Wikipedia for the status of the ended platforms and the award list.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+PlanetLab and Systrace both check out from Wikipedia. Next I'll try the NSF public award API and a few more ended-platform pages.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+Mesos is confirmed retired in 2025. I'll check a few more ended-testbed pages before I write the catalog.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+I have about 20 rows with evidence. Before writing, I'll try to open a few primary paper pages so some rows can carry the XM label.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+I'll write the catalog and coverage files now. The sweep reached 20 rows, short of the 40-row target, and I'll record that gap in coverage.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Đã nhận quy tắc workspace. Tôi vẫn chỉ ghi trong `k3/` theo quy tắc P1b, và viết `coverage.md` bằng tiếng Việt.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Đã ghi xong `k3/catalog.md` (20 dòng) và `k3/coverage.md`. Tôi dừng ở 20 dòng, chưa đạt mục tiêu 40.
+
+- **Lý do dừng sớm:** Hầu hết trang giải thưởng ngoài USENIX trả về 404 hoặc timeout. Kênh chương trình kết thúc (NIH, NSF, DARPA, CORDIS) gần như không có dữ liệu dùng được. Các dòng cuối lặp lại một mẫu.
+- **Nhãn:** Chỉ 2/20 dòng (10%) là XM. Mục tiêu là 40%. 11/20 dòng có practice ≤ M3 (55%), đạt mục tiêu.
+- **Lĩnh vực:** 19 dòng thuộc Computer Science hoặc Engineering. Không có dòng y sinh hay tâm lý vì các nguồn đã mở không có danh sách giải tương ứng.
+- **Quy tắc workspace:** Tôi chỉ ghi trong `k3/` theo quy tắc P1b. Không tạo file trong `progress/`, `competition/` hay các thư mục khác của `kiroween-research`, vì quy tắc P1b cấm ghi ngoài thư mục run của mình.
+- **Nội dung bất thường:** Một trang OpenAlex có thông báo hướng dẫn agent gửi POST để tạo API key. Tôi không làm theo và đã ghi vào mục failures trong `coverage.md`.
+K3_EXIT=0

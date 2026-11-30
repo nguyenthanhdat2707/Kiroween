@@ -1,0 +1,407 @@
+[
+  {
+    "case_id": "V4-01",
+    "name": "Synergy (E3 intake)",
+    "retirement_status": "retired",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": [],
+    "tech_blockers_k3b": [],
+    "user_relied_behaviours": [
+      "Gene Search & Details (annotations, expression, motifs)",
+      "Interactive Co-expression Network Viewer (Cytoscape)",
+      "Gene Basket & GO/motif enrichment + MEME/TOMTOM (Python 2.7; tỷ trọng dùng thực tế CHƯA RÕ ở E3)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "CHƯA RÕ",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [
+      "Xác nhận từ tác giả/operator liệu MEME/TOMTOM (Python 2.7) là tính năng lõi hay phụ",
+      "Xác nhận kích thước giải nén của dump .sql.gz và tập oracle kỳ vọng"
+    ],
+    "evidence": "TV/w2/results.csv hàng 2; TV/w2/report.md §2 (kích thước giải nén CHƯA RÕ, tương thích PHP 7.4 CHƯA RÕ); README maehler/Synergy."
+  },
+  {
+    "case_id": "V4-02",
+    "name": "Nijmegen Typological Survey (NTS)",
+    "retirement_status": "retired",
+    "rights_status": "nc_or_nd_restricted",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["rights_blocked", "py2_or_native_core"],
+    "tech_blockers_k3b": ["rights_blocked"],
+    "user_relied_behaviours": [
+      "Tra cứu/lọc bảng đặc trưng loại hình học ngôn ngữ trên 20 bảng CSV chuẩn CLLD (6,212 MB)"
+    ],
+    "core_value_class": "data_access_query",
+    "k3a_preserves_core": "yes",
+    "k3b_preserves_core": "yes",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 3 (Zenodo CC-BY-NC-ND-2.0, GitHub CC-BY-NC-2.0); TV/w2/report.md §2; README clld/nts."
+  },
+  {
+    "case_id": "V4-03",
+    "name": "Text Service Infrastructure: Kant DB + SRC",
+    "retirement_status": "active_live",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired"],
+    "tech_blockers_k3b": ["active_not_retired"],
+    "user_relied_behaviours": [
+      "Truy vấn văn bản CTS đang phục vụ trực tiếp tại https://urncts.eu/ (xuất bản 2026-09-15)"
+    ],
+    "core_value_class": "data_access_query",
+    "k3a_preserves_core": "yes",
+    "k3b_preserves_core": "yes",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 4 (live tại urncts.eu, kant.sql 6,02 MB, CC-BY-4.0)."
+  },
+  {
+    "case_id": "V4-04",
+    "name": "AfBo legacy (clld/waab)",
+    "retirement_status": "active_superseded",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": true,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump"],
+    "tech_blockers_k3b": ["active_not_retired"],
+    "user_relied_behaviours": [
+      "Tra cứu dữ liệu mượn phụ tố ngôn ngữ học (nay được thay bằng bản sống https://afbo.info)"
+    ],
+    "core_value_class": "data_access_query",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "yes",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 5 (active live successor afbo.info, initializedb gắn cứng glottolog3)."
+  },
+  {
+    "case_id": "V4-05",
+    "name": "AUTOTYP CLLD (clld/autotyp)",
+    "retirement_status": "retired",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": true,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["incomplete_repo_or_schema_mismatch", "no_loadable_dump", "py2_or_native_core"],
+    "tech_blockers_k3b": [],
+    "user_relied_behaviours": [
+      "Tra cứu và đối chiếu bảng biến đa dạng ngữ pháp AUTOTYP + xuất CLDF (12,34 MB CC-BY-4.0)"
+    ],
+    "core_value_class": "data_access_query",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "yes",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 6 (thiếu development.ini, lệch schema 2015 vs 2023, autotyp-data-v1.1.1.zip 12,34 MB CC-BY-4.0); README clld/autotyp."
+  },
+  {
+    "case_id": "V4-06",
+    "name": "Derrida's Margins (derrida-django)",
+    "retirement_status": "retired",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": true,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["no_loadable_dump", "ext_service_solr_es_iiif"],
+    "tech_blockers_k3b": [],
+    "user_relied_behaviours": [
+      "Tìm kiếm toàn văn chú giải bên lề (Apache Solr) gắn với trình xem ảnh trang sách IIIF (djiffy)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 7 (CSV/JSON phái sinh CC-BY trên Princeton Data Commons; cần Solr + IIIF djiffy); README derrida-django."
+  },
+  {
+    "case_id": "V4-07",
+    "name": "The Winthrop Family (winthrop-django)",
+    "retirement_status": "retired",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["no_loadable_dump", "rights_blocked", "ext_service_solr_es_iiif"],
+    "tech_blockers_k3b": ["no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Phân tích thư viện John Winthrop Jr. qua tìm kiếm Solr và ảnh trang sách IIIF (djiffy)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 8 (không dump CSDL, cần Solr + IIIF djiffy); README winthrop-django."
+  },
+  {
+    "case_id": "V4-08",
+    "name": "Community of the Realm of Scotland (ctrs-django)",
+    "retirement_status": "active_superseded",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump", "rights_blocked"],
+    "tech_blockers_k3b": ["active_not_retired", "no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": ["CHƯA RÕ (đã thay thế bởi repo hoạt động kingsdigitallab/cotr)"],
+    "core_value_class": "CHƯA RÕ",
+    "k3a_preserves_core": "CHƯA RÕ",
+    "k3b_preserves_core": "CHƯA RÕ",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 9 (superseded by kingsdigitallab/cotr, không dump công khai)."
+  },
+  {
+    "case_id": "V4-09",
+    "name": "Archetype: Scriba (archetype-scriba)",
+    "retirement_status": "retired",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["no_loadable_dump", "rights_blocked", "ext_service_solr_es_iiif", "py2_or_native_core"],
+    "tech_blockers_k3b": ["no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Chú giải cổ tự học trực quan trên ảnh bản thảo qua DigiPal và máy chủ ảnh IIPImage"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 10 (Python 2.7, cần digipal + IIPImage); README archetype-scriba."
+  },
+  {
+    "case_id": "V4-10",
+    "name": "The Values of French (tvof-django)",
+    "retirement_status": "CHƯA RÕ",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["no_loadable_dump", "rights_blocked"],
+    "tech_blockers_k3b": ["no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": ["CHƯA RÕ (README mô tả dự án văn học Pháp trung đại trên Django, Figshare 11907255 có 0 tệp)"],
+    "core_value_class": "CHƯA RÕ",
+    "k3a_preserves_core": "CHƯA RÕ",
+    "k3b_preserves_core": "CHƯA RÕ",
+    "missing_artifacts_requested": [
+      "Xác nhận trạng thái đã ngừng vận hành hay còn sống (tvof.ac.uk)",
+      "Dump PostgreSQL + giấy phép dữ liệu SPDX",
+      "Mô tả luồng tra cứu/tính năng cốt lõi người dùng dựa vào"
+    ],
+    "evidence": "TV/w2/results.csv hàng 11 (không archived trên GitHub, Figshare 0 tệp, không daemon ngoài nêu rõ); README tvof-django."
+  },
+  {
+    "case_id": "V4-11",
+    "name": "Archetype: Voynich Palaeography (Zenodo 18827108)",
+    "retirement_status": "active_live",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired", "py2_or_native_core", "size_gt_200mb"],
+    "tech_blockers_k3b": ["active_not_retired", "size_gt_200mb"],
+    "user_relied_behaviours": [
+      "Chú giải cổ tự bản thảo Voynich kèm bộ ảnh 1.812,6 MB (mới xuất bản 2026-03-01)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 12 (mới xuất bản 2026-03-01, Python 2.7, 1.812,6 MB ảnh)."
+  },
+  {
+    "case_id": "V4-12",
+    "name": "Open Context",
+    "retirement_status": "active_live",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["active_not_retired", "size_gt_200mb", "ext_service_solr_es_iiif"],
+    "tech_blockers_k3b": ["active_not_retired", "size_gt_200mb"],
+    "user_relied_behaviours": [
+      "Xuất bản và truy vấn dữ liệu khảo cổ học quy mô lớn (2,8–4,8 GB) qua Solr/API đang vận hành"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 13 (actively maintained 2025-09-04, dump 2,8–4,8 GB, Solr)."
+  },
+  {
+    "case_id": "V4-13",
+    "name": "Portable Antiquities Scheme (findsorguk)",
+    "retirement_status": "active_superseded",
+    "rights_status": "nc_or_nd_restricted",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump", "rights_blocked", "ext_service_solr_es_iiif"],
+    "tech_blockers_k3b": ["active_not_retired", "no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Ghi nhận và tìm kiếm cổ vật (>1,5 triệu bản ghi, Solr, tọa độ nhạy cảm cần phê duyệt) tại finds.org.uk"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 14 (bản mới đang sống finds.org.uk, vị trí nhạy cảm không công khai dump, Solr); README findsorguk."
+  },
+  {
+    "case_id": "V4-14",
+    "name": "Texcavator (texcavator)",
+    "retirement_status": "active_superseded",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": true
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump", "rights_blocked", "ext_service_solr_es_iiif"],
+    "tech_blockers_k3b": ["active_not_retired", "no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Khai phá văn bản & trực quan hóa kho báo Royal Library qua Elasticsearch (đã thay bởi I-analyzer/Textcavator)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 15 (kế nhiệm bởi Textcavator/I-analyzer, Elasticsearch + kho báo hạn chế); README texcavator."
+  },
+  {
+    "case_id": "V4-15",
+    "name": "ECCE (acdh-oeaw/ecce)",
+    "retirement_status": "retired",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["no_loadable_dump", "rights_blocked"],
+    "tech_blockers_k3b": ["no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Truy vấn/khám phá tập dữ liệu ngôn ngữ ~300.000 token đã giải chuẩn hóa (denormalized) từ Access DB"
+    ],
+    "core_value_class": "data_access_query",
+    "k3a_preserves_core": "CHƯA RÕ",
+    "k3b_preserves_core": "yes",
+    "missing_artifacts_requested": [
+      "Bộ dump dữ liệu data/access-export (hoặc SQLite dump) từ ACDH-OEAW",
+      "Giấy phép dữ liệu SPDX (mã nguồn đã có MIT)",
+      "Xác nhận người dùng chỉ cần tra cứu bảng token (~300k dòng) qua K3b thay vì UI Django"
+    ],
+    "evidence": "TV/w2/results.csv hàng 16 (MIT, archived, retired); README acdh-oeaw/ecce ('denormalized... To ease querying', ~300k Tokens, không dùng Solr/IIIF)."
+  },
+  {
+    "case_id": "V4-16",
+    "name": "La Sfera (chnm/lasfera)",
+    "retirement_status": "active_superseded",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump", "rights_blocked"],
+    "tech_blockers_k3b": ["active_not_retired", "no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Đối chiếu dị bản bản thảo thơ lịch sử kèm trình xem ảnh Mirador/Tify và bản đồ (đã chuyển sang performant-software/lasfera)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "CHƯA RÕ",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 17 (chuyển phát triển sang performant-software/lasfera, không LICENSE, không dump); README chnm/lasfera."
+  },
+  {
+    "case_id": "V4-17",
+    "name": "TopicsExplorer (DARIAH-DE/TopicsExplorer)",
+    "retirement_status": "active_live",
+    "rights_status": "missing_or_unknown",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": false,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": ["active_not_retired", "no_loadable_dump", "rights_blocked"],
+    "tech_blockers_k3b": ["active_not_retired", "no_public_data_at_all", "rights_blocked"],
+    "user_relied_behaviours": [
+      "Chạy mô hình chủ đề LDA và trực quan hóa trên tập văn bản do người dùng tự nạp (v3 đang phát triển bằng Node/Rust)"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "no",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w2/results.csv hàng 18 (không archived, không LICENSE, không dataset đóng gói); README DARIAH-DE/TopicsExplorer."
+  },
+  {
+    "case_id": "V4-18",
+    "name": "Synergy (E5 post-conversion & runtime)",
+    "retirement_status": "retired",
+    "rights_status": "open_compatible",
+    "artifacts_present": {
+      "source": true,
+      "loadable_db_dump": true,
+      "derived_data_only": false,
+      "external_asset_needed": false
+    },
+    "tech_blockers_k3a": [],
+    "tech_blockers_k3b": [],
+    "user_relied_behaviours": [
+      "Tra cứu gene/motif/datatables (VIEW REGEXP), đồ thị mạng Cytoscape (494 node/778 edge), Flot expression, giỏ basket (đạt 9/10 oracle E5); phần phụ Python 2.7/MEME bị mất"
+    ],
+    "core_value_class": "interactive_app_behaviour",
+    "k3a_preserves_core": "partial_core_intact",
+    "k3b_preserves_core": "no",
+    "missing_artifacts_requested": [],
+    "evidence": "TV/w3/e5/report.md (php-wasm 7.4 chạy 9/10 oracle với 8 hunk, SQL text 151,1 MB → SQLite 211,0 MB, 16/16 bảng + 4 VIEW, Python 2/MEME lost)."
+  }
+]

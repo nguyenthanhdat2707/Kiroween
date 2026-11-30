@@ -1,0 +1,28 @@
+--- webworker.orig.js	2026-11-26 12:33:04.227988549 +0700
++++ webworker.js	2026-11-26 12:33:04.238582626 +0700
+@@ -11,7 +11,7 @@
+ // those blocks must contain no backticks and no "${".
+ 
+ const PYODIDE_VERSION = "314.0.8";
+-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
++const PYODIDE_URL = `${self.location.origin}/pyodide/`; // E4 harness patch: local mirror of jsDelivr v${PYODIDE_VERSION}/full/
+ // ?sqlite=3.54.1 swaps the SQLite built into Pyodide for that version, using
+ // a pysqlite3 wheel built by https://github.com/datasette/pysqlite3-wasm-wheels
+ // wheels.json at this URL lists the wheels, with paths relative to it.
+@@ -985,6 +985,7 @@
+ 
+ 
+ import micropip
++micropip.set_index_urls(["http://127.0.0.1:8765/dsl/pypi/{package_name}/index.json"])  # E4 harness patch: offline PyPI mirror
+ import importlib, importlib.metadata
+ import site
+ if settings["sqlite_wheel_url"]:
+--- index.orig.js.html	2026-11-26 12:33:04.229988520 +0700
++++ index.html	2026-11-26 12:33:04.241988353 +0700
+@@ -193,5 +193,6 @@
+ <iframe id="datasette" title="Datasette"></iframe>
+ 
+ <script src="shell.js"></script>
++<script src="e4-measure.js"></script>
+ </body>
+ </html>

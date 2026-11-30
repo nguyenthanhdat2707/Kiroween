@@ -1,0 +1,130 @@
+[
+  {
+    "target_claim_id": "B-C5",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Mở trực tiếp RES/runs/2026-11-26-mission-heritage-resurrection/agent-b/business-and-sustainability.md xác nhận ý chính về H0 và KDL (~100 dự án, SLA) là đúng, nhưng Agent B bị trôi nhãn và trích dẫn: số liệu Ruffle 77.723 Firefox user được báo cáo gốc gắn nhãn SUY LUẬN (snippet, B-C19 dòng 90/130) chứ không phải ĐÃ XÁC MINH, và SLA £2.000/năm là B-C48 trong product-concepts.md (trong nguồn gốc B-C5 là nghiên cứu link rot của Pew).",
+    "would_change_decision": false,
+    "refuting_experiment": "Kiểm chứng thực địa bằng khảo sát/email tới 3–5 kỹ sư DH/RSE (KDL, tác giả Synergy) để bác bỏ giả thuyết H0."
+  },
+  {
+    "target_claim_id": "B-C6",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Đối chiếu trực tiếp w3/e5/report.md và w3/report.md xác nhận đầy đủ cả ba lỗi thực nghiệm: mysql2sqlite âm thầm bỏ 4 VIEW với rc=0, php-wasm treo vô hạn khi gọi shell chưa cài spawn handler, và Pyodide 314.0.8 thiếu Python 2 và wheel zope.interface.",
+    "would_change_decision": true,
+    "refuting_experiment": "Chạy thử bộ chuyển đổi tất định (script khôi phục VIEW + setSpawnHandler + AST rules) trên Synergy và Kant TSI để xem còn bao nhiêu lỗi phải vá bằng tay/AI."
+  },
+  {
+    "target_claim_id": "B-C10",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "Agent B tự gắn B-C10 nhãn GIẢ THUYẾT nhưng lại chấm Real value of AI = 4/5 cho B-E1 trong r1-scores.json. Thực tế 7/8 hunk của Synergy là lỗi cơ học (1 shell call xử lý bằng setSpawnHandler + 6 SQL idioms lặp lại), nên chưa có bằng chứng AI vượt trội đáng kể so với quy tắc tĩnh.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-5: Ablation AI patch & oracle proposer vs quy tắc tất định trên Synergy và Kant TSI (2–3 giờ); nếu AI không giảm ≥25% công review hoặc sinh lỗi mới thì bỏ AI khỏi runtime."
+  },
+  {
+    "target_claim_id": "B-C16",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Phù hợp với bằng chứng E1 (falsifier K1), E3 (2/17 ứng viên) và hạn nộp 05/12/2026 trong RES/competition/rules.md: xây trọn Option C (K3a+K3b+K1) trong 8 ngày có rủi ro vỡ phạm vi rất cao, cắt K1 là đúng.",
+    "would_change_decision": true,
+    "refuting_experiment": "Chứng minh một prototype chạy đủ cả 3 nhánh K1+K3a+K3b kèm E2 và kiểm chứng sạch giấy phép trong ≤5 ngày."
+  },
+  {
+    "target_claim_id": "B-C18",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "Số liệu 227,3 MB / 1,72 GB RSS đã xác minh trong w3/e5/report.md, nhưng kế hoạch MVP của B giả định cắt tập con 200 gene dễ dàng mà chưa kiểm tác động lên khóa ngoại/mạng đồng biểu hiện (corr, sample_gene, promoter_motif) và bỏ sót giới hạn tệp 100 MiB của GitHub.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-3: Chạy VACUUM, lọc index phụ, nén gzip/Brotli và thử trích tập con bảo toàn FK trên synergy.db rồi chạy lại 10 oracle + đo RSS (3 giờ)."
+  },
+  {
+    "target_claim_id": "C-C4",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Mở trực tiếp https://raw.githubusercontent.com/WordPress/sqlite-database-integration/trunk/packages/mysql-on-sqlite/README.md (26/11/2026) xác nhận: driver thuần PHP, API tương thích PDO MySQL, GPL-2.0-or-later, PHP 7.2+, và README ghi rõ chưa hỗ trợ prepared statements, parameter binding và multi-statement queries.",
+    "would_change_decision": false,
+    "refuting_experiment": "Chạy bộ truy vấn thực tế của CodeIgniter (kể cả VIEW và query binding nếu có) qua WP_MySQL_On_SQLite để đo tỷ lệ lỗi."
+  },
+  {
+    "target_claim_id": "C-C5",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Giả thuyết thay 6/8 hunk E5 bằng MySQL-on-SQLite gặp hai cản trở lớn đã kiểm nguồn: (1) FSF phân loại OSL-3.0 (lõi CodeIgniter 3.0-dev) là KHÔNG tương thích với GPL-2.0 (mysql-on-sqlite), nên nhúng trực tiếp thư viện PHP GPL-2.0 vào app OSL-3.0 gây rủi ro pháp lý nghiêm trọng hơn việc vá 6 hunk SQL; (2) thiếu prepared statements/parameter binding và VIEW chưa chắc chạy ổn.",
+    "would_change_decision": true,
+    "refuting_experiment": "Kiểm tra pháp lý tách biệt ranh giới phân phối (OSL-3.0 vs GPL-2.0) và chạy thử X1 nếu dùng được lớp chuyển đổi giấy phép tương thích (MIT/BSD) thay vì GPL-2.0."
+  },
+  {
+    "target_claim_id": "C-C7",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "Ý tưởng dùng Wayback capture của synergy.plantgenie.org làm oracle đối chứng lịch sử rất giá trị, nhưng khi tôi truy vấn trực tiếp URL CDX của C ngày 26/11/2026, Internet Archive trả về 'Temporarily Offline' (C cũng gặp ở lần gọi thứ 2), và C chưa mở nội dung capture nào để kiểm độ trôi dữ liệu giữa 2018–2020 và dump 12/2020.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-4b: Khi IA trực tuyến, tải cố định ≥20 capture gene/details (kèm hash), trích trường đăng ký trước và so khớp với Synergy trên php-wasm; nếu lệch >10% không giải thích được thì hạ tuyên bố đối chứng lịch sử."
+  },
+  {
+    "target_claim_id": "C-C14",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Xác nhận synergy.db là 211.009.536 B (w3/e5/report.md) vượt giới hạn 100 MiB/tệp của GitHub trong khi RES/competition/rules.md yêu cầu repo GitHub công khai có toàn bộ nguồn và tài sản. Đây là điểm chặn triển khai thực tế mà A, B và D đều bỏ sót ở R1.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-3: Thử VACUUM + bỏ index phụ + nén/tập con hoặc thiết kế cơ chế tải ngoài có khóa SHA-256 hợp lệ với rules Kiroween."
+  },
+  {
+    "target_claim_id": "C-C15",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm chứng FSF (gnu.org, 26/11/2026) khẳng định OSL-3.0 (lõi CodeIgniter 3.0-dev) không tương thích với GPL-2.0 (@php-wasm/web và mysql-on-sqlite). Việc chạy app trên trình thông dịch Wasm độc lập ít rủi ro hơn việc nhúng thư viện PHP GPL trực tiếp vào mã app, nhưng bắt buộc phải ghi rõ và tách ranh giới phân phối trong gói E2.",
+    "would_change_decision": true,
+    "refuting_experiment": "Kiểm kê chính xác giấy phép từng tệp trong Synergy (xem bản CodeIgniter 3.0-dev trong repo dùng OSL-3.0 hay MIT) và rà cấu trúc đóng gói tách biệt giữa runtime và payload."
+  },
+  {
+    "target_claim_id": "C-C24",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Mở trực tiếp https://zenodo.org/api/records/22769366 (26/11/2026) xác nhận Kant TSI có kant.sql (6,02 MB) + src_package.zip (1,46 MB), giấy phép cc-by-4.0 và đang chạy tại urncts.eu. Rất phù hợp làm ứng dụng thứ hai để kiểm chuẩn kỹ thuật và live differential testing ở R3, nhưng không dùng làm câu chuyện 'dịch vụ đã chết' cho demo chính.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-1: Chạy pipeline E1+ trên Kant TSI trong 4–5 giờ và đối chứng trực tiếp kết quả với urncts.eu đang sống."
+  },
+  {
+    "target_claim_id": "D-C4",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Đối chiếu w4/report.md xác nhận E2 độc lập (9/9) mới chỉ thực hiện trên 3 mô phỏng Flash PhET, chưa hề kiểm thử khôi phục độc lập cho gói Synergy (K3a), và có 6 lỗi tài liệu RESTORE.md cần vá.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-4a: Đóng gói BagIt E2 hoàn chỉnh cho Synergy và để một agent/người độc lập khôi phục offline trong môi trường sạch (2–3 giờ)."
+  },
+  {
+    "target_claim_id": "D-C6",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Đúng hoàn toàn khi đối chiếu với khung OAIS Significant Properties (InSPECT/DPC, 26/11/2026) và dữ liệu E4/E5: K3b (Datasette Lite) chỉ bảo tồn dữ liệu bảng (Content), làm mất hoàn toàn hành vi/trực quan hóa (Behaviour/Rendering) như đồ thị Cytoscape/Flot của Synergy, nên không phải fallback tương đương K3a.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-2: Chạy so sánh quyết định E1 vs E1+ trên 17 ca E3 với hồ sơ giá trị (value-profile) để kiểm xem E1+ có chặn được các ca fallback mất lõi và chọn thẳng K3b cho app thuần dữ liệu (NTS) hay không."
+  },
+  {
+    "target_claim_id": "D-C9",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-E tự khóa vào đúng 1 adapter (K3a Synergy) và đẩy K3b/K1 sang tương lai (D-C19), khiến D-E trên thực tế chỉ là Baseline A có thêm UI bằng chứng 3 bước, không kiểm chứng được tính tái sử dụng ngoài n=1 và không xử lý được nhóm app nên đi thẳng K3b.",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-1 & R3-2: Chứng minh E1+ xử lý được cả app PHP thứ hai (Kant TSI) lẫn nhánh đi thẳng K3b / từ chối có lý do trong cùng khung mà chỉ tăng <0,5 ngày công so với A."
+  },
+  {
+    "target_claim_id": "D-C17",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Xác nhận qua w3/e5/oracle-preregistered.md (§Giới hạn): khi thiếu MySQL gốc, SQLite vừa là DB vừa là nguồn tính kỳ vọng nên tồn tại lỗi chuyển đổi chung không phát hiện được; cần ghi nhãn rõ loại oracle. Tuy nhiên D bỏ qua khả năng giảm thiểu lỗ hổng này bằng Wayback archival differential (C-C7) và live differential trên Kant TSI (C-C24).",
+    "would_change_decision": true,
+    "refuting_experiment": "R3-1 & R3-4b: So sánh tỷ lệ sai lệch phát hiện được bởi SQL-derived oracle vs Wayback/live differential oracle trên Synergy và Kant TSI."
+  },
+  {
+    "target_claim_id": "D-C21",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Mâu thuẫn nội tại giữa nhãn verdict và điểm số của chính D: D ghi CONDITIONAL GO cho C thu hẹp nhưng chấm C chỉ 50,25/100 (thua A 60,75 và D-E 64,00) và đặt 5 cổng điều kiện nặng (ablation AI, app #2, router abstain, restore Synergy, nhu cầu operator) bất khả thi trong 8 ngày. Kết luận nhất quán với bằng chứng phải là NO-GO cho C.",
+    "would_change_decision": false,
+    "refuting_experiment": "Kiểm tra tiến độ thực tế: nếu không vượt được cả 5 cổng của D trước 01/12/2026 thì C chắc chắn thất bại."
+  }
+]

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike VJ — live test (5 phút)</title>
+<style>
+ body{font:15px system-ui,sans-serif;margin:20px;max-width:820px;background:#111;color:#eee}
+ button{font:inherit;padding:8px 14px;margin:4px 6px 4px 0} #cue{font-size:64px;text-align:center;margin:24px 0;min-height:90px}
+ table{border-collapse:collapse;margin-top:8px} td,th{border:1px solid #555;padding:4px 8px;text-align:right}
+ #meter{height:12px;background:#333;margin-top:6px} #meter div{height:12px;background:#6cf;width:0}
+ .muted{color:#aaa}
+</style></head><body>
+<h2>Vocal Joystick — kiểm tra thật bằng giọng của bạn</h2>
+<ol class="muted">
+ <li>Dùng micro laptop, phòng yên tĩnh, ngồi cách màn hình bình thường. Đeo tai nghe không bắt buộc.</li>
+ <li>Bấm <b>Bắt đầu</b>: 2 s im lặng → hiệu chỉnh 4 nguyên âm × 5 s (≈ 24 s) → 24 lượt chỉ dẫn × 5 s (2 phút).</li>
+ <li>Mỗi lượt: chữ hiện lên, kéo dài nguyên âm đó cho tới khi chữ đổi. Giữa các lượt có 1 s "…" để nghỉ.</li>
+ <li>Cuối cùng bấm <b>Tải JSON</b> và gửi file cho coordinator.</li>
+</ol>
+<div class="muted">Âm: <b>ee</b> = /i/ như "see" · <b>ah</b> = /ɑ/ như "father" · <b>oo</b> = /u/ như "food" · <b>er</b> = /ɝ/ như "her" (giọng Mỹ, lưỡi cong).</div>
+<label class="muted"><input type="checkbox" id="noisy"> Tôi đang ở môi trường ồn (quán cà phê, quạt to…)</label>
+<div><button id="start">Bắt đầu (≈ 2.5 phút)</button><button id="dl" disabled>Tải JSON</button></div>
+<div id="cue">—</div><div id="meter"><div></div></div>
+<div id="out"></div>
+<script src="vj-core.js"></script>
+<script>
+const LABEL = ['ee', 'ah', 'oo', 'er'], $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function rmsDb(f) { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return 10 * Math.log10(s / f.length + 1e-12); }
+let onFrame = () => {}, result = null;
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  const ctx = new AudioContext({ sampleRate: VJ.SR });
+  const mic = await VJ.openMic(ctx, (f, meta) => onFrame(f, meta));
+  const R = { version: 'vj-live-1', started: new Date().toISOString(), ua: navigator.userAgent, settings: mic.settings, ctxRate: ctx.sampleRate,
+              baseLatency: ctx.baseLatency, noisy: $('noisy').checked, trials: [], frames: [] };
+  // 1. noise floor
+  const floor = []; onFrame = f => floor.push(rmsDb(f)); $('cue').textContent = '🤫 im lặng'; await sleep(2000);
+  floor.sort((a, b) => a - b); const gate = floor[Math.floor(floor.length * 0.9)] + 12; R.noiseFloorP90 = floor[Math.floor(floor.length * 0.9)]; R.gateDb = gate;
+  // 2. calibration 4 x 5 s
+  const samples = []; let cur = -1, on = false;
+  onFrame = f => { const db = rmsDb(f); $('meter').firstChild.style.width = Math.max(0, Math.min(100, (db + 80) * 1.4)) + '%';
+    if (on && db > gate) samples.push({ c: VJ.mfcc(f), y: cur }); };
+  const tCal = performance.now();
+  for (let k = 0; k < 4; k++) { on = false; $('cue').textContent = '… ' + LABEL[k]; await sleep(1000); cur = k; on = true; $('cue').textContent = LABEL[k] + ' (hiệu chỉnh)'; await sleep(5000); }
+  on = false; R.calibSeconds = (performance.now() - tCal) / 1000; const model = VJ.fitGauss(samples, 4); R.model = model; R.calFramesPerClass = model.cnt;
+  // 3. directed trials: 24 x (1 s rest + 4 s sustain), balanced random order
+  const order = []; for (let r = 0; r < 6; r++) order.push(...[0, 1, 2, 3].sort(() => Math.random() - 0.5));
+  let trial = null; const hist = [];
+  onFrame = (f, meta) => { const t = performance.now(), db = rmsDb(f); $('meter').firstChild.style.width = Math.max(0, Math.min(100, (db + 80) * 1.4)) + '%';
+    let cls = -1; if (db > gate) cls = VJ.classify(model, VJ.mfcc(f)).cls;
+    hist.push(cls); if (hist.length > 3) hist.shift(); const cnt = [0, 0, 0, 0]; hist.forEach(h => h >= 0 && cnt[h]++); const sm = cls < 0 ? -1 : cnt.indexOf(Math.max(...cnt));
+    const proc = performance.now() - t;
+    R.frames.push({ t: +t.toFixed(1), trial: trial ? trial.i : -1, target: trial ? trial.target : -1, phase: trial ? trial.phase : 'none', db: +db.toFixed(1), cls, sm, procMs: +proc.toFixed(3), deliverMs: +(t - meta.tPerf).toFixed(2) }); };
+  for (let i = 0; i < order.length; i++) {
+    trial = { i, target: order[i], phase: 'rest' }; $('cue').textContent = '…'; await sleep(1000);
+    trial.phase = 'sustain'; trial.t0 = performance.now(); $('cue').textContent = LABEL[order[i]] + `  (${i + 1}/24)`; await sleep(4000);
+    R.trials.push({ i, target: order[i] });
+  }
+  onFrame = () => {}; trial = null; $('cue').textContent = 'Xong ✔'; mic.stream.getTracks().forEach(t => t.stop());
+  // 4. score: sustain frames, skip first 300 ms of each sustain window (reaction time)
+  const conf = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], confS = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; let n = 0, ok = 0, okS = 0, gated = 0, restVoiced = 0, restN = 0;
+  const start = {}; for (const fr of R.frames) if (fr.phase === 'sustain' && start[fr.trial] === undefined) start[fr.trial] = fr.t;
+  for (const fr of R.frames) {
+    if (fr.phase === 'rest') { restN++; if (fr.cls >= 0) restVoiced++; continue; }
+    if (fr.phase !== 'sustain' || fr.t - start[fr.trial] < 300) continue;
+    n++; if (fr.cls < 0) { gated++; continue; } conf[fr.target][fr.cls]++; if (fr.cls === fr.target) ok++; if (fr.sm >= 0) { confS[fr.target][fr.sm]++; if (fr.sm === fr.target) okS++; } }
+  const proc = R.frames.map(f => f.procMs).sort((a, b) => a - b), q = p => proc[Math.min(proc.length - 1, Math.floor(proc.length * p))];
+  R.summary = { framesScored: n, gatedOut: gated, accOfVoiced: ok / Math.max(1, n - gated), accInclGated: ok / Math.max(1, n), accSmoothed3: okS / Math.max(1, n - gated),
+                confusion: conf, procMsP50: q(.5), procMsP95: q(.95), restFramesVoicedFrac: restVoiced / Math.max(1, restN),
+                verdictRule: 'PASS if accOfVoiced >= 0.85 (and gatedOut/framesScored <= 0.2); KILL if < 0.70' };
+  result = R; $('dl').disabled = false;
+  const s = R.summary, pct = x => (100 * x).toFixed(1) + '%';
+  $('out').innerHTML = `<p>Độ chính xác khung (khung có tiếng): <b>${pct(s.accOfVoiced)}</b> · làm mượt 3 khung: ${pct(s.accSmoothed3)} · tính cả khung bị cổng chặn: ${pct(s.accInclGated)}<br>
+   n = ${s.framesScored} khung · bị cổng chặn ${s.gatedOut} · xử lý p50 ${s.procMsP50.toFixed(2)} ms, p95 ${s.procMsP95.toFixed(2)} ms · hiệu chỉnh ${R.calibSeconds.toFixed(1)} s</p>
+   <table><tr><th>đích \\ đoán</th>${LABEL.map(l => `<th>${l}</th>`).join('')}</tr>${conf.map((r, i) => `<tr><th>${LABEL[i]}</th>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+};
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(result)], { type: 'application/json' }));
+  a.download = `vj-live-${Date.now()}.json`; a.click(); };
+</script></body></html>

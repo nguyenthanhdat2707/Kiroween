@@ -1,0 +1,211 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+Now write challenges.md and findings.md.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã ghi xong `signals.md`, `challenges.md` và `findings.md` trong `RUN/k4/`. Chỉ một ý đáng REVIVE, và chỉ có điều kiện. Tôi không có shell nên chưa chạy lychee hay Wayback thật. Phần "lychee báo sống" vẫn là giả thuyết dựa trên mô tả của coordinator.
+
+| Ý tưởng | Verdict | Lý do chính |
+|---|---|---|
+| A-P4 + O1-B (link chết mà máy tưởng sống) | REVIVE có điều kiện, phải thu hẹp | Chỗ yếu có thật, nhưng phần phát hiện không còn là chỗ trống. |
+| C20 + C25 (thẻ mục lục) | WEAK | Hai biến thể coordinator đề xuất đều đã có người làm. |
+| C21, C22, C24, C40 | STAY DEAD | Mỗi ý đều trượt Q1 hoặc Q3. |
+
+**A-P4 + O1-B**
+- Raindrop Pro chỉ có ba chế độ phát hiện (404/410, DNS, chậm hoặc quá nhiều redirect) và không so nội dung (đã mở trang tài liệu).
+- Apify `aiqlabs/dead-link-checker` đã bắt đúng "301 về trang chủ" và "200 mà báo not found", kèm bản Wayback. `clearfetch/broken-link-checker` cũng bắt soft 404.
+- Cùng cuộc thi có Necrolink (Kiroween 2026, Resurrection, có `.kiro/`), đã cứu 84,2% link chết của HN 2012 từ Wayback. Deadlink trên Devpost cũng làm hướng này, nhưng trang 403 và tôi chưa xác định nó có thuộc Kiroween.
+- Điểm mới là Apple đóng Apple Support Community ngày 20/11/2026. Mọi link `discussions.apple.com` redirect về `support.apple.com`. Nguồn là một bài báo thứ cấp, chưa mở thông báo gốc của Apple.
+- Biến thể hẹp: chọn bản Wayback chụp trước ngày chết, kiểm tiêu đề khớp thread, xuất bản sửa cho người duyệt. Dữ liệu lấy từ link trong bài Stack Exchange.
+- Điểm đoán: Impact 3, Tech 3, Design 3, Innovation 2, Presentation 3.
+- Phép thử rẻ nhất: lấy 50 link Apple từ Stack Exchange, đếm tỷ lệ có bản Wayback 200 trước 10/11 và tiêu đề khớp. Từ 80% thì giữ, dưới 60% thì hạ xuống WEAK. Tôi chưa có số nào vì lệnh CDX bị timeout.
+
+**C20 + C25**
+- Biến thể so khớp thẻ với catalog online đã có: British Library Convert-a-Card (OCR thẻ, tra WorldCat qua Z39.50, mã trên GitHub). Slide LIBER 2025 của Thụy Điển có cả bước so khớp lẫn bước xử lý thẻ không có bản ghi (chỉ đọc được snippet).
+- Biến thể duyệt theo thứ tự xếp thẻ đã có ở US Copyright Office Virtual Card Catalog (snippet).
+- Dữ liệu thẻ thì có: Boston Public Library (BPL) Rare Books, khoảng 410.000 thẻ, CC0, kèm OCR Tesseract, trên Hugging Face. Nhưng với BPL chính thẻ là catalog chính, nên không có catalog online để so.
+- Nhu cầu có ngày: Berlin State Library định hủy thẻ giấy (8/2025), sử gia phản đối, và đến 2/2026 thì tạm giữ lại. Một phỏng vấn trên rbb24 nói thẻ có thông tin chưa chuyển sang catalog số: ghi chú tay, mã người biên mục, dấu kiểm duyệt.
+- Hướng "thẻ có gì mà bản ghi không có" chưa ai làm theo tìm kiếm của tôi. Nhưng tôi không có cặp thẻ và bản ghi hợp lệ để đo phần mất đó, nên chỉ để ở mức WEAK.
+- Điểm đoán: 3, 3, 3, 2, 3.
+
+**Các ý còn lại**
+- C22: Palm Desktop tự xuất vCard, `palm2csv.com` đã chuyển Datebook và To Do sang CSV/ICS.
+- C24: Library of Congress tự OCR lại Chronicling America (hơn 170.000 trang, blog 4/2025).
+- C40: không có khay mẫu được phép dùng và không có bằng chứng người dùng Tropy mất thứ tự khay.
+- C21: tôi không nghiên cứu thêm, giữ kết luận cũ.
+
+**Bất đồng với coordinator**
+- Q1 của ứng viên 1 hạ từ ✅ xuống ◐, vì công cụ chuyên dụng đã bắt soft 404.
+- Q2 nâng lên ✅ nhờ ca Apple.
+- Q3 của C20 gỡ được về mặt dữ liệu ảnh thẻ (BPL CC0), nhưng vẫn thiếu cặp thẻ và bản ghi có đáp án.
+
+**Phối hợp và hạn chế**
+- Ở các mốc kiểm tra, `signals.md` của k1, k2, k3, k5 chưa tồn tại, và tôi không liệt kê được thư mục nên có thể bỏ sót worker khác. Không có challenge nào gửi cho k4.
+- Các phản biện của tôi nhắm vào bản rà bàn giấy của coordinator.
+- Các trang 403 (Devpost, Meta Stack Exchange) chỉ dựa trên snippet tìm kiếm.
+- Tôi chưa kiểm lại hai khẳng định của coordinator về `REDIRECT TO ROOT` của InternetArchiveBot và tiện ích Wayback chỉ bắt mã từ 400 trở lên.
+- `AGENTS.md` của kho nghiên cứu yêu cầu cập nhật `progress/*`, nhưng luật run cấm ghi ngoài `RUN/k4/`, nên tôi không cập nhật. Việc này cần coordinator ghi nhận.
+
+Không có file tạm cần dọn.

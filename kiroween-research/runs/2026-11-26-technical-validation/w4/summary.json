@@ -1,0 +1,19 @@
+{
+  "experiment": "E2",
+  "status": "pass",
+  "sims_opened": 3,
+  "tasks_passed_by_my_judgement": 9,
+  "tasks_total": 9,
+  "harness_vs_my_judgement_disagreements": 0,
+  "instruction_problems": [
+    "RESTORE.md lines 8-14 & 53: 'What you need' omits bwrap (required by run-isolated.sh line 20), tar, and diff (used in Step 2 lines 41-42), and line 53 invokes 'run-isolated.sh' without './' assuming it is on PATH; had to invoke ./run-isolated.sh explicitly.",
+    "RESTORE.md lines 33-37 (Step 1): Only checks manifest-sha256.txt, omitting BagIt tagmanifest-sha256.txt and Payload-Oxum (bag-info.txt line 4) verification; ran those additional checks manually.",
+    "RESTORE.md lines 40-43 (Step 2): Instructs creating /tmp/rufcheck on the host, which writes outside the restore work dir and risks collision; ran Step 2 inside ./run-isolated.sh out/work so /tmp/rufcheck stayed in the isolated tmpfs.",
+    "RESTORE.md lines 62-65 (interactive viewing): Advises opening the URL in a browser 'inside the same isolation', which is not possible for a GUI window because run-isolated.sh clears env (--clearenv) and mounts empty tmpfs on /tmp and /run (blocking X11/Wayland sockets).",
+    "oracle-tasks.md lines 15-18 & RESTORE.md line 55: Docs state all sims except resonance show the PhET Software Agreement dialog on boot, but in a multi-sim run harness/run.sh reuses /tmp/h/chrome on 127.0.0.1:8765 so accepting it on equation-grapher suppresses it on stern-gerlach/00-boot.png (while standalone stern-gerlach would show it).",
+    "RESTORE.md lines 58-60, harness/drive.py & NOTICE.md lines 12-15: harness/drive.py only captures screenshots and prints drive_rc=0 with no per-task pass/fail verdict; NOTICE.md cites PhET licence URLs without bundling full PhET licence texts offline."
+  ],
+  "network_used": false,
+  "time_minutes": 5,
+  "failures": []
+}

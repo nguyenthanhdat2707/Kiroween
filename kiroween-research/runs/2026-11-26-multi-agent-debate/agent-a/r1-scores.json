@@ -1,0 +1,277 @@
+{
+  "rubric_weights": {
+    "practical_value": 0.20,
+    "technical_feasibility": 0.20,
+    "reusability": 0.15,
+    "originality_and_reproducibility": 0.15,
+    "hackathon_fit": 0.15,
+    "mvp_scope_and_cost": 0.10,
+    "real_value_of_ai": 0.05
+  },
+  "options": {
+    "A": {
+      "label": "Baseline: K3a + E2 cho riêng Synergy (không AI)",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "Giải quyết thật 1 app đã chết không cần server sống, nhưng nặng 227 MB/1,7 GB RAM và chỉ phục vụ 1 ca đơn lẻ.",
+          "claim_ids": ["A-C1", "A-C4", "A-C7"]
+        },
+        "technical_feasibility": {
+          "score": 4.5,
+          "reason": "Đã chứng minh thực nghiệm ở E5 (9/10 oracle) và E2 (9/9 restore); chỉ cần sửa lỗi treo shell, VIEW và dung lượng.",
+          "claim_ids": ["A-C4", "A-C5", "A-C7"]
+        },
+        "reusability": {
+          "score": 1.5,
+          "reason": "Cứng hóa cho Synergy (n=1); app khác phải làm lại thủ công và không có nhánh thoái lui K3b.",
+          "claim_ids": ["A-C4", "A-C17"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.5,
+          "reproducibility": 4.5,
+          "score": 4.0,
+          "reason": "Chạy backend PHP gốc trong Wasm kèm gói tự phục hồi E2 khá mới (3,5) và đạt tính tái lập rất cao 3/3 lần chạy (4,5).",
+          "claim_ids": ["A-C4", "A-C7", "A-C16"]
+        },
+        "hackathon_fit": {
+          "score": 3.5,
+          "reason": "Rất chắc ở Design, Presentation và sản phẩm chạy được bằng Kiro, nhưng Potential Impact và Innovation bị hẹp vì n=1.",
+          "claim_ids": ["A-C17", "A-C20"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 4.5,
+          "reason": "Hoàn toàn vừa vặn trong 8 ngày và chi phí hosting tĩnh rất thấp.",
+          "claim_ids": ["A-C20", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Không sử dụng AI trong sản phẩm.",
+          "claim_ids": ["A-C20"]
+        }
+      },
+      "weighted_total": 3.30,
+      "weighted_total_excl_ai": 3.47
+    },
+    "B": {
+      "label": "Pipeline đa chiến lược (K3a/K3b/K1) tất định, không AI",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "Tầng thoái lui K3b có ích, nhưng kéo theo K1 đã bị falsifier E1 bác bỏ và vướng xung đột giấy phép PhET.",
+          "claim_ids": ["A-C6", "A-C9"]
+        },
+        "technical_feasibility": {
+          "score": 3.0,
+          "reason": "Router tất định ổn định nhưng vá mã K3a thuần luật tĩnh dễ vỡ trên app mới, cộng thêm gánh nặng tích hợp K1.",
+          "claim_ids": ["A-C9", "A-C10", "A-C19"]
+        },
+        "reusability": {
+          "score": 3.5,
+          "reason": "Có hợp đồng chung và nhiều nhánh, nhưng K3a thuần luật bị giới hạn vào các mẫu SQL/PHP viết sẵn.",
+          "claim_ids": ["A-C9", "A-C17"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.0,
+          "reproducibility": 4.5,
+          "score": 3.75,
+          "reason": "Khung pipeline gần với Archivematica/EaaSI (3,0), nhưng tính tái lập rất cao nhờ hoàn toàn tất định (4,5).",
+          "claim_ids": ["A-C10", "A-C15", "A-C16"]
+        },
+        "hackathon_fit": {
+          "score": 3.0,
+          "reason": "Đúng quy định không bắt buộc AI, nhưng nhồi cả K1 lẫn K3 trong 8 ngày làm loãng Design/Presentation và dính rủi ro giấy phép PhET.",
+          "claim_ids": ["A-C6", "A-C20", "A-C21"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 2.5,
+          "reason": "Xây 3 nhánh công cụ khác bản chất trong 8 ngày vượt ngân sách kỹ thuật an toàn.",
+          "claim_ids": ["A-C9", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Không sử dụng AI trong sản phẩm.",
+          "claim_ids": ["A-C20"]
+        }
+      },
+      "weighted_total": 2.99,
+      "weighted_total_excl_ai": 3.14
+    },
+    "C": {
+      "label": "Giả thuyết sản phẩm gốc: Pipeline K3a/K3b/K1 có AI trợ giúp",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "AI hỗ trợ vá mã K3a hữu ích, nhưng vẫn gánh nhược điểm chí mạng từ K1 (falsifier + giấy phép) và cấu trúc ghép menu.",
+          "claim_ids": ["A-C6", "A-C9", "A-C11"]
+        },
+        "technical_feasibility": {
+          "score": 2.5,
+          "reason": "Ba runtime khác nhau (php-wasm, Pyodide, Ruffle) cộng AI Discovery/Router/Patch tạo bề mặt lỗi quá lớn trong 8 ngày.",
+          "claim_ids": ["A-C8", "A-C9", "A-C21"]
+        },
+        "reusability": {
+          "score": 3.5,
+          "reason": "Phủ nhiều loại hiện vật trên danh nghĩa, nhưng K1 và K3 gần như không dùng chung lõi kỹ thuật ngoài vỏ BagIt.",
+          "claim_ids": ["A-C9", "A-C17"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.5,
+          "reproducibility": 3.0,
+          "score": 3.25,
+          "reason": "Tham vọng đa chiến lược có Fidelity Card hấp dẫn (3,5), nhưng để AI vào Discovery/Router làm giảm tính tái lập (3,0).",
+          "claim_ids": ["A-C10", "A-C12", "A-C16"]
+        },
+        "hackathon_fit": {
+          "score": 3.0,
+          "reason": "Phạm vi ôm đồm trong 8 ngày đe dọa tính hoàn chỉnh của sản phẩm chạy được, Design gọn và câu chuyện demo < 3 phút.",
+          "claim_ids": ["A-C20", "A-C21"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 2.0,
+          "reason": "Quá nặng về tích hợp 3 chiến lược + AI + xử lý pháp lý PhET cho thời hạn 8 ngày.",
+          "claim_ids": ["A-C6", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 3.0,
+          "reason": "AI có ích thật ở khâu vá mã K3a và nháp chú giải, nhưng bị loãng nếu đưa vào Router hay tìm hiện vật.",
+          "claim_ids": ["A-C10", "A-C11", "A-C13"]
+        }
+      },
+      "weighted_total": 2.91,
+      "weighted_total_excl_ai": 2.91
+    },
+    "D": {
+      "label": "Agent AI tự trị thực hiện toàn bộ đầu–cuối",
+      "criteria": {
+        "practical_value": {
+          "score": 1.5,
+          "reason": "Dễ thất bại khi thiếu dump/giấy phép (15/17 ca E3) và có nguy cơ AI bịa hành vi làm hỏng tính xác thực học thuật.",
+          "claim_ids": ["A-C2", "A-C13", "A-C14"]
+        },
+        "technical_feasibility": {
+          "score": 1.5,
+          "reason": "Đòi hỏi sandbox thực thi an toàn (mà agy --sandbox không đạt), rủi ro prompt injection cao và khó kiểm soát lỗi.",
+          "claim_ids": ["A-C14"]
+        },
+        "reusability": {
+          "score": 2.5,
+          "reason": "Linh hoạt về lý thuyết nhưng độ tin cậy thấp và khó đảm bảo chất lượng ổn định qua từng lần chạy.",
+          "claim_ids": ["A-C14", "A-C17"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 2.5,
+          "reproducibility": 1.0,
+          "score": 1.75,
+          "reason": "Agent tự di chuyển mã đã có đối thủ lớn như AWS Transform/Copilot (2,5) và tính tái lập rất kém (1,0).",
+          "claim_ids": ["A-C12", "A-C14", "A-C15"]
+        },
+        "hackathon_fit": {
+          "score": 2.0,
+          "reason": "Rủi ro lỗi demo, yếu về tính xác thực/bảo mật và khó chứng minh kiểm soát kỹ thuật trước giám khảo.",
+          "claim_ids": ["A-C14", "A-C20"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 1.5,
+          "reason": "Tốn công làm sandbox cô lập và chi phí gọi LLM lặp lại, không khả thi trong 8 ngày.",
+          "claim_ids": ["A-C14", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 2.0,
+          "reason": "Dùng AI ở mọi nơi nhưng gây hại ở khâu kiểm toán, định tuyến và an ninh nên giá trị ròng thấp.",
+          "claim_ids": ["A-C10", "A-C14"]
+        }
+      },
+      "weighted_total": 1.79,
+      "weighted_total_excl_ai": 1.78
+    },
+    "E1": {
+      "label": "Đề xuất: Pipeline Hạ Cánh Web App CSDL (K3a → K3b fallback, bỏ K1; xương sống tất định + AI Patch/Oracle Copilot + Kiro hooks + E2)",
+      "criteria": {
+        "practical_value": {
+          "score": 4.0,
+          "reason": "Đánh thẳng nỗi đau tắt server sống có SLA £2.000/năm, sửa 3 lỗi thật của E5 và giữ truy vấn an toàn qua thoái lui K3b.",
+          "claim_ids": ["A-C1", "A-C5", "A-C9", "A-C23"]
+        },
+        "technical_feasibility": {
+          "score": 4.0,
+          "reason": "Xây trên nền E4/E5/E2 đã đạt, bỏ hoàn toàn K1; còn 2 ẩn số (app #2, tối ưu DB) kiểm được ngay Ngày 1–2.",
+          "claim_ids": ["A-C4", "A-C7", "A-C17", "A-C18"]
+        },
+        "reusability": {
+          "score": 4.0,
+          "reason": "Một hợp đồng đầu vào/đầu ra chung cho web app nghiên cứu có CSDL; hỏng K3a tự rơi sạch về K3b cùng gói E2.",
+          "claim_ids": ["A-C9", "A-C16", "A-C23"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 4.0,
+          "reproducibility": 4.5,
+          "score": 4.25,
+          "reason": "Chuỗi K3a→K3b + oracle đăng ký trước + Fidelity Card hai lớp + BagIt E2 khác biệt rõ (4,0) và lõi tất định tái lập cao (4,5).",
+          "claim_ids": ["A-C10", "A-C11", "A-C15", "A-C16"]
+        },
+        "hackathon_fit": {
+          "score": 4.5,
+          "reason": "Cân bằng mạnh cả 5 tiêu chí 20% của Kiroween: Impact rõ, Kiro specs/hooks làm cổng thật, Design 1 luồng gọn, Innovation rõ, Video < 3 phút sắc nét.",
+          "claim_ids": ["A-C20", "A-C21", "A-C23"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 3.5,
+          "reason": "Nặng hơn Baseline A khoảng 1,5–2 ngày nhưng kịp hạn 8 ngày và có cổng lùi an toàn về Baseline A cuối Ngày 2.",
+          "claim_ids": ["A-C21", "A-C23"]
+        },
+        "real_value_of_ai": {
+          "score": 3.5,
+          "reason": "AI đặt đúng 2 chỗ có ích đo được (đề xuất patch K3a có giới hạn hunk và nháp ứng viên oracle/chú giải), không làm hỏng tầng tất định.",
+          "claim_ids": ["A-C11", "A-C19"]
+        }
+      },
+      "weighted_total": 4.04,
+      "weighted_total_excl_ai": 4.07
+    },
+    "E2": {
+      "label": "Thay thế kỹ thuật: Giả lập nguyên khối Container-to-Wasm (container2wasm / v86) + E2 BagIt (không AI)",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "Lý thuyết giữ 100% tính năng kể cả MySQL/Python 2/MEME không vá mã, nhưng ảnh nặng và độ trễ giả lập làm trải nghiệm trình duyệt rất khó dùng.",
+          "claim_ids": ["A-C22"]
+        },
+        "technical_feasibility": {
+          "score": 2.0,
+          "reason": "Chưa thử nghiệm trên Synergy/DB 211 MB; chạy MySQL + PHP + Python trong QEMU/Bochs Wasm có rủi ro cao tràn RAM/timeout.",
+          "claim_ids": ["A-C4", "A-C22"]
+        },
+        "reusability": {
+          "score": 4.0,
+          "reason": "Bất khả tri ngôn ngữ và framework cho mọi ứng dụng Linux container nếu trình duyệt tải nổi.",
+          "claim_ids": ["A-C22"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.0,
+          "reproducibility": 4.0,
+          "score": 3.5,
+          "reason": "Dựa chủ yếu vào container2wasm/v86 có sẵn (3,0), nhưng đóng gói image bất biến kèm BagIt có tính tái lập tốt (4,0).",
+          "claim_ids": ["A-C7", "A-C15", "A-C22"]
+        },
+        "hackathon_fit": {
+          "score": 2.5,
+          "reason": "Kỹ thuật lạ nhưng tốc độ boot chậm và dung lượng lớn gây bất lợi lớn cho Design và Presentation dưới 3 phút.",
+          "claim_ids": ["A-C20", "A-C22"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 2.0,
+          "reason": "Rủi ro kỹ thuật chưa kiểm chứng quá cao cho thời hạn 8 ngày.",
+          "claim_ids": ["A-C21", "A-C22"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Không sử dụng AI trong sản phẩm.",
+          "claim_ids": ["A-C20"]
+        }
+      },
+      "weighted_total": 2.70,
+      "weighted_total_excl_ai": 2.84
+    }
+  }
+}

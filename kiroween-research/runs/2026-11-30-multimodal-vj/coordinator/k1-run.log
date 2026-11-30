@@ -1,0 +1,178 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Pending
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Code Intelligence
+[tool] Read File
+[tool] status: InProgress
+[tool] Code Intelligence
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Một trang chạy được Face Landmarker và bộ phân loại nguyên âm MFCC hiện có là khả thi, nhưng tôi chưa chạy spike nào. Mọi ngưỡng đều là thiết kế spike, không phải số đo. Spike cần cài và chạy trình duyệt, phiên này không có quyền đó.
+
+Điểm cần biết trước:
+- **App nền chưa có mã.** Công cụ code-overview báo `packages/` và `apps/` không có tệp nguồn nào, nên 3 ngày phải gánh cả app nền lẫn phần ghép. Phần ghép đầu và giọng tôi ước tính khoảng 26 giờ-agent (SUY LUẬN). Kế hoạch ngày 1–3 và danh sách cắt giảm nằm ở §7 của `findings.md`.
+- **Rủi ro CPU nằm ở tranh chấp main thread.** `detectForVideo` chạy đồng bộ trên main thread. Spike 29/11 khi CPU bị tranh chấp ghi 93,8 khung/s và 57 lần khựng trên 25 ms. Spike đó tự khuyến nghị chuyển MFCC vào AudioWorklet. Thời gian `detectForVideo` mỗi khung chưa có số.
+- **Gói tự host nặng khoảng 18,8 MB** (wasm 14,67 MB, model 3,76 MB, loader 0,34 MB, kích thước đã xác minh). CSP cần `connect-src 'self'` và `script-src 'wasm-unsafe-eval'`. `privacy.md` cần thêm camera và landmark. Hai điểm CSP này chưa kiểm bằng bản build.
+- **Chưa có bằng chứng cho nguyên âm ngắn thật.** H1 (99,3%) đo trên âm kéo dài, spike đo trên âm /hVd/ của 8 người nói. Thời gian nhận ≈ 65 ms (bắn sớm) đến ≈ 140 ms (bắn thận trọng) là suy luận. Tôi đề nghị hiệu chỉnh bằng âm ngắn lặp, vừa ít tải họng hơn vừa cho nhiều khung hơn (≈ 125 so với 20 khung mỗi âm).
+- **"2/3" tôi hiểu là bỏ phiếu đa số 3 khung của spike.** Tên "2-of-3" không có trong các phần requirements và design tôi đã đọc.
+
+**Đề xuất K1-P:**
+- Đầu làm con trỏ tương đối với One Euro.
+- Nguyên âm ngắn làm lệnh rời rạc, chỉ nhận khi đầu yên.
+- `jawOpen` làm đường dự phòng không dùng dây thanh.
+
+Tôi giữ chế độ "đầu = vận tốc" (rate control) làm phương án B để so ở bài thử, chưa loại.
+
+Tôi không đồng ý với ví dụ của chủ dự án ở một điểm: "đầu thẳng + 'ah' = đi tới" là chuyển động chốt, nên mỗi lần nhận nhầm là con trỏ chạy tiếp đến khi có lệnh dừng. Tôi ghi đây là TRANH CÃI, chờ bài thử.
+
+**Bài thử 30 phút cho chủ dự án** gồm 5 bước: CPU, nguyên âm ngắn, con trỏ đầu, ghép đầu và giọng, đau họng. Mỗi bước có ngưỡng pass/kill bằng số trong `findings.md` §6. Hai bước quyết định là CPU (camera ≥ 24 fps, âm ≥ 98 khung/s) và đau họng (≤ 2/10, không khàn).
+
+**Tranh luận:** tôi chỉ đọc được `signals.md` của K2 và K3. Chưa thấy `signals.md` của m1, m2, f1, f2, nên chưa xét lập trường của họ. `challenges.md` có 3 thử thách:
+- Gửi K2: cửa sổ chốt con trỏ 300 ms quá dài. Ở 220 px/s đó là 66 px, gần bằng cả nút 70 px.
+- Gửi K2: nên có giao diện nguồn lệnh trừu tượng, phòng khi miệng phải thành kênh chính.
+- Gửi K3: pop cần một bộ phát hiện âm thanh thứ hai, còn nguyên âm ngắn dùng lại được đường DSP có sẵn.
+
+Chưa có thử thách nào gửi tới K1.
+
+Tôi không đọc hết `design.md` và requirements R4–R12 nên có thể sót. Thứ tự cột-hàng của ma trận tư thế trên web, độ chính xác của `rVFC.captureTime` và cờ camera giả có mặt người cũng chưa xác minh.
+
+Tôi chỉ ghi vào `RUN/k1/` và không tạo tệp tạm.
+
+Tệp đã ghi trong `RUN/k1/`:
+- `signals.md`
+- `findings.md`
+- `challenges.md`
+KIRO_EXIT=0

@@ -1,0 +1,9 @@
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /php/php.html?v=5.6&mode=req HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /php/req.php HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /pkgs/php-wasm-web-0.1.18/index-bdd9b9c8.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /pkgs/php-wasm-web-0.1.18/php_5_6.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /php/wasm56-url-shim.js HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:26] "GET /pkgs/php-wasm-web-0.1.18/php_5_6.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:22:27] "POST /result/php-5.6-req HTTP/1.1" 204 -

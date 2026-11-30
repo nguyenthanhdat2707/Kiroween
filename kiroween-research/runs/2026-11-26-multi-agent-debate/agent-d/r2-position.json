@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "verdict_on_E1_plus": "CONDITIONAL GO",
+  "d_objection": "partly",
+  "preferred_option": "D-E: workbench recipe một adapter K3a hiện có + E1+ làm policy xác định critical tasks/acceptable loss trước lựa chọn; K3b chỉ khi task chứng minh phù hợp; fallback A (Synergy K3a+E2)",
+  "changed_since_r1": true,
+  "why": "Sửa D-C6: K3b khác app behaviour nhưng không tất yếu đổi mục tiêu nếu giá trị ban đầu là data access. R1 đã có objective contract nhưng phát biểu CONDITIONAL GO cho C thu hẹp nhập nhằng: nay NO-GO cho C nguyên dạng, CONDITIONAL GO cho E1+ không tự trị trong D-E. Chấp nhận thiếu sót GitHub file limit, đối chứng shim và capture C tìm, nhưng chưa xác minh capture content/compatibility CI; giữ gate task người dùng, AI ablation, restore Synergy và runtime budget trước mở rộng. Chưa có thí nghiệm hoặc điểm mới trong vòng2."
+}

@@ -1,0 +1,167 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+Tôi sẽ đọc thẻ P1 liên quan và nguồn gốc, rồi kiểm chứng từng mục bằng nguồn sơ cấp trước khi viết `cards.md`.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Tool Load
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+P1 đã có khung cho Bliss và Type/Creator. Tôi sẽ mở nguồn sơ cấp và kiểm tra đối thủ 2026 cho cả sáu thẻ.
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Kim Hán Nôm đã có app công khai và QCN đã đóng năm 2023. Tôi mở số liệu paper, giấy phép và đối thủ còn sống.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Giấy phép Bliss trên trang BCI là CC BY 4.0, khác snippet BY-SA. Tôi đang đối chiếu paper Baybayin/Jawi, báo cáo triển khai W3C và các công cụ kế nhiệm.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+Nguồn then chốt đã đủ để phân loại: vài mục có công cụ kế nhiệm đang chạy. Tôi ghi `cards.md` theo đúng mẫu, kèm chỗ chưa mở được PDF.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Đã ghi sáu thẻ vào `kiroween-research/runs/2026-11-29-research-driven/p2/s3k/cards.md`.
+
+- **DEAD — Hán-Nôm.** Kim Hán Nôm đã có web và app iOS làm OCR, phiên âm và ảnh ngoài trời. NomNaOCR chỉ đạt 29,41% ở mức câu.
+- **WEAK — Baybayin / Jawi.** Model Kraken Jawi đã public (CER hold-out 3,7%). Bài journal Baybayin không mở được. Cả hai chữ đều chưa chết theo nghĩa không còn công cụ.
+- **CONDITIONAL — Bliss / WAI-Adapt.** Spec W3C vẫn kẹt CR và báo cáo triển khai gần như trống, nhưng kho `bci-av` vừa ra 2026-11-23. Chỉ xây nếu một buổi tối LLM thắng tra từ điển, và video không claim lâm sàng. Licence BCI trên trang chính là CC BY 4.0, không phải BY-SA.
+- **CONDITIONAL — Classic Mac Type/Creator.** Chỉ còn khoảng trống báo cáo provenance. Dừng nếu What the .SIT!? đã hiện Type/Creator.
+- **DEAD — Quake-Catcher / NoiseTube.** QCN tắt 1/6/2023. MyShake và NoiseCapture (push 2026-11-05) đang làm việc đó. Demo bốn ngày không hiệu chuẩn được.
+- **DEAD — Pad++ / Many Eyes.** Many Eyes gỡ năm 2015. Tác giả nói ý tưởng đã sống ở sản phẩm visualization khác.
+
+Không thấy bài Kiroween cùng chủ đề trên trang kết quả đã mở. Vài PDF và trang journal trả 403 nên một số số liệu giữ nhãn chưa tự xác minh.
+S3K_EXIT=0

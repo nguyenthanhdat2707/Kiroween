@@ -1,0 +1,73 @@
+{
+  "agent": "A",
+  "stage": 2,
+  "questions_answered": 7,
+  "questions_unanswerable": 0,
+  "conflicts_raised": 6,
+  "claims_challenged": [
+    "B-C20",
+    "B-C37",
+    "B-C39",
+    "C-C51"
+  ],
+  "own_claims_relabelled": [
+    {
+      "claim": "A-C12",
+      "from": "VERIFIED",
+      "to": "INFERENCE",
+      "reason": "Generalizing about the 'most popular web history platforms' goes beyond the two directly opened official pages (A:R19, A:R21) and requires synthesis."
+    },
+    {
+      "claim": "A-C16",
+      "from": "VERIFIED",
+      "to": "INFERENCE",
+      "reason": "The Internet Archive blog comment about a classroom Enigma simulator (A:R20) is anecdotal and insufficient as independent verification alongside the Stanford EaaSI case (A:R25)."
+    }
+  ],
+  "own_deliverables_changed": [
+    {
+      "id": "A-E1",
+      "change": "revised",
+      "reason": "Narrowed to openly licensed/authorized client-side interactive artifacts on isolated replay origins and explicitly anchored to retired web technologies (e.g., Flash vs HTML5) to satisfy legal, security, and Resurrection theme constraints.",
+      "triggered_by": "B"
+    },
+    {
+      "id": "A-E2",
+      "change": "revised",
+      "reason": "Scoped down to a single client-side runtime profile (C-X2 Ruffle OSS or staticized DH corpus, dropping multi-OS/server emulation C-X3), paired with institutional deposit (B-M5+B-M3) and gated on the 80% Ruffle residue test.",
+      "triggered_by": "C"
+    },
+    {
+      "id": "A-E3",
+      "change": "withdrawn",
+      "reason": "Withdrawn from Kiroween candidate convergence due to severe privacy/consent/legal barriers (GDPR, Vietnam Decree 356/2025, CARE, Kiroween IP/privacy rules), Conifer's June 2026 hosted shutdown, and failure to pass the Resurrection theme gate.",
+      "triggered_by": "B"
+    }
+  ],
+  "combinations": [
+    {
+      "experience": "A-E2",
+      "operating_models": ["B-M5", "B-M3"],
+      "architecture": "C-X2",
+      "fit": "Pairs low-friction scholarly/educational discovery and Provenance Cards (A-E2) with low platform cost via institutional master custody (B-M5+B-M3) and a single client-side execution profile (C-X2).",
+      "blocking_conflicts": [
+        "Unmeasured compatibility residue after existing Ruffle/CheerpJ engines (requires V2/C-C44 test).",
+        "No verified set of three openly licensed/authorized retired-runtime demo artifacts yet (requires V6).",
+        "No confirmed institutional repository commitment to host masters under a B-M5+B-M3 hybrid (requires V5)."
+      ],
+      "resurrection_anchor": "Adobe Flash Player EOL (2020-12-31) and retired interactive scholarly/educational web runtimes"
+    },
+    {
+      "experience": "A-E1",
+      "operating_models": ["B-M5", "B-M2"],
+      "architecture": "C-X1",
+      "fit": "Most feasible ~1-week MVP slice reusing WACZ and ReplayWeb.page on an isolated origin (C-X1) to deliver curated past-vs-present interactive comparisons (A-E1) with educator/community curation (B-M2).",
+      "blocking_conflicts": [
+        "No quantitative evidence yet that explorers return for curated comparative web history experiences (requires V1).",
+        "Copyright restrictions prohibit unauthorized capture/display of commercial websites, limiting demo scope to open/authorized collections (B-C44, B-C45).",
+        "Link rot returns if WACZ files are self-hosted by contributors without an institutional mirror (B-M5, C-C10)."
+      ],
+      "resurrection_anchor": "Pre-HTML5 interactive web era (Flash/SWF EOL 2020) contrasted against modern HTML5/web equivalents"
+    }
+  ]
+}

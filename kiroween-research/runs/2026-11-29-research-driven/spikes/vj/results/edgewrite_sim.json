@@ -1,0 +1,146 @@
+{
+ "n_letters": 26,
+ "n_variants": 115,
+ "unreachable_with_4_edge_directions": [
+  "s",
+  "v",
+  "x",
+  "z"
+ ],
+ "letters_whose_primary_form_uses_a_diagonal": [
+  "a",
+  "h",
+  "k",
+  "m",
+  "n",
+  "s",
+  "v",
+  "w",
+  "x",
+  "y",
+  "z"
+ ],
+ "edge_only_form_used": {
+  "a": "218424",
+  "b": "1848",
+  "c": "2184",
+  "d": "2484",
+  "e": "12184",
+  "f": "218",
+  "g": "21248",
+  "h": "18124",
+  "i": "18",
+  "j": "248",
+  "k": "18184",
+  "l": "184",
+  "m": "812424",
+  "n": "8124",
+  "o": "21842",
+  "p": "1218",
+  "q": "21242",
+  "r": "812",
+  "t": "124",
+  "u": "1842",
+  "w": "184242",
+  "y": "184248"
+ },
+ "mean_bursts_per_char_freq_weighted": 5.26,
+ "coverage_freq_weighted": 0.9249,
+ "accuracy": [
+  {
+   "matrix": "P1 clean",
+   "frames_per_burst": 5,
+   "char_acc_reachable_freq_weighted": 0.9996
+  },
+  {
+   "matrix": "P1 clean",
+   "frames_per_burst": 15,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P1 clean",
+   "frames_per_burst": 30,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P3 clean (LOSO+norm)",
+   "frames_per_burst": 5,
+   "char_acc_reachable_freq_weighted": 0.9995
+  },
+  {
+   "matrix": "P3 clean (LOSO+norm)",
+   "frames_per_burst": 15,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P3 clean (LOSO+norm)",
+   "frames_per_burst": 30,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P1 babble +10dB",
+   "frames_per_burst": 5,
+   "char_acc_reachable_freq_weighted": 0.9917
+  },
+  {
+   "matrix": "P1 babble +10dB",
+   "frames_per_burst": 15,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P1 babble +10dB",
+   "frames_per_burst": 30,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P1 white +10dB",
+   "frames_per_burst": 5,
+   "char_acc_reachable_freq_weighted": 0.9743
+  },
+  {
+   "matrix": "P1 white +10dB",
+   "frames_per_burst": 15,
+   "char_acc_reachable_freq_weighted": 0.9991
+  },
+  {
+   "matrix": "P1 white +10dB",
+   "frames_per_burst": 30,
+   "char_acc_reachable_freq_weighted": 1.0
+  },
+  {
+   "matrix": "P1 babble 0dB",
+   "frames_per_burst": 5,
+   "char_acc_reachable_freq_weighted": 0.9559
+  },
+  {
+   "matrix": "P1 babble 0dB",
+   "frames_per_burst": 15,
+   "char_acc_reachable_freq_weighted": 0.9995
+  },
+  {
+   "matrix": "P1 babble 0dB",
+   "frames_per_burst": 30,
+   "char_acc_reachable_freq_weighted": 1.0
+  }
+ ],
+ "timing_model": [
+  {
+   "burst_s": 0.15,
+   "end_silence_s": 0.3,
+   "sec_per_char": 1.09,
+   "wpm": 11.0
+  },
+  {
+   "burst_s": 0.3,
+   "end_silence_s": 0.3,
+   "sec_per_char": 1.88,
+   "wpm": 6.4
+  },
+  {
+   "burst_s": 0.4,
+   "end_silence_s": 0.4,
+   "sec_per_char": 2.5,
+   "wpm": 4.8
+  }
+ ]
+}

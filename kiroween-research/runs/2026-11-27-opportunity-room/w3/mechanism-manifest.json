@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/wikimedia/DeadlinkChecker/f4144953fe113cfb10c5743dc79f24fafae7b1fd/src/CheckIfDead.php",
+    "file": "wikimedia__DeadlinkChecker__src__CheckIfDead.php"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/wikimedia/DeadlinkChecker/f4144953fe113cfb10c5743dc79f24fafae7b1fd/README.md",
+    "file": "wikimedia__DeadlinkChecker__README.md"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/wikimedia/DeadlinkChecker/f4144953fe113cfb10c5743dc79f24fafae7b1fd/tests/checkIfDeadTest.php",
+    "file": "wikimedia__DeadlinkChecker__tests__checkIfDeadTest.php"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tcort/link-check/b9d093c479348aa4a7afe0efc3706fee01a1c8f8/index.js",
+    "file": "tcort__link-check__index.js"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tcort/link-check/b9d093c479348aa4a7afe0efc3706fee01a1c8f8/README.md",
+    "file": "tcort__link-check__README.md"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tcort/link-check/b9d093c479348aa4a7afe0efc3706fee01a1c8f8/package.json",
+    "file": "tcort__link-check__package.json"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/dessant/web-archives/3cc1989d4d714ccecef4914895f9255bcddcd36e/README.md",
+    "file": "dessant__web-archives__README.md"
+  }
+]

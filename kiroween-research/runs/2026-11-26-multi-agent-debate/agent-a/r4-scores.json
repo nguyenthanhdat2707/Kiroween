@@ -1,0 +1,321 @@
+{
+  "rubric_weights": {
+    "practical_value": 0.20,
+    "technical_feasibility": 0.20,
+    "reusability": 0.15,
+    "originality_and_reproducibility": 0.15,
+    "hackathon_fit": 0.15,
+    "mvp_scope_and_cost": 0.10,
+    "real_value_of_ai": 0.05
+  },
+  "options": {
+    "A": {
+      "label": "Baseline: K3a + E2 cho riêng Synergy (không AI)",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "Synergy chạy 9/10 oracle và V2 chứng minh V2.gz 71,4 MB lọt trần 100 MiB không chậm, nhưng RSS vẫn 1,52 GB, mất MEME và thiếu bằng chứng nhu cầu (H0; 53 tải Zenodo).",
+          "claim_ids": ["A-C1", "A-C4", "V2"]
+        },
+        "technical_feasibility": {
+          "score": 4.5,
+          "reason": "E5 và V2 V4b đã chạy thật trong sandbox; chỉ còn thiếu kiểm khôi phục độc lập E2 cho Synergy (D-C4) và ranh giới pháp lý OSL-3.0/GPL-2.0 (V2).",
+          "claim_ids": ["A-C4", "D-C4", "C-C15", "V2"]
+        },
+        "reusability": {
+          "score": 1.5,
+          "reason": "Cứng hóa n=1 cho Synergy; không mang theo plumbing SAPI từ V1 hay đường định tuyến K3b_direct/refuse từ V4.",
+          "claim_ids": ["A-C17", "V1"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.0,
+          "reproducibility": 4.0,
+          "score": 3.5,
+          "reason": "Backend PHP gốc trong Wasm khá mới ở mảng di sản (3,0); lặp lại 3/3 ở E5/V2 nhưng trừ điểm vì E2 Synergy chưa thử và oracle mới là SQL-derived (4,0).",
+          "claim_ids": ["A-C12", "A-C16", "D-C4", "V2"]
+        },
+        "hackathon_fit": {
+          "score": 3.5,
+          "reason": "Đáp ứng chắc chắn app chạy được, Design gọn và video <3 phút (rules §6), nhưng Impact và Innovation hẹp ở n=1.",
+          "claim_ids": ["A-C20", "V2"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 4.5,
+          "reason": "Vừa gọn trong 7,5 ngày, phí host tĩnh bằng 0 và V2.gz 71,4 MB lọt giới hạn 100 MiB GitHub.",
+          "claim_ids": ["A-C20", "V2"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Không sử dụng AI trong runtime sản phẩm.",
+          "claim_ids": ["A-C20"]
+        }
+      },
+      "weighted_total": 3.23,
+      "weighted_total_excl_ai": 3.39
+    },
+    "B": {
+      "label": "Multi-strategy pipeline (K3a/K3b/K1), tất định (không AI)",
+      "criteria": {
+        "practical_value": {
+          "score": 2.5,
+          "reason": "Gánh nhánh K1 đã bị E1 bác bỏ và xung đột giấy phép PhET, đồng thời rơi mặc định sang K3b gây thành công giả (V4-06 Derrida).",
+          "claim_ids": ["A-C6", "A-C9", "V4"]
+        },
+        "technical_feasibility": {
+          "score": 2.5,
+          "reason": "Phải tích hợp 3 runtime và 3 bộ kiểm chứng rời rạc (php-wasm, Pyodide, Ruffle) trong 7,5 ngày.",
+          "claim_ids": ["A-C8", "A-C9", "A-C21"]
+        },
+        "reusability": {
+          "score": 3.0,
+          "reason": "Có hợp đồng vào/ra và luật tất định, nhưng K1 và K3 không chia sẻ lõi chuyển đổi.",
+          "claim_ids": ["A-C9", "A-C10"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 2.0,
+          "reproducibility": 4.0,
+          "score": 3.0,
+          "reason": "Menu ghép 3 công cụ có sẵn ít mới (2,0); chạy tất định nên tái lập tốt (4,0).",
+          "claim_ids": ["A-C9", "A-C15"]
+        },
+        "hackathon_fit": {
+          "score": 2.5,
+          "reason": "Rộng nhưng mỏng, khó gói 3 nhánh trong video <3 phút và mang rủi ro pháp lý PhET.",
+          "claim_ids": ["A-C6", "A-C20", "A-C21"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 2.0,
+          "reason": "Ba adapter và ba validator vượt quá ngân sách thời gian 7,5 ngày.",
+          "claim_ids": ["A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Không sử dụng AI trong sản phẩm.",
+          "claim_ids": ["A-C20"]
+        }
+      },
+      "weighted_total": 2.48,
+      "weighted_total_excl_ai": 2.61
+    },
+    "C": {
+      "label": "Giả thuyết người dùng: Multi-strategy pipeline (K3a/K3b/K1) có AI",
+      "criteria": {
+        "practical_value": {
+          "score": 2.5,
+          "reason": "Không giải nút thắt đầu vào (2/17 ca E3), mang nhánh K1 đã bị bác bỏ và không có bằng chứng AI router/discovery tốt hơn luật tất định.",
+          "claim_ids": ["A-C2", "A-C6", "V1", "V4"]
+        },
+        "technical_feasibility": {
+          "score": 2.0,
+          "reason": "Quá tải 8 giai đoạn × 3 chiến lược + sandbox mã lạ + nguy cơ sai oracle (E5 #3) trong 7,5 ngày.",
+          "claim_ids": ["A-C9", "A-C12", "A-C21"]
+        },
+        "reusability": {
+          "score": 3.0,
+          "reason": "Danh nghĩa bao phủ rộng nhưng bất định LLM làm giảm độ ổn định và K1 tách biệt khỏi K3.",
+          "claim_ids": ["A-C9", "A-C10"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.0,
+          "reproducibility": 2.0,
+          "score": 2.5,
+          "reason": "Ý tưởng đa chiến lược có AI có sức hút (3,0), nhưng AI ở discovery/routing làm giảm mạnh tính tái lập (2,0).",
+          "claim_ids": ["A-C10", "A-C12", "A-C16"]
+        },
+        "hackathon_fit": {
+          "score": 2.5,
+          "reason": "Rủi ro cao không chạy trọn kịp hạn 05/12, Design phức tạp và video <3 phút bị loãng.",
+          "claim_ids": ["A-C20", "A-C21"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 1.5,
+          "reason": "Độ phức tạp cao nhất, cộng chi phí LLM và kiểm thử an ninh không khả thi trong 7,5 ngày.",
+          "claim_ids": ["A-C14", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 1.5,
+          "reason": "V1 cho thấy lỗi app #2 là plumbing tất định còn V4 cho thấy phán quyết giá trị thuộc con người; giá trị AI chưa được đo.",
+          "claim_ids": ["A-C19", "V1", "V4"]
+        }
+      },
+      "weighted_total": 2.33,
+      "weighted_total_excl_ai": 2.37
+    },
+    "D": {
+      "label": "Autonomous AI agent đầu–cuối",
+      "criteria": {
+        "practical_value": {
+          "score": 1.5,
+          "reason": "Dễ hỏng khi thiếu dump công khai (15/17 E3) và rủi ro bịa hành vi hoặc chứng minh vòng tròn phá vỡ độ tin cậy bảo tồn.",
+          "claim_ids": ["A-C2", "A-C12", "A-C14"]
+        },
+        "technical_feasibility": {
+          "score": 1.0,
+          "reason": "Đòi hỏi sandbox thực thi mã lạ an toàn (agy --sandbox không đạt, tiền lệ eval() ở E4), bất khả thi trong 7,5 ngày.",
+          "claim_ids": ["A-C14"]
+        },
+        "reusability": {
+          "score": 2.0,
+          "reason": "Linh hoạt trên lý thuyết nhưng không kiểm soát được tỷ lệ đúng và tính lặp lại.",
+          "claim_ids": ["A-C14", "A-C17"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 2.5,
+          "reproducibility": 1.0,
+          "score": 1.75,
+          "reason": "Agent di trú mã đã có đối thủ lớn như AWS Transform/Copilot (2,5); tính tái lập rất kém (1,0).",
+          "claim_ids": ["A-C14", "A-C15"]
+        },
+        "hackathon_fit": {
+          "score": 1.5,
+          "reason": "Nguy cơ sập demo trực tiếp và bị trừ điểm mạnh về an ninh/xác thực.",
+          "claim_ids": ["A-C14", "A-C20"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 1.0,
+          "reason": "Tốn token, công làm sandbox và gỡ lỗi vượt xa thời hạn.",
+          "claim_ids": ["A-C14", "A-C21"]
+        },
+        "real_value_of_ai": {
+          "score": 1.0,
+          "reason": "Tự trị gây hại cho tính kiểm toán và an ninh nhiều hơn lợi ích đo được.",
+          "claim_ids": ["A-C14", "V1"]
+        }
+      },
+      "weighted_total": 1.44,
+      "weighted_total_excl_ai": 1.46
+    },
+    "E1": {
+      "label": "Fidelity ladder: 1 stack PHP+MySQL, lõi tất định, K3a rồi fallback K3b, gói E2",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "V1 chứng minh chạy được n=2 và V2 giải 100 MiB bằng V2.gz, nhưng V4 chỉ ra rơi mặc định K3a->K3b gây 2 ca thành công giả (V4-01, V4-06 Derrida).",
+          "claim_ids": ["V1", "V2", "V4"]
+        },
+        "technical_feasibility": {
+          "score": 4.0,
+          "reason": "Toàn bộ lõi mysql2sqlite + php-wasm 7.4 + SAPI plumbing (chdir, output_buffering) + V2.gz đã chạy thật (E5, V1, V2); còn E2 restore Synergy và ranh giới OSL/GPL.",
+          "claim_ids": ["V1", "V2", "D-C4", "C-C15"]
+        },
+        "reusability": {
+          "score": 3.0,
+          "reason": "Đạt bằng chứng tái dùng n=2 trên PHP+MySQL kèm SAPI plumbing mới (V1), nhưng n=2 chưa chứng minh cho framework lớn hay stack khác.",
+          "claim_ids": ["A-C17", "V1"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.5,
+          "reproducibility": 4.5,
+          "score": 4.0,
+          "reason": "Chuỗi Wasm backend + Fidelity Card + BagIt E2 có nét mới (3,5); lõi hoàn toàn tất định lặp 3/3 ở E5/V1/V2 (4,5).",
+          "claim_ids": ["A-C16", "V1", "V2"]
+        },
+        "hackathon_fit": {
+          "score": 4.0,
+          "reason": "Chạy thật trên 2 app với Kiro specs/hooks lúc build, Design gọn, nhưng câu chuyện giá trị/từ chối kém sắc hơn E1+.",
+          "claim_ids": ["A-C20", "V1", "V2"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 3.5,
+          "reason": "Khả thi trong 7,5 ngày trên 1 stack PHP+MySQL, chi phí host tĩnh bằng 0 nhờ V2.gz.",
+          "claim_ids": ["A-C21", "V1", "V2"]
+        },
+        "real_value_of_ai": {
+          "score": 0.0,
+          "reason": "Lõi hoàn toàn tất định không dùng AI trong runtime sản phẩm.",
+          "claim_ids": ["A-C20", "V1"]
+        }
+      },
+      "weighted_total": 3.40,
+      "weighted_total_excl_ai": 3.58
+    },
+    "E1+": {
+      "label": "Value-first (tinh chỉnh sau V1/V2/V4): Hard Eligibility Gates -> Value Profile -> K3a / K3b_direct / Req / Refuse, lõi tất định V1/V2, gói E2",
+      "criteria": {
+        "practical_value": {
+          "score": 3.5,
+          "reason": "Kết hợp n=2 (V1) + V2.gz 71,4 MB không chậm (V2) + giảm thành công giả 2->0 và chọn thẳng K3b_direct (V4) với Hard Gates chạy trước; giữ 3,5 vì H0 và user test V4 chưa đo, RAM vẫn 1,52 GB.",
+          "claim_ids": ["A-C1", "V1", "V2", "V4"]
+        },
+        "technical_feasibility": {
+          "score": 4.0,
+          "reason": "Dùng trọn lõi đã kiểm thực nghiệm ở E5/V1/V2/E4, chỉ thêm schema value-profile.json + 4 luật tất định (<0,5 ngày); còn tồn đọng E2 restore Synergy và ranh giới OSL/GPL.",
+          "claim_ids": ["V1", "V2", "V4", "D-C4", "C-C15"]
+        },
+        "reusability": {
+          "score": 3.5,
+          "reason": "Tái dùng lõi PHP+MySQL (n=2, V1) cộng định tuyến thẳng K3b_direct (AUTOTYP) và phân tách request_missing_artifacts/refuse trên 18 ca E3 (V4).",
+          "claim_ids": ["V1", "V4"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 4.0,
+          "reproducibility": 4.5,
+          "score": 4.25,
+          "reason": "Gắn nguyên lý OAIS Significant Properties (giá trị cốt lõi -> chiến lược/oracle/từ chối trung thực) trực tiếp vào Wasm + BagIt E2 (4,0); lõi tất định tái lập 3/3 (4,5).",
+          "claim_ids": ["A-C16", "D-C6", "V1", "V2", "V4"]
+        },
+        "hackathon_fit": {
+          "score": 4.5,
+          "reason": "Mạnh đều 5 tiêu chí 20% của rules §6: Impact & Innovation rõ (K3a + K3b_direct + REFUSE trung thực), Kiro specs/hooks trong /.kiro, Design 1 luồng gọn, video <3 phút thuyết phục.",
+          "claim_ids": ["A-C20", "V1", "V2", "V4"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 3.5,
+          "reason": "Cùng phạm vi kỹ thuật E1 (+<0,5 ngày cho cổng giá trị), kịp 05/12 05:00 VN, phí host tĩnh bằng 0, lọt trần 100 MiB GitHub bằng V2.gz.",
+          "claim_ids": ["A-C21", "V1", "V2", "V4"]
+        },
+        "real_value_of_ai": {
+          "score": 1.0,
+          "reason": "Hạ mạnh sau V1/V4: AI không bắt buộc trong runtime, chỉ tùy chọn nháp giả thuyết giá trị/chú giải ngoại tuyến có người duyệt (hoặc bỏ hẳn, chỉ dùng Kiro lúc xây).",
+          "claim_ids": ["A-C19", "A-C20", "V1", "V4"]
+        }
+      },
+      "weighted_total": 3.74,
+      "weighted_total_excl_ai": 3.88
+    },
+    "RW": {
+      "label": "Recipe workbench (D-E): operator chọn recipe, 1 adapter K3a",
+      "criteria": {
+        "practical_value": {
+          "score": 3.0,
+          "reason": "Bàn giao chứng cứ rõ và tôn trọng quyền quyết định của operator, nhưng khóa cứng 1 adapter K3a nên bỏ qua nhánh K3b_direct (AUTOTYP) và chưa giải H0.",
+          "claim_ids": ["A-C1", "D-C9", "V4"]
+        },
+        "technical_feasibility": {
+          "score": 4.0,
+          "reason": "Chỉ 1 adapter K3a đã kiểm trên E5/V1/V2 nên rủi ro tích hợp thấp; vẫn cần E2 restore Synergy và rà OSL/GPL.",
+          "claim_ids": ["D-C4", "V1", "V2", "C-C15"]
+        },
+        "reusability": {
+          "score": 2.5,
+          "reason": "Tái dùng khuôn recipe + SAPI plumbing trên PHP+MySQL (V1), nhưng thiếu nhánh K3b và luật định tuyến đa kết cục.",
+          "claim_ids": ["D-C9", "V1"]
+        },
+        "originality_and_reproducibility": {
+          "originality": 3.0,
+          "reproducibility": 4.5,
+          "score": 3.75,
+          "reason": "Recipe có phiên bản + evidence ledger gần với Blueprints của Playground (3,0); vận hành tất định dễ kiểm toán (4,5).",
+          "claim_ids": ["A-C15", "D-C9", "V1"]
+        },
+        "hackathon_fit": {
+          "score": 3.5,
+          "reason": "An toàn ở Design/Presentation và Kiro, nhưng kém E1+ về độ sáng của Innovation khi thiếu đối chiếu K3b_direct và ca từ chối.",
+          "claim_ids": ["A-C20", "D-C19", "V4"]
+        },
+        "mvp_scope_and_cost": {
+          "score": 4.0,
+          "reason": "Nhỏ gọn hơn E1/E1+, rủi ro tiến độ thấp trong 7,5 ngày.",
+          "claim_ids": ["D-C19", "V2"]
+        },
+        "real_value_of_ai": {
+          "score": 0.5,
+          "reason": "AI chỉ tùy chọn chẩn đoán ngoại lệ ngoài luồng, chưa chứng minh lợi ích.",
+          "claim_ids": ["D-C7", "V1"]
+        }
+      },
+      "weighted_total": 3.29,
+      "weighted_total_excl_ai": 3.43
+    }
+  }
+}

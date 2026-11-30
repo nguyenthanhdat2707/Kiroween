@@ -1,0 +1,123 @@
+{
+  "url": "https://apps.microsoft.com/detail/9p8jq0jjstll?hl=en-US&gl=US",
+  "captured_at_utc": "2026-11-28T18:12:26.744773+00:00",
+  "platforms": [
+    "x64"
+  ],
+  "systemRequirements": {
+    "minimum": {
+      "title": "Minimum",
+      "items": [
+        {
+          "level": "HardBlock",
+          "itemCode": "dvc",
+          "name": "Available on",
+          "description": "PC",
+          "isValidationPassed": true,
+          "priority": "Default"
+        },
+        {
+          "level": "HardBlock",
+          "itemCode": "ops",
+          "name": "OS",
+          "description": "Windows 11 version 22000.0 or higher",
+          "validationHint": "required",
+          "isValidationPassed": true,
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "kbd",
+          "name": "Keyboard",
+          "description": "Integrated Keyboard",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "dx9",
+          "name": "DirectX",
+          "description": "Version 9",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "mT0",
+          "name": "Memory",
+          "description": "2 GB",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "tch",
+          "name": "Touch",
+          "description": "Not specified",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "mse",
+          "name": "Mouse",
+          "description": "Not specified",
+          "priority": "Default"
+        }
+      ]
+    },
+    "recommended": {
+      "title": "Recommended",
+      "items": [
+        {
+          "level": "HardBlock",
+          "itemCode": "dvc",
+          "name": "Available on",
+          "description": "PC",
+          "isValidationPassed": true,
+          "priority": "Default"
+        },
+        {
+          "level": "HardBlock",
+          "itemCode": "ops",
+          "name": "OS",
+          "description": "Windows 11 version 22000.0 or higher",
+          "validationHint": "required",
+          "isValidationPassed": true,
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "kbd",
+          "name": "Keyboard",
+          "description": "Not specified",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "dxb",
+          "name": "DirectX",
+          "description": "Version 11",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "m04",
+          "name": "Memory",
+          "description": "4 GB",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "tch",
+          "name": "Touch",
+          "description": "Integrated Touch",
+          "priority": "Default"
+        },
+        {
+          "level": "SoftBlock",
+          "itemCode": "mse",
+          "name": "Mouse",
+          "description": "Integrated Mouse",
+          "priority": "Default"
+        }
+      ]
+    }
+  }
+}

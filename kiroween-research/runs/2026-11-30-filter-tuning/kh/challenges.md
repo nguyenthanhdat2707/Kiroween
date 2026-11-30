@@ -1,0 +1,13 @@
+# kh · challenges
+
+Ghi chú: lúc đọc (cuối khung 30 phút), tôi thử mở `RUN/kf|kg|ki/signals.md` và không thấy tệp nào. Tôi không biết tên thư mục của các agent khác, nên không đọc được signals của họ. Các thách thức dưới đây nhắm vào thiết kế R3, bench H4 và chính khuyến nghị của tôi.
+
+| # | Đối tượng | Thách thức | Nhãn | Việc cần làm |
+|---|---|---|---|---|
+| 1 | `final-design.md` §2.1 và §2.5 | Dải yaw ±15° nhưng khoá lệnh khi |yaw| > 20° (`TURN_LOCK_DEG`). Nếu giảm gain (±22°) mà không nâng ngưỡng khoá thì người dùng khoá lệnh trước khi tới mép. Hai hằng số phải sửa cùng nhau. | SUY LUẬN từ `app.js` (`P.outside`) | Đổi `TURN_LOCK_DEG` ≥ nửa dải + 6°. |
+| 2 | Khuyến nghị gain thấp của tôi | Nguyên nhân "quá nhạy" có thể không phải gain mà là **rung của pose MediaPipe** (jitter 0,1–0,3° nhân 25 px/° = 3–8 px). Tôi chưa có số đo jitter ở trạng thái đứng yên. Giảm gain và thêm leash đều giúp, nhưng không phân biệt được hai nguyên nhân. | GIẢ THUYẾT | Bài kiểm tra phút 0–2 (nhìn chấm 10 giây) cho p95 lệch; chạy trước khi đổi gain. |
+| 3 | Leash 4 px | Leash là mô tả của tác giả Tracky Mouse ở dạng TODO, **chưa có mã chạy** để tham chiếu. Cũng có rủi ro con trỏ bị "kẹt" tới 4 px so với đích khi chủ dự án muốn đặt điểm chính xác trên bia nhỏ. | ĐÃ XÁC MINH (TODO) + SUY LUẬN | So `LEASH_PX` 0/4/8 ở bài phút 6–8. Bỏ nếu `aimToCommitPx` không cải thiện. |
+| 4 | Gain tuyệt đối thấp vs. mỏi cổ | Gain thấp nghĩa là phải quay đầu nhiều hơn để tới mép (±22° thay vì ±15°). Người "đầu trỏ khó" trong product.md có thể mỏi hơn. Tracky #103 chính tác giả nói giảm tải cổ cần dải **cấu hình được**. | ĐÃ XÁC MINH (#103) | Đưa `YAW_RANGE_DEG` thành lựa chọn trong menu (vì UI đã có `Đặt lại tâm`), không chốt cứng. |
+| 5 | Tracky Mouse là đối thủ trực tiếp (final-design §5) và mặc định của nó là **tương đối** | Phán quyết R3 nói "tuyệt đối" khác với mặc định của cả hai dự án mở lớn. Tôi không tìm thấy bằng chứng nào trong mã rằng tuyệt đối tốt hơn cho vẽ. Bằng chứng duy nhất là mô tả "không cần đặt lại tâm" của Tracky. | ĐÃ XÁC MINH (mặc định) + CHƯA RÕ (hiệu quả cho vẽ) | Giữ tuyệt đối như đã quyết, nhưng ghi rõ trong demo đây là lựa chọn thiết kế chưa so sánh với tương đối. |
+| 6 | Một số ngưỡng One Euro trong `app.js` | `ONE_EURO_BETA` 0,02 trên đơn vị độ làm bộ lọc gần như thông thấp cố định (cutoff 1,8 Hz ở 40°/s). Chưa có ai thử tune bằng quy trình Casiez. | SUY LUẬN | Thêm bước tune hai bước vào bài kiểm tra. |
+| 7 | Phạm vi nguồn của tôi | Tôi không mở được Apple Head Pointer, Camera Mouse, Windows. Kết luận "không nguồn nào có chế độ chậm giữ-để-giảm-gain" chỉ đúng với Tracky Mouse và Gameface trong những tệp đã mở. | CHƯA RÕ | Agent khác hoặc người đọc kiểm tra tài liệu Apple/Windows. |

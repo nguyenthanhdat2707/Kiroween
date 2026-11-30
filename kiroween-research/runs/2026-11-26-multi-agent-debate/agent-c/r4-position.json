@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "preferred_option": "X (E1+ lean): Synergy K3a shipped as gzip-at-rest (V2.gz 71.4 MB, 9/10 locked oracles), Fidelity Card, independently restored E2 package, licence NOTICE with GPL runtime separated and no GPL shim in the app layer; deterministic triage gates (retirement -> rights -> size -> scan -> operator-declared value) over the 18 E3 cases shown as reasoned refusals; Kant as calibration evidence only; no AI at runtime. Score 3.65 (excl. AI 3.84) vs baseline A 3.30 (3.47).",
+  "verdict_on_preferred": "CONDITIONAL GO: (1) independent offline restore of the Synergy V2.gz package >= 9/10 oracles; (2) load from a real public host completes on an 8 GB laptop without OOM; (3) complete OSL/AFL/GPL/CC-BY notices with no GPL code in the PHP application layer. Fail (1) or (2) -> ship A.",
+  "changed_since_r2": true,
+  "top_unresolved_disagreement": "Against A and B: they score AI patch/oracle proposers at 3.5-4 for E1/E1+, but V1 showed every fix was deterministic plumbing found from error messages and no AI ablation exists; I hold product AI value at ~0.",
+  "top_next_experiment": "Independent offline restore of the Synergy V2.gz package by a different model family (2-3 h): failure removes the E2 label for K3a and drops X to baseline A."
+}

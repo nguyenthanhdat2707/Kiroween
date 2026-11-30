@@ -1,0 +1,41 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Exit Code: 0
+
+Tôi đã ghi `RUN/kv/signals.md` và `RUN/kv/findings.md`. Hai file steering `common-rules.md` và `kv.md` không có ở đường dẫn RUN, nên tôi dùng nội dung steering đã có trong chỉ dẫn hệ thống. Các file `kh`, `ka`, `cl` chưa tồn tại khi kiểm tra, nên chưa có claim nào của họ để xác minh.
+
+Kết quả chính từ log H4 và `app.js`:
+- Log có **89** candidate, không phải 86 như owner nói.
+- Cả 89 bị loại vì `not-calibrated-sound`, vì `calibration: null`. Log không có dữ liệu tiếng ồn phòng, nên kết luận "tiếng phòng" chỉ là suy luận.
+- Đa số burst ngắn: khoảng 54/89 dưới 400 ms, 16/89 từ 1 s trở lên. Mô tả "đa số 1–5 s" là sai.
+- Gate mặc định −45 dBFS, yaw ±15° trên canvas 760 px (≈25 px/độ), và cả ba xử lý mic đều tắt. Các giá trị này khớp với mã nguồn.
+
+Số đếm `durMs` là đếm tay, có thể sai ±2 mục. Nên đếm bằng script trước khi báo cáo số chính xác.
+KIRO_EXIT=0

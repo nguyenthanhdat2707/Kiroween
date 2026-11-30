@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d4ff42c9-f024-435f-acfe-e8914fe1085d",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/candidate.json",
+  "output": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/architecture-k3a-solution-20261126-210300/k3a-solution.html",
+  "specification": {
+    "sha256": "5cee9ec665dd0155a8a7dec2eee705ff6a692c0d3c9ba2e43cd03f919f316737",
+    "bytes": 4789
+  },
+  "artifact": {
+    "sha256": "29f91c6ff59633fa7eada59e4194282604a80ac9524e5929fc2fa240d10defae",
+    "bytes": 853667
+  }
+}

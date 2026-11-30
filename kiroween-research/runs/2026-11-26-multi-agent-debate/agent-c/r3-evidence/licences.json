@@ -1,0 +1,173 @@
+{
+ "www/system": {
+  "OSL-3.0": 168,
+  "AFL-3.0": 0,
+  "MIT": 0,
+  "none": 0,
+  "php_files": 168
+ },
+ "www/application": {
+  "OSL-3.0": 0,
+  "AFL-3.0": 22,
+  "MIT": 0,
+  "none": 34,
+  "php_files": 56
+ },
+ "www_license_files": [
+  "www/LICENSE"
+ ],
+ "CI_VERSION": "3.0-dev",
+ "pkgs": {
+  "ini-4.1.2": {
+   "name": "ini",
+   "version": "4.1.2",
+   "license": "ISC",
+   "repository": "https://github.com/npm/ini.git",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-fs-journal-3.1.66": {
+   "name": "@php-wasm/fs-journal",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-logger-3.1.66": {
+   "name": "@php-wasm/logger",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-progress-3.1.66": {
+   "name": "@php-wasm/progress",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-scopes-3.1.66": {
+   "name": "@php-wasm/scopes",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-stream-compression-3.1.66": {
+   "name": "@php-wasm/stream-compression",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-universal-3.1.66": {
+   "name": "@php-wasm/universal",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-util-3.1.66": {
+   "name": "@php-wasm/util",
+   "version": "3.1.66",
+   "license": null,
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-0.1.18": {
+   "name": "@php-wasm/web",
+   "version": "0.1.18",
+   "license": "(GPL-2.0-or-later OR MPL-2.0)",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": []
+  },
+  "php-wasm-web-3.1.66": {
+   "name": "@php-wasm/web",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-5-2-3.1.66": {
+   "name": "@php-wasm/web-5-2",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-7-2-3.0.42": {
+   "name": "@php-wasm/web-7-2",
+   "version": "3.0.42",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-7-4-3.1.66": {
+   "name": "@php-wasm/web-7-4",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-8-3-3.1.66": {
+   "name": "@php-wasm/web-8-3",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "php-wasm-web-service-worker-3.1.66": {
+   "name": "@php-wasm/web-service-worker",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "wasm-feature-detect-1.8.0": {
+   "name": "wasm-feature-detect",
+   "version": "1.8.0",
+   "license": "Apache-2.0",
+   "repository": "GoogleChromeLabs/wasm-feature-detect",
+   "licence_files": [
+    "LICENSE"
+   ]
+  },
+  "wp-playground-common-3.1.66": {
+   "name": "@wp-playground/common",
+   "version": "3.1.66",
+   "license": "GPL-2.0-or-later",
+   "repository": "https://github.com/WordPress/wordpress-playground",
+   "licence_files": [
+    "LICENSE"
+   ]
+  }
+ }
+}

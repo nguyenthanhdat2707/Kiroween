@@ -6,3 +6,5 @@
 4. **P10 / low-energy:** P10 forbids *accepted* candidates when the gate never opens; a voiced run that never reaches entry level may produce exactly one diagnostic `low-energy` rejection (R14.10 precedence). `face-invalid`, `no-mouth`, `mode-changed` and lockout stay in fusion tests.
 
 5. **Jaw gate form (Kiro review of gate 4.2, concern):** keep the **baseline-relative** rule `jawOpen − baseline ≥ CHANNEL_MOTION_FRACTION × comfortable amplitude` (final-design §2.3, H4 PROMPT-v4). The tasks.md 4.2 wording "jawOpen ≥ CHANNEL_MOTION_FRACTION" is shorthand and must be read as this rule. FusionConfig requires the mouth calibration.
+
+6. **Burst mean d² (proposal-3.2-d2):** keep the spec — mean Mahalanobis d² over **all voiced frames** of the burst to the winning class (stricter against off-model sounds such as speech). The 10/12-majority CANCEL test fixture is wrong (minority frames at d² 1200); the test builder fixes the fixture so all frames sit inside the class cloud (option 2).

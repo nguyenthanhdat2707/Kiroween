@@ -92,8 +92,8 @@ describe('voiceShapes: arm when no size is spoken (§2.4, D-19)', () => {
     expect(sizedShape({ kind: 'shape', shape: 'circle' }, CENTRE, CANVAS, STYLE)).toEqual({ kind: 'arm', tool: 'Circle' });
   });
 
-  it('square without side arms Rect', () => {
-    expect(sizedShape({ kind: 'shape', shape: 'square' }, CENTRE, CANVAS, STYLE)).toEqual({ kind: 'arm', tool: 'Rect' });
+  it('square without side arms Square (v3: A is the centre, B sets the half side)', () => {
+    expect(sizedShape({ kind: 'shape', shape: 'square' }, CENTRE, CANVAS, STYLE)).toEqual({ kind: 'arm', tool: 'Square' });
   });
 
   it('rect without size arms Rect', () => {

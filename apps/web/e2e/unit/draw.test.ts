@@ -496,6 +496,17 @@ describe('Property 23: drawing layer and PNG export', () => {
     expect(g.strokes[1]!.path).toEqual([['moveTo', 100 + r, 120], ['arc', 100, 120, r, 0, Math.PI * 2]]);
   });
 
+  it('v3: a Square is drawn as a closed square of half side max(|dx|, |dy|) around A (B sets the size)', () => {
+    const a: Point = { x: 100, y: 100 };
+    const square: Operation = { tool: 'Square', a, b: { x: 130, y: 110 }, colour: INK_COLOURS[0]!.value, widthPx: 3 };
+    const g = recorder();
+    renderOperations(g, { operations: [square] }, 800, 600);
+    expect(g.strokes).toHaveLength(1);
+    expect(g.strokes[0]!.path).toEqual([
+      ['moveTo', 70, 70], ['lineTo', 130, 70], ['lineTo', 130, 130], ['lineTo', 70, 130], ['lineTo', 70, 70],
+    ]);
+  });
+
   it('R9.10: the drawing layer holds committed Operations only: no dash, no preview geometry, no extra stroke', () => {
     const g = recorder();
     renderOperations(g, blank(), 800, 600);

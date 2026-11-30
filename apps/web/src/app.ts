@@ -4,10 +4,13 @@
 // track and the audio context. Only the Profile and settings reach browser storage.
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import { DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, stepEyes, type EyeGestureState, type HeadSample } from '@vj/vision';
+import {
+  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, type EyeGestureState, type EyeProfile, type HeadSample,
+} from '@vj/vision';
+import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, type Session } from './core/session.ts';
-import { CONTROL, layoutSnapshot } from './layout/index.ts';
+import { CONTROL, hitTest, layoutSnapshot } from './layout/index.ts';
 import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
@@ -256,14 +259,51 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let eyeState: EyeGestureState = INITIAL_EYE_STATE;
   let neutralPose: Pose = initial?.neutralPose ?? { yawDeg: 0, pitchDeg: 0 };
   let cursorHistory: PositionSample[] = [];
+  // Per-user eye range and abilities from the eye check (stored locally; no audio/video data, only 6 numbers).
+  const EYE_KEY = 'vj-eye-profile';
+  let eyeProfile: EyeProfile | null = (() => {
+    try { const raw = prefs?.getItem(EYE_KEY); return raw ? JSON.parse(raw) as EyeProfile : null; } catch { return null; }
+  })();
+  const eyeCheck = createEyeCheck();
+  let eyeCheckOffered = false;
+  let eyeNote: { text: string; untilMs: number } | null = null;
+  let eyeLive: { left: number; right: number } | null = null;
+  const noteEyes = (text: string, ms = 1500): void => { eyeNote = { text, untilMs: now() + ms }; };
+  const startEyeCheck = (): void => {
+    eyeCheck.start(now());
+    eyeState = INITIAL_EYE_STATE;
+  };
+  const finishEyeCheck = (): void => {
+    const summary = eyeCheck.finish();
+    if (summary === null) { noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — nói “kiểm tra mắt” để thử lại.', 6000); return; }
+    eyeProfile = summary.profile;
+    try { prefs?.setItem(EYE_KEY, JSON.stringify(eyeProfile)); } catch { /* storage unavailable */ }
+    noteEyes(summary.text, 8000);
+  };
   const onEyes = (s: HeadSample): void => {
     if (!eyesWanted) return;
-    const r = stepEyes(eyeState, s, DEFAULT_EYE_PARAMS, neutralPose);
+    if (eyeCheck.running) {
+      // During the check the meter shows raw scores so the user sees each closure being picked up.
+      eyeLive = s.eyes === undefined || !s.faceFound ? null : { left: s.eyes.left, right: s.eyes.right };
+      eyeCheck.push(now(), s.eyes);
+      return;
+    }
+    const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eyeProfile);
+    eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
+    const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
     eyeState = r.state;
     const g = r.gesture;
     const m = session.state();
     if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
+    // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink).
+    if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : !eyeProfile.triple)) return;
     const latched = positionAt(cursorHistory, g.onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    // A wink must never stop the camera: Stop needs a deliberate click or voice.
+    if (g.kind === 'wink' && latched !== null && hitTest(latched, m.layout) === CONTROL.stop) {
+      noteEyes('Nút “Stop” không nhận nháy mắt.');
+      return;
+    }
+    noteEyes(g.kind === 'wink' ? `✓ Nháy mắt ${g.side === 'left' ? 'trái' : 'phải'} → chốt` : (m.pointer.kind === 'Held' ? '✓ Nhắm 3 lần → mở khoá' : '✓ Nhắm 3 lần → khoá con trỏ'));
     const kind = g.kind === 'wink'
       ? (m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const)
       : (m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const);
@@ -323,6 +363,11 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         emit: (value) => {
           listening = null;
           heardList = [{ text: value.text, parse: value.parse }, ...heardList].slice(0, 5);
+          if (value.parse.ok && value.parse.intent.kind === 'eye-check') {
+            heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
+            startEyeCheck();
+            return;
+          }
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
@@ -578,11 +623,18 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
           : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
     const ph = m.draw.phase;
-    const pending = ph.kind !== 'Preview' ? null
+    const check = eyeCheck.status(t);
+    const pending = check !== null
+      ? `Kiểm tra mắt ${check.step}/4: ${check.instruction} — còn ${Math.ceil(check.remainingMs / 1000)} s`
+      : m.pointer.kind === 'Held' ? 'ĐANG KHOÁ con trỏ — đầu di chuyển tự do. Nhắm hai mắt 3 lần hoặc nói “thả” để mở.'
+        : m.pointer.kind === 'Reanchor' ? 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.'
+          : ph.kind !== 'Preview' ? null
       : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; “hủy” để bỏ nét.'
         : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nói “hủy” để bỏ.';
     const wordsCard = wordsHints() ? {
       done, centreProgress: centreView?.progress ?? null, blocked, pending,
+      eyes: eyesWanted && eyeLive !== null ? { ...eyeLive, on: DEFAULT_EYE_PARAMS.closedAbove } : null,
+      eyeNote: eyeNote !== null && t < eyeNote.untilMs ? eyeNote.text : null,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
     } : null;
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
@@ -605,6 +657,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const t = now();
     controller.tick(t);
     syncLock();
+    if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
+    // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
+    if (eyesWanted && !eyeCheckOffered && eyeProfile === null && face === 'ok' && centred && wordsHints()
+      && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,

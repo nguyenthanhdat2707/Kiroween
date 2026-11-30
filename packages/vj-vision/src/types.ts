@@ -1,7 +1,7 @@
 import type { MonoMs, Mouth, Point, Pose } from '@vj/contracts';
 
 /** Eye closure scores in [0, 1] (MediaPipe eyeBlinkLeft/Right, the user's own left/right). Optional for old traces. */
-export type Eyes = Readonly<{ left: number; right: number }>;
+export type Eyes = Readonly<{ left: number; right: number; smile?: number }>;
 export type HeadSample = Readonly<Pose & Mouth & { tMs: MonoMs; faceFound: boolean; eyes?: Eyes }>;
 export type FaceState = 'waiting' | 'ok' | 'locked' | 'rest';
 

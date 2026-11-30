@@ -21,6 +21,10 @@ export interface WordsCardView {
   readonly blocked: string | null;
   /** What the user must do next to finish the current action (e.g. point B pending), shown prominently. */
   readonly pending: string | null;
+  /** Live eye closure (0 open … 1 closed, user-normalised when an eye profile exists); null hides the meter. */
+  readonly eyes?: Readonly<{ left: number; right: number; on: number }> | null;
+  /** Short eye message: a detected gesture, the eye-check step or its result. */
+  readonly eyeNote?: string | null;
   /** Partial text being heard now. */
   readonly listening: string | null;
   readonly last: WordsHeard | null;
@@ -51,6 +55,12 @@ export const WORDS_CSS = `
 .gb-wbox b{display:block;font-size:20px;line-height:1.2}
 .gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted)}
 .gb-wblock{font-weight:700;color:var(--vj-state-warn)}
+.gb-weyes{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-size:12px}
+.gb-weyes i{position:relative;display:block;height:8px;border-radius:4px;background:var(--vj-edge)}
+.gb-weyes i u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--vj-focus)}
+.gb-weyes i u.on{background:var(--vj-state-open)}
+.gb-weyes i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--vj-text)}
+.gb-wnote{font-weight:700;color:var(--vj-state-open)}
 .gb-wnext{font-weight:700;font-size:15px;color:var(--vj-focus);border:2px solid var(--vj-focus);border-radius:var(--r-sm);padding:6px 8px}
 #gb-words ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:12px}
 #gb-words ul li.ok::before{content:"✓ ";color:var(--vj-state-open);font-weight:700}
@@ -94,6 +104,7 @@ export function describeIntent(i: VoiceIntent): string {
     case 'width-thick': return 'nét to';
     case 'width-thin': return 'nét nhỏ';
     case 'freehand': return 'vẽ tự do (hạ bút)';
+    case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
     default: return i.kind;
@@ -136,6 +147,16 @@ export function mountWordsCard(doc: Document): WordsCard {
   const stepEls = STEPS.map(([, text]) => { const li = mk('li', '', text); steps.append(li); return li; });
   const blocked = mk('div', 'gb-wblock');
   const next = mk('div', 'gb-wnext');
+  const eyeBox = mk('div', 'gb-weyes');
+  const bar = (label: string): { u: HTMLElement; s: HTMLElement } => {
+    const i = mk('i'); const u = mk('u'); const s = mk('s'); i.append(u, s);
+    eyeBox.append(mk('span', '', label), i);
+    return { u, s };
+  };
+  const barL = bar('Mắt trái');
+  const barR = bar('Mắt phải');
+  const eyeNote = mk('div', 'gb-wnote');
+  eyeNote.setAttribute('aria-live', 'polite');
   next.setAttribute('aria-live', 'assertive');
   const box = mk('div', 'gb-wbox');
   box.setAttribute('aria-live', 'polite');
@@ -151,16 +172,27 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('p', '', 'Hình có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, '
       + '“hình chữ nhật rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
     mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
-    mk('p', '', 'Mắt: nháy MỘT mắt = chốt (điểm, nhấc bút, bấm nút đang trỏ) · nhắm HAI mắt 3 lần liền = khoá / mở con trỏ.'),
+    mk('p', '', 'Mắt: nháy MỘT mắt = chốt (điểm, nhấc bút, bấm nút đang trỏ) · nhắm HAI mắt 3 lần liền = khoá / mở con trỏ. Nói “kiểm tra mắt” để đo lại.'),
     mk('p', '', 'Cọ: “vẽ tự do” → quay đầu để vẽ → nháy mắt hoặc “xong”. Độ dày: “nét to”, “nét nhỏ”.'),
     mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”.'),
   );
-  el.append(title, steps, blocked, next, box, histTitle, hist, help);
+  el.append(title, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, help);
 
   let lastKey = '';
   return {
     el,
     update(v) {
+      // Eye bars update every frame (cheap style writes), the rest only when its text changes.
+      eyeBox.hidden = !v.eyes;
+      if (v.eyes) {
+        for (const [b, x] of [[barL, v.eyes.left], [barR, v.eyes.right]] as const) {
+          b.u.style.width = `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
+          b.u.className = x >= v.eyes.on ? 'on' : '';
+          b.s.style.left = `${Math.round(v.eyes.on * 100)}%`;
+        }
+      }
+      eyeNote.hidden = !v.eyeNote;
+      eyeNote.textContent = v.eyeNote ?? '';
       const key = JSON.stringify([[...v.done], v.centreProgress, v.blocked, v.pending, v.listening, v.last, v.history]);
       if (key === lastKey) return;
       lastKey = key;

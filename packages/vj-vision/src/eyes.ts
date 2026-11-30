@@ -24,6 +24,36 @@ export interface EyeGestureParams {
   /** Gestures are ignored when the head is turned or pitched further than this (blendshapes get unreliable). */
   readonly maxYawDeg: number;
   readonly maxPitchDeg: number;
+  /** Ignore while laughing / talking widely / moving the head fast (expressions and motion fake winks). */
+  readonly maxSmile: number;
+  readonly maxJawOpen: number;
+  readonly maxHeadSpeedDps: number;
+}
+
+/** Per-user eye range from the eye check: scores are mapped so that `open` → 0 and `closed` → 1 for each eye. */
+export interface EyeProfile {
+  readonly left: Readonly<{ open: number; closed: number }>;
+  readonly right: Readonly<{ open: number; closed: number }>;
+  /** Which gestures this user produced in the check; a missing side is ignored. */
+  readonly winkLeft: boolean;
+  readonly winkRight: boolean;
+  readonly triple: boolean;
+  /** MediaPipe's eyeBlinkLeft closed when the user winked the RIGHT eye: channels are swapped before use. */
+  readonly swap?: boolean;
+}
+
+/** Normalises raw scores with the user's own range (identity without a profile). */
+export function normaliseEyes(
+  eyes: Readonly<{ left: number; right: number; smile?: number }>, profile: EyeProfile | null,
+): Readonly<{ left: number; right: number; smile?: number }> {
+  if (profile === null) return eyes;
+  const n = (v: number, r: Readonly<{ open: number; closed: number }>): number => {
+    const span = r.closed - r.open;
+    return span > 0.05 ? Math.min(1, Math.max(0, (v - r.open) / span)) : v;
+  };
+  const left = profile.swap ? eyes.right : eyes.left;
+  const right = profile.swap ? eyes.left : eyes.right;
+  return { ...eyes, left: n(left, profile.left), right: n(right, profile.right) };
 }
 
 export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
@@ -39,6 +69,9 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
   refractoryMs: 600,
   maxYawDeg: 25,
   maxPitchDeg: 25,
+  maxSmile: 0.6,
+  maxJawOpen: 0.35,
+  maxHeadSpeedDps: 40,
 });
 
 export type EyeGesture =
@@ -55,6 +88,8 @@ type Closure = Readonly<{
 
 export interface EyeGestureState {
   readonly closure: Closure | null;
+  /** Previous sample (for head speed). */
+  readonly last?: Readonly<{ tMs: number; yawDeg: number; pitchDeg: number }>;
   /** Start times of recent both-eye closures that qualified as blinks. */
   readonly blinks: readonly number[];
   readonly quietUntilMs: number;
@@ -70,10 +105,18 @@ export function stepEyes(
   neutral: Readonly<{ yawDeg: number; pitchDeg: number }> = { yawDeg: 0, pitchDeg: 0 },
 ): { state: EyeGestureState; gesture: EyeGesture | null } {
   const eyes = s.eyes;
+  const last = state.last;
+  const dt = last === undefined ? 0 : (s.tMs - last.tMs) / 1000;
+  const speed = last === undefined || dt <= 0 ? 0
+    : Math.hypot(s.yawDeg - last.yawDeg, s.pitchDeg - last.pitchDeg) / dt;
+  const here = { tMs: s.tMs, yawDeg: s.yawDeg, pitchDeg: s.pitchDeg };
   const frontal = s.faceFound && eyes !== undefined
     && Math.abs(s.yawDeg - neutral.yawDeg) <= params.maxYawDeg
     && Math.abs(s.pitchDeg - neutral.pitchDeg) <= params.maxPitchDeg;
-  if (!frontal || eyes === undefined) return { state: { ...state, closure: null }, gesture: null };
+  const calm = (eyes?.smile ?? 0) <= params.maxSmile && s.jawOpen <= params.maxJawOpen && speed <= params.maxHeadSpeedDps;
+  // Not frontal, laughing, mouth wide open or head moving fast: drop any closure in progress (no gesture).
+  if (!frontal || !calm || eyes === undefined) return { state: { ...state, closure: null, last: here }, gesture: null };
+  state = { ...state, last: here };
   const t = s.tMs;
   const blinks = state.blinks.filter((b) => t - b <= params.tripleWindowMs);
   const leftClosed = eyes.left > params.closedAbove;
@@ -103,12 +146,12 @@ export function stepEyes(
 
   // The closure ended at t.
   const dur = t - c.startMs;
-  const base: EyeGestureState = { closure: null, blinks, quietUntilMs: state.quietUntilMs };
+  const base: EyeGestureState = { closure: null, blinks, quietUntilMs: state.quietUntilMs, last: here };
   if (t < state.quietUntilMs) return { state: base, gesture: null };
   if (which !== 'both' && c.cleanWink && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
     const side = c.which as 'left' | 'right';
     return {
-      state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs },
+      state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
       gesture: { kind: 'wink', side, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
     };
   }
@@ -116,7 +159,7 @@ export function stepEyes(
     const next = [...blinks, c.startMs];
     if (next.length >= params.tripleCount) {
       return {
-        state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs },
+        state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
         gesture: { kind: 'triple-blink', onsetMs: next[next.length - params.tripleCount]! as MonoMs, tMs: t as MonoMs },
       };
     }

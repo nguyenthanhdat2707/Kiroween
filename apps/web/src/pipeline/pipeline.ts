@@ -1,0 +1,391 @@
+// Task 6.3 — createRuntimePipeline (ARCHITECTURE-v2 §2–§4; R1.14, R3.4, R3.6, R3.8, R4.11, R13.6, R13.7,
+// R14.5–R14.7, R17.1). Pure orchestration: audio blocks → framer → noise floor / voice gate → classify →
+// burst tracker → fuseCandidate; face frames → stepHeadPointer → PointerSample (layout projection) → rings.
+// Exactly one Decision per candidate; with no Profile there is no burst tracker and therefore no candidate.
+import type { CandidateId, MonoMs, Pose, Rejection } from '@vj/contracts';
+import {
+  CONSTANTS, classify, createBurstTracker, createStreamingFramer, stepNoiseFloor, stepVoiceGate,
+  type BurstFrame, type BurstTracker, type CommandCandidate, type RawFrame, type StreamingFramer, type TuningValues,
+} from '@vj/dsp';
+import {
+  fuseCandidate, latchAt,
+  type CandidateEvidence, type Decision, type DetectedCandidate, type FaceObservation, type GateObservation,
+  type Latch, type PointerSample,
+} from '@vj/fusion';
+import { faceLostState, stepHeadPointer, type HeadPointerState, type HeadSample } from '@vj/vision';
+import { hitTest, magnetSnap } from '../layout/index.ts';
+import type { AudioBlock, FaceFrame, LayoutSnapshot, Profile, TimerKind } from '../model/index.ts';
+import {
+  FRAME_CENTER_OFFSET, HOP_MS, burstParams, defaultTuning, faceLostConfig, fusionConfig, gateParams, headParams,
+  recognitionChanged,
+} from './params.ts';
+import { createTimedRing } from './ring.ts';
+import type {
+  ClockObservation, PipelineClock, PipelineLogEntry, PipelineOptions, PipelineSinks, PointerProjector, RuntimePipeline,
+} from './types.ts';
+
+const F = CONSTANTS.fusion;
+const H = CONSTANTS.head;
+
+const INITIAL_HEAD_STATE: HeadPointerState = Object.freeze({
+  filteredPose: null, filteredVelocity: null, lastValidMs: null, outsideZoneSinceMs: null, aim: null,
+});
+
+interface Pending {
+  readonly id: CandidateId;
+  readonly candidate: DetectedCandidate;
+  readonly deadlineMs: number;
+}
+
+const mono = (n: number): MonoMs => n as MonoMs;
+
+export const EMPTY_LAYOUT: LayoutSnapshot = Object.freeze({
+  revision: 0, bounds: { width: 0, height: 0 }, targets: [], blockers: [],
+  canvas: { x: 0, y: 0, width: 0, height: 0 }, previewSnap: null,
+});
+
+/** Hit-test the unsnapped aim, then snap to a control centre or the preview point (ARCHITECTURE-v2 §3 step 3). */
+export function defaultProjector(magnetPx: () => number): PointerProjector {
+  return (aim, layout) => ({
+    targetId: hitTest(aim, layout),
+    position: magnetSnap(aim, layout.targets, layout.previewSnap, magnetPx()),
+  });
+}
+
+export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks, options: PipelineOptions = {}): RuntimePipeline {
+  let generation: number | null = options.generation ?? null;
+  let context = options.context ?? 0;
+  let layout: LayoutSnapshot = options.layout ?? EMPTY_LAYOUT;
+  let cutoffMs = -Infinity;
+  let tuning: TuningValues = options.tuning ?? defaultTuning();
+  let profile: Profile | null = null;
+  let neutral: Pose | null = null;
+
+  const audioClock = clock;
+  const project: PointerProjector = options.project ?? defaultProjector(() => tuning.MAGNET_PX);
+  let clockLogSeen = 0;
+  let lastEpoch: number | null = null;
+  let framer: StreamingFramer | null = null;
+  let tracker: BurstTracker | null = null;
+  let floorDb: number | null = null;
+  let gateOpen = false;
+  let closedSinceMs: number | null = null;
+  let silenceBeforeOnsetMs = 0;
+
+  let headState: HeadPointerState = INITIAL_HEAD_STATE;
+  let lastFaceMs: number | null = null;
+  let streamMs: number | null = null;
+
+  const fcfg = fusionConfig();
+  const pointerRing = createTimedRing<PointerSample>((p) => p.tMs, F.POSITION_HISTORY_MS, F.POINTER_RING_CAPACITY);
+  const faceRing = createTimedRing<FaceObservation>((f) => f.head.tMs, F.POSITION_HISTORY_MS, F.FACE_RING_CAPACITY);
+  const gateRing = createTimedRing<GateObservation>((g) => g.centerMs, F.POSITION_HISTORY_MS, F.GATE_RING_CAPACITY);
+
+  let nextId: CandidateId = 1;
+  let onset: { id: CandidateId; onsetMs: number } | null = null;
+  const pending: Pending[] = [];
+  let lastCommandMs: number | null = null;
+  let firstClosedAfterCommandMs: number | null = null;
+  let markerShown = false;
+  let markerClearDueMs: number | null = null;
+
+  const log = (e: PipelineLogEntry): void => sinks.log?.(e);
+  const advance = (t: number): void => { streamMs = streamMs === null ? t : Math.max(streamMs, t); };
+
+  /** Forward new clock log entries (anchor, refresh, reset with signed delta) and drop evidence on a new epoch. */
+  const syncClock = (tMs: number): void => {
+    const entries = audioClock.log?.() ?? [];
+    for (let k = clockLogSeen; k < entries.length; k += 1) {
+      const entry = entries[k];
+      if (entry !== undefined) log({ kind: 'audio-clock', tMs, entry });
+    }
+    clockLogSeen = entries.length;
+    const epoch = audioClock.state?.().epoch ?? 0;
+    if (lastEpoch !== null && epoch !== lastEpoch) resetAudioEvidence();
+    lastEpoch = epoch;
+  };
+
+  const setMarker = (latch: Latch | null): void => {
+    markerShown = latch !== null;
+    markerClearDueMs = null;
+    sinks.marker?.(latch);
+  };
+
+  const emit = (decision: Decision): void => {
+    if (decision.kind === 'command') {
+      lastCommandMs = decision.event.tMs;
+      firstClosedAfterCommandMs = null;
+    }
+    log({ kind: 'decision', tMs: decision.kind === 'command' ? decision.event.tMs : decision.tMs, decision });
+    sinks.decision?.(decision);
+    if (markerShown) {
+      const due = clock.now() + fcfg.latchHoldMs;
+      markerClearDueMs = due;
+      sinks.requestTimer?.('latch-clear', mono(due));
+    }
+  };
+
+  const reject = (id: CandidateId, onsetMs: number, rejection: Rejection): void => {
+    emit({ kind: 'rejected', id, context, tMs: clock.now(), onsetMs: mono(onsetMs), rejection });
+  };
+
+  /** Cancel every pending candidate with one terminal `mode-changed` (R14.6) and drop the marker. */
+  const cancelPending = (): void => {
+    const all = pending.splice(0, pending.length);
+    for (const p of all) reject(p.id, p.candidate.onsetMs, { reason: 'mode-changed' });
+    onset = null;
+    if (markerShown) setMarker(null);
+  };
+
+  function resetAudioEvidence(): void {
+    framer = null;
+    tracker?.reset();
+    gateOpen = false;
+    closedSinceMs = null;
+    silenceBeforeOnsetMs = 0;
+    gateRing.clear();
+    cancelPending();
+  }
+
+  const rebuildTracker = (): void => {
+    tracker = profile === null ? null : createBurstTracker(profile, gateParams(tuning), burstParams());
+  };
+
+  const evidenceFor = (id: CandidateId): CandidateEvidence => ({
+    id,
+    context,
+    layoutRevision: layout.revision,
+    tMs: clock.now(),
+    pointerHistory: pointerRing.items(),
+    faceHistory: faceRing.items(),
+    gateHistory: gateRing.items(),
+    mouthBaseline: profile?.mouthBaseline ?? { jawOpen: 0, mouthStretch: 0, mouthPucker: 0 },
+    comfortableAmplitude: profile?.comfortableAmplitude ?? { jawOpen: 0, mouthStretch: 0, mouthPucker: 0 },
+  });
+
+  /** Resolve pending candidates in FIFO order once video covers onset + MOUTH_WINDOW_MS or the deadline passed. */
+  const tryResolve = (): void => {
+    while (pending.length > 0) {
+      const p = pending[0] as Pending;
+      const covered = lastFaceMs !== null && lastFaceMs >= p.candidate.onsetMs + fcfg.mouthWindowMs;
+      const late = streamMs !== null && streamMs >= p.deadlineMs;
+      if (!covered && !late) return;
+      pending.shift();
+      emit(fuseCandidate(p.candidate, evidenceFor(p.id), fcfg));
+    }
+  };
+
+  const lockedAt = (onsetMs: number): boolean => {
+    if (lastCommandMs === null) return false;
+    if (onsetMs < lastCommandMs + fcfg.commandLockoutMs) return true;
+    return firstClosedAfterCommandMs === null || firstClosedAfterCommandMs > onsetMs;
+  };
+
+  const onCandidate = (c: CommandCandidate): void => {
+    const onsetMs = audioClock.timeOfSample(c.onsetSample);
+    const endMs = audioClock.timeOfSample(c.endSample);
+    if (onsetMs === null || endMs === null) return;
+    const id = onset?.id ?? nextId++;
+    onset = null;
+    const base = { onsetMs, endMs, source: 'voice' as const };
+    const detected: DetectedCandidate = c.ok ? { ...base, ok: true, command: c.command } : { ...base, ok: false, rejection: c.rejection };
+    const lowEnergy = !c.ok && c.rejection.reason === 'low-energy';
+    if (!lowEnergy && onsetMs < cutoffMs) { reject(id, onsetMs, { reason: 'mode-changed' }); return; }
+    if (!lowEnergy && lockedAt(onsetMs)) { reject(id, onsetMs, { reason: 'locked-out' }); return; }
+    if (!c.ok) { reject(id, onsetMs, c.rejection); return; }
+    const deadlineMs = onsetMs + fcfg.mouthWindowMs + fcfg.faceLookaheadGraceMs;
+    pending.push({ id, candidate: detected, deadlineMs });
+    sinks.requestTimer?.('fusion-deadline', mono(deadlineMs));
+    tryResolve();
+  };
+
+  const onFrame = (raw: RawFrame): void => {
+    const centerMs = audioClock.timeOfSample(raw.startSample + FRAME_CENTER_OFFSET);
+    if (centerMs === null) return;
+    advance(centerMs);
+    const g = gateParams(tuning);
+    const voicing = raw.voicing ?? 0;
+    if (floorDb === null) floorDb = profile?.silenceLevelDb ?? raw.energyDb;
+    floorDb = stepNoiseFloor(floorDb, raw.energyDb, voicing, gateOpen, HOP_MS, g);
+    const wasOpen = gateOpen;
+    // Open uses the open-threshold YIN score; an open gate holds on the hold-threshold score (DECISION-dsp-day1).
+    const gateVoicing = wasOpen ? raw.voicingHold ?? voicing : voicing;
+    gateOpen = stepVoiceGate(wasOpen, raw.energyDb, gateVoicing, floorDb, g);
+    if (closedSinceMs === null) closedSinceMs = centerMs;
+    if (!wasOpen && gateOpen) {
+      silenceBeforeOnsetMs = centerMs - closedSinceMs;
+      if (profile !== null && onset === null) {
+        onset = { id: nextId++, onsetMs: centerMs };
+        setMarker(latchAt(pointerRing.items(), centerMs, context, layout.revision, fcfg));
+      }
+    } else if (wasOpen && !gateOpen) {
+      closedSinceMs = centerMs;
+    }
+    if (!gateOpen && lastCommandMs !== null && firstClosedAfterCommandMs === null && centerMs > lastCommandMs) {
+      firstClosedAfterCommandMs = centerMs;
+    }
+    const classification = profile === null ? null : classify(profile.model, raw.mfcc);
+    const frame: BurstFrame = { ...raw, gateOpen, floorDb, classification };
+    gateRing.push({ context, centerMs, throughMs: centerMs, gateOpen });
+    sinks.reading?.({
+      frameIndex: raw.index, context, centerMs, energyDb: raw.energyDb, floorDb, voicing: raw.voicing, flatness: raw.flatness,
+      classification, gateOpen, queueMs: raw.queueMs,
+    });
+    if (tracker !== null) {
+      const silence = gateOpen ? silenceBeforeOnsetMs : centerMs - closedSinceMs;
+      const candidate = tracker.push(frame, silence);
+      if (candidate !== null) onCandidate(candidate);
+    }
+    tryResolve();
+  };
+
+  const changeContext = (nextContext: number, cutoff: MonoMs, nextLayout: LayoutSnapshot): void => {
+    cancelPending();
+    context = nextContext;
+    cutoffMs = cutoff;
+    layout = nextLayout;
+    pointerRing.clear();
+    faceRing.clear();
+    gateRing.clear();
+  };
+
+  return {
+    observeClock(o: ClockObservation) {
+      audioClock.observe?.(o);
+      syncClock((o.aMs + o.bMs) / 2);
+    },
+
+    pushAudio(block: AudioBlock) {
+      if (generation === null) generation = block.generation;
+      if (block.generation !== generation) {
+        log({ kind: 'audio-dropped', tMs: block.receivedMs, reason: 'stale-generation', samples: block.pcm.length });
+        return;
+      }
+      const verdict = audioClock.acceptBlock?.(block) ?? { accepted: true, reason: 'ok' };
+      syncClock(block.receivedMs);
+      if (!verdict.accepted) {
+        log({ kind: 'audio-rejected', tMs: block.receivedMs, reason: verdict.reason, samples: block.pcm.length });
+        return;
+      }
+      if (framer === null) {
+        framer = createStreamingFramer(onFrame, { originSample: block.firstSample, yinThresholds: () => gateParams(tuning) });
+        tracker?.reset();
+        closedSinceMs = null;
+      }
+      const endMs = audioClock.timeOfSample(block.firstSample + block.pcm.length) ?? block.receivedMs;
+      const queueMs = Math.max(0, block.receivedMs - endMs);
+      framer.push(block.pcm, queueMs);
+    },
+
+    pushFace(frame: FaceFrame) {
+      const s: HeadSample = frame.sample;
+      if (generation === null) generation = frame.generation;
+      if (frame.generation !== generation) { log({ kind: 'face-dropped', tMs: s.tMs, reason: 'stale-generation' }); return; }
+      if (lastFaceMs !== null && s.tMs <= lastFaceMs) { log({ kind: 'face-dropped', tMs: s.tMs, reason: 'regressing' }); return; }
+      lastFaceMs = s.tMs;
+      advance(s.tMs);
+      let pointer: PointerSample;
+      let faceState = faceLostState(faceRing.items().map((f) => f.head).concat([s]), s.tMs, faceLostConfig());
+      if (neutral === null) {
+        pointer = { context, layoutRevision: layout.revision, tMs: s.tMs, raw: null, aim: null, position: null, targetId: null, eligible: false };
+      } else {
+        const step = stepHeadPointer(headState, s, neutral, layout.bounds, headParams(tuning));
+        headState = step.state;
+        faceState = step.faceState;
+        const projected = step.aim === null ? null : project(step.aim, layout);
+        pointer = {
+          context, layoutRevision: layout.revision, tMs: s.tMs, raw: step.raw, aim: step.aim,
+          position: projected?.position ?? null, targetId: projected?.targetId ?? null, eligible: step.eligible,
+        };
+      }
+      pointerRing.push(pointer);
+      faceRing.push({ context, head: s, pointer });
+      sinks.pointer?.(pointer);
+      sinks.faceState?.(faceState, s.tMs);
+      log({ kind: 'face-provenance', tMs: s.tMs, timeSource: frame.timeSource, resultAgeMs: frame.receivedMs - s.tMs });
+      if (s.faceFound) {
+        sinks.requestTimer?.('face-lock', mono(s.tMs + H.FACE_LOCK_MS));
+        sinks.requestTimer?.('face-rest', mono(s.tMs + H.FACE_REST_MS));
+      }
+      tryResolve();
+    },
+
+    setProfile(next: Profile | null) {
+      cancelPending();
+      profile = next;
+      floorDb = next?.silenceLevelDb ?? floorDb;
+      if (next !== null) { neutral = next.neutralPose; headState = INITIAL_HEAD_STATE; }
+      rebuildTracker();
+    },
+
+    setNeutral(pose: Pose) {
+      neutral = pose;
+      headState = INITIAL_HEAD_STATE;
+    },
+
+    setContext(nextContext: number, cutoff: MonoMs, nextLayout: LayoutSnapshot) {
+      changeContext(nextContext, cutoff, nextLayout);
+    },
+
+    syncContext(nextContext: number, cutoff: MonoMs, nextLayout: LayoutSnapshot) {
+      changeContext(nextContext, cutoff, nextLayout);
+    },
+
+    tick(nowMs: MonoMs) {
+      advance(nowMs);
+      tryResolve();
+      if (markerClearDueMs !== null && nowMs >= markerClearDueMs && pending.length === 0) setMarker(null);
+    },
+
+    setGeneration(next: number) {
+      if (next === generation) return;
+      generation = next;
+      audioClock.reset?.('stop');
+      syncClock(streamMs ?? 0);
+      resetAudioEvidence();
+      pointerRing.clear();
+      faceRing.clear();
+      headState = INITIAL_HEAD_STATE;
+      lastFaceMs = null;
+      streamMs = null;
+      lastCommandMs = null;
+      firstClosedAfterCommandMs = null;
+    },
+
+    setTuning(values: TuningValues) {
+      const recognition = recognitionChanged(tuning, values);
+      tuning = values;
+      if (recognition) {
+        cancelPending();
+        tracker?.reset();
+        rebuildTracker();
+      }
+    },
+
+    timer(kind: TimerKind, tMs: MonoMs) {
+      advance(tMs);
+      switch (kind) {
+        case 'fusion-deadline':
+          tryResolve();
+          return;
+        case 'latch-clear':
+          if (markerClearDueMs !== null && tMs >= markerClearDueMs && pending.length === 0) setMarker(null);
+          return;
+        case 'face-lock':
+        case 'face-rest':
+          sinks.faceState?.(faceLostState(faceRing.items().map((f) => f.head), tMs, faceLostConfig()), tMs);
+          tryResolve();
+          return;
+        case 'audio-stall':
+          audioClock.reset?.('stall');
+          syncClock(tMs);
+          resetAudioEvidence();
+          return;
+        default:
+          return;
+      }
+    },
+
+    streamNow: () => (streamMs === null ? null : mono(streamMs)),
+  };
+}

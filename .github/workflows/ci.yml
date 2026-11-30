@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: scripts/fetch-vosk.sh
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
@@ -45,6 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: scripts/fetch-vosk.sh
       - run: npm run build
       # chromium-face needs the owner's face fixture and stays out of CI.
       - run: npm run test:e2e --workspace @vj/web -- --project=chromium-fake-mic

@@ -1,6 +1,8 @@
 import type { Bounds, MonoMs, Point, Pose } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { FaceLostConfig, FaceState, HeadPointerParams, HeadPointerState, HeadSample, HeadStep } from './types.ts';
+import type {
+  FaceLostConfig, FaceState, HeadPointerParams, HeadPointerState, HeadSample, HeadStep, SettleParams, SettleState,
+} from './types.ts';
 
 const { head: defaults } = CONSTANTS;
 
@@ -75,6 +77,70 @@ function filterPose(
   };
 }
 
+export const DEFAULT_SETTLE_PARAMS: SettleParams = Object.freeze({
+  speedInDps: defaults.SETTLE_SPEED_IN_DPS,
+  speedOutDps: defaults.SETTLE_SPEED_OUT_DPS,
+  settleMs: defaults.SETTLE_MS,
+  radiusMinDeg: defaults.SETTLE_RADIUS_MIN_DEG,
+  sigmaK: defaults.SETTLE_SIGMA_K,
+  jitterAlpha: defaults.SETTLE_JITTER_ALPHA,
+  jitterInitDeg: defaults.SETTLE_JITTER_INIT_DEG,
+  glideMs: defaults.SETTLE_GLIDE_MS,
+});
+
+/**
+ * Adaptive settle with hysteresis (interaction v3 §1 B). Enters Settled after the filtered speed stays below
+ * speedIn for settleMs and freezes the pose; leaves when the filtered pose moves more than
+ * max(radiusMin, sigmaK·σ) from the frozen pose or the speed exceeds speedOut. σ is the tracker jitter learned
+ * online from the raw − filtered residual while slow, so the exit radius adapts to camera, light and distance.
+ */
+export function stepSettle(
+  previous: SettleState | undefined,
+  raw: Pose,
+  filtered: Pose,
+  velocity: Pose,
+  tMs: MonoMs,
+  params: SettleParams,
+): { state: SettleState; pose: Pose; settled: boolean; exited: boolean } {
+  const s: SettleState = previous ?? {
+    jitterVar: params.jitterInitDeg ** 2, slowSinceMs: null, heldPose: null, glideUntilMs: null,
+  };
+  const speed = Math.hypot(velocity.yawDeg, velocity.pitchDeg);
+  const slow = speed < params.speedInDps;
+  const residual = ((raw.yawDeg - filtered.yawDeg) ** 2 + (raw.pitchDeg - filtered.pitchDeg) ** 2) / 2;
+  const jitterVar = slow ? s.jitterVar + params.jitterAlpha * (residual - s.jitterVar) : s.jitterVar;
+  const BIAS_ALPHA = 0.2;
+  const biasYawDeg = (s.biasYawDeg ?? 0) + BIAS_ALPHA * ((raw.yawDeg - filtered.yawDeg) - (s.biasYawDeg ?? 0));
+  const biasPitchDeg = (s.biasPitchDeg ?? 0) + BIAS_ALPHA * ((raw.pitchDeg - filtered.pitchDeg) - (s.biasPitchDeg ?? 0));
+  // The filter has caught up when the signed residual is small next to the jitter (or tiny in absolute terms).
+  const converged = Math.hypot(biasYawDeg, biasPitchDeg) <= Math.max(0.03, 0.5 * Math.sqrt(jitterVar));
+  const slowSinceMs = slow ? s.slowSinceMs ?? tMs : null;
+  const radius = Math.max(params.radiusMinDeg, params.sigmaK * Math.sqrt(jitterVar));
+  let heldPose = s.heldPose;
+  let exited = false;
+  if (heldPose !== null) {
+    const drift = Math.hypot(filtered.yawDeg - heldPose.yawDeg, filtered.pitchDeg - heldPose.pitchDeg);
+    if (drift > radius || speed > params.speedOutDps) { heldPose = null; exited = true; }
+  } else if (slowSinceMs !== null && tMs - slowSinceMs >= params.settleMs && converged) {
+    // Freeze only once the filter has caught up with the head: freezing during the One Euro lag after a large
+    // move would stop the pointer short of where the user looks (v3-T3 property 3 counterexample).
+    heldPose = { yawDeg: filtered.yawDeg, pitchDeg: filtered.pitchDeg };
+  }
+  const glideUntilMs = exited ? (tMs + params.glideMs) as MonoMs : s.glideUntilMs !== null && tMs < s.glideUntilMs ? s.glideUntilMs : null;
+  return {
+    state: { jitterVar, biasYawDeg, biasPitchDeg, slowSinceMs: exited ? null : slowSinceMs, heldPose, glideUntilMs },
+    pose: heldPose ?? filtered,
+    settled: heldPose !== null,
+    exited,
+  };
+}
+
+function glide(previous: Point | null, target: Point, dtMs: number, untilMs: number | null, tMs: number): Point {
+  if (previous === null || untilMs === null || tMs >= untilMs) return target;
+  const k = Math.min(1, dtMs / Math.max(dtMs, untilMs - tMs + dtMs));
+  return { x: previous.x + (target.x - previous.x) * k, y: previous.y + (target.y - previous.y) * k };
+}
+
 function leash(previous: Point | null, target: Point, radius: number): Point {
   if (previous === null) return target;
   const dx = target.x - previous.x;
@@ -131,8 +197,14 @@ export function stepHeadPointer(
   );
   const outsideZoneSinceMs = inside ? null : state.outsideZoneSinceMs ?? head.tMs;
   const filtered = filterPose(state, head, params);
-  const target = clampToStage(project(relativePose(filtered.filteredPose, neutral), bounds, params), bounds);
-  const aim = leash(previousAim, target, params.leashPx);
+  const settle = params.settle === undefined || state.lastValidMs === null
+    ? null
+    : stepSettle(state.settle, head, filtered.filteredPose, filtered.filteredVelocity, head.tMs, params.settle);
+  const pose = settle?.pose ?? filtered.filteredPose;
+  const target = clampToStage(project(relativePose(pose, neutral), bounds, params), bounds);
+  const dtMs = state.lastValidMs === null ? 0 : head.tMs - state.lastValidMs;
+  const glided = settle === null ? target : glide(previousAim, target, dtMs, settle.state.glideUntilMs, head.tMs);
+  const aim = settle?.settled && previousAim !== null ? previousAim : leash(previousAim, glided, params.leashPx);
   return {
     state: {
       ...filtered,
@@ -140,11 +212,13 @@ export function stepHeadPointer(
       lastValidMs: head.tMs,
       outsideZoneSinceMs,
       aim,
+      ...(settle === null ? {} : { settle: settle.state }),
     },
     raw,
     aim,
     eligible: inside,
     faceState: workZoneState(outsideZoneSinceMs, head.tMs),
+    ...(settle === null ? {} : { settled: settle.settled }),
   };
 }
 

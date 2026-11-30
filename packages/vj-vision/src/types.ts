@@ -11,6 +11,31 @@ export interface HeadPointerParams {
   readonly beta: number;
   readonly dCutoffHz: number;
   readonly leashPx: number;
+  /** Adaptive settle (interaction v3 §1 B). Absent = disabled (Day-1 behaviour). */
+  readonly settle?: SettleParams;
+}
+
+export interface SettleParams {
+  readonly speedInDps: number;
+  readonly speedOutDps: number;
+  readonly settleMs: number;
+  readonly radiusMinDeg: number;
+  readonly sigmaK: number;
+  readonly jitterAlpha: number;
+  readonly jitterInitDeg: number;
+  readonly glideMs: number;
+}
+
+export interface SettleState {
+  /** EWMA of the squared raw − filtered residual (deg²), learned only while slow. */
+  readonly jitterVar: number;
+  /** Fast EWMA of the signed raw − filtered residual (deg): zero-mean for jitter, one-signed while the filter lags. */
+  readonly biasYawDeg?: number;
+  readonly biasPitchDeg?: number;
+  readonly slowSinceMs: MonoMs | null;
+  /** Filtered pose frozen while Settled; null while Moving. */
+  readonly heldPose: Pose | null;
+  readonly glideUntilMs: MonoMs | null;
 }
 
 export interface FaceLostConfig {
@@ -25,6 +50,7 @@ export interface HeadPointerState {
   readonly lastValidMs: MonoMs | null;
   readonly outsideZoneSinceMs: MonoMs | null;
   readonly aim: Point | null;
+  readonly settle?: SettleState;
 }
 
 export interface HeadStep {
@@ -33,6 +59,8 @@ export interface HeadStep {
   readonly aim: Point | null; // Clamped and leashed position before snapping.
   readonly eligible: boolean;
   readonly faceState: FaceState;
+  /** True while the adaptive settle holds the pointer still. */
+  readonly settled?: boolean;
 }
 
 export type Pointer =

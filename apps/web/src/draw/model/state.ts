@@ -10,12 +10,16 @@ export type Operation = DrawOperation;
 
 export type InkColour = Readonly<{ name: string; value: string }>;
 
-/** Four preset colours, no free entry (R9.9). */
+/** Eight preset colours, no free entry (R9.9; interaction v3 adds Red, Blue, Yellow, Pink for spoken colours). */
 export const INK_COLOURS: readonly InkColour[] = Object.freeze([
   Object.freeze({ name: 'Pumpkin', value: '#EA580C' }),
   Object.freeze({ name: 'Violet', value: '#7C3AED' }),
   Object.freeze({ name: 'Green', value: '#16A34A' }),
   Object.freeze({ name: 'Ink', value: '#1B1B1F' }),
+  Object.freeze({ name: 'Red', value: '#DC2626' }),
+  Object.freeze({ name: 'Blue', value: '#2563EB' }),
+  Object.freeze({ name: 'Yellow', value: '#CA8A04' }),
+  Object.freeze({ name: 'Pink', value: '#DB2777' }),
 ]);
 
 /** Two preset widths in CSS px, no free entry (R9.9). */

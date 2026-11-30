@@ -18,6 +18,9 @@ import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
 import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
 import type { AppMode } from './model/index.ts';
+import { createSpokenController, type SpokenController } from './audio/spoken.ts';
+import { createVoskEngine } from './audio/asrVosk.ts';
+import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
 const { RECENTRE_HOLD_MS } = CONSTANTS.head;
@@ -45,19 +48,21 @@ const REASON_TEXT = {
 } as const;
 
 /** Face of every Fixed_Control target for the current mode (labels mirror the shared native operation). */
-export function controlFaces(mode: AppMode): ReadonlyMap<TargetId, ControlFace> {
+export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId, ControlFace> {
   const stopped = mode.availability === 'stopped';
   const rest = mode.availability === 'Rest';
+  // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
+  const h = (sound: string, word: string): string => (words ? word : sound);
   return new Map<TargetId, ControlFace>([
     [CONTROL.start, stopped
       ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
       : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
-    [CONTROL.line, { label: 'Line', hint: 'ah → arm', icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
-    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: 'ah / oo', icon: 'undo' }],
-    [CONTROL.export, { label: 'Export PNG', hint: 'ah → save', icon: 'image' }],
+    [CONTROL.line, { label: 'Line', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
+    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
+    [CONTROL.export, { label: 'Export PNG', hint: h('ah → save', 'aim + “chốt”'), icon: 'image' }],
     [CONTROL.pause, rest
-      ? { label: 'Resume', hint: 'ah → resume', icon: 'play', cls: 'pri' }
-      : { label: 'Pause', hint: 'ah → rest', icon: 'pause', disabled: stopped }],
+      ? { label: 'Resume', hint: h('ah → resume', 'aim + “chốt”'), icon: 'play', cls: 'pri' }
+      : { label: 'Pause', hint: h('ah → rest', 'aim + “chốt”'), icon: 'pause', disabled: stopped }],
     [CONTROL.recentre, { label: 'Recentre', hint: 'look ahead', icon: 'target', disabled: stopped }],
     [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
   ]);
@@ -97,6 +102,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const screens = mountScreens(root, {
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
+    onWordsOnly: () => {
+      try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
+      dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
+    },
     onDeleteProfile: () => deleteProfile(),
     onLabel: (i, label) => { draftLabels[i] = label; },
     paint: {
@@ -107,7 +116,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       },
     },
   });
-  const session = createSession(screens.stage(), initial !== null, initial);
+  // Words mode is the default direction (owner, 2026-11-30): once chosen, open Voice Studio directly next time;
+  // the vowel calibration stays available for Sounds mode only. Only this flag is stored, nothing audio-derived.
+  const WORDS_KEY = 'vj-words-mode';
+  const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
+    : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+  const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
+  const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
 
   // ---- pipeline over the audio clock ----
   const audioClock = createAudioClock();
@@ -127,15 +142,26 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   let lastAvailability: string | null = null;
+  let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
-      if (d.kind === 'command') dispatch({ type: 'command', value: d.event, tMs: mono() });
+      if (d.kind !== 'command') return;
+      // Words mode and Sounds mode are exclusive (interaction v3 §7 #3): no voice burst acts while ASR is on.
+      if (spoken?.enabled && d.event.source === 'voice') return;
+      dispatch({ type: 'command', value: d.event, tMs: mono() });
     },
     pointer: (p) => {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
+      spoken?.pushPointer({ tMs: p.tMs, position: p.position });
     },
     faceState: (state) => {
       face = state;
+      // Words-only entry: measure the head centre as soon as the face is tracked (no stored profile pose).
+      if (autoCentre && state === 'ok' && session.state().screen === 'Voice Studio'
+        && session.state().availability !== 'starting') {
+        autoCentre = false;
+        queueMicrotask(() => dispatch({ type: 'native-action', action: { kind: 'recentre' }, tMs: mono() }));
+      }
       const m = session.state();
       if (m.availability === 'stopped' || m.availability === 'starting') return;
       const want = state === 'ok' ? 'live' : state === 'locked' ? 'locked' : state === 'rest' ? 'Rest' : 'waiting';
@@ -181,19 +207,112 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   // ---- devices ----
+  // Owner test T-head (interaction v3 §6): key T records 60 s of raw HeadSamples to a local JSON download.
+  // Nothing leaves the browser. Used to replay head filters offline instead of synthetic jitter.
+  let headTrace: { untilMs: number; samples: FaceFrame['sample'][] } | null = null;
+  const TRACE_MS = 60_000;
+  doc.addEventListener('keydown', (e) => {
+    if (e.key !== 't' && e.key !== 'T') return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
+    if (headTrace !== null) return;
+    headTrace = { untilMs: now() + TRACE_MS, samples: [] };
+    say('Recording head trace for 60 s: hold still 20 s, read aloud 20 s, aim at small targets 20 s.', 'info');
+  });
+  const traceFace = (f: FaceFrame): void => {
+    if (headTrace === null) return;
+    headTrace.samples.push(f.sample);
+    if (now() < headTrace.untilMs) return;
+    const blob = new Blob([JSON.stringify({ kind: 'vj-head-trace', version: 1, samples: headTrace.samples })],
+      { type: 'application/json' });
+    headTrace = null;
+    const url = URL.createObjectURL(blob);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = `head-trace-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    doc.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say('Head trace saved.', 'ok');
+  };
+
   const onFace = (f: FaceFrame): void => {
+    traceFace(f);
     pipeline.pushFace(f);
     controller.pushFace(f);
     onFaceForCentre(f.sample);
   };
 
+  // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
+  // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
+  let spoken: SpokenController | null = null;
+  // Hints follow the mode the user is in (Words mode chosen or loaded), not whether the ASR is listening this instant.
+  const wordsHints = (): boolean => session.state().inputMode === 'Voice' && (spoken !== null || spokenLoading || wordsChosen);
+  // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
+  const asrLog: unknown[] = [];
+  doc.addEventListener('keydown', (e) => {
+    if (e.key !== 'l' && e.key !== 'L') return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
+    const blob = new Blob([JSON.stringify({ kind: 'vj-asr-log', version: 1, entries: asrLog })], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = `asr-log-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    doc.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say(`ASR log saved (${asrLog.length} entries).`, 'ok');
+  });
+  let spokenLoading = false;
+  const wordsWanted = win?.location?.search.includes('words=0') !== true;
+  async function ensureSpoken(): Promise<void> {
+    if (!wordsWanted || spoken !== null || spokenLoading) return;
+    spokenLoading = true;
+    say('Loading the Vietnamese speech model (first time ~30 MB, then cached)…', 'info');
+    try {
+      const engine = await createVoskEngine(doc, VOICE_VOCABULARY, 16000);
+      spoken = createSpokenController({
+        engine,
+        sampleRate: 16000,
+        emit: (value) => {
+          asrLog.push({
+            atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
+            result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
+          });
+          dispatch({ type: 'spoken', value, tMs: mono() });
+        },
+        partial: (text) => { if (text !== '') asrLog.push({ atMs: Math.round(now()), partial: text }); },
+      });
+      spoken.setEnabled(session.state().inputMode === 'Voice');
+      say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
+    } catch {
+      say('Speech model unavailable: sound commands only.', 'warn');
+    } finally {
+      spokenLoading = false;
+    }
+  }
+
   async function startMedia(tag: Tag): Promise<void> {
+    // Without a profile there is no stored head centre: measure it once the face is tracked.
+    if (session.state().profile === null) autoCentre = true;
+    void ensureSpoken();
     pipeline.setGeneration(tag.generation);
     const errors: string[] = [];
     let micOk = true;
     let camOk = true;
     const micStarted = mic.start(
-      (b) => { pipeline.pushAudio(b); controller.pushAudio(b); },
+      (b) => {
+        pipeline.pushAudio(b);
+        controller.pushAudio(b);
+        if (spoken !== null) {
+          // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
+          const m = session.state();
+          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio' && m.availability === 'live';
+          if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
+          spoken.pushAudio(b);
+        }
+      },
       (err, detail) => {
         if (err.reason === 'stalled') { say('Microphone stopped sending audio. Commands pause until it resumes.', 'warn'); return; }
         micOk = false; micLive = false;
@@ -334,8 +453,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case 'cancel-timers': cancelTimers(fx.context); break;
       case 'pipeline-timer': pipeline.timer(fx.timer, fx.tMs); break;
       case 'set-neutral': pipeline.setNeutral(fx.pose); break;
-      case 'measure-centre': centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] }; break;
+      case 'measure-centre':
+        centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] };
+        say('Look at the centre of the screen for 1 second…', 'info');
+        break;
       case 'export-ink': void exportInk(fx); break;
+      case 'voice-feedback': say(fx.text, fx.tone); break;
     }
   });
 
@@ -377,7 +500,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
-      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state()),
+      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints()), words: wordsHints(),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };
@@ -386,6 +509,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   return {
     session: () => session,
     destroy() {
+      spoken?.dispose();
+      spoken = null;
       alive = false;
       if (raf !== 0) win?.cancelAnimationFrame(raf);
       unsubscribe();

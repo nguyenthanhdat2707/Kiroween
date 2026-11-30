@@ -4,7 +4,7 @@ import {
   type BurstParams, type GateParams, type TunableName, type TuningValues,
 } from '@vj/dsp';
 import type { FusionConfig } from '@vj/fusion';
-import type { FaceLostConfig, HeadPointerParams } from '@vj/vision';
+import { DEFAULT_SETTLE_PARAMS, type FaceLostConfig, type HeadPointerParams } from '@vj/vision';
 import type { Profile } from '../model/index.ts';
 
 /** Timing part of FusionConfig: usable before calibration (latch marker, deadlines, lockout). */
@@ -42,6 +42,7 @@ export function headParams(t: TuningValues): HeadPointerParams {
     beta: t.ONE_EURO_BETA,
     dCutoffHz: h.ONE_EURO_DCUTOFF_HZ,
     leashPx: t.LEASH_PX,
+    settle: DEFAULT_SETTLE_PARAMS,
   };
 }
 

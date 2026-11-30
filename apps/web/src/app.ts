@@ -21,6 +21,7 @@ import type { AppMode } from './model/index.ts';
 import { createSpokenController, type SpokenController } from './audio/spoken.ts';
 import { createVoskEngine } from './audio/asrVosk.ts';
 import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
+import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
 const { RECENTRE_HOLD_MS } = CONSTANTS.head;
@@ -103,6 +104,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
     onWordsOnly: () => {
+      wordsMode = true;
       try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
       dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
     },
@@ -123,6 +125,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
   const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
   const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
+  let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
 
   // ---- pipeline over the audio clock ----
   const audioClock = createAudioClock();
@@ -199,9 +202,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const { tag, samples } = centre;
     centre = null;
     if (samples.length === 0) {
+      // No face during the measure: without a profile, try again as soon as a face is tracked.
+      if (session.state().profile === null && !centred) autoCentre = true;
       dispatch({ type: 'centre-result', tag, result: { ok: false, error: 'face-invalid' }, tMs: mono() });
       return;
     }
+    centred = true;
     const pose: Pose = { yawDeg: median(samples.map((x) => x.yawDeg)), pitchDeg: median(samples.map((x) => x.pitchDeg)) };
     dispatch({ type: 'centre-result', tag, result: { ok: true, value: pose }, tMs: mono() });
   };
@@ -247,6 +253,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
   let spoken: SpokenController | null = null;
   let latchMarker: Point | null = null;
+  // Words card state: last utterances (newest first) and whether the head centre has been measured.
+  let heardList: WordsHeard[] = [];
+  let deviceError: string | null = null;
+  let centred = false;
   let listening: { text: string; atMs: number } | null = null;
   const LISTEN_SHOW_MS = 1500;
   // Hints follow the mode the user is in (Words mode chosen or loaded), not whether the ASR is listening this instant.
@@ -280,6 +290,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         sampleRate: 16000,
         emit: (value) => {
           listening = null;
+          heardList = [{ text: value.text, parse: value.parse }, ...heardList].slice(0, 5);
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
@@ -303,6 +314,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   }
 
   async function startMedia(tag: Tag): Promise<void> {
+    deviceError = null;
     // Without a profile there is no stored head centre: measure it once the face is tracked.
     if (session.state().profile === null) autoCentre = true;
     void ensureSpoken();
@@ -338,13 +350,16 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     micLive = micOk;
     cameraLive = camOk;
     if (errors.length > 0) say(`${errors.join('. ')}. The controls stay usable.`, 'bad'); // R12.6
+    deviceError = errors.length > 0 ? errors.join('. ') : null;
     if (!micOk && !camOk) {
       dispatch({ type: 'media-result', tag, result: { ok: false, error: { device: 'microphone', reason: 'failed' } }, tMs: mono() });
       return;
     }
     dispatch({ type: 'media-result', tag, result: { ok: true, value: 'started' }, tMs: mono() });
     // R12.2: calibration begins at once when no Profile exists (or when the start came from quick calibration).
-    if ((session.state().profile === null || calibrateAfterStart) && session.state().availability !== 'stopped') runCalibration();
+    // Words mode needs no vowel calibration (interaction v3): only an explicit "calibrate" request starts it then.
+    const autoCalibrate = session.state().profile === null && !wordsMode;
+    if ((autoCalibrate || calibrateAfterStart) && session.state().availability !== 'stopped') runCalibration();
     calibrateAfterStart = false;
   }
 
@@ -467,7 +482,11 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         say('Look at the centre of the screen for 1 second…', 'info');
         break;
       case 'export-ink': void exportInk(fx); break;
-      case 'voice-feedback': say(fx.text, fx.tone); break;
+      case 'voice-feedback':
+        say(fx.text, fx.tone);
+        // The executed outcome replaces the parse description on the card (e.g. size rejected, aim at the canvas).
+        if (heardList.length > 0) heardList[0] = { ...heardList[0]!, outcome: { text: fx.text.replace(/^“[^”]*”: /, ''), tone: fx.tone } };
+        break;
     }
   });
 
@@ -503,7 +522,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let raf = 0;
   // Interaction v3 overlay feedback (the H4 bench rings): centre target while Recentre measures, the latched point
   // while an utterance is recognised, what the recogniser hears, and why commands are blocked.
-  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag'> => {
+  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag' | 'wordsCard'> => {
     const m = session.state();
     const { width, height } = m.layout.bounds;
     const centreView = centre === null ? null : {
@@ -516,7 +535,21 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         : face === 'locked' ? { text: 'COMMANDS PAUSED', tone: 'warn' }
           : face === 'rest' || m.availability === 'Rest' ? { text: 'REST', tone: 'closed' }
             : null;
-    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag };
+    const done = new Set<WordsStep>();
+    if (micLive && cameraLive) done.add('devices');
+    if (centred || m.profile !== null) done.add('centre');
+    if (spoken !== null) done.add('model');
+    if (done.size === 3 && face === 'ok' && m.availability === 'live') done.add('ready');
+    const blocked = deviceError !== null ? `Lỗi thiết bị: ${deviceError}. Kiểm tra quyền camera/micro ở biểu tượng ổ khoá trên thanh địa chỉ.`
+      : m.availability === 'stopped' ? 'Bấm “Bật camera và micro” ở giữa màn hình.'
+      : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
+        : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
+          : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
+    const wordsCard = wordsHints() ? {
+      done, centreProgress: centreView?.progress ?? null, blocked,
+      listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
+    } : null;
+    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
   };
 
   let alive = true;

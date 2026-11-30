@@ -10,6 +10,7 @@ import { CONSTANTS } from '@vj/dsp';
 import type { AppMode, Rect, UiAction } from '../model/index.ts';
 import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
 import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
+import { WORDS_CSS, mountWordsCard, type WordsCardView } from './wordsCard.ts';
 import { paintOverlay } from './overlay.ts';
 import { isUserGesture } from './start.ts';
 import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type ExtraId } from './toolbar.ts';
@@ -72,6 +73,8 @@ export interface ScreenView {
   readonly latch?: Point | null;
   readonly listening?: string | null;
   readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
+  /** Words-mode guide card; null hides it. */
+  readonly wordsCard?: WordsCardView | null;
   readonly chainRemainingMs?: number | null;
   /** Head direction relative to the anchor pose, each axis in [-1, 1]; drawn while Held or Reanchor. */
   readonly headDirection?: Readonly<{ x: number; y: number }> | null;
@@ -123,6 +126,8 @@ font:14px/1.4 var(--vj-font-sans);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--vj-focus);outline-offset:2px}
 #app{position:fixed;inset:0;overflow:hidden}
+.gb-startcta{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;padding:16px 28px;border-radius:12px}
+.gb-startcta[hidden]{display:none}
 .gb-fl{position:absolute;z-index:20;background:var(--vj-surface);border-radius:var(--r);box-shadow:var(--vj-shadow)}
 .gb-ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 button{font:inherit;color:var(--vj-text);background:var(--vj-surface-raised);border:1px solid var(--vj-border);border-radius:var(--r-sm);
@@ -184,12 +189,12 @@ display:flex;align-items:center;gap:12px;justify-content:space-between}
 function installStyles(doc: Document): () => void {
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS);
+    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS);
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
   } catch {
     const el = doc.createElement('style');
-    el.textContent = CSS + LISTEN_CSS + DOCK_CSS;
+    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS;
     doc.head.append(el);
     return () => el.remove();
   }
@@ -341,6 +346,11 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
   // Day-2 panels: listen card (top right) and status dock (bottom left), both floating over the canvas.
   const listen = mountListenCard(doc);
+  const words = mountWordsCard(doc);
+  // Voice Studio opened without live devices (e.g. Words mode remembered on reload): browsers only allow the camera
+  // after a click, so show one big, obvious button instead of relying on the small toolbar Start.
+  const startCta = el('button', { className: 'pri gb-startcta', text: 'Bật camera và micro' });
+  startCta.addEventListener('click', (e) => cb.onControl('control:start' as TargetId, isUserGesture(e)));
   let removalFrom: number | null = null;
   let lastView: ScreenView | null = null;
   const dock = mountStatusDock(doc, {
@@ -348,7 +358,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     onPreview: (from) => { removalFrom = from; },
   });
 
-  root.append(ink, targets, band, card, listen.el, dock.el, ov, sr);
+  root.append(ink, targets, band, card, listen.el, words.el, dock.el, ov, sr, startCta);
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -488,7 +498,16 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnRecal.disabled = mode.availability === 'starting';
 
     // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
-    const heard = v.heard ?? null;
+    startCta.hidden = !(studio && mode.availability === 'stopped');
+    // Words mode: the guide card replaces the sound card (interaction v3).
+    const wordsView = studio ? v.wordsCard ?? null : null;
+    words.el.hidden = wordsView === null;
+    if (wordsView !== null) {
+      words.el.style.top = `${bandTop + bandH + gap}px`;
+      words.el.style.right = `${gap}px`;
+      words.update(wordsView);
+    }
+    const heard = wordsView === null ? v.heard ?? null : null;
     listen.el.hidden = heard === null;
     if (!listen.el.hidden) {
       listen.el.style.top = `${bandTop + bandH + gap}px`;
@@ -620,6 +639,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     destroy() {
       doc.removeEventListener('keydown', onKey);
       listen.destroy();
+      words.destroy();
       dock.destroy();
       root.replaceChildren();
       uninstall();

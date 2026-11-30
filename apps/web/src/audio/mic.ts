@@ -7,6 +7,8 @@ import type { AudioBlock, DeviceError } from '../model/index.ts';
 import { isStalled } from './stall.ts';
 import type { AudioSource, AudioStartOptions, DeviceErrorListener } from './types.ts';
 
+const CAPTURE_WORKLET_URL = '/worklets/capture-worklet.js';
+
 const { SAMPLE_RATE_HZ } = CONSTANTS.dsp;
 const { STALL_TIMEOUT_MS } = CONSTANTS.burst;
 const { WORKLET_BATCH_SAMPLES } = CONSTANTS.fusion;
@@ -85,7 +87,8 @@ export function createMicFrameSource(deps: MicDeps = {}): AudioSource {
         ctx = c;
         if (c.sampleRate !== SAMPLE_RATE_HZ) { fail('failed', 'unsupported-sample-rate'); return; }
         await c.resume();
-        await c.audioWorklet.addModule(deps.workletUrl ?? new URL('./captureWorklet.js', import.meta.url));
+        // Served from public/ so the production build always ships it (Vite did not emit the new URL() asset).
+        await c.audioWorklet.addModule(deps.workletUrl ?? CAPTURE_WORKLET_URL);
         if (g !== generation) return;
         const options: AudioWorkletNodeOptions = {
           numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],

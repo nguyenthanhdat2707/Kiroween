@@ -371,6 +371,15 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' || mode.screen !== 'Voice Studio') return same(mode);
   if (mode.inputMode !== 'Voice') return same(mode); // Voice-Rest: ASR results never act (R10.2)
   const heard = `“${c.text}”`;
+  // A command that started before one that already acted is stale (slow ASR result vs. a newer wink): drop it.
+  if (c.parse.ok && mode.lastCommandOnsetMs !== undefined && c.onsetMs < mode.lastCommandOnsetMs) {
+    return feedback(mode, `${heard}: bỏ qua (lệnh cũ, đã có lệnh mới hơn)`, 'info');
+  }
+  const t = spokenAct(mode, c, tMs, heard);
+  return c.parse.ok && t.mode !== mode ? { ...t, mode: { ...t.mode, lastCommandOnsetMs: c.onsetMs } } : t;
+}
+
+function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string): Transition {
   if (!c.parse.ok) {
     const base = REFUSAL_TEXT[c.parse.reason] ?? 'Không hiểu.';
     return c.parse.reason === 'unknown' || c.parse.reason === 'empty'
@@ -391,6 +400,7 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
       return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: đổi màu`, 'ok');
     }
     case 'place':
+      if (mode.draw.phase.kind === 'Preview') return finishPreview(mode, c, at, live, tMs, heard);
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
     case 'width-thick':
@@ -407,19 +417,9 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
       const pen: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: 'Free', a: start, points: [start] } };
       return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang vẽ — nói “xong” để nhấc bút`, 'info');
     }
-    case 'confirm': {
-      const ph = mode.draw.phase;
-      if (ph.kind !== 'Preview') return same(mode);
-      if (ph.tool === 'Free') {
-        // Lift the pen at the last recorded point (never routes to a control under the cursor).
-        const pts = ph.points ?? [ph.a];
-        const done = placeDraw(mode.draw, pts[pts.length - 1]!, 0);
-        if (done === mode.draw) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nói “xong”`, 'bad');
-        return withFeedback(withDraw(mode, done, tMs), `${heard}: đã vẽ nét`, 'ok');
-      }
-    }
-      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
-      return place(mode, at, tMs, 'voice');
+    case 'confirm':
+      if (mode.draw.phase.kind !== 'Preview') return same(mode);
+      return finishPreview(mode, c, at, live, tMs, heard);
     case 'hold':
     case 'release': {
       // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
@@ -456,6 +456,32 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
   }
 }
 
+/**
+ * Finish the pending two-point shape or freehand stroke ("chốt", "xong", wink). Goes straight to the draw model, not
+ * through the command table, so it also works while the cursor is Held (Codex v4 #5) and never hits a control.
+ * Freehand: points recorded after the command's onset (head moving while speaking) are cut (Codex v4 #3).
+ */
+function finishPreview(
+  mode: AppMode, c: SpokenCommand, at: Point | null, live: boolean, tMs: MonoMs, heard: string,
+): Transition {
+  const ph = mode.draw.phase;
+  if (ph.kind !== 'Preview') return same(mode);
+  if (ph.tool === 'Free') {
+    const pts = ph.points ?? [ph.a];
+    const times = ph.pointTimes;
+    const keep = times && times.length === pts.length ? pts.filter((_, i) => i === 0 || times[i]! <= c.onsetMs) : pts;
+    const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
+    const done = placeDraw(trimmed, keep[keep.length - 1]!, 0);
+    if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nháy mắt hoặc nói “xong”`, 'bad');
+    return withFeedback(withDraw(mode, done, tMs), `${heard}: đã vẽ nét`, 'ok');
+  }
+  if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+  if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: điểm thứ hai phải nằm trong vùng vẽ`, 'bad');
+  const done = placeDraw(mode.draw, toCanvas(mode, at), SHAPE_MIN_PX);
+  if (done === mode.draw) return feedback(mode, `${heard}: hình quá nhỏ — quay đầu xa hơn rồi chốt`, 'bad');
+  return withDraw(mode, done, tMs);
+}
+
 /** Freehand: append the head pointer position to the open stroke (canvas only, ≥ 2 px apart). */
 function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
   const ph = mode.draw.phase;
@@ -465,7 +491,8 @@ function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
   const pts = ph.points ?? [ph.a];
   const last = pts[pts.length - 1]!;
   if (Math.hypot(q.x - last.x, q.y - last.y) < 2) return same(mode);
-  return withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points: [...pts, q] } }, tMs);
+  const times = ph.pointTimes ?? pts.map(() => tMs);
+  return withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points: [...pts, q], pointTimes: [...times, tMs] } }, tMs);
 }
 
 // ---- the closed transition ----------------------------------------------------------------------
@@ -489,6 +516,13 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);
       if (e.state === mode.availability) return same(mode);
       if (e.state === 'Rest') return pause(mode, tMs);
+      // Face back after Rest (Codex v4 #1): a pointer parked in Rest (e.g. it was Held when the face was lost) would
+      // otherwise stay there for good; resume tracking from where it stopped.
+      if (mode.pointer.kind === 'Rest') {
+        const p = mode.pointer;
+        const at = p.position ?? { x: mode.layout.bounds.width / 2, y: mode.layout.bounds.height / 2 };
+        return advanceContext({ ...mode, availability: e.state, pointer: { kind: 'Tracking', position: at, offset: { x: 0, y: 0 } } }, tMs);
+      }
       return same({ ...mode, availability: e.state });
     }
     case 'layout-changed': {

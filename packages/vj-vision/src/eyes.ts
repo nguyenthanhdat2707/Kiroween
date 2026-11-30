@@ -141,14 +141,16 @@ export function stepEyes(
   // While the eye is fully closed the other eye must stay clearly more open; during the opening phase the margin
   // naturally shrinks, so it is only required above `closedAbove`.
   const marginOk = closedEye - otherEye >= params.winkMargin || closedEye <= params.closedAbove;
-  const cleanWink = c.cleanWink && which !== 'both' && marginOk;
+  // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
+  const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
   if (stillClosed) return { state: { ...state, blinks, closure: { which, startMs: c.startMs, cleanWink } }, gesture: null };
 
   // The closure ended at t.
   const dur = t - c.startMs;
   const base: EyeGestureState = { closure: null, blinks, quietUntilMs: state.quietUntilMs, last: here };
   if (t < state.quietUntilMs) return { state: base, gesture: null };
-  if (which !== 'both' && c.cleanWink && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
+  const otherOpenNow = (c.which === 'left' ? rightOpen : leftOpen);
+  if (which !== 'both' && cleanWink && otherOpenNow && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
     const side = c.which as 'left' | 'right';
     return {
       state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },

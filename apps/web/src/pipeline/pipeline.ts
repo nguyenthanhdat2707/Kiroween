@@ -91,7 +91,19 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       if (aim !== null && settled) {
         const still = lock.stillSinceMs ?? tMs;
         if (tMs - still >= REANCHOR_STILL_MS) {
-          offset = { x: lock.position.x - aim.x, y: lock.position.y - aim.y };
+          // Shift the neutral pose (Codex v4 #2) instead of adding a pixel offset after clamping, so the current head
+          // pose maps to the held point and the whole stage stays reachable by turning further.
+          if (neutral !== null) {
+            const p = headParams(tuning);
+            const { width, height } = layout.bounds;
+            neutral = {
+              yawDeg: neutral.yawDeg + (width > 0 ? ((aim.x - lock.position.x) * 2 * p.yawRangeDeg) / width : 0),
+              pitchDeg: neutral.pitchDeg + (height > 0 ? ((lock.position.y - aim.y) * (p.pitchUpDeg + p.pitchDownDeg)) / height : 0),
+            };
+          }
+          offset = { x: 0, y: 0 };
+          // The head pointer's displayed aim (kept while its settle stage holds still) must start from the held point.
+          headState = { ...headState, aim: { ...lock.position } };
           const at = lock.position;
           lock = { kind: 'tracking' };
           sinks.lock?.('reanchored', at, mono(tMs));

@@ -52,7 +52,8 @@ const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
   'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
   'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
   'xanh dương': 'blue', 'xanh nước biển': 'blue', 'xanh da trời': 'blue', 'lam': 'blue',
-  'tím': 'purple', 'đen': 'black', 'trắng': 'white', 'hồng': 'pink', 'nâu': 'brown', 'xám': 'grey',
+  // Only colours that have a preset (white, brown, grey would only fail later and compete in the ASR grammar).
+  'tím': 'purple', 'đen': 'black', 'hồng': 'pink',
   'xanh': 'ambiguous',
 };
 /** Colours are commands only after "màu": "màu đỏ". */
@@ -121,8 +122,7 @@ function tokenise(words: readonly string[]): Token[] {
   let i = 0;
   while (i < words.length) {
     const hit = PHRASES.find(([p]) => p.every((w, k) => words[i + k] === w));
-    // "chấm" between two numbers is a decimal point, not PLACE.
-    if (hit && !(words[i] === 'chấm' && i > 0 && isNumberWord(words[i - 1]!) && isNumberWord(words[i + 1] ?? ''))) {
+    if (hit) {
       out.push(hit[1]);
       i += hit[0].length;
     } else {
@@ -163,6 +163,11 @@ export function parseNumberAt(tokens: readonly Token[], start: number): { value:
         if (d(i) === undefined) return 'bad';
         value += d(i)!; i += 1;
         return finish(tokens, value, i);
+      }
+      // Colloquial short forms: "một trăm rưỡi" = 150, "một trăm hai" = 120 (a lone digit after trăm is tens).
+      if (word(tokens, i) === 'rưỡi') return { value: value + 50, next: i + 1 };
+      if (d(i) !== undefined && d(i) !== 0 && word(tokens, i + 1) !== 'mươi') {
+        return finish(tokens, value + 10 * d(i)!, i + 1);
       }
     }
     if (word(tokens, i) === 'mười') { value += 10; i += 1; any = true; tens = true; }
@@ -287,6 +292,7 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
       if (m.length > 2) return tooMany();
       if (m.length === 1) return fail(m[0]!.dim === 'height' ? 'thiếu chiều rộng' : 'thiếu chiều cao');
       const [a, b] = m as [Measured, Measured];
+      if (a.dim !== null && a.dim === b.dim) return tooMany();
       // "dài … rộng …" names the long side first: dài = horizontal, rộng = vertical.
       const longThenWide = (x: Measured, y: Measured) => x.dim === 'long' && y.dim === 'width';
       let width: Length; let height: Length;

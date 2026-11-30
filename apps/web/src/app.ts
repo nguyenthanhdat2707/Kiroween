@@ -260,7 +260,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         pipeline.pushAudio(b);
         controller.pushAudio(b);
         if (spoken !== null) {
-          const wantOn = session.state().inputMode === 'Voice';
+          // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
+          const m = session.state();
+          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio' && m.availability === 'live';
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
         }
@@ -458,6 +460,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   return {
     session: () => session,
     destroy() {
+      spoken?.dispose();
+      spoken = null;
       alive = false;
       if (raf !== 0) win?.cancelAnimationFrame(raf);
       unsubscribe();

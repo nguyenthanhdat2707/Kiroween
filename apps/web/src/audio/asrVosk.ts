@@ -47,7 +47,9 @@ export async function createVoskEngine(
 ): Promise<AsrEngine> {
   const Vosk = await loadScript(doc, VOSK_SCRIPT_URL);
   const model = await Vosk.createModel(VOSK_MODEL_URL, -1);
-  const grammar = JSON.stringify([...vocabulary, '[unk]']);
+  // Words missing from the small-vn lexicon (Vosk warns and drops them); kept in the parser for typed/digit input.
+  const OOV = new Set(['px', 'cm', 'mm', 'pixel', 'milimet', 'centimet', 'xentimet', 'x']);
+  const grammar = JSON.stringify([...vocabulary.filter((w) => !OOV.has(w)), '[unk]']);
   const resultListeners: ((r: AsrResult) => void)[] = [];
   const partialListeners: ((t: string) => void)[] = [];
   let rec: VoskRecognizer;

@@ -109,6 +109,11 @@ export function stepSettle(
   const slow = speed < params.speedInDps;
   const residual = ((raw.yawDeg - filtered.yawDeg) ** 2 + (raw.pitchDeg - filtered.pitchDeg) ** 2) / 2;
   const jitterVar = slow ? s.jitterVar + params.jitterAlpha * (residual - s.jitterVar) : s.jitterVar;
+  const BIAS_ALPHA = 0.2;
+  const biasYawDeg = (s.biasYawDeg ?? 0) + BIAS_ALPHA * ((raw.yawDeg - filtered.yawDeg) - (s.biasYawDeg ?? 0));
+  const biasPitchDeg = (s.biasPitchDeg ?? 0) + BIAS_ALPHA * ((raw.pitchDeg - filtered.pitchDeg) - (s.biasPitchDeg ?? 0));
+  // The filter has caught up when the signed residual is small next to the jitter (or tiny in absolute terms).
+  const converged = Math.hypot(biasYawDeg, biasPitchDeg) <= Math.max(0.03, 0.5 * Math.sqrt(jitterVar));
   const slowSinceMs = slow ? s.slowSinceMs ?? tMs : null;
   const radius = Math.max(params.radiusMinDeg, params.sigmaK * Math.sqrt(jitterVar));
   let heldPose = s.heldPose;
@@ -116,12 +121,14 @@ export function stepSettle(
   if (heldPose !== null) {
     const drift = Math.hypot(filtered.yawDeg - heldPose.yawDeg, filtered.pitchDeg - heldPose.pitchDeg);
     if (drift > radius || speed > params.speedOutDps) { heldPose = null; exited = true; }
-  } else if (slowSinceMs !== null && tMs - slowSinceMs >= params.settleMs) {
+  } else if (slowSinceMs !== null && tMs - slowSinceMs >= params.settleMs && converged) {
+    // Freeze only once the filter has caught up with the head: freezing during the One Euro lag after a large
+    // move would stop the pointer short of where the user looks (v3-T3 property 3 counterexample).
     heldPose = { yawDeg: filtered.yawDeg, pitchDeg: filtered.pitchDeg };
   }
   const glideUntilMs = exited ? (tMs + params.glideMs) as MonoMs : s.glideUntilMs !== null && tMs < s.glideUntilMs ? s.glideUntilMs : null;
   return {
-    state: { jitterVar, slowSinceMs: exited ? null : slowSinceMs, heldPose, glideUntilMs },
+    state: { jitterVar, biasYawDeg, biasPitchDeg, slowSinceMs: exited ? null : slowSinceMs, heldPose, glideUntilMs },
     pose: heldPose ?? filtered,
     settled: heldPose !== null,
     exited,

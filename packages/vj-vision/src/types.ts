@@ -29,6 +29,9 @@ export interface SettleParams {
 export interface SettleState {
   /** EWMA of the squared raw − filtered residual (deg²), learned only while slow. */
   readonly jitterVar: number;
+  /** Fast EWMA of the signed raw − filtered residual (deg): zero-mean for jitter, one-signed while the filter lags. */
+  readonly biasYawDeg?: number;
+  readonly biasPitchDeg?: number;
   readonly slowSinceMs: MonoMs | null;
   /** Filtered pose frozen while Settled; null while Moving. */
   readonly heldPose: Pose | null;

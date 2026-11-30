@@ -4,7 +4,7 @@
 // flat HeadSample with faceFound false and zero placeholders (excluded downstream). No DOM, no adapter import.
 import type { MonoMs } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import { blendshapesToMouth, faceFoundFromIod, matrixToYawPitch, type HeadSample } from '@vj/vision';
+import { blendshapesToEyes, blendshapesToMouth, faceFoundFromIod, matrixToYawPitch, type HeadSample } from '@vj/vision';
 import type { FaceFrame } from '../model/index.ts';
 
 const IOD_LEFT = 33;
@@ -76,7 +76,9 @@ export function resultToFaceFrame(result: unknown, meta: FrameMeta): FaceFrame {
   const pose = matrixToYawPitch(matrix);
   if (!finite(pose.yawDeg) || !finite(pose.pitchDeg)) return invalid;
   const mouth = blendshapesToMouth(shapes);
-  return frame({ tMs: meta.tMs, faceFound: true, yawDeg: pose.yawDeg, pitchDeg: pose.pitchDeg, ...mouth });
+  return frame({
+    tMs: meta.tMs, faceFound: true, yawDeg: pose.yawDeg, pitchDeg: pose.pitchDeg, ...mouth, eyes: blendshapesToEyes(shapes),
+  });
 }
 
 /**

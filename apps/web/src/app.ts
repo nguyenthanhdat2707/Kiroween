@@ -4,7 +4,7 @@
 // track and the audio context. Only the Profile and settings reach browser storage.
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { HeadSample } from '@vj/vision';
+import { DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, stepEyes, type EyeGestureState, type HeadSample } from '@vj/vision';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, type Session } from './core/session.ts';
 import { CONTROL, layoutSnapshot } from './layout/index.ts';
@@ -18,7 +18,7 @@ import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
 import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
 import type { AppMode } from './model/index.ts';
-import { createSpokenController, type SpokenController } from './audio/spoken.ts';
+import { createSpokenController, positionAt, type PositionSample, type SpokenController } from './audio/spoken.ts';
 import { createVoskEngine } from './audio/asrVosk.ts';
 import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
 import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
@@ -156,6 +156,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     pointer: (p) => {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
+      cursorHistory.push({ tMs: p.tMs, position: p.position });
+      if (cursorHistory.length > 90) cursorHistory = cursorHistory.slice(-60);
       // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
@@ -248,11 +250,35 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     say('Head trace saved.', 'ok');
   };
 
+  // Eye gestures (debate v4, owner decision): one-eye wink = "chốt", three both-eye closures = lock / unlock.
+  // Disabled with ?eyes=0. The point is latched at the gesture onset − LATCH_LEAD_MS (no speech, so no head nod).
+  const eyesWanted = win?.location?.search.includes('eyes=0') !== true;
+  let eyeState: EyeGestureState = INITIAL_EYE_STATE;
+  let neutralPose: Pose = initial?.neutralPose ?? { yawDeg: 0, pitchDeg: 0 };
+  let cursorHistory: PositionSample[] = [];
+  const onEyes = (s: HeadSample): void => {
+    if (!eyesWanted) return;
+    const r = stepEyes(eyeState, s, DEFAULT_EYE_PARAMS, neutralPose);
+    eyeState = r.state;
+    const g = r.gesture;
+    const m = session.state();
+    if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
+    const latched = positionAt(cursorHistory, g.onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    const kind = g.kind === 'wink'
+      ? (m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const)
+      : (m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const);
+    const text = g.kind === 'wink' ? `(nháy mắt ${g.side === 'left' ? 'trái' : 'phải'})` : '(nhắm mắt 3 lần)';
+    const parse = { ok: true as const, intent: { kind }, text };
+    heardList = [{ text, parse }, ...heardList].slice(0, 5);
+    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs: g.onsetMs }, tMs: mono() });
+  };
+
   const onFace = (f: FaceFrame): void => {
     traceFace(f);
     pipeline.pushFace(f);
     controller.pushFace(f);
     onFaceForCentre(f.sample);
+    onEyes(f.sample);
   };
 
   // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
@@ -482,7 +508,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case 'schedule-timer': schedule(fx.timer, fx.dueMs, fx.tag); break;
       case 'cancel-timers': cancelTimers(fx.context); break;
       case 'pipeline-timer': pipeline.timer(fx.timer, fx.tMs); break;
-      case 'set-neutral': pipeline.setNeutral(fx.pose); break;
+      case 'set-neutral': pipeline.setNeutral(fx.pose); neutralPose = fx.pose; break;
       case 'measure-centre':
         centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] };
         say('Look at the centre of the screen for 1 second…', 'info');
@@ -553,8 +579,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
     const ph = m.draw.phase;
     const pending = ph.kind !== 'Preview' ? null
-      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nói “xong” để nhấc bút, “hủy” để bỏ nét này.'
-        : 'Quay đầu tới điểm thứ hai rồi nói “chốt” (hoặc “xong”). Nói “hủy” để bỏ.';
+      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; “hủy” để bỏ nét.'
+        : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nói “hủy” để bỏ.';
     const wordsCard = wordsHints() ? {
       done, centreProgress: centreView?.progress ?? null, blocked, pending,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),

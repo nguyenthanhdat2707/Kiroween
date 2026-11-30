@@ -1,0 +1,141 @@
+import type {
+  Bounds, CommandEvent, ContextId, MonoMs, Mouth, Point, Pose, TargetId,
+} from '@vj/contracts';
+import type { AudioProfile } from '@vj/dsp';
+import type { InputMode } from '@vj/fusion';
+import type { HeadSample, MouthClassifier, Pointer } from '@vj/vision';
+
+export type { InputMode } from '@vj/fusion';
+export type { Pointer } from '@vj/vision';
+
+export interface AudioBlock {
+  readonly generation: number;
+  readonly firstSample: number;
+  readonly pcm: Float32Array;
+  readonly receivedMs: MonoMs;
+}
+
+export interface FaceFrame {
+  readonly generation: number;
+  readonly sample: HeadSample;
+  readonly receivedMs: MonoMs;
+  readonly timeSource: 'capture' | 'frame-proxy';
+}
+
+export type Rect = Readonly<Point & Bounds>;
+export type TargetRect = Readonly<{ id: TargetId; rect: Rect }>;
+
+export interface LayoutSnapshot {
+  readonly revision: number;
+  readonly bounds: Bounds;
+  readonly targets: readonly TargetRect[];
+  readonly blockers: readonly Rect[];
+  readonly canvas: Rect;
+  readonly previewSnap: Point | null;
+}
+
+export interface Profile extends AudioProfile {
+  readonly neutralPose: Pose;
+  readonly mouthBaseline: Mouth;
+  readonly comfortableAmplitude: Mouth;
+  readonly voiceRest?: Readonly<{ comfortableJawOpen: number; model: MouthClassifier }>;
+}
+
+export type DrawTool = 'Line' | 'Circle';
+export type DrawPhase =
+  | Readonly<{ kind: 'Move' }>
+  | Readonly<{ kind: 'Armed'; tool: DrawTool }>
+  | Readonly<{ kind: 'Preview'; tool: DrawTool; a: Point }>;
+
+export type DrawOperation = Readonly<{
+  tool: DrawTool;
+  a: Point;
+  b: Point;
+  colour: string;
+  widthPx: number;
+}>;
+
+export interface VoiceDrawState {
+  readonly operations: readonly DrawOperation[];
+  readonly colour: string;
+  readonly widthPx: number;
+}
+
+export type DrawState = Readonly<{ ink: VoiceDrawState; phase: DrawPhase }>;
+
+export type Overlay =
+  | Readonly<{ kind: 'None' }>
+  | Readonly<{ kind: 'Menu'; anchor: Point }>
+  | Readonly<{ kind: 'History'; selectedIndex: number | null }>;
+
+export type Screen = 'Calibrate & Check' | 'Voice Studio';
+export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked' | 'Rest';
+
+export type UiAction =
+  | Readonly<{
+      kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
+        | 'undo' | 'redo' | 'history' | 'export' | 'cancel';
+    }>
+  | Readonly<{ kind: 'menu' | 'place'; position: Point }>
+  | Readonly<{ kind: 'select-tool'; tool: DrawTool | 'Move' }>
+  | Readonly<{ kind: 'select-colour'; colour: string }>
+  | Readonly<{ kind: 'select-width'; widthPx: number }>
+  | Readonly<{ kind: 'set-input-mode'; mode: InputMode }>
+  | Readonly<{ kind: 'back-to-mark'; index: number }>;
+
+export type DeviceError = Readonly<{
+  device: 'camera' | 'microphone';
+  reason: 'denied' | 'unavailable' | 'failed' | 'stalled';
+}>;
+
+export type Tag = Readonly<{ generation: number; context: ContextId; request: number }>;
+
+export type TaskResult<T, E> =
+  | Readonly<{ ok: true; value: T }>
+  | Readonly<{ ok: false; error: E }>;
+
+export type TimerKind =
+  | 'face-lock' | 'face-rest' | 'audio-stall' | 'work-zone'
+  | 'fusion-deadline' | 'latch-clear' | 'centre-deadline' | 'png-status';
+
+export interface AppMode {
+  readonly screen: Screen;
+  readonly inputMode: InputMode;
+  readonly availability: Availability;
+  readonly pointer: Pointer;
+  readonly overlay: Overlay;
+  readonly draw: DrawState;
+  readonly profile: Profile | null;
+  readonly layout: LayoutSnapshot;
+  readonly context: ContextId;
+  readonly generation: number;
+  readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export', Tag>>>;
+}
+
+export type AppEvent = Readonly<{ tMs: MonoMs }> & (
+  | Readonly<{ type: 'command'; value: CommandEvent }>
+  | Readonly<{ type: 'native-action'; action: UiAction }>
+  | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>
+  | Readonly<{ type: 'layout-changed'; layout: LayoutSnapshot }>
+  | Readonly<{ type: 'profile-result'; tag: Tag; profile: Profile | null; persisted: boolean }>
+  | Readonly<{ type: 'timer'; timer: TimerKind; tag: Tag }>
+  | Readonly<{ type: 'timer-request'; timer: TimerKind; tag: Tag; dueMs: MonoMs }>
+  | Readonly<{ type: 'media-result'; tag: Tag; result: TaskResult<'started' | 'stopped', DeviceError> }>
+  | Readonly<{ type: 'centre-result'; tag: Tag; result: TaskResult<Pose, 'face-invalid' | 'timeout' | 'cancelled'> }>
+  | Readonly<{ type: 'export-result'; tag: Tag; result: TaskResult<'saved', 'encode' | 'download'> }>
+);
+
+export type AppEffect =
+  | Readonly<{ type: 'start-media' | 'stop-media'; tag: Tag }>
+  | Readonly<{ type: 'sync-context'; context: ContextId; cutoff: MonoMs; layout: LayoutSnapshot }>
+  | Readonly<{ type: 'schedule-timer'; timer: TimerKind; dueMs: MonoMs; tag: Tag }>
+  | Readonly<{ type: 'cancel-timers'; context: ContextId }>
+  | Readonly<{ type: 'pipeline-timer'; timer: TimerKind; tag: Tag; tMs: MonoMs }>
+  | Readonly<{ type: 'set-neutral'; pose: Pose; tag: Tag }>
+  | Readonly<{ type: 'measure-centre'; tag: Tag; policy: 'screen-centre' | 'stable-return' }>
+  | Readonly<{ type: 'export-ink'; tag: Tag; operations: readonly DrawOperation[]; bounds: Bounds; scale: number }>;
+
+export interface Transition {
+  readonly mode: AppMode;
+  readonly effects: readonly AppEffect[];
+}

@@ -124,9 +124,9 @@ describe('session: initial state', () => {
     }
   });
 
-  it('R9.9: exactly four preset colours and two preset widths; the first of each is selected', () => {
+  it('R9.9: exactly eight preset colours and two preset widths; the first of each is selected', () => {
     const r = rig(true);
-    expect(INK_COLOURS).toHaveLength(4);
+    expect(INK_COLOURS).toHaveLength(8);
     expect(INK_WIDTHS_PX).toHaveLength(2);
     expect(r.s.state().draw.ink.colour).toBe(INK_COLOURS[0]!.value);
     expect(r.s.state().draw.ink.widthPx).toBe(INK_WIDTHS_PX[0]!);

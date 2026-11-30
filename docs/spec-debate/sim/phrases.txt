@@ -1,0 +1,20 @@
+cmd|hình tròn
+cmd|hình vuông bốn xăng ti mét
+cmd|hình tròn bán kính hai xăng ti mét
+cmd|hình chữ nhật rộng bốn xăng ti mét cao hai xăng ti mét
+cmd|đường thẳng
+cmd|màu đỏ
+cmd|hoàn tác
+cmd|làm lại
+cmd|hủy
+cmd|chốt
+cmd|màu xanh dương
+cmd|hình vuông hai mươi lăm mi li mét
+cmd|hình tròn đường kính ba phẩy năm
+cmd|giữ
+cmd|thả
+neg|hôm nay trời đẹp quá
+neg|bạn ơi lấy giúp tôi cốc nước
+neg|tôi đang thử phần mềm này
+neg|chiều nay mình đi ăn phở nhé
+neg|cái này chạy chậm quá

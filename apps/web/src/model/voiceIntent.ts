@@ -39,30 +39,33 @@ type Token =
   | Readonly<{ t: 'unit'; unit: LengthUnit }>
   | Readonly<{ t: 'word'; w: string }>;
 
+// Anti-chatter rule (spike 2026-11-30: a grammar-restricted ASR maps ordinary speech onto command words with high
+// confidence): heads are full phrases ("hình vuông", "màu đỏ"), very common words ("thôi", "bỏ", "đặt", "đường")
+// are not commands, and only a few filler words may surround the command.
 const SHAPES: Record<string, ShapeIntent['shape']> = {
-  'hình tròn': 'circle', 'vòng tròn': 'circle', 'tròn': 'circle',
-  'hình vuông': 'square', 'vuông': 'square',
-  'hình chữ nhật': 'rect', 'chữ nhật': 'rect',
-  'đường thẳng': 'line', 'đoạn thẳng': 'line', 'đường': 'line',
+  'hình tròn': 'circle', 'vòng tròn': 'circle',
+  'hình vuông': 'square',
+  'hình chữ nhật': 'rect',
+  'đường thẳng': 'line', 'đoạn thẳng': 'line',
 };
-const COLOURS: Record<string, ColourName | 'ambiguous'> = {
+const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
   'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
   'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
   'xanh dương': 'blue', 'xanh nước biển': 'blue', 'xanh da trời': 'blue', 'lam': 'blue',
   'tím': 'purple', 'đen': 'black', 'trắng': 'white', 'hồng': 'pink', 'nâu': 'brown', 'xám': 'grey',
   'xanh': 'ambiguous',
 };
+/** Colours are commands only after "màu": "màu đỏ". */
+const COLOURS: Record<string, ColourName | 'ambiguous'> = Object.fromEntries(
+  Object.entries(COLOUR_NAMES).map(([k, v]) => [`màu ${k}`, v]),
+);
+/** Only commands the 05/12 release executes (proposal-v3 R24.4); the other SimpleIntentKinds stay reserved. */
 const SIMPLE: Record<string, SimpleIntentKind> = {
-  'hoàn tác': 'undo', 'quay lại': 'undo', 'trở lại': 'undo',
+  'hoàn tác': 'undo', 'quay lại': 'undo',
   'làm lại': 'redo',
-  'hủy': 'cancel', 'huỷ': 'cancel', 'thôi': 'cancel', 'bỏ': 'cancel',
-  'xóa hết': 'clear-all', 'xoá hết': 'clear-all', 'xóa tất cả': 'clear-all', 'xoá tất cả': 'clear-all',
-  'chắc chắn': 'confirm', 'đồng ý': 'confirm',
-  'chốt': 'place', 'đặt': 'place', 'chấm': 'place',
+  'hủy': 'cancel', 'huỷ': 'cancel',
+  'chốt': 'place',
   'giữ': 'hold', 'thả': 'release',
-  'tinh chỉnh': 'fine-on', 'xong': 'fine-off',
-  'căn giữa': 'recentre',
-  'nghỉ giọng': 'voice-rest', 'nghỉ': 'rest', 'tiếp tục': 'resume',
 };
 const DIMS: Record<string, Dim> = {
   'bán kính': 'radius', 'đường kính': 'diameter', 'cạnh': 'side',
@@ -81,10 +84,13 @@ const DIGITS: Record<string, number> = {
 };
 /** Digit forms valid only after a tens word: hai mươi mốt (21), mười lăm (15), hai mươi tư (24). */
 const AFTER_TENS: Record<string, number> = { 'mốt': 1, 'lăm': 5, 'tư': 4 };
-const FILLERS = new Set([
-  'vẽ', 'cho', 'tôi', 'một', 'cái', 'màu', 'hình', 'đi', 'nhé', 'ạ', 'với', 'kích', 'thước', 'là', 'bằng',
-  'nhân', 'x', 'và', 'chiều', 'đổi', 'sang', 'chọn', 'tạo',
-]);
+/** Allowed before the command word. */
+const PREFIX = new Set(['vẽ', 'cho', 'tôi', 'một', 'cái', 'hãy', 'chọn', 'đổi', 'sang']);
+/** Allowed between a shape's sizes. */
+const CONNECTORS = new Set(['là', 'bằng', 'nhân', 'x', 'và']);
+/** Allowed only as the last words. */
+const TRAILING = new Set(['nhé', 'ạ', 'đi']);
+const FILLERS = new Set([...PREFIX, ...CONNECTORS, ...TRAILING]);
 export const UNKNOWN_TOKEN = '[unk]';
 
 /** Every word the ASR grammar may output (for the Vosk grammar list). */
@@ -196,10 +202,18 @@ export function parseVoiceCommand(text: string): ParseResult {
   if (meaningful.length === 0) return { ok: false, reason: 'empty', text };
   if (heads.length === 0) return { ok: false, reason: 'unknown', text, detail: 'no command word' };
   const distinct = new Set(heads.map(([t]) => JSON.stringify(t)));
-  if (distinct.size > 1) return { ok: false, reason: 'ambiguous', text, detail: 'more than one command' };
+  // Several command words in one utterance is what chatter looks like after grammar decoding: refuse silently.
+  if (distinct.size > 1) return { ok: false, reason: 'unknown', text, detail: 'more than one command' };
   const [headToken, headAt] = heads[0]!;
   if (headToken.t !== 'head') return { ok: false, reason: 'unknown', text };
-  const rest = tokens.slice(headAt + 1);
+  // Before the command: only hesitation ([unk]) or a few filler words; anything else is a sentence, not a command.
+  const before = tokens.slice(0, headAt);
+  if (before.some((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || PREFIX.has(t.w))))) {
+    return { ok: false, reason: 'unknown', text, detail: 'speech before the command' };
+  }
+  let end = tokens.length;
+  while (end > headAt + 1 && tokens[end - 1]!.t === 'word' && TRAILING.has((tokens[end - 1] as { w: string }).w)) end -= 1;
+  const rest = tokens.slice(headAt + 1, end);
   if (rest.some((t) => t.t === 'word' && t.w === UNKNOWN_TOKEN)) {
     return { ok: false, reason: 'unknown', text, detail: 'unrecognised speech after the command' };
   }
@@ -207,9 +221,9 @@ export function parseVoiceCommand(text: string): ParseResult {
 
   if (head.t === 'colour') {
     if (head.colour === 'ambiguous') return { ok: false, reason: 'ambiguous', text, detail: 'xanh lá or xanh dương' };
-    return strict(tokens, headAt, text) ?? { ok: true, intent: { kind: 'colour', colour: head.colour }, text };
+    return strict(rest, text) ?? { ok: true, intent: { kind: 'colour', colour: head.colour }, text };
   }
-  if (head.t === 'simple') return strict(tokens, headAt, text) ?? { ok: true, intent: { kind: head.kind }, text };
+  if (head.t === 'simple') return strict(rest, text) ?? { ok: true, intent: { kind: head.kind }, text };
 
   // Shape: collect [dim] number [unit] groups after the shape word.
   const measures: Measured[] = [];
@@ -219,7 +233,7 @@ export function parseVoiceCommand(text: string): ParseResult {
     if (t.t === 'dim') { pendingDim = t.dim; i += 1; continue; }
     const n = parseNumberAt(rest, i);
     if (n === 'bad') return { ok: false, reason: 'bad-number', text };
-    if (n === null && t.t === 'word' && FILLERS.has(t.w)) { i += 1; continue; }
+    if (n === null && t.t === 'word' && CONNECTORS.has(t.w)) { i += 1; continue; }
     if (n === null) return { ok: false, reason: 'unknown', text, detail: `unexpected "${describe(t)}"` };
     i = n.next;
     let unit: LengthUnit = 'cm';
@@ -241,8 +255,8 @@ function describe(t: Token): string {
 }
 
 /** Colour and simple commands take no arguments: a stray number or dimension means mis-recognition. */
-function strict(tokens: readonly Token[], headAt: number, text: string): ParseResult | null {
-  const extra = tokens.slice(headAt + 1).find((t) => t.t !== 'word' || !FILLERS.has(t.w));
+function strict(rest: readonly Token[], text: string): ParseResult | null {
+  const extra = rest[0];
   return extra ? { ok: false, reason: 'unknown', text, detail: `unexpected "${describe(extra)}"` } : null;
 }
 

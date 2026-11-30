@@ -86,8 +86,27 @@ Restricted grammar matters twice: it raises accuracy (the decoder may only outpu
 false triggers on normal conversation (out-of-grammar speech decodes to `[unk]`, which the parser ignores).
 
 ### 2.3 Spike results
-_Pending — filled in from `scratchpad/stt/` before red team ends: real-time factor, final-result latency after
-end of speech, accuracy on synthetic Vietnamese (espeak-ng vi: weak proxy, owner voice required)._
+Machine: Ryzen 5 7535HS, 12 threads, 14 GB RAM. Python `vosk` (native, not WASM) with `vosk-model-small-vn-0.4`
+(33.7 MB zip). Scripts: `docs/spec-debate/sim/{spike,conf,decode}.py`, phrases `sim/phrases.txt`.
+Audio: espeak-ng `vi` and `vi-vn-x-south`, 15 commands + 5 chatter sentences, 16 kHz.
+
+| Measure | Result | Label |
+|---|---|---|
+| Model load | 0.27 s (native) | M |
+| Real-time factor, grammar decoding | **0.045** (22× faster than real time) | M |
+| Real-time factor, free decoding | 2.2 (slower than real time on this synthetic audio) | M |
+| Final result after the end of audio + 300 ms silence | p50 19.5 ms | M |
+| Peak RSS (Python + model) | 276 MB | M |
+| Exact command accuracy | grammar 3/30, free 2/30 | M, but **invalid proxy**: free decoding turns espeak "hình vuông bốn xăng ti mét" into "quyền cộng sản hồ chí minh" — espeak Vietnamese is unintelligible to the model |
+| Word confidence separates chatter? | **No**: chatter words reach 0.98 under grammar | M |
+| Chatter that becomes an action, first parser | 4/10 (e.g. "hôm nay trời đẹp quá" → "vuông đổi kích ba" → square 3 cm) | M |
+| Chatter that becomes an action, anti-chatter parser | **0/10** | M (synthetic) |
+
+Consequences: (1) speed and memory are fine; (2) accuracy is **unknown** until the owner speaks (T-asr);
+(3) the grammar forces chatter onto command words, so false-trigger protection must come from the parser:
+full-phrase heads ("hình vuông", "màu đỏ"), no very common words as commands ("thôi", "bỏ", "đặt", "đường"),
+only filler words around the command, several command words → silent refusal. WASM in the browser will be slower
+than native (I); the RTF margin (22×) leaves room.
 
 ### 2.4 Command grammar (closed vocabulary)
 - Shapes: `hình tròn`/`tròn` [`bán kính` N | `đường kính` N] [unit]; `hình vuông`/`vuông` [`cạnh`] N [unit];

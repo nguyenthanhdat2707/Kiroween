@@ -128,7 +128,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   let quietMs = 0;
   const streamNow = (): number => (streamStartMs ?? 0) + (fedSamples / o.sampleRate) * 1000;
 
-  let speechDb = -30; // running level of loud blocks (for the ASR gain)
+  // Running level of loud blocks for the ASR gain; null until speech was heard (no gain on silence or noise only).
+  let speechDb: number | null = null;
   const emitAt = (
     shown: string, text: string, onsetMs: number, extra: Pick<SpokenCommand, 'unclear' | 'words'> = {},
   ): void => {
@@ -188,8 +189,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       fedSamples += b.pcm.length;
       const db = blockDb(b.pcm);
       // Gain for the recogniser only: follow the level of loud blocks, keep quiet blocks unscaled-relative.
-      if (db > floorDb + QUIET_ABOVE_FLOOR_DB) speechDb += 0.05 * (db - speechDb);
-      const gain = Math.min(ASR_MAX_GAIN, Math.max(1, 10 ** ((ASR_TARGET_DB - speechDb) / 20)));
+      if (db > floorDb + QUIET_ABOVE_FLOOR_DB) speechDb = speechDb === null ? db : speechDb + 0.05 * (db - speechDb);
+      const gain = speechDb === null ? 1 : Math.min(ASR_MAX_GAIN, Math.max(1, 10 ** ((ASR_TARGET_DB - speechDb) / 20)));
       if (gain > 1.05) {
         const scaled = new Float32Array(b.pcm.length);
         for (let i = 0; i < scaled.length; i++) scaled[i] = Math.max(-1, Math.min(1, b.pcm[i]! * gain));

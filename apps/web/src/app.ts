@@ -1,0 +1,400 @@
+// Task 6.7 — the browser shell: binds the DOM-free session, runtime pipeline, calibration controller and stores to
+// the mic/camera adapters and the screens (ARCHITECTURE-v2 §4 "Pipeline and shell": `runEffect(effect, ports)`).
+// R1.2–R1.12, R1.14, R7.1, R12.2–R12.8. No getUserMedia before the start gesture; Stop and page close end every
+// track and the audio context. Only the Profile and settings reach browser storage.
+import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
+import { CONSTANTS } from '@vj/dsp';
+import type { HeadSample } from '@vj/vision';
+import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
+import { createSession, type Session } from './core/session.ts';
+import { CONTROL, layoutSnapshot } from './layout/index.ts';
+import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
+import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
+import { createCameraSource, type CameraSource } from './camera/index.ts';
+import { renderOperations, renderPreview, exportCanvasPng } from './draw/render/index.ts';
+import { previewGeometry } from './draw/model/operations.ts';
+import { createCalibrationController, DEFAULT_LABELS, type CalibrationProgress } from './calibration/controller.ts';
+import { median } from './calibration/silence.ts';
+import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
+import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
+import type { AppMode } from './model/index.ts';
+
+const { MIN_TARGET_PX } = CONSTANTS.ui;
+const { RECENTRE_HOLD_MS } = CONSTANTS.head;
+
+export interface AppDeps {
+  readonly storage?: StorageLike | null;
+  readonly mic?: AudioSource;
+  readonly camera?: CameraSource;
+  readonly now?: () => number;
+}
+
+export interface App {
+  session(): Session;
+  destroy(): void;
+}
+
+type Notice = ScreenView['notice'];
+
+const DEVICE_NAME = { microphone: 'Microphone', camera: 'Camera' } as const;
+const REASON_TEXT = {
+  denied: 'permission was denied',
+  unavailable: 'no device was found or it is busy',
+  failed: 'it could not start',
+  stalled: 'it stopped sending data',
+} as const;
+
+/** Face of every Fixed_Control target for the current mode (labels mirror the shared native operation). */
+export function controlFaces(mode: AppMode): ReadonlyMap<TargetId, ControlFace> {
+  const stopped = mode.availability === 'stopped';
+  const rest = mode.availability === 'Rest';
+  return new Map<TargetId, ControlFace>([
+    [CONTROL.start, stopped
+      ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
+      : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
+    [CONTROL.line, { label: 'Line', hint: 'ah → arm', icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
+    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: 'ah / oo', icon: 'undo' }],
+    [CONTROL.export, { label: 'Export PNG', hint: 'ah → save', icon: 'image' }],
+    [CONTROL.pause, rest
+      ? { label: 'Resume', hint: 'ah → resume', icon: 'play', cls: 'pri' }
+      : { label: 'Pause', hint: 'ah → rest', icon: 'pause', disabled: stopped }],
+    [CONTROL.recentre, { label: 'Recentre', hint: 'look ahead', icon: 'target', disabled: stopped }],
+    [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
+  ]);
+}
+
+export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
+  const doc = root.ownerDocument;
+  const win = doc.defaultView;
+  const now = deps.now ?? (() => performance.now());
+  const mono = (): MonoMs => now() as MonoMs;
+  const store: ProfileStore = createProfileStore(deps.storage === undefined ? undefined : deps.storage);
+  const mic = deps.mic ?? createMicFrameSource();
+  const camera = deps.camera ?? createCameraSource();
+
+  // ---- view state not owned by the session ----
+  let cursor: Point | null = null;
+  let hovered: TargetId | null = null;
+  let micLive = false;
+  let cameraLive = false;
+  let face: ScreenView['face'] = 'off';
+  let calibration: CalibrationProgress | null = null;
+  let notice: Notice = null;
+  let calibrateAfterStart = false;
+  let profileRequest = 0;
+  /** Sounds the user chose per Command (R1.1); defaults are the suggested vowels. */
+  const draftLabels: [string, string, string] = [...DEFAULT_LABELS];
+
+  const say = (text: string, tone: NonNullable<Notice>['tone'] = 'info'): void => { notice = { text, tone }; };
+
+  // ---- profile load (R1.11) ----
+  const initial = store.load();
+  initial?.classes.forEach((c, i) => { if (i < 3) draftLabels[i] = c.label; });
+  const issue = store.lastIssue();
+  if (issue?.kind === 'discarded') say(`The saved profile was invalid (${issue.reason}) and was removed. Please calibrate again.`, 'warn');
+  else if (issue?.kind === 'unavailable') say('Browser storage is unavailable; a new calibration will last for this page only.', 'warn');
+
+  const screens = mountScreens(root, {
+    onControl: (id, gesture) => onControl(id, gesture),
+    onQuickCalibrate: (gesture) => quickCalibrate(gesture),
+    onDeleteProfile: () => deleteProfile(),
+    onLabel: (i, label) => { draftLabels[i] = label; },
+    paint: {
+      ink: (g, w, h, dpr) => renderOperations(g, session.state().draw.ink, w, h, dpr),
+      preview: (g, cursorLocal, w, h, dpr) => {
+        const d = session.state().draw;
+        renderPreview(g, previewGeometry(d, cursorLocal), d.ink, w, h, dpr);
+      },
+    },
+  });
+  const session = createSession(screens.stage(), initial !== null, initial);
+
+  // ---- pipeline over the audio clock ----
+  const audioClock = createAudioClock();
+  const clock: PipelineClock = {
+    now: mono,
+    timeOfSample: (i) => audioClock.timeOfSample(i),
+    observe: (p) => audioClock.observe(p),
+    acceptBlock: (b) => audioClock.acceptBlock(b),
+    state: () => audioClock.state(),
+    reset: (cause) => audioClock.reset(cause),
+    log: () => audioClock.log(),
+  };
+  const dispatch = (e: AppEvent): void => session.dispatch(e);
+  const tagNow = (request: number): Tag => {
+    const m = session.state();
+    return { generation: m.generation, context: m.context, request };
+  };
+
+  let lastAvailability: string | null = null;
+  const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
+    decision: (d) => {
+      if (d.kind === 'command') dispatch({ type: 'command', value: d.event, tMs: mono() });
+    },
+    pointer: (p) => {
+      if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
+    },
+    faceState: (state) => {
+      face = state;
+      const m = session.state();
+      if (m.availability === 'stopped' || m.availability === 'starting') return;
+      const want = state === 'ok' ? 'live' : state === 'locked' ? 'locked' : state === 'rest' ? 'Rest' : 'waiting';
+      if (want === lastAvailability) return;
+      lastAvailability = want;
+      dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
+    },
+    requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
+  }, { layout: session.state().layout, context: session.state().context });
+  pipeline.setProfile(initial);
+
+  const controller = createCalibrationController({ now });
+  controller.onProgress((p) => { calibration = p; });
+
+  // ---- timers (tagged; a context change cancels its timers) ----
+  const timers = new Set<{ id: ReturnType<typeof setTimeout>; tag: Tag }>();
+  const schedule = (timer: TimerKind, dueMs: number, tag: Tag): void => {
+    const entry = { id: setTimeout(() => {
+      timers.delete(entry);
+      dispatch({ type: 'timer', timer, tag, tMs: mono() });
+      if (timer === 'png-status' && notice?.tone === 'ok') notice = null;
+    }, Math.max(0, dueMs - now())), tag };
+    timers.add(entry);
+  };
+  const cancelTimers = (context: number): void => {
+    for (const t of [...timers]) if (t.tag.context === context) { clearTimeout(t.id); timers.delete(t); }
+  };
+
+  // ---- recentre: median pose of found faces over RECENTRE_HOLD_MS ----
+  let centre: { tag: Tag; untilMs: number; samples: HeadSample[] } | null = null;
+  const onFaceForCentre = (s: HeadSample): void => {
+    if (centre === null) return;
+    if (s.faceFound) centre.samples.push(s);
+    if (now() < centre.untilMs) return;
+    const { tag, samples } = centre;
+    centre = null;
+    if (samples.length === 0) {
+      dispatch({ type: 'centre-result', tag, result: { ok: false, error: 'face-invalid' }, tMs: mono() });
+      return;
+    }
+    const pose: Pose = { yawDeg: median(samples.map((x) => x.yawDeg)), pitchDeg: median(samples.map((x) => x.pitchDeg)) };
+    dispatch({ type: 'centre-result', tag, result: { ok: true, value: pose }, tMs: mono() });
+  };
+
+  // ---- devices ----
+  const onFace = (f: FaceFrame): void => {
+    pipeline.pushFace(f);
+    controller.pushFace(f);
+    onFaceForCentre(f.sample);
+  };
+
+  async function startMedia(tag: Tag): Promise<void> {
+    pipeline.setGeneration(tag.generation);
+    const errors: string[] = [];
+    let micOk = true;
+    let camOk = true;
+    const micStarted = mic.start(
+      (b) => { pipeline.pushAudio(b); controller.pushAudio(b); },
+      (err, detail) => {
+        if (err.reason === 'stalled') { say('Microphone stopped sending audio. Commands pause until it resumes.', 'warn'); return; }
+        micOk = false; micLive = false;
+        errors.push(`${DEVICE_NAME.microphone}: ${REASON_TEXT[err.reason]}${detail === 'unsupported-sample-rate' ? ' (16 kHz is not supported)' : ''}`);
+      },
+      { generation: tag.generation, onClock: (p) => pipeline.observeClock(p) },
+    );
+    const camStarted = camera.start(onFace, (err) => {
+      if (err.reason === 'stalled') return;
+      camOk = false; cameraLive = false;
+      errors.push(`${DEVICE_NAME.camera}: ${REASON_TEXT[err.reason]}`);
+    }, { generation: tag.generation });
+    await Promise.allSettled([micStarted, camStarted]);
+    micLive = micOk;
+    cameraLive = camOk;
+    if (errors.length > 0) say(`${errors.join('. ')}. The controls stay usable.`, 'bad'); // R12.6
+    if (!micOk && !camOk) {
+      dispatch({ type: 'media-result', tag, result: { ok: false, error: { device: 'microphone', reason: 'failed' } }, tMs: mono() });
+      return;
+    }
+    dispatch({ type: 'media-result', tag, result: { ok: true, value: 'started' }, tMs: mono() });
+    // R12.2: calibration begins at once when no Profile exists (or when the start came from quick calibration).
+    if ((session.state().profile === null || calibrateAfterStart) && session.state().availability !== 'stopped') runCalibration();
+    calibrateAfterStart = false;
+  }
+
+  function stopMedia(tag: Tag): void {
+    controller.cancel();
+    mic.stop();
+    camera.stop();
+    audioClock.reset('stop');
+    micLive = false;
+    cameraLive = false;
+    face = 'off';
+    cursor = null;
+    hovered = null;
+    centre = null;
+    lastAvailability = null;
+    dispatch({ type: 'media-result', tag, result: { ok: true, value: 'stopped' }, tMs: mono() });
+  }
+
+  // ---- calibration and profile (R1, R1.14) ----
+  function applyProfile(p: Profile | null, persisted: boolean): void {
+    pipeline.setProfile(p);
+    profileRequest += 1;
+    dispatch({ type: 'profile-result', tag: tagNow(profileRequest), profile: p, persisted, tMs: mono() });
+  }
+
+  function runCalibration(): void {
+    if (controller.running()) return;
+    const labels = chosenLabels();
+    if (labels === null) {
+      say('Give each action its own short sound or word (three different, non-empty entries).', 'bad');
+      return;
+    }
+    void controller.start(labels).then((r) => {
+      if (!r.ok) {
+        if (r.reason !== 'cancelled') say(r.message, 'bad');
+        return;
+      }
+      let saved = true;
+      try { store.save(r.profile); } catch { saved = false; }
+      applyProfile(r.profile, saved);
+      const flags = [r.noisy ? 'the room is noisy' : '', r.profile.lowSeparabilityFlag ? 'two sounds are similar' : ''].filter(Boolean);
+      say(saved
+        ? `Calibration saved${flags.length > 0 ? ` (note: ${flags.join(', ')})` : ''}.`
+        : 'Calibration done, but it could not be saved; it lasts for this page only.', saved ? 'ok' : 'warn');
+    });
+  }
+
+  function chosenLabels(): readonly [string, string, string] | null {
+    const l = draftLabels.map((x) => x.trim()) as [string, string, string];
+    const distinct = new Set(l.map((x) => x.toLocaleLowerCase())).size === 3;
+    return l.every((x) => x.length > 0) && distinct ? l : null;
+  }
+
+  function quickCalibrate(gesture: boolean): void {
+    if (chosenLabels() === null) { say('Give each action its own short sound or word (three different, non-empty entries).', 'bad'); return; }
+    const m = session.state();
+    if (m.availability === 'starting') return;
+    if (m.availability === 'stopped') {
+      if (!gesture) return; // R12.2: devices start only on a trusted gesture
+      calibrateAfterStart = true;
+      dispatch({ type: 'native-action', action: { kind: 'start' }, tMs: mono() });
+      return;
+    }
+    runCalibration();
+  }
+
+  function deleteProfile(): void {
+    if (win !== null && !win.confirm('Delete the saved calibration profile? You will need to calibrate again.')) return;
+    store.delete();
+    applyProfile(null, true);
+    say('Profile deleted. Voice and mouth commands are off until you calibrate.', 'warn');
+  }
+
+  // ---- PNG export (R9.10): committed ink only, on a paper background ----
+  async function exportInk(e: Extract<AppEffect, { type: 'export-ink' }>): Promise<void> {
+    try {
+      const { width, height } = e.bounds;
+      const layer = doc.createElement('canvas');
+      layer.width = Math.max(1, Math.round(width * e.scale));
+      layer.height = Math.max(1, Math.round(height * e.scale));
+      const g = layer.getContext('2d');
+      const out = doc.createElement('canvas');
+      out.width = layer.width;
+      out.height = layer.height;
+      const o = out.getContext('2d');
+      if (g === null || o === null) throw new Error('no-2d');
+      renderOperations(g, { operations: e.operations }, width, height, e.scale);
+      o.fillStyle = '#FFFFFF';
+      o.fillRect(0, 0, out.width, out.height);
+      o.drawImage(layer, 0, 0);
+      const blob = await exportCanvasPng(out);
+      const url = URL.createObjectURL(blob);
+      const a = doc.createElement('a');
+      a.href = url;
+      a.download = `ghostbrush-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+      doc.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      say('PNG saved.', 'ok');
+      dispatch({ type: 'export-result', tag: e.tag, result: { ok: true, value: 'saved' }, tMs: mono() });
+    } catch {
+      say('PNG export failed.', 'bad');
+      dispatch({ type: 'export-result', tag: e.tag, result: { ok: false, error: 'encode' }, tMs: mono() });
+    }
+  }
+
+  // ---- effects (one binding per effect type) ----
+  const unsubscribe = session.effects((fx) => {
+    switch (fx.type) {
+      case 'start-media': void startMedia(fx.tag); break;
+      case 'stop-media': stopMedia(fx.tag); break;
+      case 'sync-context': pipeline.syncContext(fx.context, fx.cutoff, fx.layout); break;
+      case 'schedule-timer': schedule(fx.timer, fx.dueMs, fx.tag); break;
+      case 'cancel-timers': cancelTimers(fx.context); break;
+      case 'pipeline-timer': pipeline.timer(fx.timer, fx.tMs); break;
+      case 'set-neutral': pipeline.setNeutral(fx.pose); break;
+      case 'measure-centre': centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] }; break;
+      case 'export-ink': void exportInk(fx); break;
+    }
+  });
+
+  // ---- native controls: the same operations as the voice commands (R8.5) ----
+  function onControl(id: TargetId, gesture: boolean): void {
+    const m = session.state();
+    let action: UiAction | null = null;
+    switch (id) {
+      case CONTROL.start: action = gesture ? { kind: 'start' } : null; break; // R12.2
+      case CONTROL.stop: action = { kind: 'stop' }; break;
+      case CONTROL.line: action = { kind: 'select-tool', tool: m.draw.phase.kind === 'Move' ? 'Line' : 'Move' }; break;
+      case CONTROL.undo: action = { kind: 'undo' }; break;
+      case CONTROL.export: action = { kind: 'export' }; break;
+      case CONTROL.pause: action = { kind: m.availability === 'Rest' ? 'resume' : 'pause' }; break;
+      case CONTROL.recentre: action = { kind: 'recentre' }; break;
+      default: action = null;
+    }
+    if (action !== null) dispatch({ type: 'native-action', action, tMs: mono() });
+  }
+
+  // ---- resize: a new stage is a layout change (equal geometry is a no-op in the session) ----
+  const onResize = (): void => {
+    const m = session.state();
+    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap);
+    dispatch({ type: 'layout-changed', layout, tMs: mono() });
+  };
+  // R12.5: page close stops every track and closes the audio context and the Vision_Runtime.
+  const onPageHide = (): void => { controller.cancel(); mic.stop(); camera.stop(); };
+  win?.addEventListener('resize', onResize);
+  win?.addEventListener('pagehide', onPageHide);
+
+  // ---- frame loop: drive time-based steps and paint at most once per animation frame ----
+  let raf = 0;
+  let alive = true;
+  const frame = (): void => {
+    if (!alive) return;
+    const t = now();
+    controller.tick(t);
+    if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
+    screens.render({
+      mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
+      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state()),
+    });
+    raf = win?.requestAnimationFrame(frame) ?? 0;
+  };
+  frame();
+
+  return {
+    session: () => session,
+    destroy() {
+      alive = false;
+      if (raf !== 0) win?.cancelAnimationFrame(raf);
+      unsubscribe();
+      for (const t of timers) clearTimeout(t.id);
+      timers.clear();
+      win?.removeEventListener('resize', onResize);
+      win?.removeEventListener('pagehide', onPageHide);
+      onPageHide();
+      screens.destroy();
+    },
+  };
+}

@@ -1,0 +1,492 @@
+// Task 6.7 — Calibrate & Check and Voice Studio views (R1.4–R1.7, R1.14, R1.15, R7.1–R7.3, R12.3, R12.6, R12.8).
+// Look: the H4 v3b light theme (docs/experiments/h4/style.css tokens) in an Excalidraw-like layout — dot-grid paper,
+// floating panels with one soft shadow, a top toolbar. Every head-pointer target is drawn exactly at its
+// `layoutTargets` rectangle, so hit testing and what the user sees agree; the page never scrolls (1366 × 768).
+// Styles go in through a constructed stylesheet (CSSOM), so the CSP needs no inline-style allowance for them.
+// Import rule (ARCHITECTURE-v2 §3): ui/ reads only model/ and public package APIs; the shell (app.ts) hands it
+// the control faces, the calibration progress and the canvas painters.
+import type { Point, TargetId } from '@vj/contracts';
+import { CONSTANTS } from '@vj/dsp';
+import type { AppMode, Rect } from '../model/index.ts';
+import { isUserGesture } from './start.ts';
+
+const { TEACH_BURSTS } = CONSTANTS.calibration;
+
+export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop';
+
+/** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
+export type ControlFace = Readonly<{
+  label: string; hint: string; icon: IconName; cls?: 'pri' | 'stop'; pressed?: boolean; disabled?: boolean;
+}>;
+
+/** Structural view of the calibration controller's progress. */
+export interface CalibrationView {
+  readonly step: 'silence' | 'countdown' | 'capture' | 'rest' | 'done' | 'failed';
+  readonly classIndex: 0 | 1 | 2 | null;
+  readonly attempt: 1 | 2;
+  readonly accepted: number;
+  readonly target: number;
+  readonly remainingMs: number;
+  readonly elapsedMs: number;
+  readonly message: string;
+  readonly noisyWarning: boolean;
+}
+
+/** Canvas painters supplied by the shell (draw/render is not a ui/ import). */
+export interface Painters {
+  ink(g: CanvasRenderingContext2D, width: number, height: number, dpr: number): void;
+  /** Dashed preview toward `cursorLocal` (canvas-local); nothing when no point A is placed. */
+  preview(g: CanvasRenderingContext2D, cursorLocal: Point, width: number, height: number, dpr: number): void;
+}
+
+export interface ScreenView {
+  readonly mode: AppMode;
+  readonly cursor: Point | null;
+  readonly hovered: TargetId | null;
+  readonly micLive: boolean;
+  readonly cameraLive: boolean;
+  readonly face: 'waiting' | 'ok' | 'locked' | 'rest' | 'off';
+  /** Progress of a running (or just finished) calibration; null when none ran this session. */
+  readonly calibration: CalibrationView | null;
+  readonly calibrationRunning: boolean;
+  /** Latest message for the user (device error, profile discarded, save failed, PNG saved). */
+  readonly notice: Readonly<{ text: string; tone: 'info' | 'warn' | 'bad' | 'ok' }> | null;
+  /** Labels of the three taught sounds, for the stepper. */
+  readonly labels: readonly [string, string, string];
+  /** Face of each control target by id; a target without a face is not drawn. */
+  readonly controls: ReadonlyMap<TargetId, ControlFace>;
+}
+
+export interface ScreenCallbacks {
+  /** `gesture` is true only for a trusted pointer/keyboard activation (R12.2: devices start only on one). */
+  onControl(id: TargetId, gesture: boolean): void;
+  onQuickCalibrate(gesture: boolean): void;
+  onDeleteProfile(): void;
+  /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
+  onLabel(index: 0 | 1 | 2, label: string): void;
+  readonly paint: Painters;
+}
+
+export interface ScreensHandle {
+  render(v: ScreenView): void;
+  /** Stage size the layout must use (the viewport). */
+  stage(): Readonly<{ width: number; height: number }>;
+  destroy(): void;
+}
+
+export const NOT_MEDICAL_NOTICE = 'Not a medical device. Ghostbrush makes no clinical or efficacy claim.';
+export const NOT_CALIBRATED_BANNER = 'Calibration is not done. Voice and mouth commands are off until you calibrate.';
+
+// ---- styles (light default; tokens copied from H4 v3b) ------------------------------------------------
+
+const CSS = `
+:root{color-scheme:light;--vj-bg:#FFFFFF;--vj-surface:#F6F6F9;--vj-surface-raised:#EDEDF2;--vj-border:#7C7C88;--vj-edge:#D6D6DE;
+--hair:#D6D6DE;--vj-dot:#D9D9E1;--vj-hover:#E4E4EB;--vj-text:#1B1B1F;--vj-text-muted:#5F5F6B;--vj-accent:#C2410C;--vj-on-accent:#FFFFFF;
+--vj-focus:#2563EB;--vj-state-open:#15803D;--vj-state-closed:#6B6B78;--vj-state-warn:#8A5700;--vj-state-error:#B91C1C;
+--vj-font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Liberation Sans",Arial,sans-serif;
+--vj-shadow:0 0 0 1px var(--vj-edge),0 1px 2px rgb(27 27 31/.06),0 8px 24px rgb(27 27 31/.12);--r:10px;--r-sm:8px}
+@media (prefers-contrast:more){:root{--vj-border:#4A4A55;--vj-text-muted:#1B1B1F;--hair:#7C7C88;--vj-edge:#7C7C88}}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color:var(--vj-text);background:radial-gradient(circle,var(--vj-dot) 1px,transparent 1.6px) 0 0/24px 24px,var(--vj-bg);
+font:14px/1.4 var(--vj-font-sans);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--vj-focus);outline-offset:2px}
+#app{position:fixed;inset:0;overflow:hidden}
+.gb-fl{position:absolute;z-index:20;background:var(--vj-surface);border-radius:var(--r);box-shadow:var(--vj-shadow)}
+.gb-ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:var(--vj-text);background:var(--vj-surface-raised);border:1px solid var(--vj-border);border-radius:var(--r-sm);
+min-height:32px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover:not(:disabled){background:var(--vj-hover)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
+.gb-tgt{position:absolute;z-index:25;margin:0;padding:4px;flex-direction:column;gap:2px;background:var(--vj-surface);
+border:1px solid transparent;box-shadow:var(--vj-shadow);border-radius:var(--r)}
+.gb-tgt .lbl{font-size:13px;line-height:1.15;text-align:center}
+.gb-tgt .hint{font-size:11px;line-height:1.2;color:var(--vj-text-muted)}
+.gb-tgt[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent)}
+.gb-tgt[aria-pressed="true"] .hint{color:var(--vj-on-accent)}
+.gb-tgt[aria-pressed="true"]::after{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:3px;border-radius:2px;background:var(--vj-on-accent)}
+.gb-tgt.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
+.gb-tgt.pri .hint{color:var(--vj-on-accent)}
+.gb-tgt.stop{border-color:var(--vj-state-error);color:var(--vj-state-error)}
+.gb-tgt.hov{outline:3px solid var(--vj-focus);outline-offset:1px}
+#gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border-radius:var(--r);box-shadow:var(--vj-shadow)}
+#gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
+#gb-band{display:flex;align-items:center;gap:8px;padding:6px 10px;overflow:hidden;white-space:nowrap}
+.gb-chips{display:flex;gap:6px;flex-wrap:nowrap}
+.gb-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
+background:var(--vj-bg);font-size:13px;line-height:1}
+.gb-chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--vj-state-open);flex:none}
+.gb-chip.live::before{background:var(--vj-state-error)}
+.gb-chip.off::before{background:transparent;border:2px solid var(--vj-state-closed)}
+.gb-chip.warn::before{background:var(--vj-state-warn);border-radius:2px}
+.gb-chip.bad::before{background:var(--vj-state-error);border-radius:2px;transform:rotate(45deg)}
+.gb-spacer{flex:1;min-width:8px}
+.gb-notice-med{font-size:12px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis}
+#gb-band button{min-height:28px;padding:2px 10px;font-size:13px}
+.gb-msg{font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
+.gb-msg.ok{color:var(--vj-state-open)}.gb-msg.warn{color:var(--vj-state-warn)}.gb-msg.bad{color:var(--vj-state-error)}.gb-msg.info{color:var(--vj-text-muted)}
+#gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:18px 22px;display:grid;gap:12px;overflow:auto}
+#gb-card h1{margin:0;font-size:22px;line-height:1.2}
+.gb-banner{padding:10px 12px;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:0 var(--r-sm) var(--r-sm) 0;
+display:flex;align-items:center;gap:12px;justify-content:space-between}
+.gb-banner b{color:var(--vj-state-warn)}
+.gb-stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.gb-stepper li{padding:6px 8px;border-radius:var(--r-sm);background:var(--vj-bg);border:1px solid var(--hair);font-size:13px;text-align:center;color:var(--vj-text-muted)}
+.gb-stepper li.act{border:2px solid var(--vj-accent);color:var(--vj-text);font-weight:700}
+.gb-stepper li.done{background:var(--vj-state-open);color:#fff;border-color:var(--vj-state-open)}
+.gb-say{font-size:26px;font-weight:700;line-height:1.25;min-height:2.5em}
+.gb-dots{display:flex;gap:8px;align-items:center}
+.gb-dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--vj-border);background:var(--vj-bg)}
+.gb-dots i.on{background:var(--vj-state-open);border-color:var(--vj-state-open)}
+.gb-dots span{font-variant-numeric:tabular-nums;font-weight:700;margin-left:6px}
+.gb-time{font-variant-numeric:tabular-nums;color:var(--vj-text-muted);font-size:13px}
+.gb-warn{color:var(--vj-state-warn);font-size:13px}
+.gb-fail{color:var(--vj-state-error);font-weight:700}
+.gb-muted{color:var(--vj-text-muted);font-size:13px}
+.gb-sounds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gb-sounds label{display:grid;gap:2px;font-size:12px;color:var(--vj-text-muted)}
+.gb-sounds input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--vj-border);border-radius:var(--r-sm);background:var(--vj-bg);color:var(--vj-text);min-width:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+`;
+
+function installStyles(doc: Document): () => void {
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(CSS);
+    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+    return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
+  } catch {
+    const el = doc.createElement('style');
+    el.textContent = CSS;
+    doc.head.append(el);
+    return () => el.remove();
+  }
+}
+
+// ---- icons (H4 sprite, one outline family) ----------------------------------------------------------
+
+const ICONS: Readonly<Record<IconName, string>> = {
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  line: '<path d="M6.5 17.5l11-11"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="5" r="1.7"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  target: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function icon(doc: Document, name: IconName): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'gb-ico');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+const place = (el: HTMLElement, r: Rect): void => {
+  el.style.left = `${r.x}px`;
+  el.style.top = `${r.y}px`;
+  el.style.width = `${r.width}px`;
+  el.style.height = `${r.height}px`;
+};
+
+function sizeCanvas(c: HTMLCanvasElement, w: number, h: number, dpr: number): boolean {
+  const bw = Math.max(1, Math.round(w * dpr));
+  const bh = Math.max(1, Math.round(h * dpr));
+  if (c.width === bw && c.height === bh) return false;
+  c.width = bw;
+  c.height = bh;
+  c.style.width = `${w}px`;
+  c.style.height = `${h}px`;
+  return true;
+}
+
+// ---- mount -------------------------------------------------------------------------------------------
+
+export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHandle {
+  const doc = root.ownerDocument;
+  const win = doc.defaultView;
+  const uninstall = installStyles(doc);
+  doc.documentElement.dataset.theme = 'light';
+  root.replaceChildren();
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<{ id: string; className: string; text: string }> = {}): HTMLElementTagNameMap[K] => {
+    const e = doc.createElement(tag);
+    if (props.id) e.id = props.id;
+    if (props.className) e.className = props.className;
+    if (props.text !== undefined) e.textContent = props.text;
+    return e;
+  };
+
+  const ink = el('canvas', { id: 'gb-ink' });
+  ink.setAttribute('aria-label', 'Drawing canvas');
+  const ov = el('canvas', { id: 'gb-ov' });
+  ov.setAttribute('aria-hidden', 'true');
+  const targets = el('div', { id: 'gb-targets' });
+  targets.setAttribute('role', 'toolbar');
+  targets.setAttribute('aria-label', 'Controls');
+
+  // Status band between the toolbar and the canvas: device indicators, notice, profile actions (no head targets).
+  const band = el('section', { id: 'gb-band', className: 'gb-fl' });
+  band.setAttribute('aria-label', 'Status');
+  const chips = el('div', { className: 'gb-chips' });
+  const chipMic = el('span', { className: 'gb-chip off', text: 'Microphone off' });
+  const chipCam = el('span', { className: 'gb-chip off', text: 'Camera off' });
+  const chipFace = el('span', { className: 'gb-chip off', text: 'No face yet' });
+  const chipCal = el('span', { className: 'gb-chip warn', text: 'Not calibrated' });
+  chips.append(chipMic, chipCam, chipFace, chipCal);
+  const msg = el('span', { className: 'gb-msg info' });
+  msg.setAttribute('role', 'status');
+  const spacer = el('span', { className: 'gb-spacer' });
+  const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
+  const btnRecal = el('button', { text: 'Recalibrate' });
+  const btnDelete = el('button', { text: 'Delete profile' });
+  btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
+  btnDelete.addEventListener('click', () => cb.onDeleteProfile());
+  band.append(chips, msg, spacer, medical, btnRecal, btnDelete);
+
+  // Calibrate & Check card.
+  const card = el('section', { id: 'gb-card', className: 'gb-fl' });
+  card.setAttribute('aria-labelledby', 'gb-card-title');
+  const title = el('h1', { id: 'gb-card-title', text: 'Calibrate & Check' });
+  const banner = el('div', { className: 'gb-banner' });
+  banner.setAttribute('role', 'status');
+  const bannerText = el('span');
+  bannerText.append(el('b', { text: 'Not calibrated. ' }), doc.createTextNode(NOT_CALIBRATED_BANNER.replace('Calibration is not done. ', '')));
+  const btnQuick = el('button', { className: 'pri', text: 'Quick calibration (30 s)' });
+  btnQuick.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
+  banner.append(bannerText, btnQuick);
+  const stepper = el('ol', { className: 'gb-stepper' });
+  stepper.setAttribute('aria-label', 'Calibration steps');
+  const steps = [el('li', { text: 'Silence' }), el('li'), el('li'), el('li')];
+  stepper.append(...steps);
+  const say = el('div', { className: 'gb-say' });
+  say.setAttribute('aria-live', 'polite');
+  const dots = el('div', { className: 'gb-dots' });
+  dots.setAttribute('aria-label', 'Accepted sounds');
+  const dotEls = Array.from({ length: TEACH_BURSTS }, () => el('i'));
+  const dotText = el('span');
+  dots.append(...dotEls, dotText);
+  const time = el('div', { className: 'gb-time' });
+  const noisy = el('div', { className: 'gb-warn', text: 'The room is noisy (for example rain or a fan). Calibration continues, but commands may be less reliable.' });
+  const intro = el('div', { className: 'gb-muted' });
+  // R1.1: any short, distinct sound or word per Command — vowels are only the suggestion.
+  const sounds = el('div', { className: 'gb-sounds' });
+  sounds.setAttribute('role', 'group');
+  sounds.setAttribute('aria-label', 'Sound or word for each action');
+  const ACTIONS = ['Place / select', 'Lock cursor', 'Cancel / undo'] as const;
+  const inputs = ([0, 1, 2] as const).map((i) => {
+    const lab = el('label', { text: ACTIONS[i] });
+    const inp = el('input');
+    inp.type = 'text';
+    inp.maxLength = 16;
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.addEventListener('input', () => cb.onLabel(i, inp.value));
+    lab.append(inp);
+    sounds.append(lab);
+    return inp;
+  });
+  const soundsHint = el('div', { className: 'gb-muted', text: 'Any short sound or word works (for example “ah”, “chọn”, “ba”): keep it under half a second and voiced, and make the three clearly different.' });
+  card.append(title, banner, intro, sounds, soundsHint, stepper, say, dots, time, noisy);
+
+  const sr = el('div', { className: 'sr-only' });
+  sr.setAttribute('role', 'status');
+  sr.setAttribute('aria-live', 'polite');
+
+  root.append(ink, targets, band, card, ov, sr);
+
+  const buttons = new Map<TargetId, HTMLButtonElement>();
+  const ensureButton = (id: TargetId): HTMLButtonElement => {
+    let b = buttons.get(id);
+    if (b === undefined) {
+      b = el('button', { className: 'gb-tgt' });
+      b.dataset.id = id;
+      b.addEventListener('click', (e) => cb.onControl(id, isUserGesture(e)));
+      buttons.set(id, b);
+      targets.append(b);
+    }
+    return b;
+  };
+
+  let lastOps: unknown = null;
+  let lastInkKey = '';
+  let lastSr = '';
+  let lastFaceKey = '';
+
+  const stage = (): Readonly<{ width: number; height: number }> => ({
+    width: Math.max(1, root.clientWidth || win?.innerWidth || 1366),
+    height: Math.max(1, root.clientHeight || win?.innerHeight || 768),
+  });
+
+  const announce = (text: string): void => {
+    if (text === lastSr) return;
+    lastSr = text;
+    sr.textContent = text;
+  };
+
+  function render(v: ScreenView): void {
+    const { mode } = v;
+    const dpr = win?.devicePixelRatio ?? 1;
+    const layout = mode.layout;
+    const studio = mode.screen === 'Voice Studio';
+
+    // Targets.
+    const live = new Set<TargetId>();
+    let toolbarBottom = 0;
+    for (const t of layout.targets) {
+      if (t.id === 'canvas') continue;
+      const face = v.controls.get(t.id);
+      if (face === undefined) continue;
+      live.add(t.id);
+      const b = ensureButton(t.id);
+      place(b, t.rect);
+      toolbarBottom = Math.max(toolbarBottom, t.rect.y + t.rect.height);
+      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}`;
+      if (b.dataset.key !== key) {
+        b.dataset.key = key;
+        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}`;
+        b.replaceChildren(icon(doc, face.icon), el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
+        b.setAttribute('aria-label', face.label);
+      }
+      if (face.pressed === undefined) b.removeAttribute('aria-pressed');
+      else b.setAttribute('aria-pressed', String(face.pressed));
+      b.disabled = face.disabled ?? false;
+      b.classList.toggle('hov', v.hovered === t.id);
+    }
+    for (const [id, b] of buttons) if (!live.has(id)) { b.remove(); buttons.delete(id); }
+
+    // Status band, between the toolbar and the canvas (or the card).
+    const gap = Math.max(8, Math.floor(CONSTANTS.ui.MIN_TARGET_PX / 7));
+    const bandTop = toolbarBottom + gap;
+    const bandH = studio ? Math.max(32, layout.canvas.y - bandTop - gap) : 44;
+    place(band, { x: gap, y: bandTop, width: layout.bounds.width - 2 * gap, height: bandH });
+
+    const setChip = (c: HTMLElement, text: string, cls: string): void => {
+      if (c.textContent !== text) c.textContent = text;
+      const want = `gb-chip ${cls}`;
+      if (c.className !== want) c.className = want;
+    };
+    setChip(chipMic, v.micLive ? 'Microphone live' : 'Microphone off', v.micLive ? 'live' : 'off');
+    setChip(chipCam, v.cameraLive ? 'Camera live' : 'Camera off', v.cameraLive ? 'live' : 'off');
+    const faceText = { off: 'No face yet', waiting: 'Looking for face', ok: 'Face found', locked: 'Face lost: locked', rest: 'Rest' }[v.face];
+    setChip(chipFace, faceText, v.face === 'ok' ? '' : v.face === 'off' || v.face === 'waiting' ? 'off' : 'warn');
+    setChip(chipCal, mode.profile === null ? 'Not calibrated' : 'Calibrated', mode.profile === null ? 'warn' : '');
+    if (v.face !== lastFaceKey) { lastFaceKey = v.face; if (v.face === 'locked' || v.face === 'rest') announce(faceText); }
+    const note = v.notice;
+    msg.textContent = note?.text ?? '';
+    msg.className = `gb-msg ${note?.tone ?? 'info'}`;
+    btnDelete.hidden = mode.profile === null;
+    btnRecal.hidden = mode.profile === null || v.calibrationRunning;
+    btnRecal.disabled = mode.availability === 'starting';
+
+    // Calibrate & Check card.
+    card.hidden = studio;
+    if (!studio) {
+      const top = bandTop + bandH + gap;
+      card.style.top = `${top}px`;
+      card.style.maxHeight = `${Math.max(120, layout.bounds.height - top - gap)}px`;
+      const p = v.calibration;
+      const running = v.calibrationRunning && p !== null;
+      // R1.14: persistent banner while no Profile, with the quick-calibration control (it is never a skip).
+      banner.hidden = mode.profile !== null || running;
+      btnQuick.disabled = mode.availability === 'starting';
+      btnQuick.textContent = mode.availability === 'stopped' ? 'Start and calibrate (30 s)' : 'Quick calibration (30 s)';
+      intro.textContent = mode.availability === 'stopped'
+        ? 'Press “Start” (camera and microphone). Nothing is recorded before that, and audio and video never leave this device.'
+        : running ? 'Follow the prompt. There is no skip: every step teaches the app your voice and head position.'
+          : p !== null && p.step === 'failed' ? ''
+            : v.micLive && v.cameraLive ? 'Camera and microphone are on.' : '';
+      sounds.hidden = running;
+      soundsHint.hidden = running;
+      inputs.forEach((inp, i) => { if (doc.activeElement !== inp && inp.value !== v.labels[i]) inp.value = v.labels[i] ?? ''; });
+      steps.forEach((li, i) => {
+        if (i > 0) li.textContent = `“${v.labels[i - 1]}”`;
+        const idx = p === null ? -1 : p.step === 'silence' ? 0 : p.classIndex === null ? (p.step === 'done' ? 4 : -1) : p.classIndex + 1;
+        li.className = idx === -1 ? '' : i < idx ? 'done' : i === idx && running ? 'act' : '';
+      });
+      stepper.hidden = p === null;
+      say.hidden = p === null;
+      say.className = p !== null && p.step === 'failed' ? 'gb-say gb-fail' : 'gb-say';
+      say.textContent = p?.message ?? '';
+      const capturing = running && p.step === 'capture';
+      dots.hidden = !capturing;
+      if (capturing) {
+        dotEls.forEach((d, i) => d.classList.toggle('on', i < p.accepted));
+        dotText.textContent = `${p.accepted} / ${p.target}`;
+      }
+      time.hidden = !running;
+      if (running) {
+        const step = p.step === 'countdown' ? `Starts in ${Math.ceil(p.remainingMs / 1000)} s`
+          : p.step === 'capture' ? `${(p.remainingMs / 1000).toFixed(1)} s left`
+            : p.step === 'rest' ? `Rest ${Math.ceil(p.remainingMs / 1000)} s`
+              : `${Math.ceil(p.remainingMs / 1000)} s`;
+        time.textContent = `${step} · ${Math.floor(p.elapsedMs / 1000)} s elapsed${p.attempt === 2 ? ' · repeat' : ''}`;
+      }
+      noisy.hidden = !(p?.noisyWarning ?? false);
+      if (p !== null && p.step !== 'capture') announce(p.message);
+    }
+
+    // Drawing layer (canvas-local Operations) — only redrawn when the ink or geometry changes.
+    ink.hidden = !studio;
+    const c = layout.canvas;
+    if (studio) {
+      place(ink, c);
+      const resized = sizeCanvas(ink, c.width, c.height, dpr);
+      const key = `${c.x},${c.y},${c.width},${c.height},${dpr}`;
+      if (resized || key !== lastInkKey || lastOps !== mode.draw.ink.operations) {
+        lastInkKey = key;
+        lastOps = mode.draw.ink.operations;
+        const g = ink.getContext('2d');
+        if (g !== null) cb.paint.ink(g, c.width, c.height, dpr);
+      }
+    }
+
+    // Overlay: preview (dashed) and the cursor marker (R7.2, R9.4).
+    const W = layout.bounds.width;
+    const H = layout.bounds.height;
+    sizeCanvas(ov, W, H, dpr);
+    const g = ov.getContext('2d');
+    if (g === null) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, ov.width, ov.height);
+    if (studio && v.cursor !== null) {
+      const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
+      g.save();
+      g.translate(c.x * dpr, c.y * dpr);
+      cb.paint.preview(g, local, c.width, c.height, dpr);
+      g.restore();
+    }
+    if (v.cursor !== null) {
+      const phase = mode.draw.phase.kind;
+      const colour = phase === 'Preview' ? '#C2410C' : phase === 'Armed' ? '#15803D' : '#2563EB';
+      g.save();
+      g.scale(dpr, dpr);
+      g.lineWidth = 3;
+      g.strokeStyle = colour;
+      g.beginPath();
+      g.arc(v.cursor.x, v.cursor.y, 14, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = colour;
+      g.beginPath();
+      g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+
+  return {
+    render,
+    stage,
+    destroy() {
+      root.replaceChildren();
+      uninstall();
+    },
+  };
+}

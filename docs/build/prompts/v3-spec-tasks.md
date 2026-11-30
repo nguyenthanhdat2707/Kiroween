@@ -9,3 +9,10 @@ Status to record: 22.1 impl + tests done (voiceIntent/voiceShapes tests passing)
 tests done (packages/vj-vision/test/settle.test.ts); 23.2 impl done, owner run pending; 9.9a done. Add an open task
 23.3 "Owner tests T-head (key T), T-asr (key L), T-comfort" with no checkbox ticked. Do not tick any checkbox for owner
 tests. Write only tasks.md.
+
+Answers to your previous questions (run 1 could not write because it tried a shell command):
+1. Placement: append the new tasks after the last task (task 21) inside the Tasks list, before the "Sizes" paragraph.
+2. 23.2 owns `apps/web/src/app.ts` (key T recorder; key L ASR log for 23.3 also lives there).
+3. Add 22.1–22.4, 23.1–23.3 and 9.9a to the JSON dependency graph in the same file (22.2 and 22.3 depend on 22.1;
+   22.4 depends on 22.3; 23.3 depends on 22.4 and 23.2).
+Use the file write/edit tool only. Do not run shell commands. Do not ask questions; apply and report.

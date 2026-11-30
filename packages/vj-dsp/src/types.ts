@@ -15,13 +15,17 @@ export interface RawFrame {
   readonly endSampleExclusive: number;
   readonly energyDb: number;
   readonly mfcc: Mfcc12;
+  /** Score at the open threshold. */
   readonly voicing: number | null;
+  /** Score at the hold threshold. Optional for callers that supply one synthetic score. */
+  readonly voicingHold?: number | null;
   readonly flatness: number | null;
   readonly queueMs: number;
 }
 
 export interface FramerOptions {
   readonly originSample?: number;
+  readonly yinThresholds?: () => YinThresholds;
 }
 
 export interface StreamingFramer {
@@ -38,6 +42,8 @@ export interface GateParams {
   readonly sfmRelMargin: number;
   readonly d2Factor: number;
 }
+
+export type YinThresholds = Pick<GateParams, 'yinOpen' | 'yinHold'>;
 
 export interface BurstParams {
   readonly minBurstMs: number;

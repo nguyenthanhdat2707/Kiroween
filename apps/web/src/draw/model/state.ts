@@ -1,0 +1,51 @@
+// Drawing state for the Voice Studio (task 6.1, R9.1, R9.9).
+// credit: preset inks and widths follow the H4 bench (docs/experiments/h4/app.js COLORS / WIDTHS).
+import type {
+  DrawOperation, DrawPhase, DrawState, DrawTool, VoiceDrawState,
+} from '../../model/index.ts';
+
+export type Tool = DrawTool;
+export type Phase = DrawPhase;
+export type Operation = DrawOperation;
+
+export type InkColour = Readonly<{ name: string; value: string }>;
+
+/** Four preset colours, no free entry (R9.9). */
+export const INK_COLOURS: readonly InkColour[] = Object.freeze([
+  Object.freeze({ name: 'Pumpkin', value: '#EA580C' }),
+  Object.freeze({ name: 'Violet', value: '#7C3AED' }),
+  Object.freeze({ name: 'Green', value: '#16A34A' }),
+  Object.freeze({ name: 'Ink', value: '#1B1B1F' }),
+]);
+
+/** Two preset widths in CSS px, no free entry (R9.9). */
+export const INK_WIDTHS_PX: readonly number[] = Object.freeze([3, 8]);
+
+export const MOVE_PHASE: Phase = Object.freeze({ kind: 'Move' });
+
+export function isPresetColour(colour: string): boolean {
+  return INK_COLOURS.some((c) => c.value === colour);
+}
+
+export function isPresetWidth(widthPx: number): boolean {
+  return INK_WIDTHS_PX.includes(widthPx);
+}
+
+/** Text name of a preset colour, for the R9.9 status text. */
+export function colourName(colour: string): string | null {
+  return INK_COLOURS.find((c) => c.value === colour)?.name ?? null;
+}
+
+export function initialVoiceDrawState(): VoiceDrawState {
+  return { operations: [], colour: INK_COLOURS[0]!.value, widthPx: INK_WIDTHS_PX[0]! };
+}
+
+/** Voice Studio opens with Tool Move, Phase Move and a blank canvas (R9.1). */
+export function initialDrawState(): DrawState {
+  return { ink: initialVoiceDrawState(), phase: MOVE_PHASE };
+}
+
+/** Tool shown as text (R9.2): the Phase's tool, or Move. */
+export function currentTool(phase: Phase): Tool | 'Move' {
+  return phase.kind === 'Move' ? 'Move' : phase.tool;
+}

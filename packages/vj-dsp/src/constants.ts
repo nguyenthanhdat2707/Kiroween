@@ -112,6 +112,15 @@ const head = Object.freeze({
   REANCHOR_TIMEOUT_MS: 7000,
   REST_RETURN_STABLE_MS: 1000,
   NECK_WARN_DEG: 12,
+  // Adaptive settle with hysteresis (interaction v3 §1 B). Speeds in °/s of the One Euro velocity estimate.
+  SETTLE_SPEED_IN_DPS: 2,
+  SETTLE_SPEED_OUT_DPS: 5,
+  SETTLE_MS: 150,
+  SETTLE_RADIUS_MIN_DEG: 0.2,
+  SETTLE_SIGMA_K: 3,
+  SETTLE_JITTER_ALPHA: 0.02,
+  SETTLE_JITTER_INIT_DEG: 0.1,
+  SETTLE_GLIDE_MS: 120,
 });
 
 const POSITION_HISTORY_MS = 1000;
@@ -338,6 +347,14 @@ export const TUNING_STEP = Object.freeze({
   ONE_EURO_BETA: 'T3',
   ONE_EURO_DCUTOFF_HZ: 'T3',
   LEASH_PX: 'T3',
+  SETTLE_SPEED_IN_DPS: 'T3',
+  SETTLE_SPEED_OUT_DPS: 'T3',
+  SETTLE_MS: 'T3',
+  SETTLE_RADIUS_MIN_DEG: 'T3',
+  SETTLE_SIGMA_K: 'T3',
+  SETTLE_JITTER_ALPHA: 'T3',
+  SETTLE_JITTER_INIT_DEG: 'T3',
+  SETTLE_GLIDE_MS: 'T3',
   MAGNET_PX: 'T3',
   MIN_IOD_PX: 'T3',
   FACE_LOCK_MS: 'T3',

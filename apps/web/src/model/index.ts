@@ -41,7 +41,8 @@ export interface Profile extends AudioProfile {
   readonly voiceRest?: Readonly<{ comfortableJawOpen: number; model: MouthClassifier }>;
 }
 
-export type DrawTool = 'Line' | 'Circle';
+/** Rect (a and b are opposite corners) is created only by spoken sized commands (interaction v3). */
+export type DrawTool = 'Line' | 'Circle' | 'Rect';
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>

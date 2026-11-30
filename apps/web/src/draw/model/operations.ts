@@ -27,6 +27,13 @@ export function placeOnCanvas(
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
   }
+  if (t === 'Free') {
+    // Freehand: the stroke is the recorded path plus the final point; a single dot is not a stroke.
+    const points = [...(phase.points ?? [phase.a]), copyPoint(p)];
+    if (points.length < 3) return { state: s, nextPhase: phase };
+    const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx: s.widthPx };
+    return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+  }
   if (distance(phase.a, p) < shapeMinPx) return { state: s, nextPhase: phase };
   const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), colour: s.colour, widthPx: s.widthPx };
   return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
@@ -38,7 +45,9 @@ export function previewGeometry(
 ): PreviewShape | null {
   const phase: Phase = 'phase' in source ? source.phase : source;
   if (phase.kind !== 'Preview') return null;
-  return { tool: tool ?? phase.tool, a: phase.a, b: copyPoint(cursor) };
+  const t = tool ?? phase.tool;
+  if (t === 'Free') return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
+  return { tool: t, a: phase.a, b: copyPoint(cursor) };
 }
 
 /** Preset colour or width for later Operations only; anything else is ignored (R9.9). */

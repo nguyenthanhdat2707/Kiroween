@@ -156,6 +156,11 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     pointer: (p) => {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
+      // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
+      const ph = session.state().draw.phase;
+      if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
+        dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
+      }
     },
     faceState: (state) => {
       face = state;
@@ -545,8 +550,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
           : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
+    const ph = m.draw.phase;
+    const pending = ph.kind !== 'Preview' ? null
+      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nói “xong” để nhấc bút, “hủy” để bỏ nét này.'
+        : 'Quay đầu tới điểm thứ hai rồi nói “chốt” (hoặc “xong”). Nói “hủy” để bỏ.';
     const wordsCard = wordsHints() ? {
-      done, centreProgress: centreView?.progress ?? null, blocked,
+      done, centreProgress: centreView?.progress ?? null, blocked, pending,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
     } : null;
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };

@@ -15,7 +15,8 @@ export type ShapeIntent =
 
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
-  | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest';
+  | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
+  | 'width-thick' | 'width-thin' | 'freehand';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -66,6 +67,11 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'làm lại': 'redo',
   'hủy': 'cancel', 'huỷ': 'cancel',
   'chốt': 'place',
+  // Finishes a two-point shape or a freehand stroke; acts only while one is pending (session).
+  'xong': 'confirm',
+  // Stroke width (two presets) and the freehand brush.
+  'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét nhỏ': 'width-thin', 'nét mảnh': 'width-thin',
+  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
   'giữ': 'hold', 'thả': 'release',
 };
 const DIMS: Record<string, Dim> = {

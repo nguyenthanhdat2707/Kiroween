@@ -46,6 +46,8 @@ export interface OverlayView {
   readonly listening?: string | null;
   /** Why commands are not accepted right now (face lost, paused, rest); shown on the cursor. */
   readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
+  /** Tag shown at the cursor while point B is pending (Words mode: say “chốt”); defaults to "B". */
+  readonly previewHint?: string | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -140,6 +142,17 @@ function headVector(g: CanvasRenderingContext2D, anchor: Point, dir: Point, warn
 }
 
 function bbox(op: DrawOperation): Rect {
+  if (op.tool === 'Free' && op.points && op.points.length > 0) {
+    const xs = op.points.map((q) => q.x);
+    const ys = op.points.map((q) => q.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
+  if (op.tool === 'Square') {
+    const h = Math.max(Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y));
+    return { x: op.a.x - h, y: op.a.y - h, width: 2 * h, height: 2 * h };
+  }
   if (op.tool === 'Circle') {
     const r = Math.hypot(op.b.x - op.a.x, op.b.y - op.a.y);
     return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
@@ -265,5 +278,5 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     tag(g, v.cursor, v.cursorTag.text, tone);
   } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus);
   else if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
-  else if (phase.kind === 'Preview') tag(g, v.cursor, 'B', colour);
+  else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? 'B', colour);
 }

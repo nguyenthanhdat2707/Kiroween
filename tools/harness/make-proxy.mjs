@@ -12,7 +12,7 @@
 //
 // Take layout (all at 16 kHz, mono, 16-bit): 2000 ms leading silence, then labelled bursts of 180-320 ms
 // (inside MIN/MAX burst 120-400 ms) preceded by 700-1100 ms of quiet (>= PRE_SILENCE_MS 300), then 700 ms of tail.
-// Segments are half-open [startMs, endMs). Calibration takes are class-blocked (5 x PLACE, 5 x MENU, 5 x CANCEL);
+// Segments are half-open [startMs, endMs). Calibration takes are class-blocked (5 x PLACE, 5 x CLUTCH, 5 x CANCEL);
 // tuning and held-out takes are shuffled with 5 bursts per class. Held-out uses a second synthetic "speaker".
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,10 +26,16 @@ const SEED = 20261129;
 const LEAD_SILENCE_MS = 2000;
 const TAIL_MS = 700;
 
-// Formants [centreHz, bandwidthHz]; classes follow the product default sounds: ah=PLACE, ee=MENU, oo=CANCEL.
+// Formants [centreHz, bandwidthHz]; classes follow the product default sounds: ah=PLACE, ee=CLUTCH, oo=CANCEL
+// (DECISION-dsp-day1.md item 2). Every burst is a harmonic, glottal-source-like signal: a fundamental F0 inside
+// [F0_MIN_HZ, F0_MAX_HZ] plus its harmonics shaped by the class formants (not a pure tone), so YIN voicing sees
+// a periodic signal with a realistic harmonic structure.
+const F0_MIN_HZ = 100;
+const F0_MAX_HZ = 220;
+const clampF0 = (f) => Math.min(F0_MAX_HZ, Math.max(F0_MIN_HZ, f));
 const CLASSES = [
   { command: 'PLACE', sound: 'ah', formants: [[730, 90], [1090, 110], [2440, 160]] },
-  { command: 'MENU', sound: 'ee', formants: [[270, 60], [2290, 200], [3010, 250]] },
+  { command: 'CLUTCH', sound: 'ee', formants: [[270, 60], [2290, 200], [3010, 250]] },
   { command: 'CANCEL', sound: 'oo', formants: [[300, 70], [870, 100], [2240, 200]] },
 ];
 // Speech-negative: open-vowel-like syllables that are not the calibrated sounds, long and gliding.
@@ -78,7 +84,7 @@ function synthBurst(durMs, formants, f0a, f0b, formantScale, peak, rand) {
   const fade = msToSamples(15);
   let phase = 0;
   for (let k = 0; k < n; k++) {
-    const f0 = f0a + ((f0b - f0a) * k) / n;
+    const f0 = clampF0(f0a + ((f0b - f0a) * k) / n);
     phase += (2 * Math.PI * f0) / SR;
     let v = 0;
     for (let h = 1; h * f0 < 4000; h++) {

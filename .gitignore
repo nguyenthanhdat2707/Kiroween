@@ -10,3 +10,38 @@ __pycache__/
 *.pyc
 .env
 .env.*
+
+# --- Build / tooling (app) ---
+node_modules/
+.venv/
+dist/
+coverage/
+.vercel/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# --- Evidence: raw Kiro stream logs stay local (large, machine paths) ---
+docs/evidence/raw/
+
+# --- Research artifacts too heavy or unlicensed for a public repo ---
+kiroween-research/runs/**/data/
+kiroween-research/runs/**/quarantine/
+kiroween-research/runs/**/spikes/*/build/
+kiroween-research/runs/**/spikes/vj/testkit/
+kiroween-research/runs/**/*.tgz
+kiroween-research/runs/**/*.wasm
+
+# --- Experiments (30/11): owner session logs stay local (personal sensor data), vendor download cache, bench backups ---
+docs/experiments/**/h[0-9]*-log-*.json
+docs/experiments/h1/h1-*.json
+docs/experiments/h2h3/h2h3-log-*.json
+docs/experiments/h4/vendor-dl/
+docs/experiments/h4/v*-backup/
+docs/experiments/**/*.status
+# bench copy of the patched MediaPipe bundle; the product vendors its own copy under apps/web/public/vendor (ADR-013)
+docs/experiments/h4/vendor/mediapipe/wasm/*.wasm
+docs/experiments/h4/vendor/mediapipe/*.task
+# downloaded third-party pages kept for research only
+kiroween-research/runs/2026-11-29-kindle-deep-research/w1/nvda-addon-catalog.json
+kiroween-research/runs/2026-11-29-kindle-deep-research/w1/epub33-spec.html

@@ -1,0 +1,73 @@
+{
+  "name": "vj-product-judge",
+  "description": "Phase C W1.3 critique: Kiroween judge lens",
+  "model": "claude-haiku-5.5",
+  "prompt": "Lens: Kiroween judge (official five criteria and the built-with-Kiro gate). Follow docs/clarification/product/prompts/critique.md and docs/clarification/COMMON.md; write docs/clarification/product/critique/judge.md.",
+  "tools": [
+    "read",
+    "write"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://AGENTS.md",
+    "file://docs/clarification/COMMON.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/**"
+        ],
+        "exclude": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/clarification/product/critique/judge.md"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/clarification/product/critique/judge.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "version": "v1",
+  "hooks": [
+    { "name": "vj-ledger-session-start", "trigger": "SessionStart", "action": { "type": "command", "command": "python3 scripts/hooks/ledger.py SessionStart" }, "timeout": 10 },
+    { "name": "vj-ledger-stop", "trigger": "Stop", "action": { "type": "command", "command": "python3 scripts/hooks/ledger.py Stop" }, "timeout": 10 }
+  ]
+}

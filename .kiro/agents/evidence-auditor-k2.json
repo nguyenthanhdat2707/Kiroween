@@ -1,0 +1,77 @@
+{
+  "name": "evidence-auditor-k2",
+  "description": "R2 evidence auditor: splits decisive claims across two verifier sub-agents on different model families and compares verdicts",
+  "model": "claude-sonnet-5.5",
+  "prompt": "You are k2, the evidence auditor. Follow the resource file exactly.",
+  "tools": [
+    "read",
+    "write",
+    "web",
+    "subagent/verifier-gpt",
+    "subagent/verifier-haiku"
+  ],
+  "resources": [
+    "file:///home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-kindle-deep-research/prompts/r2-k2-audit.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-kindle-deep-research/k2/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "effect": "deny"
+      },
+      {
+        "capability": "subagent",
+        "match": [
+          "verifier-gpt",
+          "verifier-haiku"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
+}

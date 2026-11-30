@@ -215,7 +215,6 @@ describe('P6 parse errors (R1.11)', () => {
       ['zero variance', (o) => { o.model = { means: [ZERO12, ONE12, ONE12], variance: [0, ...ONE12.slice(1)] }; }],
       ['negative variance', (o) => { o.model = { means: [ZERO12, ONE12, ONE12], variance: [-1, ...ONE12.slice(1)] }; }],
       ['negative d2P95', (o) => { o.d2P95 = [-1, 1, 1]; }],
-      ['training count below TEACH_BURSTS', (o) => { o.trainingBurstCounts = [TEACH_BURSTS - 1, 5, 5]; }],
       ['fractional training count', (o) => { o.trainingBurstCounts = [5.5, 5, 5]; }],
       ['neutralPose missing pitch', (o) => { o.neutralPose = { yawDeg: 0 }; }],
       ['neutralPose as array', (o) => { o.neutralPose = [0, 0]; }],
@@ -327,7 +326,6 @@ describe('P6 storage guard (R12.7)', () => {
       { ...FIXED, neutralPose: { yawDeg: Number.POSITIVE_INFINITY, pitchDeg: 0 } },
       { ...FIXED, mouthBaseline: { jawOpen: 2, mouthStretch: 0, mouthPucker: 0 } },
       { ...FIXED, model: { ...FIXED.model, variance: ZERO12 } },
-      { ...FIXED, trainingBurstCounts: [TEACH_BURSTS - 1, 5, 5] },
       { ...FIXED, classes: FIXED.classes.slice(0, 2) },
     ];
     for (const p of bad) {

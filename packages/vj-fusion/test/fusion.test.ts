@@ -15,8 +15,10 @@
 // Expected-failing notes for the implementer:
 //  - CLUTCH ("ee") and CANCEL ("oo") accept any mouth channel (P27); that rule lands with impl 10.2, so those
 //    cases are grouped in a describe named "(impl 10.2)".
-//  - `createFusion(mode, config)` receives no mouth profile, so command acceptance cannot be asserted through it;
-//    only exactly-once decisions for audio-rejected candidates are. See the report for the interface gap.
+//  - Review docs/evidence/reviews/20261130T154935-4.2.json finding 1: the createFusion-level describe
+//    'createFusion with a mouth profile' builds the fusion through its public factory with
+//    FusionConfig.mouthBaseline / comfortableAmplitude and drives a voiced candidate end to end. It fails until
+//    the 4.2 fix makes resolve() use the mouth profile from the config.
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -425,5 +427,99 @@ describe('createFusion: exactly one decision per candidate, across resets (Valid
       }),
       FC,
     );
+  });
+});
+
+describe('createFusion with a mouth profile: PLACE through the public factory (Validates: R14.3, R14.4, R14.5; Properties 27, 28)', () => {
+  // Review 20261130T154935-4.2 finding 1: fuseCandidate tests pass the profile in the evidence, but createFusion
+  // builds the evidence itself, so the profile must come from the FusionConfig it was given.
+  const PROFILED: FusionConfig = { ...CFG, mouthBaseline: ZERO_MOUTH, comfortableAmplitude: COMFORTABLE };
+  const T0 = 3000;
+
+  function placeCandidate(onsetMs: number): CommandCandidate {
+    return { onsetSample: Math.round(onsetMs * 16), endSample: Math.round((onsetMs + 150) * 16), ok: true, command: 'PLACE' };
+  }
+  /** Drives one voiced 'ah' (PLACE) candidate through the factory-built fusion; returns every decision emitted. */
+  function driveVoiced(fusion: ReturnType<typeof createFusion>, onsetMs: number, mouthAt: (t: number) => Mouth): Decision[] {
+    const decisions: Decision[] = [];
+    const take = (step: FusionStep): void => {
+      if (step.decision !== null) decisions.push(step.decision);
+    };
+    const endMs = onsetMs + 150;
+    for (const t of grid(onsetMs - 500, onsetMs + 1200)) {
+      if (t === onsetMs) take(fusion.update({ context: CTX, kind: 'voice-onset', onsetMs: ms(onsetMs) }, ms(t)));
+      take(fusion.update({ context: CTX, kind: 'gate', value: { context: CTX, centerMs: ms(t), throughMs: ms(t), gateOpen: t >= onsetMs && t <= endMs } }, ms(t)));
+      take(fusion.update({ context: CTX, kind: 'face', value: faceObservation(t, mouthAt(t), true) }, ms(t)));
+      if (t === endMs) {
+        take(
+          fusion.update(
+            { context: CTX, kind: 'voice-end', candidate: placeCandidate(onsetMs), onsetMs: ms(onsetMs), endMs: ms(endMs) },
+            ms(t),
+          ),
+        );
+      }
+      take(fusion.timer(ms(t)));
+    }
+    return decisions;
+  }
+  const jawPeak = (value: number, atMs: number) => peak('jawOpen', value, atMs);
+
+  it('a voiced ah with a jaw peak at the onset yields exactly one PLACE command carrying the latched position', () => {
+    // Feature: vocal-joystick, Property 27: Fusion rejection (acceptance side), Property 28: one event per candidate
+    const decisions = driveVoiced(createFusion('Voice', PROFILED), T0, jawPeak(0.5, T0));
+    expect(decisions).toHaveLength(1);
+    const event = commandEvent(decisions[0] as Decision);
+    expect(event).toMatchObject({ context: CTX, layoutRevision: REV, onsetMs: T0, command: 'PLACE', source: 'voice' });
+    expect(event.latchedPosition).toEqual(positionAt(T0 - F.LATCH_LEAD_MS));
+  });
+
+  it('a jaw peak anywhere inside MOUTH_WINDOW_MS (onset -200 and +200) still yields exactly one PLACE', () => {
+    for (const offset of [-F.MOUTH_WINDOW_MS, F.MOUTH_WINDOW_MS]) {
+      const decisions = driveVoiced(createFusion('Voice', PROFILED), T0, jawPeak(0.5, T0 + offset));
+      expect(decisions.map((d) => d.kind)).toEqual(['command']);
+    }
+  });
+
+  it('a closed jaw yields exactly one rejection, no-mouth, and no command', () => {
+    const decisions = driveVoiced(createFusion('Voice', PROFILED), T0, () => ZERO_MOUTH);
+    expect(decisions).toHaveLength(1);
+    expect(reasonOf(decisions[0] as Decision)).toBe('no-mouth');
+  });
+
+  it('rejects no-mouth when the peak is below 25% of the comfortable amplitude, outside the window, or on another channel', () => {
+    for (const mouthAt of [jawPeak(0.124, T0), jawPeak(0.5, T0 + 225), jawPeak(0.5, T0 - 225), peak('mouthStretch', 0.5, T0), peak('mouthPucker', 0.5, T0)]) {
+      const decisions = driveVoiced(createFusion('Voice', PROFILED), T0, mouthAt);
+      expect(decisions.map(reasonOf)).toEqual(['no-mouth']);
+    }
+  });
+
+  it('Property 27 through the factory: PLACE is accepted iff the jawOpen peak is >= 25% inside the window, else no-mouth', () => {
+    // Feature: vocal-joystick, Property 27: Fusion rejection
+    const arb = fc.record({
+      thousandths: fc.constantFrom(0, 124, 125, 126, 500),
+      offsetMs: fc.constantFrom(-225, -200, -100, 0, 200, 225),
+    });
+    fc.assert(
+      fc.property(arb, ({ thousandths, offsetMs }) => {
+        const decisions = driveVoiced(createFusion('Voice', PROFILED), T0, jawPeak(thousandths / 1000, T0 + offsetMs));
+        const accepted = Math.abs(offsetMs) <= 200 && thousandths >= 125;
+        return decisions.length === 1 && (accepted ? decisions[0]?.kind === 'command' : reasonOf(decisions[0] as Decision) === 'no-mouth');
+      }),
+      FC,
+    );
+  });
+
+  it('negative control: the same voiced ah is accepted with the profile and the open-jaw / closed-jaw outcomes differ', () => {
+    const open = driveVoiced(createFusion('Voice', PROFILED), T0, jawPeak(0.5, T0)).map((d) => d.kind);
+    const closed = driveVoiced(createFusion('Voice', PROFILED), T0, () => ZERO_MOUTH).map((d) => d.kind);
+    expect(open).toEqual(['command']);
+    expect(closed).toEqual(['rejected']);
+  });
+
+  it('two accepted candidates in a row produce two PLACE commands with distinct ids (one event per candidate)', () => {
+    const fusion = createFusion('Voice', PROFILED);
+    const all = [T0, T0 + 4000].flatMap((onset) => driveVoiced(fusion, onset, jawPeak(0.5, onset)));
+    expect(all.map((d) => d.kind)).toEqual(['command', 'command']);
+    expect(new Set(all.map((d) => (d.kind === 'command' ? d.event.id : d.id))).size).toBe(2);
   });
 });

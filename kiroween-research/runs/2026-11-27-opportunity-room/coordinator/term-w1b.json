@@ -1,0 +1,22 @@
+{
+  "id": "ba14e98b-b47f-408d-8393-98774b295c73",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 63750,
+      "handle": "term_a7159ec6-7819-4126-b280-fa0a2d5c0ecb",
+      "tabId": "1b6fc610-df92-437a-b69d-06777fd2d379",
+      "paneKey": "1b6fc610-df92-437a-b69d-06777fd2d379:060f2ec9-80c4-4013-b370-337b264bcf70",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@590c2cd2",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "P3 W1 (agy API Neon high)",
+      "executionHostId": "local",
+      "incarnationId": "d9916d16-146b-42d7-95d1-390d57730393",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "9349c73d-5a69-44a6-8031-7cddcee9b96e"
+  }
+}

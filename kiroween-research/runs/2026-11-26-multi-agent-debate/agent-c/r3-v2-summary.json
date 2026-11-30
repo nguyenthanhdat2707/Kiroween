@@ -1,0 +1,37 @@
+{
+  "task": "v2",
+  "status": "partial",
+  "evidence_type": "mixed",
+  "metrics": {
+    "note": "medians of 3 browser runs, loopback; bytes = on-disk sizes of GET 200 paths (E5 method)",
+    "V0_original": {"stored_bytes": 211009536, "gzip9": 76473628, "brotli9": 60247320, "cold_first_page_ms": 1365, "peak_js_heap_mb": 642.2, "peak_chrome_rss_mb": 1567, "bytes_loaded": 227280045, "oracle": "9/10 (#3 known spec error)", "req2_ms": 46},
+    "V1_vacuum": {"stored_bytes": 210415616, "gzip9": 75937235, "brotli9": null, "cold_first_page_ms": 1270, "peak_js_heap_mb": 640.5, "peak_chrome_rss_mb": 1550, "bytes_loaded": 226686125, "oracle": "9/10 (#3)", "req2_ms": 47},
+    "V2_drop5idx": {"stored_bytes": 194920448, "gzip9": 71440851, "brotli9": 56446562, "cold_first_page_ms": 1056, "peak_js_heap_mb": 594.3, "peak_chrome_rss_mb": 1507, "bytes_loaded": 211190957, "oracle": "9/10 (#3)", "req2_ms": 45},
+    "V3_drop_all_secondary_idx": {"stored_bytes": 137232384, "gzip9": 54567086, "brotli9": 45040683, "cold_first_page_ms": 943, "peak_js_heap_mb": 423.3, "peak_chrome_rss_mb": 1350, "bytes_loaded": 153502893, "oracle": "9/10 (#3)", "req2_ms": 1445},
+    "V4_v3_gz_browser_gunzip": {"stored_bytes": 54567086, "cold_first_page_ms": 1417, "db_fetch_decode_ms": 665, "peak_js_heap_mb": 448.4, "peak_chrome_rss_mb": 1344, "bytes_loaded": 70837595, "oracle": "9/10 (#3)", "req2_ms": 1391},
+    "V4b_v2_gz_browser_gunzip_posthoc": {"stored_bytes": 71440851, "cold_first_page_ms": 1784, "db_fetch_decode_ms": 960, "peak_js_heap_mb": 594.3, "peak_chrome_rss_mb": 1519, "bytes_loaded": 87711360, "oracle": "9/10 (#3)", "req2_ms": 45},
+    "integrity": "V1-V3 integrity_check ok, 16/16 row counts equal V0, 4 views present, 27/27 locked oracle values recomputed identical",
+    "under_100MiB_lossless_browser_tested": true,
+    "under_50MB_lossless_browser_tested": false,
+    "under_50MB_size_only": "V3 brotli -q 9 = 45,040,683 B (browser decode not tested)",
+    "rss_le_1GB": false
+  },
+  "claims_tested": [
+    {"claim_id": "A-C18", "result": "refuted", "evidence": "Lossless: best browser-tested compressed 54.6 MB (V3.gz); brotli 45.0 MB untested in browser; min peak RSS 1,342 MB > 1 GB; VACUUM -0.3%. Subset branch not run."},
+    {"claim_id": "B-C18", "result": "unresolved", "evidence": "Lossy subset V5 not run: pre-registered trigger (no lossless stored file < 100 MiB) did not occur."},
+    {"claim_id": "C-C14", "result": "supported", "evidence": "Raw lossless minimum 137.2 MB > 100 MiB (constraint real). Refinement: gzip-at-rest + in-browser DecompressionStream reaches < 100 MiB (V4 54.6 MB, V4b 71.4 MB, 9/10 locked oracles) without LFS or subset, so the 'needs LFS/subset' implication is refuted."},
+    {"claim_id": "C-C15", "result": "unresolved", "evidence": "Facts verified: www/system 168/168 OSL-3.0 headers, 22 AFL-3.0 in application, app MIT, @php-wasm GPL-2.0-or-later, OSL licence text referenced but absent from www/. Compatibility for distribution not determinable from sources."},
+    {"claim_id": "C-C5", "result": "unresolved", "evidence": "Licence part: MySQL-on-SQLite (GPL-2.0) not added in V2; would sit inside the PHP application layer with OSL code (boundary case 3 in report)."},
+    {"claim_id": "D-C29", "result": "unresolved", "evidence": "Claim text not available in files I was permitted to read this round; not assessed."}
+  ],
+  "versions_pinned": {"chromium": "158.0.8127.36", "php_wasm": "@php-wasm/web-7-4@3.1.66 (PHP 7.4.33)", "sqlite_python_in_sandbox": "3.54.1", "db_input_sha256": "95ebe6bf3896a9fe2fcc69cde4eed2deebe140eb1469a4ac8de7558a4afbe647"},
+  "network_destinations": ["https://api.github.com/repos/dumblob/mysql2sqlite/license (host, 1 request)", "https://zenodo.org/api/records/4320979 (host, 1 request)", "sandbox: 127.0.0.1 only"],
+  "deviations": [
+    "Smoke run v0-r1 overwritten by scored v0-r1 (not used).",
+    "V4b (v2.db.gz in browser) added post-hoc after seeing V3 slowdown.",
+    "Brotli measured as stored size only; in-browser brotli decode not tested.",
+    "V1 compression stopped mid-way (TaskStop) to avoid CPU contention with V4 runs; v1.db.gz complete, v1.db.br partial/invalid and unused."
+  ],
+  "failures": ["No real-network download timing", "V0.gz not run in browser", "Brotli decode path untested", "Lossy subset V5 not run", "Licence of C libraries inside php .wasm not inspected"],
+  "time_minutes": 70
+}

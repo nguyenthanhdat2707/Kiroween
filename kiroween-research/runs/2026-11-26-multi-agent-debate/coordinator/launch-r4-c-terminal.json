@@ -1,0 +1,22 @@
+{
+  "id": "765c648c-8b87-4a12-9f50-7f4bcbd3cdab",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "processId": 26351,
+      "handle": "term_c82c45a0-f188-4bc7-a450-e993190f9089",
+      "tabId": "0a94dfc6-eb17-40ab-9b91-1b3a914e08eb",
+      "paneKey": "0a94dfc6-eb17-40ab-9b91-1b3a914e08eb:7ba8d293-d8ec-4db5-8725-7adafc5dea4c",
+      "ptyId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen@@ee57e379",
+      "worktreeId": "416f500c-2665-4e33-bb81-8e368d4fbac4::/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen",
+      "title": "Debate R4 C (Claude Sonnet 5.5 high, resumed via claude-pro.sh)",
+      "executionHostId": "local",
+      "incarnationId": "9e5666ef-a55d-402c-8d44-8a2dc1385a22",
+      "hostPlatform": "linux",
+      "surface": "visible"
+    }
+  },
+  "_meta": {
+    "runtimeId": "16ddc370-bbd4-4841-a078-bdb07eb7d51f"
+  }
+}

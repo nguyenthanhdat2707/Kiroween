@@ -1,0 +1,77 @@
+{
+  "_meta": {
+    "agent": "C",
+    "scale": "0-5 per criterion; weighted_total on 0-5 scale",
+    "weights": {"practical_value": 0.20, "technical_feasibility": 0.20, "reusability": 0.15, "originality_reproducibility": 0.15, "hackathon_fit": 0.15, "mvp_scope_cost": 0.10, "real_value_of_ai": 0.05},
+    "weighted_total_excl_ai": "sum of six non-AI weighted scores / 0.95",
+    "note": "Dự đoán có điều kiện của một agent, không phải điểm giám khảo."
+  },
+  "A": {
+    "practical_value": {"score": 3, "reason": "Một app thật đã chạy; nhu cầu người dùng chưa có bằng chứng, dữ liệu vẫn có trên Zenodo", "claim_ids": ["C-C19", "C-C1"]},
+    "technical_feasibility": {"score": 5, "reason": "Đã chứng minh 9/10 oracle, 3/3 lần chạy", "claim_ids": ["C-C8"]},
+    "reusability": {"score": 1, "reason": "n = 1, quy trình thủ công", "claim_ids": ["C-C1", "C-C12"]},
+    "originality_reproducibility": {"score": 3.5, "originality": 3, "reproducibility": 4, "reason": "Backend gốc chạy client-side là mới; tái lập tốt nhờ harness + E2, nhưng oracle chỉ SQL-derived", "claim_ids": ["C-C16", "C-C8"]},
+    "hackathon_fit": {"score": 3, "reason": "Chạy được (rules); neo theme 'dịch vụ chết' vừa; Impact/Innovation yếu khi chỉ một app; Kiro chỉ ở build", "claim_ids": ["C-C21", "C-C20"]},
+    "mvp_scope_cost": {"score": 5, "reason": "Phần lớn đã làm; còn hosting 211 MB", "claim_ids": ["C-C14"]},
+    "real_value_of_ai": {"score": 0, "reason": "Không AI trong sản phẩm", "claim_ids": []},
+    "weighted_total": 3.225,
+    "weighted_total_excl_ai": 3.395
+  },
+  "B": {
+    "practical_value": {"score": 3, "reason": "Thêm bậc K3b có ích; K1 không thêm giá trị", "claim_ids": ["C-C3", "C-C22"]},
+    "technical_feasibility": {"score": 3, "reason": "Từng nhánh chạy riêng; tích hợp chưa thử", "claim_ids": ["C-C2"]},
+    "reusability": {"score": 3, "reason": "Luật tái dùng được nhưng mỗi nhánh n = 1", "claim_ids": ["C-C11", "C-C12"]},
+    "originality_reproducibility": {"score": 3.0, "originality": 2, "reproducibility": 4, "reason": "Menu công cụ có sẵn; tất định nên tái lập tốt", "claim_ids": ["C-C2", "C-C16"]},
+    "hackathon_fit": {"score": 3, "reason": "Rộng nhưng mỏng; 3 nhánh khó gói trong video < 3 phút; Design phân tán", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 3, "reason": "Ba nhánh + router + card trong 8 ngày", "claim_ids": ["C-C2"]},
+    "real_value_of_ai": {"score": 0, "reason": "Không AI", "claim_ids": []},
+    "weighted_total": 2.85,
+    "weighted_total_excl_ai": 3.0
+  },
+  "C": {
+    "practical_value": {"score": 3, "reason": "Như B; AI không giải nút thắt đầu vào", "claim_ids": ["C-C1", "C-C13"]},
+    "technical_feasibility": {"score": 2, "reason": "Router AI không kiểm được; oracle AI đã sai 1/10; nhiều bộ phận chưa thử", "claim_ids": ["C-C12", "C-C9"]},
+    "reusability": {"score": 3, "reason": "Như B, cộng bất định LLM", "claim_ids": ["C-C11"]},
+    "originality_reproducibility": {"score": 2.5, "originality": 3, "reproducibility": 2, "reason": "Câu chuyện AI mới hơn; LLM làm giảm tái lập", "claim_ids": ["C-C16", "C-C9"]},
+    "hackathon_fit": {"score": 3, "reason": "Hấp dẫn về AI nhưng rủi ro không chạy trọn; giám khảo ưa giải pháp đơn giản", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 2, "reason": "Thêm AI stages + chi phí LLM chưa đo", "claim_ids": ["C-C12"]},
+    "real_value_of_ai": {"score": 2, "reason": "Vá mã có giá trị n = 1 (E5), nhưng có thể bị shim thay thế", "claim_ids": ["C-C10", "C-C5"]},
+    "weighted_total": 2.575,
+    "weighted_total_excl_ai": 2.605
+  },
+  "D": {
+    "practical_value": {"score": 2, "reason": "Người giữ dự án khó tin kết quả không kiểm được", "claim_ids": ["C-C13"]},
+    "technical_feasibility": {"score": 1, "reason": "Discovery gãy ở quyền/dump; phải chạy mã lạ", "claim_ids": ["C-C13", "C-C18"]},
+    "reusability": {"score": 3, "reason": "Danh nghĩa tổng quát, chưa có bằng chứng", "claim_ids": ["C-C12"]},
+    "originality_reproducibility": {"score": 2.0, "originality": 3, "reproducibility": 1, "reason": "Đường đi khác nhau mỗi lần", "claim_ids": ["C-C18"]},
+    "hackathon_fit": {"score": 2, "reason": "Rủi ro demo hỏng và an ninh", "claim_ids": ["C-C18", "C-C21"]},
+    "mvp_scope_cost": {"score": 1, "reason": "Không vừa 8 ngày", "claim_ids": ["C-C18"]},
+    "real_value_of_ai": {"score": 2, "reason": "AI chịu tải nhưng giá trị so với tất định chưa đo", "claim_ids": ["C-C10"]},
+    "weighted_total": 1.85,
+    "weighted_total_excl_ai": 1.842
+  },
+  "E1": {
+    "_description": "Thang độ trung thực cho một lớp stack (PHP + MySQL dump): intake tất định, chuyển DB có kiểm view, php-wasm + shim (MySQL-on-SQLite, spawn handler), oracle khác biệt Wayback, bậc tụt K3b, Fidelity Card, gói E2; AI chỉ đề xuất vá có cổng oracle.",
+    "practical_value": {"score": 3, "reason": "Hướng tới người vận hành; vẫn thiếu bằng chứng nhu cầu", "claim_ids": ["C-C19", "C-C22"]},
+    "technical_feasibility": {"score": 4, "reason": "Lõi đã chứng minh; shim và app thứ hai chưa thử", "claim_ids": ["C-C5", "C-C24"]},
+    "reusability": {"score": 3, "reason": "Đo được qua X3; chưa có kết quả", "claim_ids": ["C-C24", "C-C1"]},
+    "originality_reproducibility": {"score": 4.0, "originality": 4, "reproducibility": 4, "reason": "Oracle khác biệt với capture của runtime gốc + card tất định chưa thấy ai làm; lõi tất định", "claim_ids": ["C-C7", "C-C16"]},
+    "hackathon_fit": {"score": 4, "reason": "Chạy được, câu chuyện 'chứng minh bằng chính bản lưu 2019' rõ; specs/hooks của Kiro làm cổng oracle", "claim_ids": ["C-C21", "C-C7"]},
+    "mvp_scope_cost": {"score": 4, "reason": "Một stack, kill rule ngày 2; còn vấn đề hosting", "claim_ids": ["C-C14"]},
+    "real_value_of_ai": {"score": 1, "reason": "AI tùy chọn; có thể ≈ 0 nếu X1 thành công", "claim_ids": ["C-C5", "C-C10"]},
+    "weighted_total": 3.5,
+    "weighted_total_excl_ai": 3.632
+  },
+  "E2": {
+    "_description": "Playbook Kiro-native: không AI trong sản phẩm; spec/steering/hooks của Kiro mã hóa quy trình hồi sinh; Kiro agent vá khi build.",
+    "practical_value": {"score": 3, "reason": "Như A cộng quy trình chia sẻ được", "claim_ids": ["C-C19"]},
+    "technical_feasibility": {"score": 4, "reason": "Dựa trên lõi A", "claim_ids": ["C-C8"]},
+    "reusability": {"score": 3, "reason": "Playbook dùng lại được, chưa thử app thứ hai", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 3.0, "originality": 3, "reproducibility": 3, "reason": "Vá qua agent IDE ghi log nhưng không tất định", "claim_ids": ["C-C10"]},
+    "hackathon_fit": {"score": 3, "reason": "Kiro usage nổi bật nhưng giống công cụ dev hơn app", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 4, "reason": "Nhỏ", "claim_ids": []},
+    "real_value_of_ai": {"score": 0, "reason": "Không AI trong sản phẩm", "claim_ids": []},
+    "weighted_total": 3.15,
+    "weighted_total_excl_ai": 3.316
+  }
+}

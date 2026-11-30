@@ -1,0 +1,4 @@
+{"phase":"mounted","php_boot_ms":649,"app_files":274,"app_mounted_ms":1593,"db_bytes":211009536,"db_mounted_ms":2179}
+{"phase":"probe","ms":205,"status":200,"body":"probe ok 7.4.33 2 genes=3599","errors":""}
+{"phase":"debugticks","ms":278,"status":200,"body":"TICKLIMIT\n/www/system/core/Loader.php:318 {closure}\n/www/system/core/Loader.php:1248 CI_Loader::database\n/www/system/core/Loader.php:146 CI_Loader::_ci_autoloader\n/www/system/core/Controller.php:68 CI_Loader::initialize\n/www/application/core/MY_Controller.php:6 CI_Controller::__construct\n/www/system/core/CodeIgniter.php:407 MY_Controller::__construct\n/www/index.php:287 require_once\n/www/e5debug.php:1 require\n","errors":""}
+{"phase":"start","id":"x0"}

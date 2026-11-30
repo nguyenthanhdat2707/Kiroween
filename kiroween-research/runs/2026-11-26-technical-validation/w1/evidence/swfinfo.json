@@ -1,0 +1,461 @@
+{
+ "arithmetic": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 310907,
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "fps": 22.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#0033ff",
+  "flashvars_bytes": 11429,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 302
+ },
+ "blackbody-spectrum": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 243200,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 36.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#000000",
+  "flashvars_bytes": 10766,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 258
+ },
+ "buoyancy": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 937219,
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "fps": 30.0,
+  "frames": 2,
+  "as_version": 3,
+  "bgcolor_tag": "#869ca7",
+  "flashvars_bytes": 15068,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 2,
+  "doaction": 0
+ },
+ "calculus-grapher": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 213974,
+  "stage": [
+   950.0,
+   650.0
+  ],
+  "fps": 45.0,
+  "frames": 1,
+  "as_version": 3,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 10983,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 1,
+  "doaction": 0
+ },
+ "charges-and-fields": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 245449,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 30.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffcc",
+  "flashvars_bytes": 11222,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 274
+ },
+ "collision-lab": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 229860,
+  "stage": [
+   950.0,
+   700.0
+  ],
+  "fps": 60.0,
+  "frames": 1,
+  "as_version": 3,
+  "bgcolor_tag": "#ffcc99",
+  "flashvars_bytes": 15005,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 1,
+  "doaction": 0
+ },
+ "curve-fitting": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 236768,
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "fps": 10.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 12158,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 267
+ },
+ "density": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 923236,
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "fps": 30.0,
+  "frames": 2,
+  "as_version": 3,
+  "bgcolor_tag": "#869ca7",
+  "flashvars_bytes": 15066,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 2,
+  "doaction": 0
+ },
+ "equation-grapher": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 226159,
+  "stage": [
+   780.0,
+   500.0
+  ],
+  "fps": 24.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffcc",
+  "flashvars_bytes": 10119,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 257
+ },
+ "estimation": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 301197,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 12.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 13411,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 301
+ },
+ "faradays-law": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 258129,
+  "stage": [
+   550.0,
+   400.0
+  ],
+  "fps": 36.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff66",
+  "flashvars_bytes": 10390,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 301
+ },
+ "friction": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 216547,
+  "stage": [
+   800.0,
+   480.0
+  ],
+  "fps": 18.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffff",
+  "flashvars_bytes": 10166,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 257
+ },
+ "geometric-optics": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 396725,
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "fps": 32.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#003399",
+  "flashvars_bytes": 11297,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 303
+ },
+ "lunar-lander": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 369662,
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "fps": 24.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#000000",
+  "flashvars_bytes": 13360,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 264
+ },
+ "mass-spring-lab": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 299602,
+  "stage": [
+   720.0,
+   500.0
+  ],
+  "fps": 20.0,
+  "frames": 4,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 13097,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 308
+ },
+ "my-solar-system": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 311313,
+  "stage": [
+   800.0,
+   500.0
+  ],
+  "fps": 24.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#000066",
+  "flashvars_bytes": 14151,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 338
+ },
+ "normal-modes": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 404270,
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "fps": 50.0,
+  "frames": 2,
+  "as_version": 3,
+  "bgcolor_tag": "#869ca7",
+  "flashvars_bytes": 11808,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 2,
+  "doaction": 0
+ },
+ "ohms-law": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 249117,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 36.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 10082,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 297
+ },
+ "pendulum-lab": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 282772,
+  "stage": [
+   900.0,
+   600.0
+  ],
+  "fps": 30.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 12492,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 265
+ },
+ "plinko-probability": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 249781,
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "fps": 24.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffcc66",
+  "flashvars_bytes": 11113,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 264
+ },
+ "projectile-motion": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 379926,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 36.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffff",
+  "flashvars_bytes": 11516,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 334
+ },
+ "radiating-charge": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 375496,
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "fps": 50.0,
+  "frames": 2,
+  "as_version": 3,
+  "bgcolor_tag": "#869ca7",
+  "flashvars_bytes": 10954,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 2,
+  "doaction": 0
+ },
+ "resistance-in-a-wire": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 269534,
+  "stage": [
+   550.0,
+   400.0
+  ],
+  "fps": 20.0,
+  "frames": 2,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffcc",
+  "flashvars_bytes": 10058,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 257
+ },
+ "resonance": {
+  "sig": "CWS",
+  "swf_version": 9,
+  "bytes": 485681,
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "fps": 50.0,
+  "frames": 2,
+  "as_version": 3,
+  "bgcolor_tag": "#869ca7",
+  "flashvars_bytes": 12219,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 2,
+  "doaction": 0
+ },
+ "stern-gerlach": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 364845,
+  "stage": [
+   800.0,
+   640.0
+  ],
+  "fps": 24.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ff6600",
+  "flashvars_bytes": 11289,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 263
+ },
+ "vector-addition": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 268074,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 36.0,
+  "frames": 1,
+  "as_version": 2,
+  "bgcolor_tag": "#ffff99",
+  "flashvars_bytes": 10551,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 305
+ },
+ "wave-on-a-string": {
+  "sig": "CWS",
+  "swf_version": 8,
+  "bytes": 299112,
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "fps": 36.0,
+  "frames": 4,
+  "as_version": 2,
+  "bgcolor_tag": "#ffffb7",
+  "flashvars_bytes": 11840,
+  "wrapper_mentions_ruffle": false,
+  "doabc": 0,
+  "doaction": 307
+ }
+}

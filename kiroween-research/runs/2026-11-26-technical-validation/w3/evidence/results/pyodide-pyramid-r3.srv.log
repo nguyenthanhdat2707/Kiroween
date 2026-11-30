@@ -1,0 +1,25 @@
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /py/py.html?app=pyramid&e4name=pyodide-pyramid-r3 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /pyodide/pyodide.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /pyodide/pyodide-lock.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /pyodide/pyodide.asm.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /pyodide/pyodide.asm.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /pyodide/python_stdlib.zip HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:23] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:38:23] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:38:32] "GET /pyodide/micropip-0.11.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:32] "GET /pyodide/sqlalchemy-2.0.48-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:32] "GET /pyodide/typing_extensions-4.15.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:33] "GET /py/wheels/zope_interface-8.7.tar.gz HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/pyramid-2.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/hupper-1.12.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/plaster-1.1.2-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/plaster_pastedeploy-1.0.1-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/PasteDeploy-3.1.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/translationstring-1.4-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/venusian-3.1.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/legacy_cgi-2.6.4-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/webob-1.8.11-py2.py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/setuptools-81.0.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:34] "GET /py/wheels/zope_deprecation-6.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:35] "GET /py/app_pyramid.py HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:48] "POST /result/pyodide-pyramid-r3 HTTP/1.1" 204 -

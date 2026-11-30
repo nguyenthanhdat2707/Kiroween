@@ -1,0 +1,101 @@
+{
+  "sha": "24f439b03320f878a9ad202da1ac23fa77f0bd35",
+  "node_id": "C_kwDOAPZY3NoAKDI0ZjQzOWIwMzMyMGY4NzhhOWFkMjAyZGExYWMyM2ZhNzdmMGJkMzU",
+  "commit": {
+    "author": {
+      "name": "Robert Błaut",
+      "email": "robert@blaut.biz",
+      "date": "2026-09-08T12:34:27Z"
+    },
+    "committer": {
+      "name": "Robert Błaut",
+      "email": "robert@blaut.biz",
+      "date": "2026-09-08T12:34:27Z"
+    },
+    "message": "Update epubqfix.py\n\nRemove xsi:type attribute from dc:language since it causes error E016 during Send To Kindle conversion",
+    "tree": {
+      "sha": "73cb27af07124fe271f78d016f7b565428c2d26f",
+      "url": "https://api.github.com/repos/quiris11/epubQTools/git/trees/73cb27af07124fe271f78d016f7b565428c2d26f"
+    },
+    "url": "https://api.github.com/repos/quiris11/epubQTools/git/commits/24f439b03320f878a9ad202da1ac23fa77f0bd35",
+    "comment_count": 0,
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "url": "https://api.github.com/repos/quiris11/epubQTools/commits/24f439b03320f878a9ad202da1ac23fa77f0bd35",
+  "html_url": "https://github.com/quiris11/epubQTools/commit/24f439b03320f878a9ad202da1ac23fa77f0bd35",
+  "comments_url": "https://api.github.com/repos/quiris11/epubQTools/commits/24f439b03320f878a9ad202da1ac23fa77f0bd35/comments",
+  "author": {
+    "login": "quiris11",
+    "id": 1252060,
+    "node_id": "MDQ6VXNlcjEyNTIwNjA=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1252060?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/quiris11",
+    "html_url": "https://github.com/quiris11",
+    "followers_url": "https://api.github.com/users/quiris11/followers",
+    "following_url": "https://api.github.com/users/quiris11/following{/other_user}",
+    "gists_url": "https://api.github.com/users/quiris11/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/quiris11/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/quiris11/subscriptions",
+    "organizations_url": "https://api.github.com/users/quiris11/orgs",
+    "repos_url": "https://api.github.com/users/quiris11/repos",
+    "events_url": "https://api.github.com/users/quiris11/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/quiris11/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "committer": {
+    "login": "quiris11",
+    "id": 1252060,
+    "node_id": "MDQ6VXNlcjEyNTIwNjA=",
+    "avatar_url": "https://avatars.githubusercontent.com/u/1252060?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/quiris11",
+    "html_url": "https://github.com/quiris11",
+    "followers_url": "https://api.github.com/users/quiris11/followers",
+    "following_url": "https://api.github.com/users/quiris11/following{/other_user}",
+    "gists_url": "https://api.github.com/users/quiris11/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/quiris11/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/quiris11/subscriptions",
+    "organizations_url": "https://api.github.com/users/quiris11/orgs",
+    "repos_url": "https://api.github.com/users/quiris11/repos",
+    "events_url": "https://api.github.com/users/quiris11/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/quiris11/received_events",
+    "type": "User",
+    "user_view_type": "public",
+    "site_admin": false
+  },
+  "parents": [
+    {
+      "sha": "754c485e943ce2dbee6dc0849cd7fc5ca393e52f",
+      "url": "https://api.github.com/repos/quiris11/epubQTools/commits/754c485e943ce2dbee6dc0849cd7fc5ca393e52f",
+      "html_url": "https://github.com/quiris11/epubQTools/commit/754c485e943ce2dbee6dc0849cd7fc5ca393e52f"
+    }
+  ],
+  "stats": {
+    "total": 9,
+    "additions": 9,
+    "deletions": 0
+  },
+  "files": [
+    {
+      "sha": "9e044c3237fc56a040e3bf1191b8b126d92ee2f6",
+      "filename": "lib/epubqfix.py",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 0,
+      "changes": 9,
+      "blob_url": "https://github.com/quiris11/epubQTools/blob/24f439b03320f878a9ad202da1ac23fa77f0bd35/lib%2Fepubqfix.py",
+      "raw_url": "https://github.com/quiris11/epubQTools/raw/24f439b03320f878a9ad202da1ac23fa77f0bd35/lib%2Fepubqfix.py",
+      "contents_url": "https://api.github.com/repos/quiris11/epubQTools/contents/lib%2Fepubqfix.py?ref=24f439b03320f878a9ad202da1ac23fa77f0bd35",
+      "patch": "@@ -81,6 +81,7 @@\n ADOBE_OBFUSCATION = 'http://ns.adobe.com/pdf/enc#RC'\n IDPF_OBFUSCATION = 'http://www.idpf.org/2008/embedding'\n CRNS = {'cr': 'urn:oasis:names:tc:opendocument:xmlns:container'}\n+XSINS = {'xsi': 'http://www.w3.org/2001/XMLSchema-instance'}\n \n \n def set_dtd(opftree):\n@@ -1280,6 +1281,14 @@ def fix_various_opf_problems(soup, tempdir, xhtml_files,\n             print('* Removing multiple language definitions...')\n             lang.getparent().remove(lang)\n \n+    # remove xsi:type attribute from dc:language\n+    # (e.g. <dc:language xsi:type=\"dcterms:RFC3066\">CODE</dc:language>)\n+    xsi_type_attr = '{%s}type' % XSINS['xsi']\n+    for lang in soup.xpath(\"//dc:language\", namespaces=DCNS):\n+        if xsi_type_attr in lang.attrib:\n+            print('* Removing xsi:type attribute from dc:language...')\n+            del lang.attrib[xsi_type_attr]\n+\n     # set dc:language to my language\n     for lang in soup.xpath(\"//dc:language\", namespaces=DCNS):\n         if lang is not None and lang.text != MY_LANGUAGE:"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+[4:21:1126/123344.185519:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:21:1126/123344.185665:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:21:1126/123344.187504:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:21:1126/123344.187639:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:21:1126/123344.187775:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:21:1126/123344.187824:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:21:1126/123344.188990:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:25:1126/123344.190848:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:25:1126/123344.190896:WARNING:dbus/object_proxy.cc:439] Failed to connect to NameOwnerChanged signal for object: /org/freedesktop/portal/desktop
+[4:25:1126/123344.190951:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:25:1126/123344.190988:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[35:35:1126/123344.286278:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1652] drmGetDevices2() has not found any devices
+[35:35:1126/123344.289187:WARNING:sandbox/policy/linux/sandbox_linux.cc:405] InitializeSandbox() called with multiple threads in process gpu-process.
+[4:21:1126/123346.021890:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:4:1126/123346.129098:WARNING:chrome/browser/signin/account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
+[4:21:1126/123346.133293:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:17:1126/123346.154981:WARNING:chrome/browser/apps/user_type_filter.cc:59] No user type filter specified for cimiefiiaegbelhefglklhhakcgmhkai. Using default user type filter, please update the app.
+[4:4:1126/123346.383646:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:4:1126/123346.383788:WARNING:device/bluetooth/dbus/bluez_dbus_manager.cc:209] Floss manager service not available, cannot set Floss enable/disable.
+[4:21:1126/123346.383827:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:4:1126/123346.383935:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:21:1126/123346.384032:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:4:1126/123346.386135:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:4:1126/123346.400221:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:4:1126/123346.455603:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:4:1126/123346.456891:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:21:1126/123346.457180:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:21:1126/123346.457413:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:21:1126/123346.457602:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[4:4:1126/123346.484289:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:21:1126/123346.484485:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:4:1126/123346.484823:WARNING:dbus/property.cc:94] Failed to connect to PropertiesChangedsignal.
+[4:4:1126/123346.484925:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[4:4:1126/123346.484962:WARNING:dbus/property.cc:174] GetAll request failed for: org.freedesktop.UPower.Device
+[4:4:1126/123346.530714:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:21:1126/123346.530904:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4:4:1126/123346.557052:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4:4:1126/123346.557107:WARNING:ui/base/idle/idle_linux.cc:111] None of the known D-Bus ScreenSaver services could be used.
+[4:4:1126/123346.677923:INFO:CONSOLE:48] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (48)
+[4:4:1126/123346.801105:INFO:CONSOLE:0] "Slow network is detected. See https://www.chromestatus.com/feature/5636954674692096 for more details. Fallback font will be used while loading: chrome://resources/roboto/roboto-regular.woff2", source: chrome://omnibox-popup.top-chrome/ (0)
+[4:4:1126/123352.953107:INFO:CONSOLE:48] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (48)
+[4:4:1126/123352.955811:INFO:CONSOLE:1547] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (1547)
+[4:4:1126/123353.540336:INFO:CONSOLE:1547] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (1547)
+[4:4:1126/123354.861588:INFO:CONSOLE:48] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (48)
+[4:4:1126/123355.116228:INFO:CONSOLE:1] "Loading typing-extensions", source: http://127.0.0.1:8765/pyodide/pyodide.asm.mjs (1)
+[4:4:1126/123355.129098:INFO:CONSOLE:1] "Loaded typing-extensions", source: http://127.0.0.1:8765/pyodide/pyodide.asm.mjs (1)
+[4:4:1126/123356.802190:INFO:CONSOLE:1] "typing-extensions already loaded from default channel", source: http://127.0.0.1:8765/pyodide/pyodide.asm.mjs (1)
+[4:4:1126/123356.802340:INFO:CONSOLE:1] "Loading Jinja2, MarkupSafe, annotated-types, click, h11, pluggy, pydantic, pydantic_core, python-dateutil, pyyaml, six, typing-inspection", source: http://127.0.0.1:8765/pyodide/pyodide.asm.mjs (1)
+[4:4:1126/123357.373365:INFO:CONSOLE:1] "Loaded Jinja2, MarkupSafe, annotated-types, click, h11, pluggy, pydantic, pydantic_core, python-dateutil, pyyaml, six, typing-inspection", source: http://127.0.0.1:8765/pyodide/pyodide.asm.mjs (1)
+[4:4:1126/123357.703638:INFO:CONSOLE:48] "[object Object]", source: http://127.0.0.1:8765/dsl/webworker.js (48)

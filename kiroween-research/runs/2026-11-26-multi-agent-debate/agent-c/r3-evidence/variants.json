@@ -1,0 +1,612 @@
+{
+ "V0": {
+  "bytes": 211009536,
+  "page_size": 4096,
+  "page_count": 51516,
+  "freelist_count": 0,
+  "integrity": "ok",
+  "rows": {
+   "ci_sessions": 0,
+   "corr": 298137,
+   "experiment": 13,
+   "experiment_sample": 371,
+   "gene": 3599,
+   "genelist": 7362,
+   "genelist_gene": 129884,
+   "go": 2082,
+   "go_gene": 55628,
+   "motif": 21848,
+   "operon": 423,
+   "operon_gene": 993,
+   "promoter": 3598,
+   "promoter_motif": 1640269,
+   "sample": 371,
+   "sample_gene": 1142309
+  },
+  "indexes": [
+   "idx_ci_sessions_last_activity_idx",
+   "idx_corr_gene1_id",
+   "idx_corr_gene2_id",
+   "idx_experiment_sample_experiment_id",
+   "idx_experiment_sample_sample_id",
+   "idx_genelist_gene_gene_id",
+   "idx_genelist_gene_list_id",
+   "idx_go_gene_gene_id",
+   "idx_go_gene_go_id",
+   "idx_motif_nameindex",
+   "idx_operon_gene_gene_id",
+   "idx_operon_gene_operon_id",
+   "idx_promoter_gene_id",
+   "idx_promoter_motif_motif_id",
+   "idx_promoter_motif_promoter_id",
+   "idx_sample_gene_gene_id",
+   "idx_sample_gene_sample_id",
+   "sqlite_autoindex_ci_sessions_1",
+   "sqlite_autoindex_corr_1",
+   "sqlite_autoindex_genelist_1"
+  ],
+  "views": [
+   "coexplist_view",
+   "golist_view",
+   "motiflist_view",
+   "tflist_view"
+  ],
+  "dbstat_top": [
+   [
+    "promoter_motif",
+    63516672
+   ],
+   [
+    "sample_gene",
+    25415680
+   ],
+   [
+    "motif",
+    25133056
+   ],
+   [
+    "idx_promoter_motif_motif_id",
+    18083840
+   ],
+   [
+    "idx_promoter_motif_promoter_id",
+    18042880
+   ],
+   [
+    "idx_sample_gene_gene_id",
+    12566528
+   ],
+   [
+    "idx_sample_gene_sample_id",
+    12201984
+   ],
+   [
+    "corr",
+    7155712
+   ],
+   [
+    "gene",
+    5890048
+   ],
+   [
+    "sqlite_autoindex_corr_1",
+    4726784
+   ],
+   [
+    "idx_corr_gene1_id",
+    3268608
+   ],
+   [
+    "idx_corr_gene2_id",
+    3252224
+   ],
+   [
+    "genelist_gene",
+    2916352
+   ],
+   [
+    "idx_genelist_gene_list_id",
+    2637824
+   ],
+   [
+    "promoter",
+    1642496
+   ],
+   [
+    "idx_genelist_gene_gene_id",
+    1404928
+   ],
+   [
+    "go_gene",
+    708608
+   ],
+   [
+    "idx_go_gene_gene_id",
+    585728
+   ],
+   [
+    "idx_go_gene_go_id",
+    581632
+   ],
+   [
+    "idx_motif_nameindex",
+    466944
+   ],
+   [
+    "genelist",
+    299008
+   ],
+   [
+    "sqlite_autoindex_genelist_1",
+    172032
+   ],
+   [
+    "go",
+    159744
+   ],
+   [
+    "idx_promoter_gene_id",
+    40960
+   ],
+   [
+    "sample",
+    24576
+   ]
+  ]
+ },
+ "V1_build_s": 0.9,
+ "V1": {
+  "bytes": 210415616,
+  "page_size": 4096,
+  "page_count": 51371,
+  "freelist_count": 0,
+  "integrity": "ok",
+  "rows": {
+   "ci_sessions": 0,
+   "corr": 298137,
+   "experiment": 13,
+   "experiment_sample": 371,
+   "gene": 3599,
+   "genelist": 7362,
+   "genelist_gene": 129884,
+   "go": 2082,
+   "go_gene": 55628,
+   "motif": 21848,
+   "operon": 423,
+   "operon_gene": 993,
+   "promoter": 3598,
+   "promoter_motif": 1640269,
+   "sample": 371,
+   "sample_gene": 1142309
+  },
+  "indexes": [
+   "idx_ci_sessions_last_activity_idx",
+   "idx_corr_gene1_id",
+   "idx_corr_gene2_id",
+   "idx_experiment_sample_experiment_id",
+   "idx_experiment_sample_sample_id",
+   "idx_genelist_gene_gene_id",
+   "idx_genelist_gene_list_id",
+   "idx_go_gene_gene_id",
+   "idx_go_gene_go_id",
+   "idx_motif_nameindex",
+   "idx_operon_gene_gene_id",
+   "idx_operon_gene_operon_id",
+   "idx_promoter_gene_id",
+   "idx_promoter_motif_motif_id",
+   "idx_promoter_motif_promoter_id",
+   "idx_sample_gene_gene_id",
+   "idx_sample_gene_sample_id",
+   "sqlite_autoindex_ci_sessions_1",
+   "sqlite_autoindex_corr_1",
+   "sqlite_autoindex_genelist_1"
+  ],
+  "views": [
+   "coexplist_view",
+   "golist_view",
+   "motiflist_view",
+   "tflist_view"
+  ],
+  "dbstat_top": [
+   [
+    "promoter_motif",
+    63516672
+   ],
+   [
+    "sample_gene",
+    25415680
+   ],
+   [
+    "motif",
+    25133056
+   ],
+   [
+    "idx_promoter_motif_motif_id",
+    18083840
+   ],
+   [
+    "idx_promoter_motif_promoter_id",
+    18042880
+   ],
+   [
+    "idx_sample_gene_gene_id",
+    12566528
+   ],
+   [
+    "idx_sample_gene_sample_id",
+    12201984
+   ],
+   [
+    "corr",
+    7155712
+   ],
+   [
+    "gene",
+    5890048
+   ],
+   [
+    "sqlite_autoindex_corr_1",
+    4153344
+   ],
+   [
+    "idx_corr_gene1_id",
+    3268608
+   ],
+   [
+    "idx_corr_gene2_id",
+    3252224
+   ],
+   [
+    "genelist_gene",
+    2916352
+   ],
+   [
+    "idx_genelist_gene_list_id",
+    2637824
+   ],
+   [
+    "promoter",
+    1642496
+   ],
+   [
+    "idx_genelist_gene_gene_id",
+    1404928
+   ],
+   [
+    "go_gene",
+    708608
+   ],
+   [
+    "idx_go_gene_gene_id",
+    585728
+   ],
+   [
+    "idx_go_gene_go_id",
+    581632
+   ],
+   [
+    "idx_motif_nameindex",
+    466944
+   ],
+   [
+    "genelist",
+    299008
+   ],
+   [
+    "go",
+    159744
+   ],
+   [
+    "sqlite_autoindex_genelist_1",
+    151552
+   ],
+   [
+    "idx_promoter_gene_id",
+    40960
+   ],
+   [
+    "sample",
+    24576
+   ]
+  ]
+ },
+ "V2": {
+  "bytes": 194920448,
+  "page_size": 4096,
+  "page_count": 47588,
+  "freelist_count": 0,
+  "integrity": "ok",
+  "rows": {
+   "ci_sessions": 0,
+   "corr": 298137,
+   "experiment": 13,
+   "experiment_sample": 371,
+   "gene": 3599,
+   "genelist": 7362,
+   "genelist_gene": 129884,
+   "go": 2082,
+   "go_gene": 55628,
+   "motif": 21848,
+   "operon": 423,
+   "operon_gene": 993,
+   "promoter": 3598,
+   "promoter_motif": 1640269,
+   "sample": 371,
+   "sample_gene": 1142309
+  },
+  "indexes": [
+   "idx_ci_sessions_last_activity_idx",
+   "idx_corr_gene2_id",
+   "idx_genelist_gene_gene_id",
+   "idx_genelist_gene_list_id",
+   "idx_go_gene_gene_id",
+   "idx_go_gene_go_id",
+   "idx_motif_nameindex",
+   "idx_operon_gene_gene_id",
+   "idx_promoter_gene_id",
+   "idx_promoter_motif_motif_id",
+   "idx_promoter_motif_promoter_id",
+   "idx_sample_gene_gene_id",
+   "sqlite_autoindex_ci_sessions_1",
+   "sqlite_autoindex_corr_1",
+   "sqlite_autoindex_genelist_1"
+  ],
+  "views": [
+   "coexplist_view",
+   "golist_view",
+   "motiflist_view",
+   "tflist_view"
+  ],
+  "dbstat_top": [
+   [
+    "promoter_motif",
+    63516672
+   ],
+   [
+    "sample_gene",
+    25415680
+   ],
+   [
+    "motif",
+    25133056
+   ],
+   [
+    "idx_promoter_motif_motif_id",
+    18083840
+   ],
+   [
+    "idx_promoter_motif_promoter_id",
+    18042880
+   ],
+   [
+    "idx_sample_gene_gene_id",
+    12566528
+   ],
+   [
+    "corr",
+    7155712
+   ],
+   [
+    "gene",
+    5890048
+   ],
+   [
+    "sqlite_autoindex_corr_1",
+    4153344
+   ],
+   [
+    "idx_corr_gene2_id",
+    3252224
+   ],
+   [
+    "genelist_gene",
+    2916352
+   ],
+   [
+    "idx_genelist_gene_list_id",
+    2637824
+   ],
+   [
+    "promoter",
+    1642496
+   ],
+   [
+    "idx_genelist_gene_gene_id",
+    1404928
+   ],
+   [
+    "go_gene",
+    708608
+   ],
+   [
+    "idx_go_gene_gene_id",
+    585728
+   ],
+   [
+    "idx_go_gene_go_id",
+    581632
+   ],
+   [
+    "idx_motif_nameindex",
+    466944
+   ],
+   [
+    "genelist",
+    299008
+   ],
+   [
+    "go",
+    159744
+   ],
+   [
+    "sqlite_autoindex_genelist_1",
+    151552
+   ],
+   [
+    "idx_promoter_gene_id",
+    40960
+   ],
+   [
+    "sample",
+    24576
+   ],
+   [
+    "operon_gene",
+    20480
+   ],
+   [
+    "sqlite_schema",
+    16384
+   ]
+  ]
+ },
+ "V2_dropped": [
+  "idx_corr_gene1_id",
+  "idx_sample_gene_sample_id",
+  "idx_experiment_sample_sample_id",
+  "idx_experiment_sample_experiment_id",
+  "idx_operon_gene_operon_id"
+ ],
+ "V3": {
+  "bytes": 137232384,
+  "page_size": 4096,
+  "page_count": 33504,
+  "freelist_count": 0,
+  "integrity": "ok",
+  "rows": {
+   "ci_sessions": 0,
+   "corr": 298137,
+   "experiment": 13,
+   "experiment_sample": 371,
+   "gene": 3599,
+   "genelist": 7362,
+   "genelist_gene": 129884,
+   "go": 2082,
+   "go_gene": 55628,
+   "motif": 21848,
+   "operon": 423,
+   "operon_gene": 993,
+   "promoter": 3598,
+   "promoter_motif": 1640269,
+   "sample": 371,
+   "sample_gene": 1142309
+  },
+  "indexes": [
+   "sqlite_autoindex_ci_sessions_1",
+   "sqlite_autoindex_corr_1",
+   "sqlite_autoindex_genelist_1"
+  ],
+  "views": [
+   "coexplist_view",
+   "golist_view",
+   "motiflist_view",
+   "tflist_view"
+  ],
+  "dbstat_top": [
+   [
+    "promoter_motif",
+    63516672
+   ],
+   [
+    "sample_gene",
+    25415680
+   ],
+   [
+    "motif",
+    25133056
+   ],
+   [
+    "corr",
+    7155712
+   ],
+   [
+    "gene",
+    5890048
+   ],
+   [
+    "sqlite_autoindex_corr_1",
+    4153344
+   ],
+   [
+    "genelist_gene",
+    2916352
+   ],
+   [
+    "promoter",
+    1642496
+   ],
+   [
+    "go_gene",
+    708608
+   ],
+   [
+    "genelist",
+    299008
+   ],
+   [
+    "go",
+    159744
+   ],
+   [
+    "sqlite_autoindex_genelist_1",
+    151552
+   ],
+   [
+    "sample",
+    24576
+   ],
+   [
+    "operon_gene",
+    20480
+   ],
+   [
+    "sqlite_schema",
+    12288
+   ],
+   [
+    "operon",
+    12288
+   ],
+   [
+    "sqlite_sequence",
+    4096
+   ],
+   [
+    "sqlite_autoindex_ci_sessions_1",
+    4096
+   ],
+   [
+    "experiment_sample",
+    4096
+   ],
+   [
+    "experiment",
+    4096
+   ],
+   [
+    "ci_sessions",
+    4096
+   ]
+  ]
+ },
+ "V3_dropped": [
+  "idx_motif_nameindex",
+  "idx_corr_gene1_id",
+  "idx_corr_gene2_id",
+  "idx_promoter_motif_promoter_id",
+  "idx_promoter_motif_motif_id",
+  "idx_ci_sessions_last_activity_idx",
+  "idx_operon_gene_gene_id",
+  "idx_operon_gene_operon_id",
+  "idx_go_gene_gene_id",
+  "idx_go_gene_go_id",
+  "idx_sample_gene_sample_id",
+  "idx_sample_gene_gene_id",
+  "idx_promoter_gene_id",
+  "idx_experiment_sample_sample_id",
+  "idx_experiment_sample_experiment_id",
+  "idx_genelist_gene_gene_id",
+  "idx_genelist_gene_list_id"
+ ],
+ "sqlite_version": "3.54.1"
+}

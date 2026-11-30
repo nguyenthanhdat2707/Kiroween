@@ -1,0 +1,556 @@
+{
+ "equation-grapher": {
+  "stage": [
+   780.0,
+   500.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     390,
+     293
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     390,
+     353
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "EG1",
+    "actions": [
+     {
+      "drag": [
+       587,
+       115,
+       587,
+       70
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "EG2",
+    "actions": [
+     {
+      "drag": [
+       682,
+       115,
+       682,
+       145
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "EG3",
+    "actions": [
+     {
+      "click": [
+       630,
+       420
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "estimation": {
+  "stage": [
+   640.0,
+   480.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     320,
+     283
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     320,
+     343
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "ES1",
+    "actions": [
+     {
+      "click": [
+       50,
+       57
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "ES2",
+    "actions": [
+     {
+      "click": [
+       70,
+       432
+      ],
+      "after": 300
+     },
+     {
+      "type": "5"
+     },
+     {
+      "click": [
+       163,
+       432
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "ES3",
+    "actions": [
+     {
+      "click": [
+       556,
+       392
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "lunar-lander": {
+  "stage": [
+   800.0,
+   600.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     400,
+     343
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     400,
+     403
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "LL1",
+    "actions": [
+     {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "vk": 38,
+      "after": 150
+     },
+     {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "vk": 38,
+      "after": 150
+     },
+     {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "vk": 38,
+      "after": 150
+     },
+     {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "vk": 38,
+      "after": 150
+     },
+     {
+      "key": "ArrowUp",
+      "code": "ArrowUp",
+      "vk": 38,
+      "after": 150
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "LL2",
+    "actions": [
+     {
+      "click": [
+       692,
+       401
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "LL3",
+    "actions": [
+     {
+      "click": [
+       760,
+       582
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "mass-spring-lab": {
+  "stage": [
+   720.0,
+   500.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     360,
+     293
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     360,
+     353
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "MS1",
+    "actions": [
+     {
+      "drag": [
+       190,
+       420,
+       215,
+       215
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "MS2",
+    "actions": [
+     {
+      "click": [
+       619,
+       296
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "MS3",
+    "actions": [
+     {
+      "click": [
+       532,
+       369
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "normal-modes": {
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     120,
+     74
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     120,
+     134
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "NM1",
+    "actions": [
+     {
+      "drag": [
+       107,
+       100,
+       107,
+       60
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "NM2",
+    "actions": [
+     {
+      "click": [
+       462,
+       44
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "NM3",
+    "actions": [
+     {
+      "drag": [
+       136,
+       265,
+       136,
+       225
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "radiating-charge": {
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     120,
+     74
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     120,
+     134
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "RC1",
+    "actions": [
+     {
+      "drag": [
+       250,
+       187,
+       150,
+       187
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RC2",
+    "actions": [
+     {
+      "click": [
+       411,
+       113
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RC3",
+    "actions": [
+     {
+      "click": [
+       406,
+       173
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "resonance": {
+  "stage": [
+   500.0,
+   375.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     60,
+     60
+    ],
+    "after": 800
+   }
+  ],
+  "tasks": [
+   {
+    "id": "RS1",
+    "actions": [
+     {
+      "drag": [
+       410,
+       66,
+       450,
+       66
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RS2",
+    "actions": [
+     {
+      "drag": [
+       260,
+       292,
+       300,
+       292
+      ],
+      "steps": 20
+     }
+    ],
+    "wait_ms": 1500
+   },
+   {
+    "id": "RS3",
+    "actions": [
+     {
+      "click": [
+       435,
+       267
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ },
+ "stern-gerlach": {
+  "stage": [
+   800.0,
+   640.0
+  ],
+  "boot_ms": 15000,
+  "setup": [
+   {
+    "click": [
+     400,
+     363
+    ],
+    "after": 800
+   },
+   {
+    "click": [
+     400,
+     423
+    ],
+    "after": 1500
+   }
+  ],
+  "tasks": [
+   {
+    "id": "SG1",
+    "actions": [
+     {
+      "click": [
+       91,
+       313
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 3000
+   },
+   {
+    "id": "SG2",
+    "actions": [
+     {
+      "click": [
+       76,
+       348
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 4000
+   },
+   {
+    "id": "SG3",
+    "actions": [
+     {
+      "click": [
+       339,
+       98
+      ],
+      "after": 300
+     }
+    ],
+    "wait_ms": 1500
+   }
+  ]
+ }
+}

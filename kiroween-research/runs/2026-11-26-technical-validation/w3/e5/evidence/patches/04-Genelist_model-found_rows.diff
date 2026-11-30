@@ -1,0 +1,28 @@
+--- orig/application/models/Genelist_model.php	2026-11-26 12:54:48.187538452 +0700
++++ www/application/models/Genelist_model.php	2026-11-26 13:24:18.662455315 +0700
+@@ -14,7 +14,7 @@
+ 		}
+ 
+ 		// Continue with the standard datatable
+-		$this->db->select("SQL_CALC_FOUND_ROWS " . implode(", ", $aoColumns) . 
++		$this->db->select(implode(", ", $aoColumns) . 
+ 				", CONCAT('<button class=\"load-list\" id=\"', name, '\">Load</button>')", FALSE)
+ 			->from($view);
+ 
+@@ -62,6 +62,7 @@
+ 		}
+ 
+ 		// Pagination
++		$found_rows_sql = $this->db->get_compiled_select('', FALSE);
+ 		$sLimit = $this->input->post('iDisplayStart');
+ 		$sLength = $this->input->post('iDisplayLength');
+ 		if ($sLimit !== FALSE && $sLength != '-1') {
+@@ -73,7 +74,7 @@
+ 		$res = $query->result_array();
+ 
+ 		// Get the counts
+-		$query = $this->db->select('FOUND_ROWS() as `found_rows`', FALSE)->get();
++		$query = $this->db->query('SELECT COUNT(*) AS found_rows FROM (' . $found_rows_sql . ') AS t');
+ 		$iFilteredTotalTmp = $query->row_array();
+ 		$iFilteredTotal = $iFilteredTotalTmp['found_rows'];
+ 		$iTotal = $this->db->count_all_results($view);

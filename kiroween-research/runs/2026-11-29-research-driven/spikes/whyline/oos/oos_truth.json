@@ -1,0 +1,23 @@
+{
+ "O1_mutation_no_render": {
+  "element": "#theme-toggle",
+  "accept": [
+   "app.js:65"
+  ],
+  "change": "app.js: setState({ theme: state.theme === 'light' ? 'dark' : 'light' }); -> state.theme = state.theme === 'light' ? 'dark' : 'light';"
+ },
+ "O2_disabled_button": {
+  "element": "#add-task",
+  "accept": [
+   "index.html:20"
+  ],
+  "change": "index.html: <button id=\"add-task\">Add task</button> -> <button id=\"add-task\" disabled>Add task</button>"
+ },
+ "O3_wrong_event_type": {
+  "element": "#add-task",
+  "accept": [
+   "app.js:70"
+  ],
+  "change": "app.js: $('#add-task').addEventListener('click', () => { -> $('#add-task').addEventListener('submit', () => {"
+ }
+}

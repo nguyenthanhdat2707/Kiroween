@@ -1,0 +1,196 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+Tôi bắt đầu bằng việc đọc ghi chú cuộc thi, chỉ mục tài liệu Kiro đã lưu và trang luật hiện tại.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+Trang luật trả về 403. Tôi sẽ thử các URL Devpost khác, đọc phần còn lại của chỉ mục tài liệu và lấy các trang Kiro quan trọng.
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+[tool] status: Failed: Fetch URL
+Devpost bloquea `web_fetch` con 403. Voy a cargar la herramienta de búsqueda web como alternativa y probar si los docs de Kiro guardados localmente existen.
+[tool] Read File
+[tool] status: InProgress
+[tool] Tool Load
+[tool] status: Completed
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+Voy a obtener en paralelo las páginas de Kiro más relevantes y buscar la regla de Devpost por otra vía.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+La página de reglas sigue sin ser accesible. Voy a buscar fragmentos de texto de las reglas y descripciones de los bonus.
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Voy a leer las fuentes secundarias que citan las reglas: la lista de lectura de AWS, el post de Ghost Foreman (app de Crew) y el post del Bonus Blog Prize.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+Ya tengo un resumen secundario de las reglas desde AWS Builder Center. Ahora verifico los docs de modelos y multiplicadores, autenticación, harness, Crew y Task Runner.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Sigo con permisos, sandbox, workflows, cloud sessions, specs avanzados, hooks y Crew.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Quedan agentes personalizados, skills, powers, goal, ACP y los requisitos de instalación y seguridad de Crew.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Hago una última búsqueda para verificar el texto de reglas sobre cómo se evalúa el uso de Kiro y los criterios del bonus de Crew.
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+Tôi đã có đủ nguồn. Bây giờ ghi báo cáo.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã ghi báo cáo vào `RUN/k0/kiro-strategy.md`, gồm mục 1 đến 5 và mục `failures`. Chưa có phần nào được chạy thử, vì tôi không có shell.
+
+**Điểm hạn chế chính:** `web_fetch` bị Devpost chặn (HTTP 403) ở `/rules`, trang chủ và `/details/credit-info`, nên tôi không đọc lại được Official Rules hôm nay. Mục 1 dựa trên ghi chú của team (`competition/rules.md`) và bản tin AWS Builder Center ngày 1/11, đều được đánh dấu là xác minh gián tiếp. Tôi không biết điều kiện chi tiết của Best Kiro Crew App và Bonus Blog. Bản tin AWS còn nêu thêm giải Best Demo ($1.000), vốn chưa có trong ghi chú 27/11. Coordinator cần mở https://kiroween.devpost.com/rules bằng trình duyệt để chốt các điểm này.
+
+**Kết luận chính:**
+- **Luật:** `/.kiro` ở gốc repo công khai, video dưới 3 phút và bài viết về cách dùng Kiro là bắt buộc. Luật không nêu ngưỡng tối thiểu về số tính năng Kiro.
+- **Cách chấm:** cách dùng Kiro nằm trong tiêu chí Technological Implementation, chiếm 20% điểm. Giám khảo muốn thấy specs, steering và hooks, nhưng cũng ưa sự đơn giản.
+- **Nên dùng:**
+  - specs có Analyze Requirements,
+  - steering về kỷ luật bằng chứng,
+  - hooks đã tự kiểm tra là có chạy,
+  - permissions,
+  - một agent reviewer chỉ đọc.
+- **Chỉ trang trí:** powers tự tạo, bots, các MCP server không liên quan, workflow nhiều agent đóng vai, và dựng lại spec sau khi code xong.
+- **Chi phí:** hệ số credits từ 0,05x đến 7,2x. Sonnet 5.5 là 1,3x, Opus 5.5 là 2,0x, Haiku 5.5 là 0,06x. Task Runner, Workflows và sub-agent nhân số session. Các mô hình preview nên tránh.
+- **Phiên bản:** headless cục bộ mặc định chạy V2, nên phải ghi `--v3`. PBT tích hợp spec chỉ có ở IDE.
+- **Gói trả phí:** API key, Kiro Web và cloud sessions cần gói Pro trở lên. Tôi không biết 4.000 credits thưởng có mở các tính năng này không; cần kiểm tra ở app.kiro.dev.
+
+Phần Kindle chưa kiểm tra vì ngoài phạm vi của k0. Mục 5 chỉ có giả thuyết về Crew app và về giao diện thiết bị cũ nối với agent hiện đại.

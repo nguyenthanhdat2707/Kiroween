@@ -1,0 +1,12 @@
+# CX · Tín hiệu sớm · 30/11/2026
+
+| Nhãn | Tín hiệu |
+|---|---|
+| **ĐÃ XÁC MINH** | Log H4 hiện có **89** record `src === 'voice'`, đều `reject/not-calibrated-sound`. Có 35 burst >400 ms, 15 trong khoảng 1–5 giây, 2 có đúng 10 ms pre-silence, 56 có pre-silence hữu hạn <300 ms. Khác số 86 và mô tả “đa số” trong brief. Log không có PCM/F0 để xác định loại âm. Nguồn `docs/experiments/h4/h4-log-2026-11-30T05-02-00-289Z.json`, `candidates`, 30/11. |
+| **TRẢI NGHIỆM NGƯỜI DÙNG** | Chủ dự án báo mưa trong lần thử đầu. Điều kiện cần lặp lại để kiểm bộ lọc. Nguồn `coordinator/owner-note-rain.md`, 30/11. |
+| **ĐÃ XÁC MINH** | H4 tính dB từ frame đã pre-emphasis 0,97. Mic/context 48/16 kHz trong log. `A.lastOpenT` phục vụ cả pre-silence và veto Nghỉ giọng. Dùng `jawOpen` cho `ah`, còn `ee/oo` có đường stretch/pucker. Nguồn `docs/experiments/h4/{app.js,vj-core.js}`, `onAudioFrame`, `Framer`, `mouthCheck`, `jawStep`, 30/11. |
+| **ĐÃ XÁC MINH** | Pitchfinder YIN mang header GPL-3.0-or-later từ aubio. Frame 400 bị cắt xuống 256 rồi yinBuffer chỉ còn 128 lag slots, hụt mốc 200 mẫu của 80 Hz. [Nguồn YIN của pitchfinder](https://github.com/peterkhayes/pitchfinder/blob/master/src/detectors/yin.ts), 30/11. |
+| **SUY LUẬN** | Tách cổng âm thanh khỏi cổng hợp nhất. Chỉ `ah` cần đỉnh hàm. Giữ veto Nghỉ giọng dựa vào âm thanh độc lập, kiểm riêng lúc đọc. Âm quạt có thể có thành phần tuần hoàn. Lời thoại và tiếng loa cũng có F0, nên voicing không chứng minh ý định. |
+| **GIẢ THUYẾT** | Dùng MPM/NSDF trên PCM trước pre-emphasis với lags có giới hạn, giữ spectral flatness ở chế độ chẩn đoán trước. Dùng phân vị dB trượt với cửa sổ theo thời gian và loại tiếng tuần hoàn khi học nền. Giữ cổng thời lượng, posterior và hợp nhất mặt sẵn có. [McLeod/Wyvill §4–5](https://quod.lib.umich.edu/cgi/p/pod/dod-idx/smarter-way-to-find-pitch.pdf?c=icmc%3Bidno%3Dbbp2372.2005.107%3Bformat%3Dpdf) · [WebRTC QuantileNoiseEstimator](https://webrtc.googlesource.com/src/+/refs/heads/main/modules/audio_processing/ns/quantile_noise_estimator.cc), 30/11. |
+
+**Bổ sung sau khi đọc mã nguồn.** Chọn YIN giới hạn lag của Tokk (MIT) cho lượt H4 đầu. Pitchy snapshot đã đọc là 0BSD, dựa trên FFT1024 ở 400 mẫu. `clarityThreshold=0.9` của Pitchy là tỷ lệ chọn đỉnh nội bộ. So sánh chi tiết và probe 25/40 ms nằm trong `findings.md`. [Tokk `yin()`](https://github.com/subniin/tokk/blob/c8d9290f1191bd69a1d03f73bc00bfbadfe5dca3/core/continuous/pitch.ts#L222) · [Pitchy package](https://github.com/ianprime0509/pitchy/blob/d41851e038d05be4352245a4de414997b507cc53/package.json#L46), 30/11.

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc Solution Đề Xuất: K3a (Synergy Serverless) + BagIt E2 + Cách ly M1",
+    "subtitle": "Chạy backend CodeIgniter gốc trong trình duyệt không cần server sống",
+    "quality_profile": "showcase",
+    "output": ".archify/architecture-k3a-solution-20261126-210300/k3a-solution.html"
+  },
+  "components": [
+    { "id": "src_orig", "type": "external", "label": "Synergy & Zenodo", "sublabel": "PHP 5 + MariaDB 151 MB", "tag": "MIT + CC-BY-4.0", "pos": [40, 70], "size": [155, 64] },
+    { "id": "db_conv", "type": "backend", "label": "mysql2sqlite + VIEW", "sublabel": "16 bảng + 4 VIEW tay", "pos": [290, 70], "size": [160, 64] },
+    { "id": "code_patch", "type": "backend", "label": "Vá 8 hunk + 2 config", "sublabel": "sqlite3 · regexp · COUNT", "pos": [550, 70], "size": [165, 64] },
+    { "id": "bagit", "type": "database", "label": "Gói BagIt 1.0 (E2)", "sublabel": "sha256 + RESTORE.md", "pos": [820, 70], "size": [165, 64] },
+    { "id": "bwrap", "type": "security", "label": "Sandbox M1 (bwrap)", "sublabel": "--unshare-all · 0 mạng", "pos": [550, 230], "size": [165, 64] },
+    { "id": "static_host", "type": "cloud", "label": "Static Store (CORS)", "sublabel": "227,3 MB · 0 server PHP", "pos": [820, 230], "size": [165, 64] },
+    { "id": "user", "type": "external", "label": "Người dùng", "sublabel": "Trình duyệt (Chromium)", "pos": [40, 390], "size": [155, 64] },
+    { "id": "ci_app", "type": "frontend", "label": "CodeIgniter 3.0-dev", "sublabel": "UI Cytoscape & DataTables", "pos": [290, 390], "size": [160, 64] },
+    { "id": "php_wasm", "type": "backend", "label": "php-wasm 7.4.33", "sublabel": "13,7 MB · boot 3,02 s", "pos": [550, 390], "size": [165, 64] },
+    { "id": "sqlite_vfs", "type": "database", "label": "SQLite VFS (211 MB)", "sublabel": "3,31M dòng · 1,72 GB RSS", "pos": [820, 390], "size": [165, 64] },
+    { "id": "fidelity", "type": "security", "label": "Thẻ độ trung thực", "sublabel": "8 hunk · Python 2 = lost", "pos": [290, 530], "size": [160, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Chuẩn bị & Đóng gói Offline (trước phát hành)", "wraps": ["db_conv", "code_patch", "bagit"] },
+    { "kind": "security-group", "label": "Thực thi phía Trình duyệt (Client-Side Zero-Server)", "wraps": ["ci_app", "php_wasm", "sqlite_vfs", "fidelity"] }
+  ],
+  "connections": [
+    { "id": "orig_to_conv", "from": "src_orig", "to": "db_conv", "label": "151 MB" },
+    { "id": "conv_to_patch", "from": "db_conv", "to": "code_patch", "label": "211 MB" },
+    { "id": "patch_to_bag", "from": "code_patch", "to": "bagit", "label": "đóng gói" },
+    { "id": "bag_to_static", "from": "bagit", "to": "static_host", "label": "phát tĩnh", "fromSide": "bottom", "toSide": "top", "labelDy": 62 },
+    { "id": "patch_to_bwrap", "from": "code_patch", "to": "bwrap", "label": "kiểm thử", "variant": "security", "fromSide": "bottom", "toSide": "top", "labelDy": 62 },
+    { "id": "bwrap_to_php", "from": "bwrap", "to": "php_wasm", "label": "cô lập", "variant": "security", "fromSide": "bottom", "toSide": "top", "labelDy": 62 },
+    { "id": "static_to_sqlite", "from": "static_host", "to": "sqlite_vfs", "label": "tải DB", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelDy": 62 },
+    { "id": "user_to_ci", "from": "user", "to": "ci_app", "label": "HTTP", "variant": "emphasis" },
+    { "id": "ci_to_php", "from": "ci_app", "to": "php_wasm", "label": "index.php", "variant": "emphasis" },
+    { "id": "php_to_sqlite", "from": "php_wasm", "to": "sqlite_vfs", "label": "sqlite3", "variant": "emphasis" },
+    { "id": "ci_to_fidelity", "from": "ci_app", "to": "fidelity", "label": "metadata", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelDy": 54 }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Xử lý bẫy chuyển đổi (E5)",
+      "items": [
+        "mysql2sqlite bỏ ngầm 4 VIEW -> phải tạo lại bằng tay",
+        "Backtick git describe làm php-wasm treo -> thay 'v1.0.0'",
+        "Đăng ký regexp() PCRE và đổi FOUND_ROWS() sang COUNT(*)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Đóng gói & Phục hồi (E2)",
+      "items": [
+        "BagIt 1.0 bảo đảm người lạ mở lại được không cần server gốc",
+        "Cần vá 6 lỗi RESTORE.md (bwrap/tar/diff, tmpfs, GUI)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Đánh đổi cần chốt ở D2",
+      "items": [
+        "Full DB 211 MB (tổng tải 227,3 MB) khiến Chrome ăn 1,72 GB RSS",
+        "Tính năng phụ Python 2.7 / MEME bị mất (ghi nhận trên Thẻ)"
+      ]
+    }
+  ]
+}

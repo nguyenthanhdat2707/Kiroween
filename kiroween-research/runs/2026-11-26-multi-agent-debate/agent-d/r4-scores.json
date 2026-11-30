@@ -1,0 +1,655 @@
+{
+  "A": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Synergy có task chạy nhưng chưa có nhu cầu người dùng; V4 là DESK (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 4.25,
+      "reason": "V2 gzip đã chạy và giữ oracle; restore Synergy và quyền phân phối còn mở (D-C44–45).",
+      "claim_ids": [
+        "D-C44"
+      ],
+      "evidence_refs": [
+        "agent-c/r3-evidence/measure-log.jsonl",
+        "agent-c/r3-evidence/variants.json",
+        "agent-c/r3-evidence/licences.json",
+        "agent-c/r3-v2-report.md",
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "reusability": {
+      "score": 1,
+      "reason": "Mục tiêu chỉ Synergy; không nhận kết quả Kant làm chức năng A (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3.25,
+      "reason": "Runtime có sẵn; oracle/packaging giúp tái lập nhưng E2 Synergy chưa kiểm (D-C43,47).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 4
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Năm tiêu chí chính thức ngang nhau; A dành nguồn lực cho Design/Presentation, Kiro chứng minh lúc build (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 4.5,
+      "reason": "Phạm vi nhỏ; V2 bỏ nút thắt Git thường nhưng RAM/giấy phép và restore vẫn tốn công (D-C44–45).",
+      "claim_ids": [
+        "D-C44"
+      ],
+      "evidence_refs": [
+        "agent-c/r3-evidence/measure-log.jsonl",
+        "agent-c/r3-evidence/variants.json",
+        "agent-c/r3-evidence/licences.json",
+        "agent-c/r3-v2-report.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không AI trong sản phẩm theo định nghĩa A (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 3.1375,
+    "weighted_total_excl_ai": 3.30263
+  },
+  "B": {
+    "practical_value": {
+      "score": 2.25,
+      "reason": "Không có bằng chứng custodian cần ba chiến lược; menu không đo giá trị task (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 2.75,
+      "reason": "V1 tăng tin cậy PHP; chưa đo tích hợp K1/K3b và package chung (D-C42–43).",
+      "claim_ids": [
+        "D-C42"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Interface chung khả dĩ; n=2 PHP không chứng minh tái dùng cross-strategy (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3,
+      "reason": "Engine cũ đã có; rule tái lập nhưng validator khác miền chưa xây (D-C43,47).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 3.5
+    },
+    "hackathon_fit": {
+      "score": 2.5,
+      "reason": "Impact thiếu demand; nhiều nhánh làm loãng Design và Presentation; Kiro vẫn phải chứng minh (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 2,
+      "reason": "Ba adapter và test không được giải quyết bằng V1/V2 (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Option B không AI; không cộng điểm Kiro build vào AI runtime (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 2.475,
+    "weighted_total_excl_ai": 2.60526
+  },
+  "C": {
+    "practical_value": {
+      "score": 2.25,
+      "reason": "V4 không chứng minh người dùng cần orchestration AI; task chưa xác nhận (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 2.25,
+      "reason": "V1 chỉ sửa plumbing có operator; AI discovery/router chưa đo (D-C42–43,49).",
+      "claim_ids": [
+        "D-C42"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Khả năng trên danh nghĩa; chưa kiểm nhiều chiến lược với intake mù (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 2.75,
+      "reason": "Liên kết AI+evidence có tiềm năng; oracle/common-mode và proposal biến thiên còn mở (D-C43,49).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ],
+      "originality_score": 3,
+      "reproducibility_score": 2.5
+    },
+    "hackathon_fit": {
+      "score": 2.5,
+      "reason": "AI có thể hấp dẫn nhưng không thay Impact/Design/Presentation và Kiro usage có chứng cứ (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 1.5,
+      "reason": "Thêm model, review, evaluation vào ba adapter trước hạn (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Đề xuất patch/oracle có tiềm năng nhưng chưa ablation, chỉ cho 1/5 (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 2.3375,
+    "weighted_total_excl_ai": 2.40789
+  },
+  "D": {
+    "practical_value": {
+      "score": 1.5,
+      "reason": "Chưa có nhu cầu tự trị; sai giá trị/rights có thể gây false-preserved (D-C46,49).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 1.5,
+      "reason": "V1 thất bại ban đầu và cần chẩn đoán; không kiểm agent end-to-end mù (D-C42–43).",
+      "claim_ids": [
+        "D-C42"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Linh hoạt lý thuyết, chưa có tỷ lệ thành công corpus (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 2,
+      "reason": "Agent migration không mới; không có quy trình tự trị tái lập được kiểm (D-C43,49).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 1.5
+    },
+    "hackathon_fit": {
+      "score": 1.5,
+      "reason": "Rủi ro demo/verification cao; AI usage không đồng nghĩa Kiro/Design tốt (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 1,
+      "reason": "Thiếu benchmark chi phí retry và quyền hạn trước deadline (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "AI chịu tải nhưng chưa chứng minh lợi ích ròng hơn operator+recipe (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 1.575,
+    "weighted_total_excl_ai": 1.60526
+  },
+  "E1": {
+    "practical_value": {
+      "score": 2.5,
+      "reason": "Fallback mặc định có thể đổi objective; V4 chỉ chỉ ra counterexample bàn giấy (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 3.5,
+      "reason": "Plumbing PHP dùng lại qua V1; fallback và restore chưa thử trên Synergy (D-C42–43).",
+      "claim_ids": [
+        "D-C42"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Hai kiến trúc PHP hỗ trợ cơ chế; không bảo đảm toàn lớp app (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3,
+      "reason": "Ghép ladder ít mới; deterministic core giúp replay, semantic loss chưa kiểm đủ (D-C46–47).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 3.5
+    },
+    "hackathon_fit": {
+      "score": 3.25,
+      "reason": "Luồng tương đối rõ nhưng thang fidelity dễ trình bày quá mức; Kiro/Design/Presentation vẫn cần làm (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 3,
+      "reason": "Một stack tiết kiệm hơn B; vẫn thêm K3b adapter và validator chưa đo (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Lõi E1 được chấm không có model runtime; không tự thêm AI tùy chọn (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 2.8875,
+    "weighted_total_excl_ai": 3.03947
+  },
+  "E1+": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Value contract ngăn claim quá mức theo logic; chưa có operator xác nhận lợi ích (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 3.25,
+      "reason": "Cổng luật khả thi; value judgement, K3b và restore chưa thực nghiệm (D-C43,46).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff",
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Task contract có thể dùng chung, nhưng profiles V4 không là ground truth người dùng (D-C46).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3.375,
+      "reason": "Nối value-task-loss có ích; policy DESK chưa chứng minh originality hay hiệu quả (D-C46–47).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ],
+      "originality_score": 3.25,
+      "reproducibility_score": 3.5
+    },
+    "hackathon_fit": {
+      "score": 3.5,
+      "reason": "Dễ kể chuyện giữ đúng task; Impact còn thiếu; Kiro build phải cùng UX/Design/Presentation (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 2.75,
+      "reason": "Thêm nhánh direct K3b và request workflow hơn RW, cần ngân sách domain review (D-C46,48).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Human declares value + deterministic gates; không AI trong option được chấm (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 3.00625,
+    "weighted_total_excl_ai": 3.16447
+  },
+  "RW": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Có task cụ thể và evidence workflow, chưa chứng minh operator dùng lặp (D-C46,48).",
+      "claim_ids": [
+        "D-C46"
+      ],
+      "evidence_refs": [
+        "agent-b/r3-v4-prereg.md",
+        "agent-b/r3-evidence/v4-value-profiles.json",
+        "agent-b/r3-evidence/v4-eval-results.json"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 4,
+      "reason": "V1 hỗ trợ cùng adapter PHP với hai recipe; V2 ship candidate; chưa đạt E2/rights gate (D-C42–45).",
+      "claim_ids": [
+        "D-C42"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff",
+        "agent-c/r3-evidence/measure-log.jsonl",
+        "agent-c/r3-evidence/variants.json",
+        "agent-c/r3-evidence/licences.json",
+        "agent-c/r3-v2-report.md"
+      ]
+    },
+    "reusability": {
+      "score": 2.5,
+      "reason": "Recipe versioned tái dùng có căn cứ n=2; chọn route/ground truth còn thủ công (D-C43).",
+      "claim_ids": [
+        "D-C43"
+      ],
+      "evidence_refs": [
+        "agent-a/r3-evidence/a-baseline-dsn-evaluation.json",
+        "agent-a/r3-evidence/a-sapi-only-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r1-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r2-evaluation.json",
+        "agent-a/r3-evidence/a-patched-r3-evaluation.json",
+        "agent-a/r3-evidence/a-db-verify.json",
+        "agent-a/r3-evidence/kant-app.diff",
+        "agent-a/r3-evidence/harness-sapi.diff"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3.5,
+      "reason": "Task→patch→loss→restore có khác biệt hẹp; harness/hash dễ replay, chưa product test (D-C47–48).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "agent-d/r2-critique.md",
+        "agent-a/r3-v1-report.md"
+      ],
+      "originality_score": 3,
+      "reproducibility_score": 4
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Scope gọn bảo vệ Design/Presentation; Kiro build có evidence, Impact vẫn thiếu người dùng (D-C47).",
+      "claim_ids": [
+        "D-C47"
+      ],
+      "evidence_refs": [
+        "RES/competition/rules.md",
+        "agent-d/r1-report.md#D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 4,
+      "reason": "Không xây ba runtime/router; nhận upfront operator work và gate restore (D-C48).",
+      "claim_ids": [
+        "D-C48"
+      ],
+      "evidence_refs": [
+        "agent-d/r2-critique.md",
+        "agent-a/r3-v1-report.md"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không model runtime; dùng Kiro trong phát triển không được tính AI product (D-C49).",
+      "claim_ids": [
+        "D-C49"
+      ],
+      "evidence_refs": [
+        "coordinator/r3-evidence.md",
+        "agent-d/r3-v1-prereg.md"
+      ]
+    },
+    "weighted_total": 3.3,
+    "weighted_total_excl_ai": 3.47368
+  }
+}

@@ -1,0 +1,13 @@
+--- orig/application/config/database.php	2026-11-26 12:54:48.183515736 +0700
++++ www/application/config/database.php	2026-11-26 12:55:03.243974997 +0700
+@@ -93,8 +93,8 @@
+ 	'hostname' => 'localhost',
+ 	'username' => '',
+ 	'password' => '',
+-	'database' => '',
+-	'dbdriver' => 'mysqli',
++	'database' => '/db/synergy.db',
++	'dbdriver' => 'sqlite3',
+ 	'dbprefix' => '',
+ 	'pconnect' => TRUE,
+ 	'db_debug' => TRUE,

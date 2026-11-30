@@ -1,0 +1,28 @@
+--- source/src_package/config.php
++++ www/config.php
+@@ -1,5 +1,5 @@
+ <?php
+-	$sql = new PDO('mysql:host=localhost;dbname=[dbname]', '[dbuser]', '[dbpw]');
++	$sql = new PDO('sqlite:/db/kant.db');
+ 	$multibyte = false;
+ 	$replacearr = array(".",",","!","?",'"');
+ 	$punctarr = array(".",",","!","?",'"');
+--- source/src_package/functions.php
++++ www/functions.php
+@@ -1,4 +1,16 @@
+ <?php
++if (!function_exists('str_contains')) {
++	function str_contains($haystack, $needle) {
++		return $needle === '' || strpos((string)$haystack, (string)$needle) !== false;
++	}
++}
++if (!function_exists('str_ends_with')) {
++	function str_ends_with($haystack, $needle) {
++		$haystack = (string)$haystack;
++		$needle = (string)$needle;
++		return $needle === '' || substr($haystack, -strlen($needle)) === $needle;
++	}
++}
+ function autocomplete($urn){
+ 	global $sql;
+ 	global $binary;

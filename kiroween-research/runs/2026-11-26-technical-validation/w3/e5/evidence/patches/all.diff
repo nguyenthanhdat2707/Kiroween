@@ -1,0 +1,107 @@
+diff -ruN orig/application/config/config.php www/application/config/config.php
+--- orig/application/config/config.php	2026-11-26 12:54:48.183515736 +0700
++++ www/application/config/config.php	2026-11-26 12:55:06.423894897 +0700
+@@ -40,7 +40,7 @@
+ | path to your installation.
+ |
+ */
+-$config['base_url']	= '';
++$config['base_url']	= 'http://127.0.0.1:8765/www/';
+ 
+ /*
+ |--------------------------------------------------------------------------
+diff -ruN orig/application/config/database.php www/application/config/database.php
+--- orig/application/config/database.php	2026-11-26 12:54:48.183515736 +0700
++++ www/application/config/database.php	2026-11-26 12:55:03.243974997 +0700
+@@ -93,8 +93,8 @@
+ 	'hostname' => 'localhost',
+ 	'username' => '',
+ 	'password' => '',
+-	'database' => '',
+-	'dbdriver' => 'mysqli',
++	'database' => '/db/synergy.db',
++	'dbdriver' => 'sqlite3',
+ 	'dbprefix' => '',
+ 	'pconnect' => TRUE,
+ 	'db_debug' => TRUE,
+diff -ruN orig/application/core/MY_Controller.php www/application/core/MY_Controller.php
+--- orig/application/core/MY_Controller.php	2026-11-26 12:54:48.186074652 +0700
++++ www/application/core/MY_Controller.php	2026-11-26 13:24:37.457179882 +0700
+@@ -4,6 +4,7 @@
+ 
+     public function __construct() {
+         parent::__construct();
++        $this->db->conn_id->createFunction('regexp', function ($p, $v) { return preg_match('/' . str_replace('/', '\/', $p) . '/i', $v); }, 2);
+     }
+ 
+     public function get_head_data($current_pane='', $title_prefix='', 
+diff -ruN orig/application/models/Genelist_model.php www/application/models/Genelist_model.php
+--- orig/application/models/Genelist_model.php	2026-11-26 12:54:48.187538452 +0700
++++ www/application/models/Genelist_model.php	2026-11-26 13:24:18.662455315 +0700
+@@ -14,7 +14,7 @@
+ 		}
+ 
+ 		// Continue with the standard datatable
+-		$this->db->select("SQL_CALC_FOUND_ROWS " . implode(", ", $aoColumns) . 
++		$this->db->select(implode(", ", $aoColumns) . 
+ 				", CONCAT('<button class=\"load-list\" id=\"', name, '\">Load</button>')", FALSE)
+ 			->from($view);
+ 
+@@ -62,6 +62,7 @@
+ 		}
+ 
+ 		// Pagination
++		$found_rows_sql = $this->db->get_compiled_select('', FALSE);
+ 		$sLimit = $this->input->post('iDisplayStart');
+ 		$sLength = $this->input->post('iDisplayLength');
+ 		if ($sLimit !== FALSE && $sLength != '-1') {
+@@ -73,7 +74,7 @@
+ 		$res = $query->result_array();
+ 
+ 		// Get the counts
+-		$query = $this->db->select('FOUND_ROWS() as `found_rows`', FALSE)->get();
++		$query = $this->db->query('SELECT COUNT(*) AS found_rows FROM (' . $found_rows_sql . ') AS t');
+ 		$iFilteredTotalTmp = $query->row_array();
+ 		$iFilteredTotal = $iFilteredTotalTmp['found_rows'];
+ 		$iTotal = $this->db->count_all_results($view);
+diff -ruN orig/application/models/Gene_model.php www/application/models/Gene_model.php
+--- orig/application/models/Gene_model.php	2026-11-26 12:54:48.187538452 +0700
++++ www/application/models/Gene_model.php	2026-11-26 13:24:11.432561332 +0700
+@@ -38,7 +38,7 @@
+ 		}
+ 
+ 		// Continue with the standard datatable
+-		$this->db->select("SQL_CALC_FOUND_ROWS
++		$this->db->select("
+ 						   CONCAT('<input type=\"checkbox\" id=\"',g.id,'\" />') AS `checkbox`,
+ 						   CONCAT('<a href=\"gene/details/', g.orf_id, '\">', g.orf_id, '</a>'),
+ 						   g.refseq_id, CONCAT('<i>', g.symbol, '</i>'), g.definition, g.category,
+@@ -71,6 +71,7 @@
+ 		}
+ 
+ 		// Pagination
++		$found_rows_sql = $this->db->get_compiled_select('', FALSE);
+ 		$sLimit = $this->input->post('iDisplayStart');
+ 		$sLength = $this->input->post('iDisplayLength');
+ 		if ($sLimit !== FALSE && $sLength != '-1') {
+@@ -82,7 +83,7 @@
+ 		$res = $query->result_array();
+ 
+ 		// Get the counts
+-		$query = $this->db->select('FOUND_ROWS() as `found_rows`', FALSE)->get();
++		$query = $this->db->query('SELECT COUNT(*) AS found_rows FROM (' . $found_rows_sql . ') AS t');
+ 		$iFilteredTotalTmp = $query->row_array();
+ 		$iFilteredTotal = $iFilteredTotalTmp['found_rows'];
+ 		$iTotal = $this->db->count_all_results('gene');
+diff -ruN orig/application/views/base/header.php www/application/views/base/header.php
+--- orig/application/views/base/header.php	2026-11-26 12:54:48.188258029 +0700
++++ www/application/views/base/header.php	2026-11-26 13:23:34.075109726 +0700
+@@ -39,7 +39,7 @@
+ 	<div class="wrapper">
+ 		<header class="page-header">
+ 			<h1><span class="italic">Syn</span>ergy</h1>
+-			<div id="synergy-version"><a href="<?php echo base_url("changelog") ?>"><?php echo `git describe`; ?></a></div>
++			<div id="synergy-version"><a href="<?php echo base_url("changelog") ?>"><?php echo 'v1.0.0'; ?></a></div>
+ 			<nav>
+ 				<ul>
+ 					<li>

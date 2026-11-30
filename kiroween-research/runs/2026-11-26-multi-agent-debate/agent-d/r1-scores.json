@@ -1,0 +1,282 @@
+{
+  "A": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Task chạy thật nhưng demand chưa có",
+      "claim_ids": [
+        "D-C5"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 4,
+      "reason": "E5 đã chạy; restore Synergy còn thiếu",
+      "claim_ids": [
+        "D-C1",
+        "D-C4"
+      ]
+    },
+    "reusability": {
+      "score": 1,
+      "reason": "Chỉ n=1",
+      "claim_ids": [
+        "D-C1"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3.25,
+      "reason": "Wasm đã có; E2 cung cấp phương pháp tái lập",
+      "claim_ids": [
+        "D-C12",
+        "D-C4"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 4
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Demo cụ thể; còn thời gian Design/Presentation và chứng cứ Kiro",
+      "claim_ids": [
+        "D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 4,
+      "reason": "Tái dùng cơ chế E5",
+      "claim_ids": [
+        "D-C1"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không AI trong sản phẩm",
+      "claim_ids": [
+        "D-C7"
+      ]
+    },
+    "weighted_total": 60.75,
+    "weighted_total_excl_ai": 63.95
+  },
+  "B": {
+    "practical_value": {
+      "score": 2,
+      "reason": "Chưa chứng minh cần cả ba nhánh",
+      "claim_ids": [
+        "D-C6"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 2.5,
+      "reason": "Ba adapter và validator",
+      "claim_ids": [
+        "D-C6"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Hợp đồng chung có khả năng tái dùng",
+      "claim_ids": [
+        "D-C10"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 2.75,
+      "reason": "Ghép engine ít mới; luật dễ replay",
+      "claim_ids": [
+        "D-C14",
+        "D-C6"
+      ],
+      "originality_score": 2,
+      "reproducibility_score": 3.5
+    },
+    "hackathon_fit": {
+      "score": 2.5,
+      "reason": "Menu dễ loãng trải nghiệm; phải chứng minh Kiro, Design và video end-to-end",
+      "claim_ids": [
+        "D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 2,
+      "reason": "Chi phí ba validator",
+      "claim_ids": [
+        "D-C6"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 0,
+      "reason": "Không AI trong sản phẩm",
+      "claim_ids": [
+        "D-C6"
+      ]
+    },
+    "weighted_total": 46.75,
+    "weighted_total_excl_ai": 49.21
+  },
+  "C": {
+    "practical_value": {
+      "score": 2.5,
+      "reason": "Tiết kiệm công chưa đo",
+      "claim_ids": [
+        "D-C7"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 2,
+      "reason": "Cần thêm patch review và kiểm AI",
+      "claim_ids": [
+        "D-C7"
+      ]
+    },
+    "reusability": {
+      "score": 3,
+      "reason": "Ngoại lệ có khả năng tái dùng",
+      "claim_ids": [
+        "D-C7"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 2.75,
+      "reason": "Nối evidence+AI có thể mới; proposal biến thiên",
+      "claim_ids": [
+        "D-C7"
+      ],
+      "originality_score": 3,
+      "reproducibility_score": 2.5
+    },
+    "hackathon_fit": {
+      "score": 3,
+      "reason": "AI không thay Design/Presentation hay yêu cầu Kiro",
+      "claim_ids": [
+        "D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 2,
+      "reason": "Thêm đánh giá AI",
+      "claim_ids": [
+        "D-C20"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 2,
+      "reason": "Lợi ích chẩn đoán chỉ giả thuyết",
+      "claim_ids": [
+        "D-C7"
+      ]
+    },
+    "weighted_total": 50.25,
+    "weighted_total_excl_ai": 50.79
+  },
+  "D": {
+    "practical_value": {
+      "score": 2,
+      "reason": "Chưa có nhu cầu tự trị",
+      "claim_ids": [
+        "D-C8"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 1,
+      "reason": "Không kiểm mù end-to-end",
+      "claim_ids": [
+        "D-C8"
+      ]
+    },
+    "reusability": {
+      "score": 2,
+      "reason": "Không kiểm soát khả năng tổng quát",
+      "claim_ids": [
+        "D-C8"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 1.75,
+      "reason": "Migration agent đã có; oracle do agent sửa khó tái lập",
+      "claim_ids": [
+        "D-C15",
+        "D-C8"
+      ],
+      "originality_score": 2.5,
+      "reproducibility_score": 1
+    },
+    "hackathon_fit": {
+      "score": 2,
+      "reason": "Demo thiếu ổn định, rủi ro Design/Presentation dù có AI/Kiro",
+      "claim_ids": [
+        "D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 1,
+      "reason": "Retry không chặn, khó kiểm",
+      "claim_ids": [
+        "D-C8"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Tự trị chưa chứng minh tạo giá trị",
+      "claim_ids": [
+        "D-C8"
+      ]
+    },
+    "weighted_total": 32.25,
+    "weighted_total_excl_ai": 32.89
+  },
+  "E": {
+    "practical_value": {
+      "score": 3,
+      "reason": "Bàn giao rõ nhưng demand còn thiếu",
+      "claim_ids": [
+        "D-C9"
+      ]
+    },
+    "technical_feasibility": {
+      "score": 3.5,
+      "reason": "Một recipe cộng gói",
+      "claim_ids": [
+        "D-C19"
+      ]
+    },
+    "reusability": {
+      "score": 2.5,
+      "reason": "Recipe giới hạn có thể tái dùng",
+      "claim_ids": [
+        "D-C18"
+      ]
+    },
+    "originality_reproducibility": {
+      "score": 3.5,
+      "reason": "Task→loss→gói có nét riêng; replay tất định",
+      "claim_ids": [
+        "D-C9",
+        "D-C10"
+      ],
+      "originality_score": 3,
+      "reproducibility_score": 4
+    },
+    "hackathon_fit": {
+      "score": 4,
+      "reason": "Luồng gọn, còn thời gian Design/Presentation và Kiro writeup",
+      "claim_ids": [
+        "D-C16"
+      ]
+    },
+    "mvp_scope_cost": {
+      "score": 3.5,
+      "reason": "Một adapter, phần AI tùy chọn",
+      "claim_ids": [
+        "D-C19"
+      ]
+    },
+    "real_value_of_ai": {
+      "score": 1,
+      "reason": "Chẩn đoán AI tùy chọn chưa đo",
+      "claim_ids": [
+        "D-C9"
+      ]
+    },
+    "weighted_total": 64,
+    "weighted_total_excl_ai": 66.32
+  }
+}

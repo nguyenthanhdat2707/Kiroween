@@ -1,0 +1,183 @@
+{
+  "id": 964813,
+  "authors": [
+    {
+      "id": 13956666,
+      "name": "Gokulakrishna Sudharsan",
+      "url": "https://addons.mozilla.org/en-US/firefox/user/13956666/",
+      "username": "gokulakrishna",
+      "picture_url": null
+    }
+  ],
+  "average_daily_users": 3,
+  "categories": [
+    "feeds-news-blogging",
+    "tabs"
+  ],
+  "contributions_url": "",
+  "created": "2018-04-15T11:36:54Z",
+  "current_version": {
+    "id": 5730711,
+    "compatibility": {
+      "firefox": {
+        "min": "42.0",
+        "max": "*"
+      },
+      "android": {
+        "min": "48.0",
+        "max": "68.*"
+      }
+    },
+    "edit_url": "https://addons.mozilla.org/en-US/developers/addon/wayback-everywhere/versions/5730711",
+    "file": {
+      "id": 4275011,
+      "created": "2024-04-25T22:42:46Z",
+      "hash": "sha256:e633ae6d525268d577349db232679f2541e5b925533b7971a299cc17b333537d",
+      "is_mozilla_signed_extension": false,
+      "size": 466450,
+      "status": "public",
+      "url": "https://addons.mozilla.org/firefox/downloads/file/4275011/wayback_everywhere-1.1.0.4resigned1.xpi",
+      "permissions": [
+        "webRequest",
+        "webRequestBlocking",
+        "storage",
+        "notifications",
+        "tabs",
+        "http://*/*",
+        "https://*/*",
+        "*://web.archive.org/*"
+      ],
+      "optional_permissions": [],
+      "host_permissions": [],
+      "data_collection_permissions": [],
+      "optional_data_collection_permissions": []
+    },
+    "is_strict_compatibility_enabled": true,
+    "license": {
+      "id": 6,
+      "is_custom": false,
+      "name": {
+        "en-US": "GNU General Public License v3.0 only"
+      },
+      "slug": "GPL-3.0-only",
+      "url": "https://spdx.org/licenses/GPL-3.0-only.html"
+    },
+    "release_notes": null,
+    "reviewed": "2024-04-25T22:42:46Z",
+    "version": "1.1.0.4resigned1"
+  },
+  "default_locale": "en-US",
+  "description": {
+    "en-US": "Wayback Everywhere is a browser extension/addon that allows you to automatically redirect all pages to Internet Archive's Wayback Machine (except the site (domains) that are in 'Excludes' List) and auto-saves to Wayback machine if not yet archived. \n\n<a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/363227ee0e46b2e51e6a6f4170bf42c67d7e447e4d0e77539d85e273c9fa408a/https%3A//gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/releases\" rel=\"nofollow\">Release notes </a>\n\nExamples:\n\n    http:/<b></b>/example.<b></b>org --&gt; https:/<b></b>/web.archive.<b></b>org/web/2/https:/<b></b>/example.<b></b>org.\n    If http:/<b></b>/gnu<b></b>.org is in 'Excludes' List --&gt; http:/<b></b>/gnu.<b></b>org\n    If a page is not yet archived when loaded --&gt; https:/<b></b>/web.archive.<b></b>org/save/&lt;URL&gt;\n\nOver time (perhaps a few days of usage..), you can build this 'Excludes' list to suit your browsing habits. More information on 'Excludes' list available below. Addons comes with over 800 sites in editable \"default excludes list\" to provide a starting point to the user.\n\n<strong>FEATURES:</strong>\n<ul> <li><b>  Popup menu </b>  Use the Popup menu to add/remove site from Excludes list, temporarily disable WaybackEverywhere addon and open Settings and Help Pages. </li><li><b>  Automatic Detection of Wayback Machine Site's Error Messages </b> -  Addon tries to detect messages displayed by Wayback Machine and either Saves a available page to Wayback or Adds the site to Exclude list based on the error message.</li><li><b>   Settings Page </b> Settings page allows you to add or remove a site from the excludes list, and also do factory reset. If you are interested, you can enable console logging from here.  </li><li><b>Auto-toggle to reader mode </b>for Archived pages, if supported. You can enable this from settings page (currently not available in Firefox Android)</li></ul>\n<strong>AUTO-DETECT WAYBACK MACHINE ERROR MESSAGES</strong>\n\n<ul><li><strong>  Auto-Save Page to Wayback Machine </strong>- When WaybackMachine site throws error message that says \"This page is available on the web, save this page to Wayback to make it more complete\", the addon automatically loads the Save page url as <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/0c121b52e7d0acde5d85e55c80465c68dc9636b32789e2d5eb116caaa288feca/https%3A//web.archive.org/save/URL\" rel=\"nofollow\">https://web.archive.org/save/URL</a> </li><li>   <strong>   Auto-add to Excludes List </strong>  - When Wayback Machine site throws error message that says it cannot load a page due to the site being excluded from Wayback Machine or if the site excluded itself from Wayback using Robots.txt file, the addon automatically detects this error message and puts the site (domainname) in Excludes list. And then it loads the live webpage. This helps the user to build her Excludes list Automatically over few days of usage. </li></ul>\n<strong>POPUP MENU</strong>\n\nPopup Menu appearance changes based on in which page you click on the Popup Menu.  Refer Screenshots attached to this page. Any \"Temporary\" Exclude/Include are cleared back when the browser is closed and started again.\n\n<strong>EXCLUDES LIST</strong>\n<ul>    <li>Sites (hostnames) in the Excludes list are excluded from routing to Wayback Machine.</li><li>    You can use popup menu buttons to add/remove from this Excludes list to suit your browsing habits </li>   <li> You also have the option to add or remove from Excludes list via Settings Page </li>   <li> Some Wayback Machine site's error messages like \"Site excluded\" - the addon can automatically detects this and adds the site (hostname) to Excludes list. This helps you in building a Excludes list without manual effort. Read more here : Auto-detect Wayback Machine Error Messages </li>   <li> The 'Excludes' list excludes at domain level, including subdomains - for example, if we exclude .google. - this results in redirect rules not applying to all Google sites - the ones that have 'google' in the url (i.e no redirection to wayback machine) happens across all google domains - <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/7449b6cbce97526dbb0b1e76513bcff50bf670ab3900f15a47ffc67fb790511d/http%3A//docs.google.com\" rel=\"nofollow\">docs.google.com</a>, <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/6f6379839b76208698b189756b8a31715a302518b186cd6d657f141014062cd7/http%3A//drive.google.com\" rel=\"nofollow\">drive.google.com</a>, <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/16b2b33bc02a4b3ad1d756340d9ae9b8913e98b308a40847c44c6a58c40a5ce2/http%3A//google.de\" rel=\"nofollow\">google.de</a>, <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/38bb3494b2e8ece25179040ed99c626a33e3586183198e798ed14e99ffd9baf2/http%3A//google.co.in\" rel=\"nofollow\">google.co.in</a> and so on.</li>   <li> Now, in those domains, if there are \"public pages\" (like Blog posts) which do not need login to view, you can use the popup menu's \"Save Page Now\" button to save that page alone to the wayback machine </li></ul>\n<strong>EDIT SETTINGS </strong>\n<ul><li>    Click \"Edit Settings\" from Popup Menu to open Settings Page.</li> <li>   Settings page lets you view Existing Excludes list. and add or remove from excludes list manually by using the buttons provides</li><li>   This page also lets you reset the Excludes list back to the default one provided during addon installation if the user wishes for the same.</li>   <li> You can export and import settings from this page.</li>   <li> Additionally, curious users may enable Logging on the checkbox provided to view system logs in Browser console.</li> </ul>\n<strong>EXPORT/IMPORT SETTINGS</strong>\n\n<ul><li>    In Settings page, you can choose to Export your settings to a .JSON file </li><li>    You can also import your settings using a previously exported JSON file</li>   <li> Addon tries to do some validation on the imported JSON before it saves settings to Disk. But we advise not to manually edit the exported JSON before importing to avoid errors</li></ul><strong> DEFAULT EXCLUDES LIST </strong>\n<ul>    Upon install, a set of predefined rules are loaded into the Excludes List. This is to provide a starting point for the users. This list is prepared by the developer(s) of this addon on purely technical basis: \n<li>    Some sites that are excluded from Wayback Machine - <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/e58922351e3fe43f24b9f117bb28270d59863acb923e1c88c012ef573362bf42/http%3A//quora.com\" rel=\"nofollow\">quora.com</a> for example </li>   <li> Some sites that use robots.txt file on server to exclude themselves from Wayback Machine - <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/ff9693fd82f29df8b1c872416fbf5e3ecf6010b74440487f1064045c783bd50a/http%3A//smithsonianmag.com\" rel=\"nofollow\">smithsonianmag.com</a>, for example </li><li>    Some sites that may need login, as Wayback Machine archives public pages only. For example, <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/7449b6cbce97526dbb0b1e76513bcff50bf670ab3900f15a47ffc67fb790511d/http%3A//docs.google.com\" rel=\"nofollow\">docs.google.com</a> or <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/801f2dc114a6b7dae60d8c61bc404cb04b87bbe07d86568fcbf599196404332a/http%3A//paypal.com\" rel=\"nofollow\">paypal.com</a> , or some sites that host video content which may not work in Waymachine Archived version like <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/577585700e711c66b2f847e9c2ba66f07706960fe129e88008d23cb2a93a014c/http%3A//youtube.com\" rel=\"nofollow\">youtube.com</a> or <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/70c76b6b557d6cd282639efefc046f4d1287efaa8a09ad09c66f34f4954a04f9/http%3A//vimeo.com\" rel=\"nofollow\">vimeo.com</a></li>   <li> Some sites that may not work fine with Wayback Machine - <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/bd1e2e605a79fcfd884c205067a41af3c0d34f0c6b3b16d79162cfe5dcf964f7/http%3A//ft.com\" rel=\"nofollow\">ft.com</a> for example.</li>    <li>Some URL shortener sites.</li>   <li> Some Search engines to help the user avoid seeing Wayback redirects when she searches</li>   <li> Some local address like 127.0.0 * and 192.168.* so that user can browse these without routing  </li>P.S : There's no other agenda behind this bundled list made available during install :)\n\nIf user wishes to reset his Excludes back to the ones provided by Developer, she can do so from the Settings Page </ul>\n<strong>LICENSE</strong>\n<ul><li>The WaybackEverywhere addon is licensed under GPLv3 license : <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/f43389fafc1df3ef0eb6a5eadcea90eaef04873c9f37033c1e04a504059253c7/https%3A//gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/blob/master/LICENSE\" rel=\"nofollow\">https://gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/blob/master/LICENSE</a></li>---<li>Wayback Everywhere - a browser addon/extension to redirect all pages to <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/a65ec8c7427838a3ee2cd85f79e9547b61dd9aa1c60d0dab266f2ae8144382f8/http%3A//archive.org\" rel=\"nofollow\">archive.org</a>'s Wayback Machine except the ones in Excludes List\n\nCopyright (C) 2018 - 2019 Gokulakrishna K S\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\nYou should have received a copy of the GNU General Public License along with this program. If not, see <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/9b9e2a4a72bdbfc63cb8c009d324ae4941a079352460f960f424262e84850fa4/https%3A//www.gnu.org/licenses/\" rel=\"nofollow\">https://www.gnu.org/licenses/</a></li></ul>-----\n<b>\nThe developer of this addon/extension is NOT affliated with the Internet Archive (<a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/a65ec8c7427838a3ee2cd85f79e9547b61dd9aa1c60d0dab266f2ae8144382f8/http%3A//archive.org\" rel=\"nofollow\">archive.org</a> or <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/04f044a7755cc6cfd1865088060082a7a36eb7424d133f10c30d0bcc3b5104c2/http%3A//web.archive.org\" rel=\"nofollow\">web.archive.org</a>) </b>\n\n<strong>Privacy Policy</strong> in one line : We do not collect your data.  Detailed Privacy policy here : <a href=\"https://addons.mozilla.org/en-US/firefox/addon/wayback-everywhere/privacy/\" rel=\"nofollow\">https://addons.mozilla.org/en-US/firefox/addon/wayback-everywhere/privacy/</a>\n----\n<strong> CREDITS AND ACKNOWLEDGEMENTS </strong>\n<ul><li>    This addon is built based on the 'Redirector' addon developed by Einar Regilsson.  He published its sourcecode under MIT license. <a href=\"https://addons.mozilla.org/en-US/firefox/addon/redirector/\" rel=\"nofollow\">https://addons.mozilla.org/en-US/firefox/addon/redirector/</a> </li><li>    The developer of this addon is NOT affliated to Internet Archive (<a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/a65ec8c7427838a3ee2cd85f79e9547b61dd9aa1c60d0dab266f2ae8144382f8/http%3A//archive.org\" rel=\"nofollow\">archive.org</a>) or its Wayback Machine (<a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/04f044a7755cc6cfd1865088060082a7a36eb7424d133f10c30d0bcc3b5104c2/http%3A//web.archive.org\" rel=\"nofollow\">web.archive.org</a>)- but I thank them for making <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/04f044a7755cc6cfd1865088060082a7a36eb7424d133f10c30d0bcc3b5104c2/http%3A//web.archive.org\" rel=\"nofollow\">web.archive.org</a> a freely available resource on the internet for the benefit of general public, and the commons. </li>  <li>  This addon uses the icons from <a href=\"https://addons.mozilla.org/en-US/firefox/addon/wayback-machine_new/\" rel=\"nofollow\">https://addons.mozilla.org/en-US/firefox/addon/wayback-machine_new/</a>. Some parts of popup.html were also taken from this addon. </li>   <li> This addon uses libraries/frameworks -  Bootstrap (CSS and JS), FontAwesome, and JQuery. These are governed by their respective licenses. You can refer to their websites for the same. </li></ul>--------------\n\nYou can raise raise issues, questions, suggestions, feedback in Gitlab :  <a href=\"https://prod.outgoing.prod.webservices.mozgcp.net/v1/4ccaed5f25a31063e1ca03977cf1982905ac8f210861a38712d8375e661c7e00/https%3A//gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/issues\" rel=\"nofollow\">https://gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/issues</a> \n\nDeveloped by Gokulakrishna - tweet me  @gkrishnaks or mail me at gokulakrishnaks@gmail.com"
+  },
+  "developer_comments": null,
+  "edit_url": "https://addons.mozilla.org/en-US/developers/addon/wayback-everywhere/edit",
+  "guid": "gokulakrishnaks@gmail.com",
+  "has_eula": false,
+  "has_privacy_policy": true,
+  "homepage": {
+    "url": {
+      "en-US": "https://gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/blob/master/README.md"
+    },
+    "outgoing": {
+      "en-US": "https://prod.outgoing.prod.webservices.mozgcp.net/v1/9eb055c2b7c7e82778dd6abbb96148389938f3aa0ccd622f88547aee4db229bc/https%3A//gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/blob/master/README.md"
+    }
+  },
+  "icon_url": "https://addons.mozilla.org/user-media/addon_icons/964/964813-64.png?modified=7cfe30f0",
+  "icons": {
+    "32": "https://addons.mozilla.org/user-media/addon_icons/964/964813-32.png?modified=7cfe30f0",
+    "64": "https://addons.mozilla.org/user-media/addon_icons/964/964813-64.png?modified=7cfe30f0",
+    "128": "https://addons.mozilla.org/user-media/addon_icons/964/964813-128.png?modified=7cfe30f0"
+  },
+  "is_disabled": false,
+  "is_experimental": false,
+  "is_noindexed": false,
+  "last_updated": "2024-04-25T22:42:46Z",
+  "name": {
+    "en-US": "Wayback Everywhere"
+  },
+  "previews": [
+    {
+      "id": 201083,
+      "caption": {
+        "en-US": "When viewing Archived pages in Wayback Machine"
+      },
+      "image_size": [
+        271,
+        375
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/201/201083.png?modified=1622133190",
+      "position": 0,
+      "thumbnail_size": [
+        271,
+        375
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/201/201083.jpg?modified=1622133190"
+    },
+    {
+      "id": 201084,
+      "caption": {
+        "en-US": "When viewing Excluded (live) pages"
+      },
+      "image_size": [
+        258,
+        381
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/201/201084.png?modified=1622133191",
+      "position": 1,
+      "thumbnail_size": [
+        258,
+        381
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/201/201084.jpg?modified=1622133191"
+    },
+    {
+      "id": 201085,
+      "caption": {
+        "en-US": "Settings Page"
+      },
+      "image_size": [
+        947,
+        528
+      ],
+      "image_url": "https://addons.mozilla.org/user-media/previews/full/201/201085.png?modified=1622133192",
+      "position": 2,
+      "thumbnail_size": [
+        533,
+        297
+      ],
+      "thumbnail_url": "https://addons.mozilla.org/user-media/previews/thumbs/201/201085.jpg?modified=1622133192"
+    }
+  ],
+  "promoted": [],
+  "ratings": {
+    "average": 5.0,
+    "bayesian_average": 3.441709092266237,
+    "count": 3,
+    "text_count": 0
+  },
+  "ratings_url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-everywhere/reviews/",
+  "requires_payment": false,
+  "review_url": "https://addons.mozilla.org/en-US/reviewers/review/964813",
+  "slug": "wayback-everywhere",
+  "status": "public",
+  "summary": {
+    "en-US": "Auto-redirects every page to its archived version in Wayback Machine and Auto-saves page to WM if not yet archived. Sites in Excludes List are not redirected. Use the popup to add sites to Excludes list as you browse. Help page lists all features."
+  },
+  "support_email": {
+    "en-US": "gokulakrishnaks@gmail.com"
+  },
+  "support_url": {
+    "url": {
+      "en-US": "https://gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/issues/"
+    },
+    "outgoing": {
+      "en-US": "https://prod.outgoing.prod.webservices.mozgcp.net/v1/240a720e8d60e5ce5f5900bb0bdbce19031f3716635f6692a6d0dd88360f8556/https%3A//gitlab.com/gkrishnaks/WaybackEverywhere-Firefox/issues/"
+    }
+  },
+  "tags": [],
+  "type": "extension",
+  "url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-everywhere/",
+  "versions_url": "https://addons.mozilla.org/en-US/firefox/addon/wayback-everywhere/versions/",
+  "weekly_downloads": 1
+}

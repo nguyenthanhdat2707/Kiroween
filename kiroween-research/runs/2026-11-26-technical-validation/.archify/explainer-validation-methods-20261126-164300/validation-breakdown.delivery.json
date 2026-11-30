@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a7bcd6c1-7af2-4ff6-87e6-bf59f5266c24",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/explainer-validation-methods-20261126-164300/candidate.archify.md",
+  "output": "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-26-technical-validation/.archify/explainer-validation-methods-20261126-164300/validation-breakdown.html",
+  "specification": {
+    "sha256": "911cc8e65fb8d1b1b72026705924982e33f818652e3e2ad709b6f387e84ca9b3",
+    "bytes": 12337
+  },
+  "artifact": {
+    "sha256": "373d11ab88d1eb7db6e51d9624a2bf14b25b48ad8ef57f8dfc1595fd1018c6f3",
+    "bytes": 1375741
+  },
+  "explainer": {
+    "preparedSha256": "fa4f187f572fdb4ab74a83a16091b272b285b89557ca594d1b5929b62536915d",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "validation-flow",
+        "inline": true,
+        "sha256": "26ae85594481071c68da1d1b294aca479ca13c19dcc75d402c4a2e03f595b37c",
+        "bytes": 1236
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "w1-pipeline",
+        "inline": true,
+        "sha256": "2e7a32ba185bf58842442033a8b07939c1a8c561cf69209c970a9ae6ad3c295f",
+        "bytes": 1175
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "sandbox-arch",
+        "inline": true,
+        "sha256": "b425468801db6dbec8bd4c914e47303703d8fd0065b7102944648ea89ab86a12",
+        "bytes": 957
+      }
+    ]
+  }
+}

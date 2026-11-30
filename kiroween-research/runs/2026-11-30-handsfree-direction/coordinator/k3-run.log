@@ -1,0 +1,149 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Pending
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] Tool Load
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+K3 đã viết xong `findings.md`. Tôi chưa chạy spike nào, nên mọi ngưỡng pass/fail chỉ là thiết kế. Hướng K3 chọn là "đầu di chuyển, âm ngắn bấm bút". Điểm yếu của hướng này là Innovation chỉ 2–3/5.
+
+- **Con trỏ đầu:** xây được trong khoảng 1 ngày.
+  - MediaPipe Face Landmarker nặng 3,76 MB, giấy phép Apache-2.0, chạy trong trình duyệt, có 52 blendshape và ma trận tư thế đầu.
+  - One Euro filter có sẵn bản TypeScript (BSD).
+  - Chưa có số FPS trên CPU laptop, nên spike A phải đo.
+- **Click:** đây là rủi ro lớn nhất. Mở miệng làm dịch landmark gần miệng và dễ nhầm khi nói. Âm "pop/ch" ngắn nằm trong dòng VoiceDraw, vì VoiceDraw dùng "ch" để hạ/nhấc bút. Theo ước tính của K3, âm ngắn chỉ chiếm khoảng 8% thời gian phát âm, so với 43% ở H1. Con số này dựa trên giả định 20 click mỗi phút và chưa có nguồn nào đo căng họng của tiếng pop.
+- **WebGazer:** loại. Giấy phép là GPLv3, và LGPL chỉ dành cho công ty có định giá dưới 1 triệu USD. Số liệu sai số của nó chỉ là snippet nên không dùng để quyết định.
+- **Quyền riêng tư:** làm được và kiểm thử được bằng Playwright (không request ra ngoài origin, chạy được khi offline). Hai chỗ phải sửa:
+  - CSP `connect-src 'none'` trong `STACK.md` sẽ chặn việc nạp model, phải đổi thành `'self'`.
+  - `privacy.md` cần thêm camera và landmark.
+- **Kế hoạch:** 3 ngày, ngày 4/12 sáng để đệm và nộp. Spike A đo con trỏ (rung ≤ 2 px, chạm nút 72 px trung vị ≤ 2,0 s, trễ p95 ≤ 100 ms, ≥ 25 fps). Spike B đo click (≥ 90% đúng, 0 báo nhầm khi im lặng, gõ phím hoặc TV nhỏ).
+
+**Lỗi và điều chưa làm được**
+- Tôi không đọc được privacy notice của MediaPipe, nên telemetry của nó chưa được xác minh.
+- Trang MDPI về WebGazer không trích xuất được.
+- Không tìm thấy trải nghiệm người dùng 2025–2026 đủ cụ thể. Phần đó thuộc K1 và K2.
+- Lúc đọc, chưa có `signals.md` của worker khác, nên `challenges.md` chỉ có các phản biện dự phòng.
+- Tôi lỡ tạo tệp thăm dò `k3/.probe`. Quy tắc cấm xóa nên chưa xóa được, cần coordinator xóa.
+
+Tệp nằm trong `RUN/k3/` (RUN là `/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-handsfree-direction`):
+- findings.md
+- signals.md
+- challenges.md
+K3_EXIT=0

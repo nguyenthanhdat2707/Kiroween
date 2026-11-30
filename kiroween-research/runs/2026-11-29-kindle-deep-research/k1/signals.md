@@ -1,0 +1,22 @@
+# k1 signals — hệ sinh thái dịch vụ Kindle
+Truy cập cụm đầu: 2026-11-29. Append-only.
+
+- K1-C1 · Kindle Vella đóng cửa ngày 2026? không — 2025-02-26; Amazon gọi là quyết định khó, nền tảng serial không đạt kỳ vọng. · https://kdp.amazon.com/help/topic/G5TFR9WSHB46ZKFN · ĐÃ XÁC MINH (snippet search; trang gốc chưa mở đầy đủ)
+- K1-C2 · "Download & Transfer via USB" trên website Amazon hết từ khoảng 2025-02-26; file sách mua không còn tải về máy tính để copy USB. · https://arstechnica.com/gadgets/2025/02/psa-amazon-kills-download-transfer-via-usb-option-for-kindles-this-week/ · ĐÃ XÁC MINH một phần (báo thứ cấp; chưa thấy trang help Amazon)
+- K1-C3 · Legacy Kindle for PC (Kindle for PC cũ) không còn được hỗ trợ từ 2026-06-30 theo help Amazon. · https://www.amazon.com/gp/help/customer/display.html?nodeId=GZSM7D8A85WKPYYD · ĐÃ XÁC MINH (snippet Amazon help)
+- K1-C4 · Goodreads ngừng cấp developer key API công khai từ 2020-12-08 và có kế hoạch retire API. · https://www.goodreads.com/topic/show/21788520-api-deprecation · ĐÃ XÁC MINH một phần (trích trong snippet forum Goodreads)
+- K1-C5 · Cùng ngày 2025-02-26: Vella đóng và USB download tắt — hai mất mát dịch vụ độc lập, không phải một sự cố. · https://kdp.amazon.com/help/topic/G5TFR9WSHB46ZKFN · SUY LUẬN
+
+## Bổ sung sau khi mở trang gốc (2026-11-29)
+
+- K1-C1 · [cập nhật] Đã mở FAQ KDP: Vella ngừng bán 2025-02-26 vì "didn't catch on"; tập đã mua còn đọc trên app Fire/iOS/Android, không còn trên Kindle for Web; dashboard báo cáo Vella đã tắt. · https://kdp.amazon.com/help/topic/G5TFR9WSHB46ZKFN · ĐÃ XÁC MINH
+- K1-C3 · [cập nhật] Đã mở help Amazon: Legacy Kindle app không được hỗ trợ từ 2026-06-30; OS được nêu là Windows 11 và Mac OS X 10.14+. Trang không nói app cũ có bị tắt binary hay không. · https://www.amazon.com/gp/help/customer/display.html?nodeId=GZSM7D8A85WKPYYD · ĐÃ XÁC MINH (hỗ trợ) / CHƯA RÕ (app còn chạy)
+- K1-C6 · Từ 2026-01-20, người mua đã xác minh được tải EPUB và PDF của sách KDP đã xác nhận DRM-free. Sách xuất bản trước 2025-12-09 mà từng tắt DRM không tự mở tải; tác giả phải xác nhận lại. Mượn Kindle+ không được tải. · https://kdp.amazon.com/help?topicId=GDDXGH9VR22ACM8U · ĐÃ XÁC MINH
+- K1-C7 · KDP đang giới hạn tạo mới và nộp bài: tối đa 2 tựa mỗi định dạng mỗi tuần, reset Chủ nhật 00:00 UTC. Trang help không ghi ngày bắt đầu. · https://kdp.amazon.com/help/topic/G202172740 · ĐÃ XÁC MINH (con số) / CHƯA RÕ (ngày 2026-09-21 chỉ thấy ở nguồn thứ cấp)
+- K1-C8 · Kindle Store Terms of Use, "Last updated: October 21, 2026": Kindle Content "licensed, not sold"; Amazon có thể đổi hoặc ngừng Service không báo trước. Điều khoản gọi tên gói Kindle+ và comiXology Unlimited. · https://www.amazon.com/gp/help/customer/display.html?nodeId=201014950 · ĐÃ XÁC MINH
+- K1-C9 · Từ 2025-07-01 Amazon không còn cho thuê textbook số mới hoặc gia hạn; thuê đang chạy giữ đến ngày hết hạn và có thể mua đứt. Không thuê sách in. · https://www.amazon.com/gp/help/customer/display.html?nodeId=GWPASFREUDKV7PT6 · ĐÃ XÁC MINH
+- K1-C10 · Goodreads.com/api ngày 2026-11-29 là trang gợi ý đọc, không còn cổng developer. Thông báo ngừng cấp key 2020-12-08 nằm ở thread developer, không còn trên /api. · https://www.goodreads.com/topic/show/21788520-api-deprecation · ĐÃ XÁC MINH (thread + /api trống) 
+- K1-C11 · Báo (Good e-Reader, TechTimes) nói Kindle Unlimited đổi tên Kindle+ khoảng 2026-10-22, giá Mỹ 11,99 USD, trần 20 tựa, audiobook kèm theo cho hàng nghìn tựa chứ không phải cả catalog. Tên Kindle+ đã có trong ToS và trang DRM KDP; trang About Amazon tương ứng trả 404 khi tôi thử. · https://www.techtimes.com/articles/329402/20261023/amazon-kindle-rebrand-replaces-kindle-unlimited-adds-more-audiobooks-latest-change.htm · ĐÃ XÁC MINH (tên gọi) / báo chí (phạm vi audiobook)
+- K1-C12 · KDP bắt buộc khai báo nội dung AI-generated (chữ, ảnh, bản dịch) khi xuất bản hoặc republish; AI-assisted không phải khai. Guideline không mô tả nhãn cho người đọc. · https://kdp.amazon.com/help/topic/G200672390 · ĐÃ XÁC MINH (nghĩa vụ khai báo) / SUY LUẬN (người đọc không thấy nhãn)
+- K1-C2 · [cập nhật] Vẫn chưa mở được trang help Amazon về việc gỡ "Download & Transfer via USB". Ars Technica trả HTTP 405. Ngày 2025-02-26 là đồng thuận báo (Ars snippet, PCMag, How-To Geek), chưa reproduction. · https://arstechnica.com/gadgets/2025/02/psa-amazon-kills-download-transfer-via-usb-option-for-kindles-this-week/ · TRANH CÃI nhẹ về nguồn gốc / đồng thuận báo mạnh
+

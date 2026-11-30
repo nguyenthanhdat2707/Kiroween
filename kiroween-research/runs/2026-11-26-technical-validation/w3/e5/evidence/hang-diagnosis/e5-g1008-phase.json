@@ -1,0 +1,2 @@
+{"phase":"mounted","php_boot_ms":1013,"app_files":274,"app_mounted_ms":3931,"db_bytes":211009536,"db_mounted_ms":9123}
+{"phase":"probe","ms":402,"status":200,"body":"probe ok 7.4.33 2 genes=3599","errors":""}

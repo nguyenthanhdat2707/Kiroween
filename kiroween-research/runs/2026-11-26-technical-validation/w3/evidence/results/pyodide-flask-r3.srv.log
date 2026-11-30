@@ -1,0 +1,20 @@
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /py/py.html?app=flask&e4name=pyodide-flask-r3 HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /pyodide/pyodide.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /pyodide/pyodide-lock.json HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /pyodide/pyodide.asm.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /pyodide/python_stdlib.zip HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /pyodide/pyodide.asm.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:37:54] code 404, message File not found
+127.0.0.1 - - [26/Nov/2026 12:37:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/typing_extensions-4.15.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/click-8.3.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/sqlalchemy-2.0.48-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/markupsafe-3.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/jinja2-3.1.6-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:04] "GET /pyodide/micropip-0.11.1-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:07] "GET /py/wheels/flask-3.1.3-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:07] "GET /py/wheels/werkzeug-3.1.9-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:07] "GET /py/wheels/blinker-1.9.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:07] "GET /py/wheels/itsdangerous-2.2.0-py3-none-any.whl HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:08] "GET /py/app.py HTTP/1.1" 200 -
+127.0.0.1 - - [26/Nov/2026 12:38:18] "POST /result/pyodide-flask-r3 HTTP/1.1" 204 -

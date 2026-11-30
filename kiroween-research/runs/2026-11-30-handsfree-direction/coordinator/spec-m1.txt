@@ -1,0 +1,5 @@
+Kiroween hands-free direction research — R1 researcher m1.
+RUN = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-handsfree-direction
+Read and follow, in order: RUN/prompts/common-rules.md, then RUN/prompts/m1.md. They are binding.
+Write only inside RUN/m1/. Outputs: RUN/m1/signals.md (early), RUN/m1/challenges.md, RUN/m1/findings.md.
+Time box 35 minutes. Never wait for user input. Finish with Orca worker_done naming your output file and any failures.

@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "verdict_on_E1_plus": "CONDITIONAL GO",
+  "d_objection": "partly",
+  "preferred_option": "B-E1+ (Workbench K3a PHP/MySQL→php-wasm tích hợp cổng giá trị cốt lõi E1+, đối chứng Wayback, fallback K3b có duyệt, và BagIt E2)",
+  "changed_since_r1": true,
+  "why": "Giữ nguyên NO-GO cho C (K1 đã bị bác bỏ ở E1 và 3 chiến lược rời rạc không kịp 8 ngày). Chấp nhận phản biện của D-C6 ở mức 'partly' và nâng cấp B-E1 lên B-E1+: thay vì mặc định tụt từ K3a xuống K3b, pipeline phải bắt buộc operator khai báo giá trị cốt lõi trước (app_behaviour vs data_access_only) và từ chối nếu mất hành vi bắt buộc hoặc vướng bản quyền/dịch vụ ngoài; đồng thời bổ sung kiểm chứng Wayback CDX (C-C7) và xử lý giới hạn tệp 100 MiB GitHub (C-C14) + kiểm thử E2 riêng cho Synergy (D-C4)."
+}

@@ -1,0 +1,2 @@
+# Minimum egress for agy (API-key route). Refine only from observed denies in egress.jsonl.
+generativelanguage.googleapis.com

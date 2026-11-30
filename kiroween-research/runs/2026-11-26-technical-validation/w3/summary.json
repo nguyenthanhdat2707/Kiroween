@@ -1,0 +1,464 @@
+{
+ "experiment": "E4",
+ "status": "pass",
+ "falsifier_triggered": false,
+ "metrics": {
+  "q1_php_versions": {
+   "5.2": "available+pass (@php-wasm/web-5-2@3.1.66, legacy)",
+   "5.6": "loadable+pass only from @php-wasm/web@0.1.18 (2023, unmaintained); no current @php-wasm/web-5-6 (npm E404)",
+   "7.0": "unavailable in current packages (npm E404); present only in @php-wasm/web@0.1.18 file list (not run)",
+   "7.2": "available+pass (@php-wasm/web-7-2@3.0.42; not in 3.1.66 loader)",
+   "7.4": "available+pass (3.1.66)",
+   "8.x": "available 8.0-8.5; 8.3 tested pass"
+  },
+  "q1_pass": true,
+  "q2_python": "3.14.2 (Pyodide 314.0.8)",
+  "q2_python2_available": false,
+  "q2_pass": true,
+  "q3_pass": true,
+  "synergy_dump": {
+   "gz_bytes": 42787365,
+   "md5_match_zenodo": true,
+   "uncompressed_bytes": 151078282,
+   "create_table_count": 20,
+   "real_tables": 16,
+   "mysql_views": 4,
+   "approx_rows_total": 3306887,
+   "largest_tables_rows": {
+    "promoter_motif": 1640269,
+    "sample_gene": 1142309,
+    "corr": 298137
+   },
+   "under_200MB": true
+  },
+  "baseline_idle_chromium_rss_sum_mb": 1017,
+  "medians": {
+   "chromium-idle-baseline|None|idle_page_3s": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": null,
+    "boot_ms_min_max": [
+     null,
+     null
+    ],
+    "request_ms_median": null,
+    "peak_js_heap_mb_max": 0.5,
+    "peak_chrome_rss_sum_mb_max": 1017
+   },
+   "datasette-lite|3.14.2|load_100MB_db+5_queries": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 22600,
+    "boot_ms_min_max": [
+     10600,
+     25600
+    ],
+    "request_ms_median": null,
+    "peak_js_heap_mb_max": 1.7,
+    "peak_chrome_rss_sum_mb_max": 1502,
+    "q_count_ms_median": 212,
+    "q_indexed_eq_ms_median": 46,
+    "q_like_scan_ms_median": 1114,
+    "q_group_by_ms_median": 3478,
+    "q_order_limit_ms_median": 637
+   },
+   "datasette-lite|3.14.2|load_10MB_db+5_queries": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 24900,
+    "boot_ms_min_max": [
+     13500,
+     27604
+    ],
+    "request_ms_median": null,
+    "peak_js_heap_mb_max": 1.7,
+    "peak_chrome_rss_sum_mb_max": 1243,
+    "q_count_ms_median": 174,
+    "q_indexed_eq_ms_median": 77,
+    "q_like_scan_ms_median": 185,
+    "q_group_by_ms_median": 365,
+    "q_order_limit_ms_median": 116
+   },
+   "php-wasm|5.2|loaded_extensions": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 503,
+    "boot_ms_min_max": [
+     503,
+     503
+    ],
+    "request_ms_median": 91,
+    "peak_js_heap_mb_max": 4.0,
+    "peak_chrome_rss_sum_mb_max": 1093
+   },
+   "php-wasm|5.2.17|http_get_request_pdo_sqlite": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 762,
+    "boot_ms_min_max": [
+     594,
+     834
+    ],
+    "request_ms_median": 501,
+    "peak_js_heap_mb_max": 5.1,
+    "peak_chrome_rss_sum_mb_max": 1101
+   },
+   "php-wasm|5.2.17|pdo_sqlite_3q_script": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 342,
+    "boot_ms_min_max": [
+     342,
+     342
+    ],
+    "request_ms_median": 242,
+    "peak_js_heap_mb_max": 4.4,
+    "peak_chrome_rss_sum_mb_max": 1088
+   },
+   "php-wasm|5.6|loaded_extensions": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 269,
+    "boot_ms_min_max": [
+     269,
+     269
+    ],
+    "request_ms_median": 132,
+    "peak_js_heap_mb_max": 1.3,
+    "peak_chrome_rss_sum_mb_max": 1058
+   },
+   "php-wasm|5.6.40|http_get_request_pdo_sqlite": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 490,
+    "boot_ms_min_max": [
+     339,
+     491
+    ],
+    "request_ms_median": 897,
+    "peak_js_heap_mb_max": 1.8,
+    "peak_chrome_rss_sum_mb_max": 1070
+   },
+   "php-wasm|5.6.40|pdo_sqlite_3q_script": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 162,
+    "boot_ms_min_max": [
+     162,
+     162
+    ],
+    "request_ms_median": 319,
+    "peak_js_heap_mb_max": 1.7,
+    "peak_chrome_rss_sum_mb_max": 1060
+   },
+   "php-wasm|7.2|loaded_extensions": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 1325,
+    "boot_ms_min_max": [
+     1325,
+     1325
+    ],
+    "request_ms_median": 149,
+    "peak_js_heap_mb_max": 20.8,
+    "peak_chrome_rss_sum_mb_max": 1119
+   },
+   "php-wasm|7.2.34|http_get_request_pdo_sqlite": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 1704,
+    "boot_ms_min_max": [
+     1551,
+     2152
+    ],
+    "request_ms_median": 740,
+    "peak_js_heap_mb_max": 21.5,
+    "peak_chrome_rss_sum_mb_max": 1132
+   },
+   "php-wasm|7.2.34|pdo_sqlite_3q_script": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 1363,
+    "boot_ms_min_max": [
+     1363,
+     1363
+    ],
+    "request_ms_median": 427,
+    "peak_js_heap_mb_max": 21.1,
+    "peak_chrome_rss_sum_mb_max": 1130
+   },
+   "php-wasm|7.4|loaded_extensions": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 932,
+    "boot_ms_min_max": [
+     932,
+     932
+    ],
+    "request_ms_median": 199,
+    "peak_js_heap_mb_max": 8.1,
+    "peak_chrome_rss_sum_mb_max": 1114
+   },
+   "php-wasm|7.4.33|http_get_request_pdo_sqlite": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 869,
+    "boot_ms_min_max": [
+     712,
+     950
+    ],
+    "request_ms_median": 372,
+    "peak_js_heap_mb_max": 9.2,
+    "peak_chrome_rss_sum_mb_max": 1145
+   },
+   "php-wasm|7.4.33|pdo_sqlite_3q_script": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 829,
+    "boot_ms_min_max": [
+     829,
+     829
+    ],
+    "request_ms_median": 380,
+    "peak_js_heap_mb_max": 8.7,
+    "peak_chrome_rss_sum_mb_max": 1120
+   },
+   "php-wasm|8.3|loaded_extensions": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 710,
+    "boot_ms_min_max": [
+     710,
+     710
+    ],
+    "request_ms_median": 156,
+    "peak_js_heap_mb_max": 9.5,
+    "peak_chrome_rss_sum_mb_max": 1129
+   },
+   "php-wasm|8.3.36|http_get_request_pdo_sqlite": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 966,
+    "boot_ms_min_max": [
+     917,
+     1007
+    ],
+    "request_ms_median": 536,
+    "peak_js_heap_mb_max": 10.5,
+    "peak_chrome_rss_sum_mb_max": 1151
+   },
+   "php-wasm|8.3.36|pdo_sqlite_3q_script": {
+    "n": 1,
+    "ok_all": true,
+    "boot_ms_median": 580,
+    "boot_ms_min_max": [
+     580,
+     580
+    ],
+    "request_ms_median": 301,
+    "peak_js_heap_mb_max": 10.1,
+    "peak_chrome_rss_sum_mb_max": 1161
+   },
+   "pyodide|3.14.2|flask_sqlalchemy_sqlite_get": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 39068,
+    "boot_ms_min_max": [
+     23780,
+     44215
+    ],
+    "request_ms_median": 574.1,
+    "peak_js_heap_mb_max": 27.7,
+    "peak_chrome_rss_sum_mb_max": 1156
+   },
+   "pyodide|3.14.2|pyramid_sqlalchemy_sqlite_get": {
+    "n": 3,
+    "ok_all": true,
+    "boot_ms_median": 30242,
+    "boot_ms_min_max": [
+     25116,
+     31091
+    ],
+    "request_ms_median": 66.1,
+    "peak_js_heap_mb_max": 32.3,
+    "peak_chrome_rss_sum_mb_max": 1189
+   }
+  }
+ },
+ "population_n": null,
+ "sample_n": 9,
+ "versions_pinned": {
+  "chromium": {
+   "version": "158.0.8127.36 (Arch Linux system package, not downloaded)",
+   "sha256": null
+  },
+  "@php-wasm/web-5-2": {
+   "version": "3.1.66",
+   "url": "https://registry.npmjs.org/@php-wasm/web-5-2/-/web-5-2-3.1.66.tgz",
+   "sha256": "69d54221de7813892edc9e678d389b1a2bb7c11d2607e83540d2d355b0be6854",
+   "php": "5.2.17"
+  },
+  "@php-wasm/web (legacy, contains PHP 5.6)": {
+   "version": "0.1.18",
+   "url": "https://registry.npmjs.org/@php-wasm/web/-/web-0.1.18.tgz",
+   "sha256": "d26ffb0763a2f91c9e4f3b54753421ff2255832a630f3dea8c2185d9ea183058",
+   "php": "5.6.40",
+   "published": "2023-04-11"
+  },
+  "@php-wasm/web-7-2": {
+   "version": "3.0.42",
+   "url": "https://registry.npmjs.org/@php-wasm/web-7-2/-/web-7-2-3.0.42.tgz",
+   "sha256": "e7c8741c370b3ed2bdda24eb292c8fd8e00ed5e0241a01d9101c5529a061cf9f",
+   "php": "7.2.34"
+  },
+  "@php-wasm/web-7-4": {
+   "version": "3.1.66",
+   "url": "https://registry.npmjs.org/@php-wasm/web-7-4/-/web-7-4-3.1.66.tgz",
+   "sha256": "cafb30d09ba09b7e2a78cbfbb739fe60d37fe98b23596b982b17dd28547fe57f",
+   "php": "7.4.33"
+  },
+  "@php-wasm/web-8-3": {
+   "version": "3.1.66",
+   "url": "https://registry.npmjs.org/@php-wasm/web-8-3/-/web-8-3-3.1.66.tgz",
+   "sha256": "ba5a9b2b1f07c1b798a8ba4b44784aff479d654c8fba74ebb85e97d8d1ba14f3",
+   "php": "8.3.36"
+  },
+  "@php-wasm/web": {
+   "version": "3.1.66",
+   "sha256": "86e7c1cf315f23cd77dde765dae32aa7a4f882283c09004ce408f0679f5551f6"
+  },
+  "@php-wasm/universal": {
+   "version": "3.1.66",
+   "sha256": "4901ee32ac85950e8caf50db6e5b066a6542fe39824f58126702fb506ea15233"
+  },
+  "@php-wasm/util": {
+   "version": "3.1.66",
+   "sha256": "e059c2d35bdb2fc13ddc8876bd051f392a89a8df45bc97fe9573d81b62efd452"
+  },
+  "@php-wasm/logger": {
+   "version": "3.1.66",
+   "sha256": "cd9caf583e67891dea194b30619a730b9e349b3e50d01bc77c3278a5a8d8d73e"
+  },
+  "@php-wasm/progress": {
+   "version": "3.1.66",
+   "sha256": "8c3d58bd707aaaf340d99afc4c76e343fcad8ae71d2434ca75074a1458300296"
+  },
+  "@php-wasm/stream-compression": {
+   "version": "3.1.66",
+   "sha256": "5e84c8d2d571853d339f3b005f16ceab2df06aed5c9d757bc73969d4c62b94fd"
+  },
+  "@php-wasm/fs-journal": {
+   "version": "3.1.66",
+   "sha256": "9f10256ed20e167302990fb953817cb79875df20ec0be3bbe7c0278361de9e81"
+  },
+  "@php-wasm/web-service-worker": {
+   "version": "3.1.66",
+   "sha256": "dac3469a14237bc1ec402d6eb98f35465927819f7d02aa711e0879cfa4777850"
+  },
+  "@php-wasm/scopes": {
+   "version": "3.1.66",
+   "sha256": "c1815926145205533c964cc5bfedd617fd3945c541321bf6563c75573594168a"
+  },
+  "@wp-playground/common": {
+   "version": "3.1.66",
+   "sha256": "929bcd2fde0906c0162f48a83c728cd59ee3eeec6c5a1df00a1f000ab6027356"
+  },
+  "ini": {
+   "version": "4.1.2",
+   "sha256": "f4177e3508b981ce89cc0d5ca1f16b68afec2d5751507ef9e4676aa899e5f946"
+  },
+  "wasm-feature-detect": {
+   "version": "1.8.0",
+   "sha256": "38f4cfa553680956123a8c0e5a586d54087e932d65a9c649953a0b1b83026bbc"
+  },
+  "pyodide": {
+   "version": "314.0.8",
+   "url": "https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz",
+   "sha256": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb",
+   "python": "3.14.2",
+   "packages_from": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/ (sha256 verified against pyodide-lock.json)"
+  },
+  "pyodide-lock.json": {
+   "version": "314.0.8",
+   "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010"
+  },
+  "flask-3.1.3-py3-none-any.whl": {
+   "sha256": "f4bcbefc124291925f1a26446da31a5178f9483862233b23c0c96a20701f670c"
+  },
+  "werkzeug-3.1.9-py3-none-any.whl": {
+   "sha256": "6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab"
+  },
+  "itsdangerous-2.2.0-py3-none-any.whl": {
+   "sha256": "c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef"
+  },
+  "blinker-1.9.0-py3-none-any.whl": {
+   "sha256": "ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc"
+  },
+  "pyramid-2.1-py3-none-any.whl": {
+   "sha256": "0aa62604221f6a8ac6e77a0faa02a5b7a294d6675f15581d8d416dffe2ac98e7"
+  },
+  "webob-1.8.11-py2.py3-none-any.whl": {
+   "sha256": "4addd1d38d6a7fbe0eda22d45f25a40d74c8b290f3a99c0ac3d4023cf21f2da2"
+  },
+  "zope_interface-8.7.tar.gz": {
+   "sha256": "0b47b62e8d0d99b24bcdd32f4f2120425e5019c3bee2ad69a0e1d75737487a96"
+  },
+  "setuptools-81.0.0-py3-none-any.whl": {
+   "sha256": "fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6"
+  },
+  "sqlalchemy-2.0.48-cp314-cp314-pyemscripten_2026_0_wasm32.whl": {
+   "sha256": "e12ade7bb0e2746d59fddb40ed0a26caf70d2d3bb483e2e022850939322c5105"
+  },
+  "datasette-lite": {
+   "version": "git a20740d060344ff3a5a0ea5a9dd7e1e157323441 (github.com/simonw/datasette-lite main, 2026-11-26)",
+   "sha256_webworker.js": "298e2b80cf99b870b0d72f68c163a065a4569a7b35b60c8f859d973879f6d5d8",
+   "sha256_index.html": "35a2518f8f67bbb9ee0b72c105ae672f1e5bd20491e365c83499352451b4ecf0"
+  },
+  "datasette": {
+   "version": "1.0a44 (resolved like Datasette Lite default: newest incl. pre-release)",
+   "sha256": "c7d51d7fee711b45e3bcf5646d782de3325b0a436efae4f203aef2abad8e400f",
+   "deps": "evidence/datasette-mirror-log.json"
+  },
+  "synergy_db_20201214.sql.gz": {
+   "url": "https://zenodo.org/api/records/4320979/files/synergy_db_20201214.sql.gz/content",
+   "md5": "0c483fc0f19349c8d8a4599f3f604833",
+   "sha256": "2b9d51e53a60105aef4f96d53c4f9509270df3a399688d9207feba4be58004e7"
+  },
+  "synthetic syn10.db / syn100.db": {
+   "sha256": [
+    "35f7a600a9de97d555c4a2dbf022ebe5f14cb7b0246d9e7ca55d4e05229a52ee",
+    "3bf6108cf65557612300df8b4bc6c6bfe17fda388812b90a4476e9a9e438f53d"
+   ],
+   "bytes": [
+    10170368,
+    100589568
+   ]
+  }
+ },
+ "network_destinations": [
+  "registry.npmjs.org",
+  "zenodo.org",
+  "cdn.jsdelivr.net",
+  "pypi.org",
+  "files.pythonhosted.org",
+  "github.com (git ls-remote/clone)",
+  "raw.githubusercontent.com",
+  "api.github.com (2 calls, HTTP 403 rate-limited)"
+ ],
+ "deviations_from_plan": [
+  "PHP 5.6 only exists in @php-wasm/web@0.1.18 (2023); tested via import-map shims (php_5_6.js uses bundler-style `import x from \"./php_5_6.wasm\"`). @php-wasm/web-7-2@3.0.42 has the same pattern and is not wired into @php-wasm/web@3.1.66, so it was loaded via @php-wasm/universal@3.1.66 loadPHPRuntime + import-map shim. ini@4.1.2 (CommonJS) wrapped by an ESM shim. No package file was modified.",
+  "Q2: additionally ran Pyramid 2.1 (NTS stack) besides Flask. zope.interface has no Wasm/pure wheel on PyPI: its pure-Python sources were extracted from the sdist inside the sandbox (PURE_PYTHON=1); setuptools 81.0.0 wheel used because pyramid requires setuptools<82 (Pyodide ships 82.0.1).",
+  "Q3: Datasette Lite copy patched in 2 lines (PYODIDE_URL -> local mirror of jsDelivr v314.0.8; micropip.set_index_urls -> local PyPI-JSON mirror built by W3 resolver) + 1 injected measurement script; diff in harness/dsl/datasette-lite-harness.patch. Query time limit raised via ?s.settings.sql_time_limit_ms=60000 so timings are measured instead of Datasette default 1 s cut-off.",
+  "Memory: performance.memory covers only the page main thread (not Web Workers, not Wasm linear memory beyond JS heap accounting); Datasette Lite runs Python in a worker, so its JS heap figure is the shell only. Added process-level metric: peak sum of VmRSS of all chromium processes (/proc, 0.5 s sampling; double-counts shared pages) with an idle-page baseline (1017 MB).",
+  "Repeats: n=3 for PHP request mode, Pyodide Flask/Pyramid, Datasette 10/100 MB; script and extension-list modes n=1.",
+  "Pre-registration planned Pyodide boot = loadPyodide -> app ready; reported as boot_and_first_request_ms (includes package load, wheel install, table creation and first request) plus split core_ms/pkgs_ms/wheels_ms.",
+  "Side effect outside RUN: `npm pack`/`npm view` use the user npm cache (~/.npm/_cacache, ~/.npm/_logs) as usual; no install, no scripts run. `git clone` of datasette-lite done with core.hooksPath=/dev/null into quarantine."
+ ],
+ "failures": [
+  "First PHP 7.2 attempt failed: \"Failed to fetch dynamically imported module .../jspi/php_7_2.js\" (bundler-style .wasm import); fixed with import-map shim, then passed.",
+  "GitHub API rate-limited (HTTP 403) when listing Datasette Lite repo; used git ls-remote/clone + raw files instead.",
+  "Mirror resolver first run crashed (KeyError pydantic_core: un-normalized lock name); fixed and rerun.",
+  "No fetched content contained instructions acted on; none observed."
+ ],
+ "time_minutes": 35
+}

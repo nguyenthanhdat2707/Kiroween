@@ -1,0 +1,8 @@
+{
+  "verdict_on_C": "NO-GO",
+  "preferred_option": "E1+",
+  "verdict_on_preferred": "CONDITIONAL GO",
+  "changed_since_r2": true,
+  "top_unresolved_disagreement": "Bác bỏ C-C5 của Agent C (nhúng shim GPL-2.0 MySQL-on-SQLite vào CodeIgniter OSL-3.0 với kỳ vọng 0 hunk là rủi ro pháp lý và chưa hỗ trợ prepared statements); không đồng ý D-C19/RW của Agent D khóa vào n=1 khi V1 đã chứng minh tái sử dụng sang app PHP+MySQL thứ hai.",
+  "top_next_experiment": "Kiểm khôi phục độc lập gói BagIt E2 cho Synergy kèm V2.gz (2–3 giờ) và đối chiếu 1 lần phản hồi operator/người dùng thực chọn giữa K3a vs K3b (4–6 giờ) để xóa lỗ hổng D-C4 và H0."
+}

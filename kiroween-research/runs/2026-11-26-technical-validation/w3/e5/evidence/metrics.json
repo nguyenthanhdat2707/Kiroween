@@ -1,0 +1,76 @@
+{
+ "per_run": {
+  "e5-final-r1": {
+   "php_boot_ms": 551,
+   "app_mounted_ms": 1343,
+   "db_mounted_ms": 1995,
+   "cold_first_page_ms": 2515,
+   "db_bytes": 211009536,
+   "download_encoded_bytes": 16044286,
+   "download_transfer_bytes": 16119286,
+   "download_resources": 250,
+   "peak_js_heap_mb": 640.5,
+   "peak_chrome_rss_sum_mb": 1723,
+   "wall_s": 11.65,
+   "chromium": "Chromium 158.0.8127.36 Arch Linux"
+  },
+  "e5-final-r2": {
+   "php_boot_ms": 1051,
+   "app_mounted_ms": 1932,
+   "db_mounted_ms": 2610,
+   "cold_first_page_ms": 3220,
+   "db_bytes": 211009536,
+   "download_encoded_bytes": 16042615,
+   "download_transfer_bytes": 16117615,
+   "download_resources": 250,
+   "peak_js_heap_mb": 641.7,
+   "peak_chrome_rss_sum_mb": 1722,
+   "wall_s": 11.63,
+   "chromium": "Chromium 158.0.8127.36 Arch Linux"
+  },
+  "e5-final-r3": {
+   "php_boot_ms": 709,
+   "app_mounted_ms": 1688,
+   "db_mounted_ms": 2409,
+   "cold_first_page_ms": 3020,
+   "db_bytes": 211009536,
+   "download_encoded_bytes": 16046690,
+   "download_transfer_bytes": 16121690,
+   "download_resources": 250,
+   "peak_js_heap_mb": 642.3,
+   "peak_chrome_rss_sum_mb": 1719,
+   "wall_s": 11.64,
+   "chromium": "Chromium 158.0.8127.36 Arch Linux"
+  }
+ },
+ "median": {
+  "php_boot_ms": 709,
+  "app_mounted_ms": 1688,
+  "db_mounted_ms": 2409,
+  "cold_first_page_ms": 3020,
+  "download_encoded_bytes": 16044286,
+  "peak_js_heap_mb": 641.7,
+  "peak_chrome_rss_sum_mb": 1722
+ },
+ "min_max_cold_first_page_ms": [
+  2515,
+  3220
+ ],
+ "request_ms_median": {
+  "1": 313,
+  "2": 128,
+  "3": 148,
+  "4": 80,
+  "5": 246,
+  "6a": 66,
+  "6b": 71,
+  "6": 68,
+  "7a": 381,
+  "7": 1479,
+  "8": 757,
+  "9": 287,
+  "10": 81,
+  "8b": 457,
+  "10b": 80
+ }
+}

@@ -1,0 +1,91 @@
+{
+  "_meta": {
+    "agent": "C", "round": 4,
+    "scale": "0-5 per criterion; weighted_total on 0-5",
+    "weights": {"practical_value": 0.20, "technical_feasibility": 0.20, "reusability": 0.15, "originality_reproducibility": 0.15, "hackathon_fit": 0.15, "mvp_scope_cost": 0.10, "real_value_of_ai": 0.05},
+    "weighted_total_excl_ai": "sum of six non-AI weighted scores / 0.95",
+    "evidence_keys": {"E5": "TV/w3/e5/report.md", "V1": "agent-a/r3-v1-report.md (EXPERIMENT)", "V2": "agent-c/r3-v2-report.md (EXPERIMENT+DESK)", "V4": "agent-b/r3-v4-report.md (DESK)", "E1-phet": "TV/w1/report.md", "FSF": "https://www.gnu.org/licenses/license-list.html#OSL (27/11/2026)"},
+    "note": "Predictions by one agent, not judge scores. X vs A gap (0.35) rests on scope, not on a new experiment."
+  },
+  "A": {
+    "practical_value": {"score": 3, "reason": "One real app runs; no user-demand evidence (Zenodo dump 54 downloads)", "claim_ids": ["C-C19"]},
+    "technical_feasibility": {"score": 5, "reason": "E5 9/10; V2 shows shippable <100 MiB via gzip, 9/10 kept", "claim_ids": ["C-C14"]},
+    "reusability": {"score": 2, "reason": "V1 shows the mechanism reuses, but A packages none of it", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 3.0, "originality": 3, "reproducibility": 3, "reason": "Original backend client-side is new; independent restore of a Synergy package never run", "claim_ids": ["C-C16"]},
+    "hackathon_fit": {"score": 3, "reason": "Working demo; weak Impact/Innovation story with one app", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 5, "reason": "Mostly built; V2 solves hosting limit", "claim_ids": ["C-C14"]},
+    "real_value_of_ai": {"score": 0, "reason": "No AI", "claim_ids": []},
+    "weighted_total": 3.3, "weighted_total_excl_ai": 3.474
+  },
+  "B": {
+    "practical_value": {"score": 2, "reason": "K1 adds nothing (E1-phet 27/27 in Ruffle)", "claim_ids": ["C-C3"]},
+    "technical_feasibility": {"score": 3, "reason": "Each engine runs alone; integration untested", "claim_ids": ["C-C2"]},
+    "reusability": {"score": 3, "reason": "Rules reusable; V1 only covers PHP+MySQL", "claim_ids": ["C-C11"]},
+    "originality_reproducibility": {"score": 3.0, "originality": 2, "reproducibility": 4, "reason": "Menu of existing tools; deterministic", "claim_ids": ["C-C2"]},
+    "hackathon_fit": {"score": 2.5, "reason": "Three thin branches in a <3 min video", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 2.5, "reason": "Three adapters + validators in 8 days", "claim_ids": ["C-C2"]},
+    "real_value_of_ai": {"score": 0, "reason": "No AI", "claim_ids": []},
+    "weighted_total": 2.525, "weighted_total_excl_ai": 2.658
+  },
+  "C": {
+    "practical_value": {"score": 2, "reason": "As B; AI does not address scarce inputs or value judgement (V4)", "claim_ids": ["C-C1"]},
+    "technical_feasibility": {"score": 2, "reason": "AI stages untested; V1 fixes came from error messages + deterministic plumbing", "claim_ids": ["C-C10"]},
+    "reusability": {"score": 3, "reason": "As B", "claim_ids": ["C-C11"]},
+    "originality_reproducibility": {"score": 2.5, "originality": 3, "reproducibility": 2, "reason": "LLM variability; E5 oracle #3 spec error", "claim_ids": ["C-C9"]},
+    "hackathon_fit": {"score": 2.5, "reason": "AI story attractive but no working evidence; judges favour simple working solutions", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 1.5, "reason": "Three engines + AI stages + evaluation", "claim_ids": ["C-C2"]},
+    "real_value_of_ai": {"score": 1, "reason": "V1: no step needed AI; V4: value not automatable; no ablation", "claim_ids": ["C-C10"]},
+    "weighted_total": 2.2, "weighted_total_excl_ai": 2.263
+  },
+  "D": {
+    "practical_value": {"score": 1.5, "reason": "Custodians cannot trust unverifiable autonomous outputs", "claim_ids": ["C-C13"]},
+    "technical_feasibility": {"score": 1, "reason": "Discovery breaks at rights/dumps (E3 2/17); executes untrusted code", "claim_ids": ["C-C13", "C-C18"]},
+    "reusability": {"score": 2, "reason": "Nominally general, unevidenced", "claim_ids": ["C-C12"]},
+    "originality_reproducibility": {"score": 2.0, "originality": 3, "reproducibility": 1, "reason": "Self-written oracle, self-graded", "claim_ids": ["C-C9"]},
+    "hackathon_fit": {"score": 1.5, "reason": "Unstable live demo, security risk", "claim_ids": ["C-C18"]},
+    "mvp_scope_cost": {"score": 1, "reason": "Not in 8 days", "claim_ids": ["C-C18"]},
+    "real_value_of_ai": {"score": 1, "reason": "AI carries load but unmeasured", "claim_ids": ["C-C10"]},
+    "weighted_total": 1.475, "weighted_total_excl_ai": 1.5
+  },
+  "E1": {
+    "practical_value": {"score": 3, "reason": "V4 desk: automatic K3b fallback gives 2 false-success cases (Derrida, Synergy-E3)", "claim_ids": ["C-C22"]},
+    "technical_feasibility": {"score": 4, "reason": "V1 n=2 mechanism + V2 shippable", "claim_ids": ["C-C24", "C-C14"]},
+    "reusability": {"score": 3.5, "reason": "V1: conversion reused unchanged, harness needs per-architecture plumbing", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 3.75, "originality": 3.5, "reproducibility": 4, "reason": "Deterministic core; ladder is known practice", "claim_ids": ["C-C16"]},
+    "hackathon_fit": {"score": 3.5, "reason": "Working + reuse story", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 3.5, "reason": "K3b engine (Datasette, 22-25 s ready) adds work", "claim_ids": ["C-C25"]},
+    "real_value_of_ai": {"score": 0, "reason": "Deterministic core", "claim_ids": []},
+    "weighted_total": 3.3625, "weighted_total_excl_ai": 3.539
+  },
+  "E1+": {
+    "practical_value": {"score": 3.5, "reason": "Matches custodian practice (KDL value triage); V4 desk avoids false success", "claim_ids": ["C-C27", "C-C28"]},
+    "technical_feasibility": {"score": 4, "reason": "Same core as E1 (V1, V2)", "claim_ids": ["C-C24", "C-C14"]},
+    "reusability": {"score": 3.5, "reason": "As E1", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 3.75, "originality": 4, "reproducibility": 3.5, "reason": "Value declaration is human judgement, less reproducible", "claim_ids": ["C-C29"]},
+    "hackathon_fit": {"score": 3.5, "reason": "Refusal is valuable but hard to demo; Kant would be refused by its own retirement gate", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 3, "reason": "Extra intake/gates + operator questions + K3b engine", "claim_ids": ["C-C29"]},
+    "real_value_of_ai": {"score": 0, "reason": "Deterministic gates; value by operator (V1 step 9, V4)", "claim_ids": []},
+    "weighted_total": 3.4125, "weighted_total_excl_ai": 3.592
+  },
+  "RW": {
+    "practical_value": {"score": 3, "reason": "Operator-chosen recipe + ledger; refusal logic not productised", "claim_ids": ["C-C19"]},
+    "technical_feasibility": {"score": 4, "reason": "One adapter on proven core", "claim_ids": ["C-C24"]},
+    "reusability": {"score": 3, "reason": "Recipe per app", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 3.5, "originality": 3, "reproducibility": 4, "reason": "Versioned recipe and ledger", "claim_ids": []},
+    "hackathon_fit": {"score": 3.5, "reason": "Clear flow, Kiro usage", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 4, "reason": "Small", "claim_ids": []},
+    "real_value_of_ai": {"score": 0.5, "reason": "Optional AI diagnosis, unmeasured", "claim_ids": ["C-C10"]},
+    "weighted_total": 3.325, "weighted_total_excl_ai": 3.474
+  },
+  "X": {
+    "_description": "E1+ lean: ship one resurrected app (Synergy K3a, V2.gz, Fidelity Card, independently restored E2 package, full licence NOTICE, GPL runtime separated, no GPL shim in app layer) + deterministic triage gates (retirement -> rights -> size -> technical scan -> operator-declared value -> K3a / K3b-direct / request / refuse) run over the 18 E3 cases and shown as reasoned refusals; Kant shown as calibration evidence (live differential + drift), not as a resurrected app; K3b kept as a decision only (no Datasette build); no AI at runtime.",
+    "practical_value": {"score": 3.5, "reason": "Working app + honest triage matching custodian practice; demand still unproven", "claim_ids": ["C-C19", "C-C27"]},
+    "technical_feasibility": {"score": 4.5, "reason": "E5 + V2 (9/10 at 71.4 MB) + V1 plumbing; restore test pending", "claim_ids": ["C-C14", "C-C24"]},
+    "reusability": {"score": 3, "reason": "Gates and plumbing reusable; only one shipped app", "claim_ids": ["C-C24"]},
+    "originality_reproducibility": {"score": 4.0, "originality": 4, "reproducibility": 4, "reason": "Deterministic gates + card + restore; value declarations recorded", "claim_ids": ["C-C16"]},
+    "hackathon_fit": {"score": 4, "reason": "One clear runnable flow, visible refusal reasons, Kiro hooks as gates", "claim_ids": ["C-C21"]},
+    "mvp_scope_cost": {"score": 4, "reason": "No K3b engine, no AI stages", "claim_ids": []},
+    "real_value_of_ai": {"score": 0, "reason": "AI only at build time via Kiro, unmeasured", "claim_ids": []},
+    "weighted_total": 3.65, "weighted_total_excl_ai": 3.842
+  }
+}

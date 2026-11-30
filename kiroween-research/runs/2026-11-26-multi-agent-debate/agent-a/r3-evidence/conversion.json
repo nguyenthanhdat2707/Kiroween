@@ -1,0 +1,176 @@
+{
+  "mysql_tables": [
+    "metadata",
+    "urndata",
+    "urndatarestr",
+    "workdata",
+    "workurnstructuretext",
+    "workurntext",
+    "workurntextnl",
+    "workurntextrestr",
+    "workurntextrestrnl"
+  ],
+  "mysql_insert_tuple_counts": {
+    "metadata": 1,
+    "urndata": 1892,
+    "urndatarestr": 0,
+    "workdata": 14,
+    "workurnstructuretext": 14,
+    "workurntext": 14,
+    "workurntextnl": 0,
+    "workurntextrestr": 0,
+    "workurntextrestrnl": 0
+  },
+  "mysql_other_objects": {
+    "VIEW": 0,
+    "TRIGGER": 0,
+    "PROCEDURE": 0,
+    "FUNCTION": 0
+  },
+  "mysql_dump_header": "-- MySQL dump 10.13  Distrib 8.0.45, for Linux (x86_64)\n--\n-- Host: localhost    Database: ctskant\n-- ------------------------------------------------------\n-- Server version\t8.0.45-0ubuntu0.22.04.1\n\n/*!40101 SET @OLD_CHARACTER_SE",
+  "awk_rc": 0,
+  "awk_seconds": 0.17726657800085377,
+  "sqlite_rc": 0,
+  "sqlite_seconds": 0.956103869000799,
+  "awk_stderr": "",
+  "sqlite_stderr": "",
+  "sqlite_cli": "3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6alt1 (64-bit)",
+  "awk_version": "GNU Awk 5.4.1, API 4.1, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)",
+  "sqlite_objects": [
+    [
+      "index",
+      "sqlite_autoindex_urndata_1",
+      "urndata"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_urndatarestr_1",
+      "urndatarestr"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workdata_1",
+      "workdata"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workurnstructuretext_1",
+      "workurnstructuretext"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workurntext_1",
+      "workurntext"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workurntextnl_1",
+      "workurntextnl"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workurntextrestr_1",
+      "workurntextrestr"
+    ],
+    [
+      "index",
+      "sqlite_autoindex_workurntextrestrnl_1",
+      "workurntextrestrnl"
+    ],
+    [
+      "table",
+      "metadata",
+      "metadata"
+    ],
+    [
+      "table",
+      "sqlite_sequence",
+      "sqlite_sequence"
+    ],
+    [
+      "table",
+      "urndata",
+      "urndata"
+    ],
+    [
+      "table",
+      "urndatarestr",
+      "urndatarestr"
+    ],
+    [
+      "table",
+      "workdata",
+      "workdata"
+    ],
+    [
+      "table",
+      "workurnstructuretext",
+      "workurnstructuretext"
+    ],
+    [
+      "table",
+      "workurntext",
+      "workurntext"
+    ],
+    [
+      "table",
+      "workurntextnl",
+      "workurntextnl"
+    ],
+    [
+      "table",
+      "workurntextrestr",
+      "workurntextrestr"
+    ],
+    [
+      "table",
+      "workurntextrestrnl",
+      "workurntextrestrnl"
+    ]
+  ],
+  "sqlite_table_counts": {
+    "metadata": 1,
+    "urndata": 1892,
+    "urndatarestr": 0,
+    "workdata": 14,
+    "workurnstructuretext": 14,
+    "workurntext": 14,
+    "workurntextnl": 0,
+    "workurntextrestr": 0,
+    "workurntextrestrnl": 0
+  },
+  "all_row_counts_match": true,
+  "db_bytes": 6717440,
+  "integrity_check": [
+    [
+      "ok"
+    ]
+  ],
+  "foreign_key_check": [],
+  "sql_expectations": {
+    "1": "Document URNs: 14\nStatic Text URNs: 1892\nDaterange: 2023\t2023\t1",
+    "2": "deu\t7\ndeu,fra\t1\ndeu,lat\t3\nlat\t3",
+    "3": "urn:cts:kant:B01P06.Text:\tKant's Werke - Schriften 1747–1756 : Principiorum primorum cognitionis metaphysicae nova dilucidatio\t2023\tImmanuel Kant\t0\tlat\nurn:cts:kant:B01P06.Trans:\tKant's Werke - Schriften 1747–1756 : Principiorum primorum cognitionis metaphysicae nova dilucidatio\t2023\tImmanuel Kant\t0\tdeu",
+    "4": "Kant's Werke - Schriften 1747–1756 : Principiorum primorum cognitionis metaphysicae nova dilucidatio (2023, lat)",
+    "5": "urn:cts:kant:B01P06.Text:1.1",
+    "6": "principiorvm primorvm cognitionis metaphysicae nova dilvcidatio qvam consensv amplissimae facvltatis philosophicae dissertatione pvblica in avditorio phil. die 27. septembr. horis viii-xii. habenda pro receptione in eandem defendet m. immanvel kant , regiom. respondente christophoro abrahamo borchard , Heiligenb. bor. s. s. theol. cvltore, oppenentibvs johanne godofredo möller , reg. s. s. theol. stvd. friderico henrico samvele lysio , regiom. i. v. c. et iohanne reinholdo grvbe , Reg. i. v. c. anno mdcclv. regiomonti, typis sacr. reg. maiest. et vniv. typogr. i. h. hartvngii."
+  },
+  "normalization": "strip XML tags -> HTML entities -> whitespace collapse (passage only); trim other text; editions set lines",
+  "input_sha256": "9dd75bd3b28b594c0016c7e98eb98b6d07b6bb6a954b1c7d89430e21bf30589f",
+  "pinned_sha256": {
+    "pkgs/php-wasm-web-7-4-3.1.66/LICENSE": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "pkgs/php-wasm-web-7-4-3.1.66/README.md": "a002956f7d571d51962c8fe835392046276512daf9bd430225d062ed37be9d26",
+    "pkgs/php-wasm-web-7-4-3.1.66/asyncify/7_4_33/php_7_4.wasm": "fe9aaacbe1740fc2937fcd58c7196f658d56a8ec605820c8efec1a7241cf051c",
+    "pkgs/php-wasm-web-7-4-3.1.66/asyncify/extensions/intl/intl.la": "b91edeb9d954732842a9886bfbe79080dcf233f6c5e949471dad3efc9bfd5b7b",
+    "pkgs/php-wasm-web-7-4-3.1.66/asyncify/extensions/intl/intl.so": "fcfa1d7e837b6bd82c146de64c6d231d4b368eef7ffda2a57ccdb4d26dfe61da",
+    "pkgs/php-wasm-web-7-4-3.1.66/asyncify/php_7_4.js": "3eb373dd26860ba0691fa39d87189f6b4e2ccb3ecb999f4b57d9559a3a247b6c",
+    "pkgs/php-wasm-web-7-4-3.1.66/index.cjs": "22d1a8dd3a69eb8edd62bf7e1b9abc3e75cfb2a745721493920a4d11438376f3",
+    "pkgs/php-wasm-web-7-4-3.1.66/index.js": "2f4293a43e587ae850e6c20a47b90084511e2e71a0871f36b07535daea8d08de",
+    "pkgs/php-wasm-web-7-4-3.1.66/jspi/7_4_33/php_7_4.wasm": "c33f41d88ba19cdff27301c90a63821711b287bd932ba03bc388376d666d07db",
+    "pkgs/php-wasm-web-7-4-3.1.66/jspi/extensions/intl/intl.la": "b91edeb9d954732842a9886bfbe79080dcf233f6c5e949471dad3efc9bfd5b7b",
+    "pkgs/php-wasm-web-7-4-3.1.66/jspi/extensions/intl/intl.so": "1ec1e5cc9058e32b08c3fd5eaa78438dc3cb466f8b6c05750f67afd8637e5461",
+    "pkgs/php-wasm-web-7-4-3.1.66/jspi/php_7_4.js": "b91bbdf8bfca010517a6adb973ea366336f32eecca5bdc06120c7ce4cdf09ac5",
+    "pkgs/php-wasm-web-7-4-3.1.66/package.json": "21ee4b757b88e50a870bbc9e677d4fc1fd339b0993201d832171a37b328a601e",
+    "tools/mysql2sqlite": "2c8bcdb6bb9f46714dc5dab5177bc84bd939a67331b733a6d3a648b5eb587a70"
+  }
+}

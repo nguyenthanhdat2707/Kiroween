@@ -1,0 +1,128 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Load steering: evidence
+[tool] Tool Load
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=disclose_context to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: Load steering: evidence
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+Fetch gestures.js (the mouth logic) and write early signals.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Failed: Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] web_search
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Failed: Fetch URL
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Tôi đã ghi `findings.md`, `signals.md` và `challenges.md` trong `RUN/km/`. Chưa có số đo nào: tôi chưa chạy mã, nên mọi mức tăng đều là dự kiến.
+
+Hướng tôi đề xuất, không cần train model lớn:
+- **Đặc trưng hình học:** thêm khe môi 3D chia khoảng cách hai mắt (IOD), độ rộng khoé miệng chia IOD, và tỉ lệ khe/độ rộng (MAR). Dùng các landmark 13, 14, 78, 308 và hai cặp phụ 81–178, 311–402. Gộp với khoảng 8 blendshape miệng, thành vector 11 chiều. Chỉ số landmark đã đối chiếu với `face_mesh_connections.py` của MediaPipe. Việc ghép hai cặp phụ là quy ước cộng đồng, chưa có nguồn chính thức.
+- **Bộ phân loại cá nhân:** nearest-centroid, hiệu chỉnh khoảng 30 s với 6 lớp: nghỉ, `ah`, `ee`, `oo`, nói, cười, cộng thêm mẫu cúi đầu. Ngưỡng từ chối riêng cho mỗi lớp là p95 × 1,5 theo Tokk (đã đọc trong mã). Huấn luyện dưới 5 ms (tính nhẩm) và khoảng 120 dòng JS.
+- **Lớp thời gian và chất lượng:**
+  - Hysteresis theo điểm tin cậy, thời gian mở tối thiểu 100 ms và tốc độ mở tối đa.
+  - Đếm số lần đóng-mở để nhận ra đang nói, và loại sự kiện khi đầu quay trên 90°/s.
+  - Cổng chất lượng: IOD ít nhất 60 px, độ sáng, góc đầu tối đa 35°, nhiễu khe môi lúc nghỉ.
+  - Ngáp bị loại bởi giới hạn mở tối đa 600 ms đã có sẵn.
+- **Bài test 5 phút** gồm 6 bước (A–F), có tiêu chí số: recall mở ≥ 19/20 và trễ ≤ 150 ms; nói 30 s không quá 1 lần sai; cười và ngáp không quá 1 lần sai trong 13; cúi đầu 20° phát hiện ≥ 8/10; tối thì nhắc trong 2 s; quay đầu nhanh 0 lần sai. Nếu bước A hoặc D không đạt, giữ bộ cũ và chỉ bật lớp thời gian và cổng chất lượng.
+
+Hai điểm khác với đề bài:
+- **Issue #97 của Tracky Mouse:** Tracky Mouse tính mở miệng bằng hình học lip-gap/độ rộng, ngưỡng 0,25 mở và 0,15 giữ, không dùng blendshape. Vì vậy #97 là lỗi của bộ dò hình học 2D, không phải bằng chứng `jawOpen` bị nén khi cúi đầu. Tôi chưa tìm được nguồn nào cho điều sau. Hệ quả là đặc trưng hình học cũng cần dùng 3D hoặc có mẫu cúi đầu.
+- **Blendshape MAD ≈ 0,2:** tôi không đọc được model card (file PDF), nên số này chưa xác minh. Nguồn thứ cấp cho thấy mô hình blendshape nhận khoảng 146 landmark. Nếu đúng, đặc trưng hình học không thêm thông tin mới; lợi ích đến từ cá nhân hoá và các lớp phủ định.
+
+Các giới hạn khác:
+- Hầu hết hằng số thời gian và chất lượng ảnh chỉ là giả thuyết.
+- Chưa xác minh được thang z của landmark.
+- Chưa đọc log h4, nên chưa biết biên độ `jawOpen` thực của bạn.
+- Gameface bị 404, nên chưa có bằng chứng về mở miệng ở đó.
+- Về evidence steering, lần load đầu tiên không chạy được vì lỗi quyền và tôi không thử lại, nên dùng nhãn bằng chứng trong common-rules.
+
+`kiroween-research/AGENTS.md` yêu cầu cập nhật `progress/*`, nhưng luật của run chỉ cho ghi trong `RUN/km/`. Tôi làm theo luật của run, nên điều phối viên cần ghi phần đó nếu muốn. Tôi chỉ đọc được `signals.md` của `kc`, và `challenges.md` có hai thách thức gửi `kc`. Tôi không có tool `worker_done` trong phiên này.
+
+Tất cả file nằm trong `kiroween-research/runs/2026-11-30-clutch-undo/km/`:
+- `findings.md`
+- `signals.md`
+- `challenges.md`
+KIRO_EXIT=0

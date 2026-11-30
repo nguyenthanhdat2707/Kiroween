@@ -1,0 +1,11 @@
+--- orig/application/views/base/header.php	2026-11-26 12:54:48.188258029 +0700
++++ www/application/views/base/header.php	2026-11-26 13:23:34.075109726 +0700
+@@ -39,7 +39,7 @@
+ 	<div class="wrapper">
+ 		<header class="page-header">
+ 			<h1><span class="italic">Syn</span>ergy</h1>
+-			<div id="synergy-version"><a href="<?php echo base_url("changelog") ?>"><?php echo `git describe`; ?></a></div>
++			<div id="synergy-version"><a href="<?php echo base_url("changelog") ?>"><?php echo 'v1.0.0'; ?></a></div>
+ 			<nav>
+ 				<ul>
+ 					<li>

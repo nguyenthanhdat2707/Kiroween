@@ -1,0 +1,3090 @@
+{
+ "sim": "equation-grapher",
+ "t0": 1795669423786,
+ "harness": [
+  [
+   1430,
+   "LOAD_OK"
+  ],
+  [
+   1509,
+   "META {\"width\":780,\"height\":500,\"frameRate\":24,\"numFrames\":1,\"swfVersion\":8,\"backgroundColor\":\"#FFFFCC\",\"isActionScript3\":false,\"uncompressedLength\":822676}"
+  ],
+  [
+   1509,
+   "LOADEDDATA"
+  ]
+ ],
+ "console": [
+  {
+   "t": 199,
+   "type": "log.error",
+   "text": "Failed to load resource: the server responded with a status of 404 (File not found) http://127.0.0.1:8765/favicon.ico"
+  },
+  {
+   "t": 320,
+   "type": "log",
+   "text": "%cINFO%c web/src/lib.rs:1388%c Ruffle WASM module has been initialized color: whitesmoke; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 913,
+   "type": "log.warning",
+   "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:8765/ruffle/package/ruffle.js"
+  },
+  {
+   "t": 913,
+   "type": "log.warning",
+   "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:8765/ruffle/package/ruffle.js"
+  },
+  {
+   "t": 1252,
+   "type": "log",
+   "text": "%cNew Ruffle instance created (Version: 0.8.0 | WebAssembly extensions: ON | Used renderer: wgpu-webgl) background: #37528C; color: #FFAD33"
+  },
+  {
+   "t": 1454,
+   "type": "log.warning",
+   "text": "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:8765/ruffle/package/ruffle.js"
+  },
+  {
+   "t": 1454,
+   "type": "log",
+   "text": "Loading SWF file sims/equation-grapher/equation-grapher.swf"
+  },
+  {
+   "t": 1460,
+   "type": "log",
+   "text": "HARNESS LOAD_OK"
+  },
+  {
+   "t": 1526,
+   "type": "log.warning",
+   "text": "[.WebGL-0x28fc0034f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels http://127.0.0.1:8765/player.html?sim=equation-grapher&w=780&h=500"
+  },
+  {
+   "t": 1539,
+   "type": "log",
+   "text": "HARNESS META {\"width\":780,\"height\":500,\"frameRate\":24,\"numFrames\":1,\"swfVersion\":8,\"backgroundColor\":\"#FFFFCC\",\"isActionScript3\":false,\"uncompressedLength\":822676}"
+  },
+  {
+   "t": 1539,
+   "type": "log",
+   "text": "HARNESS LOADEDDATA"
+  },
+  {
+   "t": 1578,
+   "type": "log",
+   "text": "%cWARN%c core/src/library.rs:533%c Unknown device font \"Arial\" (bold: false, italic: false) color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1579,
+   "type": "log",
+   "text": "%cWARN%c core/src/library.rs:533%c Unknown device font \"Arial\" (bold: true, italic: false) color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1579,
+   "type": "log",
+   "text": "%cWARN%c core/src/library.rs:533%c Unknown device font \"Noto Sans\" (bold: true, italic: false) color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1585,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1585,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1586,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1586,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1586,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1587,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1588,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1592,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1593,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1594,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1594,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1595,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1596,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1596,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1599,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1600,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1601,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1601,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1601,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1602,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1603,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1603,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1604,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1604,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1605,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1605,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1606,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1606,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1609,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1609,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1609,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1611,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1644,
+   "type": "log.warning",
+   "text": "[.WebGL-0x28fc0034f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels http://127.0.0.1:8765/player.html?sim=equation-grapher&w=780&h=500"
+  },
+  {
+   "t": 1647,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1648,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1649,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1649,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1650,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1650,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1650,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1651,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1652,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1652,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1653,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1654,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1655,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1657,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1658,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1658,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1658,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1659,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1660,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1661,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1662,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1663,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1663,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1664,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1664,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1664,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1665,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1665,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1665,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1666,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1666,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1667,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1667,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1668,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1668,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1668,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1670,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1670,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1670,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1671,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1671,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1672,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1672,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1673,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1673,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1674,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1674,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1674,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1675,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1675,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1676,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1699,
+   "type": "log.warning",
+   "text": "[.WebGL-0x28fc0034f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels http://127.0.0.1:8765/player.html?sim=equation-grapher&w=780&h=500"
+  },
+  {
+   "t": 1700,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1701,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1702,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1703,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1703,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1704,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1704,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1705,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1705,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1706,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1706,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1706,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1706,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1707,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1708,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1708,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1709,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1709,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1709,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1710,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1710,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1711,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1712,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1713,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1713,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1713,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1714,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1714,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1714,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1715,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1715,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1715,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1715,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1716,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1716,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1716,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1717,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1717,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1717,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1717,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1718,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1718,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1719,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1719,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1719,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1720,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1720,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1720,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1721,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1721,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1721,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1722,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1722,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1722,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1723,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1723,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1723,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1723,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1724,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1724,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1725,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1725,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1726,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1726,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1726,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1727,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1727,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1728,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1728,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1728,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1729,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1729,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1729,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1730,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1730,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1731,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1731,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1732,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1732,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1732,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1753,
+   "type": "log.warning",
+   "text": "[.WebGL-0x28fc0034f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat) http://127.0.0.1:8765/player.html?sim=equation-grapher&w=780&h=500"
+  },
+  {
+   "t": 1754,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1754,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1755,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1755,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1755,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1756,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1756,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1756,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1757,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1757,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1758,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1758,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1758,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1759,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1759,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1759,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1759,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1760,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1760,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1760,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1760,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1761,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1761,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1762,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1762,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1763,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1763,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1764,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1764,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1764,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1764,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1765,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1765,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1765,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1765,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1766,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1766,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1767,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1767,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1767,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1767,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1768,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1768,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1768,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1769,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1769,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1769,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1769,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1769,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1770,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1770,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1770,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1770,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1771,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1771,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1771,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1771,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1772,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1772,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1772,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1772,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1773,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1773,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1773,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1773,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1774,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1774,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1774,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1775,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1775,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1776,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1776,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1777,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1777,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1778,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1778,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1778,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1778,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1779,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1779,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1779,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1779,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1779,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1780,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1781,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1781,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1781,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1781,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1782,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1782,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1782,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1783,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1783,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1783,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1784,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1784,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1785,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1785,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1786,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1786,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1786,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1809,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1810,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1810,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1810,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1810,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1811,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1811,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1811,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1812,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1812,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1812,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1812,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1813,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1813,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1814,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1814,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1814,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1814,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1815,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1815,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1816,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1816,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1816,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1817,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1817,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1818,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1818,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1820,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1820,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1820,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1821,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1822,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1822,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1823,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1823,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1823,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1823,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1824,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1824,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1826,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1826,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1826,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1827,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1827,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1828,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1828,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1828,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1829,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1829,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1829,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1829,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1829,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1830,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1830,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1830,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1831,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1831,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1832,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1832,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1833,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1833,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1834,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1834,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1834,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1834,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1834,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1835,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1835,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1835,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1835,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1836,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1836,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1836,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1837,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1837,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1837,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1838,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1838,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1838,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1839,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1839,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1839,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1840,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1840,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1840,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1863,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1864,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1864,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1864,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1865,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1865,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1866,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1866,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1867,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1867,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1868,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1868,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1869,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1869,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1870,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1870,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1870,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1871,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1872,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1872,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1872,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1873,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1873,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1874,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1874,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1875,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1875,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1876,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1876,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1877,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1877,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1878,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1878,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1879,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1879,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1879,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1879,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1880,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1880,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1880,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1881,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1881,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1881,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1882,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1882,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1882,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1882,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1883,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1883,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1883,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1884,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1884,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1885,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1885,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1885,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1886,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1886,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1886,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1886,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1887,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1887,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1887,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1888,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1888,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1889,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1889,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1889,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1889,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1890,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1890,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1890,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1890,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1892,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1892,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1893,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1894,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1895,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1895,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1896,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1896,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1896,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1897,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1897,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1897,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1898,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1922,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1922,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1922,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1923,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1923,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1924,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1925,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1925,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1926,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1926,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1927,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1927,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1927,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1928,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1928,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1928,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1929,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1930,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1930,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1930,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1931,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1931,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1932,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1932,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1933,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1933,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1934,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1934,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1935,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1935,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1936,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1936,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1937,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1938,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1938,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1939,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1939,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1940,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1940,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1940,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1940,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1940,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1941,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1941,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1942,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1942,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1942,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1943,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1943,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1943,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1944,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1944,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1944,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1945,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1945,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1945,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1946,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1946,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1946,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1947,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1948,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1949,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1949,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1949,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1949,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1950,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1950,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1950,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1950,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1951,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1951,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1952,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1952,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1952,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1953,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1953,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1953,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1979,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1979,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1979,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1980,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1980,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1981,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1981,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1981,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1982,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1982,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1983,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1983,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1983,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1983,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1984,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1984,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1985,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1985,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1985,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1986,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1986,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1987,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1987,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1987,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1988,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1988,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1989,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1989,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1989,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1990,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1990,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1990,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1991,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1992,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1992,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1993,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1993,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1993,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1994,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1994,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1994,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1996,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1996,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 1996,
+   "type": "log",
+   "text": "%cWARN%c core/src/avm1/runtime.rs:378%c Avm1::pop: Stack underflow color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 2154,
+   "type": "log",
+   "text": "%cWARN%c core/src/library.rs:533%c Unknown device font \"Times New Roman\" (bold: false, italic: false) color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  },
+  {
+   "t": 2160,
+   "type": "log",
+   "text": "%cWARN%c core/src/stub.rs:144%c Encountered stub: AVM1 System.security.allowDomain() color: orange; background: #444 color: gray; font-style: italic color: inherit"
+  }
+ ],
+ "exceptions": [],
+ "network": [
+  {
+   "t": 6,
+   "url": "http://127.0.0.1:8765/player.html?sim=equation-grapher&w=780&h=500",
+   "method": "GET"
+  },
+  {
+   "t": 39,
+   "url": "http://127.0.0.1:8765/ruffle/package/ruffle.js",
+   "method": "GET"
+  },
+  {
+   "t": 118,
+   "url": "http://127.0.0.1:8765/sims/equation-grapher/flashvars.txt",
+   "method": "GET"
+  },
+  {
+   "t": 136,
+   "url": "http://127.0.0.1:8765/ruffle/package/ruffle_web_bg.QDRSAAAZ.wasm",
+   "method": "GET"
+  },
+  {
+   "t": 164,
+   "url": "http://127.0.0.1:8765/favicon.ico",
+   "method": "GET"
+  },
+  {
+   "t": 1460,
+   "url": "http://127.0.0.1:8765/sims/equation-grapher/equation-grapher.swf",
+   "method": "GET"
+  }
+ ],
+ "shots": [
+  {
+   "k": 1,
+   "ts": 1000,
+   "f": "out-pilot/equation-grapher/t01.png"
+  },
+  {
+   "k": 2,
+   "ts": 2000,
+   "f": "out-pilot/equation-grapher/t02.png"
+  },
+  {
+   "k": 3,
+   "ts": 3001,
+   "f": "out-pilot/equation-grapher/t03.png"
+  },
+  {
+   "k": 4,
+   "ts": 4001,
+   "f": "out-pilot/equation-grapher/t04.png"
+  },
+  {
+   "k": 5,
+   "ts": 5004,
+   "f": "out-pilot/equation-grapher/t05.png"
+  },
+  {
+   "k": 6,
+   "ts": 6002,
+   "f": "out-pilot/equation-grapher/t06.png"
+  },
+  {
+   "k": 7,
+   "ts": 7004,
+   "f": "out-pilot/equation-grapher/t07.png"
+  },
+  {
+   "k": 8,
+   "ts": 8004,
+   "f": "out-pilot/equation-grapher/t08.png"
+  },
+  {
+   "k": 9,
+   "ts": 9003,
+   "f": "out-pilot/equation-grapher/t09.png"
+  },
+  {
+   "k": 10,
+   "ts": 10003,
+   "f": "out-pilot/equation-grapher/t10.png"
+  },
+  {
+   "k": 11,
+   "ts": 11001,
+   "f": "out-pilot/equation-grapher/t11.png"
+  },
+  {
+   "k": 12,
+   "ts": 12004,
+   "f": "out-pilot/equation-grapher/t12.png"
+  },
+  {
+   "k": 13,
+   "ts": 13004,
+   "f": "out-pilot/equation-grapher/t13.png"
+  },
+  {
+   "k": 14,
+   "ts": 14002,
+   "f": "out-pilot/equation-grapher/t14.png"
+  },
+  {
+   "k": 15,
+   "ts": 15004,
+   "f": "out-pilot/equation-grapher/t15.png"
+  },
+  {
+   "k": 16,
+   "ts": 16002,
+   "f": "out-pilot/equation-grapher/t16.png"
+  },
+  {
+   "k": 17,
+   "ts": 17003,
+   "f": "out-pilot/equation-grapher/t17.png"
+  },
+  {
+   "k": 18,
+   "ts": 18003,
+   "f": "out-pilot/equation-grapher/t18.png"
+  },
+  {
+   "k": 19,
+   "ts": 19003,
+   "f": "out-pilot/equation-grapher/t19.png"
+  },
+  {
+   "k": 20,
+   "ts": 20004,
+   "f": "out-pilot/equation-grapher/t20.png"
+  }
+ ]
+}

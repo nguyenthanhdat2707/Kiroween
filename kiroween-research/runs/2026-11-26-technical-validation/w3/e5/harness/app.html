@@ -1,0 +1,98 @@
+<!doctype html><meta charset=utf-8><title>E5 Synergy in php-wasm</title><pre id=out></pre>
+<script type="importmap">{"imports":{
+ "@php-wasm/web":"/pkgs/php-wasm-web-3.1.66/index.js",
+ "@php-wasm/universal":"/pkgs/php-wasm-universal-3.1.66/index.js",
+ "@php-wasm/util":"/pkgs/php-wasm-util-3.1.66/index.js",
+ "@php-wasm/logger":"/pkgs/php-wasm-logger-3.1.66/index.js",
+ "@php-wasm/progress":"/pkgs/php-wasm-progress-3.1.66/index.js",
+ "@php-wasm/stream-compression":"/pkgs/php-wasm-stream-compression-3.1.66/index.js",
+ "@php-wasm/fs-journal":"/pkgs/php-wasm-fs-journal-3.1.66/index.js",
+ "@php-wasm/web-service-worker":"/pkgs/php-wasm-web-service-worker-3.1.66/index.js",
+ "@php-wasm/scopes":"/pkgs/php-wasm-scopes-3.1.66/index.js",
+ "@wp-playground/common":"/pkgs/wp-playground-common-3.1.66/index.js",
+ "@php-wasm/web-5-2":"/pkgs/php-wasm-web-5-2-3.1.66/index.js",
+ "@php-wasm/web-7-4":"/pkgs/php-wasm-web-7-4-3.1.66/index.js",
+ "@php-wasm/web-8-3":"/pkgs/php-wasm-web-8-3-3.1.66/index.js",
+ "wasm-feature-detect":"/pkgs/wasm-feature-detect-1.8.0/dist/esm/index.js",
+ "ini":"/shims/ini-shim.js"
+}}</script>
+<script type=module>
+// E5 harness (W3 own code): boot php-wasm, mount original Synergy app + converted SQLite DB, replay oracle requests.
+const qs = new URLSearchParams(location.search);
+const v = qs.get('v') || '7.4';
+const RUN = qs.get('run') || ('e5-' + v);
+let peakHeap = 0; const sample = () => { const m = performance.memory; if (m) peakHeap = Math.max(peakHeap, m.usedJSHeapSize); };
+setInterval(sample, 100);
+const post = (name, o) => fetch('/result/' + name, { method: 'POST', body: JSON.stringify(o) });
+const enc = (o) => Object.entries(o).map(([k, val]) => encodeURIComponent(k) + '=' + encodeURIComponent(val)).join('&');
+const PLAN = [
+  ['1', 'GET', '/'],
+  ['2', 'GET', '/gene/details/6803r01'],
+  ['3', 'GET', '/gene/details/NP_942441.1'],
+  ['4', 'GET', '/motif/details/NP_440038.1_7'],
+  ['5', 'POST', '/api/genetable', { sEcho: 1, iDisplayStart: 0, iDisplayLength: 10, sSearch: 'sll01' }],
+  ['6a', 'GET', '/api/update_basket?gene=1'],
+  ['6b', 'GET', '/api/update_basket?gene=3599'],
+  ['6', 'GET', '/basket'],
+  ['7a', 'GET', '/api/load_list/coexp1'],
+  ['7', 'GET', '/network'],
+  ['8', 'GET', '/api/network_neighbors/6803r01/5/clr_complete'],
+  ['9', 'POST', '/api/genelist/motif', { sEcho: 1, iDisplayStart: 0, iDisplayLength: 10 }],
+  ['10', 'POST', '/api/get_multi_flot', { 'genes[]': 1, complete: 'false' }],
+  ['8b', 'GET', '/api/network_neighbors/sll1852/5/clr_complete'],
+  ['10b', 'POST', '/api/get_multi_flot', { 'genes[]': 1313, complete: 'false' }],
+];
+const T = {}; const t0 = performance.now(); const errors = [];
+addEventListener('error', e => errors.push(String(e.message)));
+try {
+  const { loadWebRuntime } = await import('@php-wasm/web');
+  const U = await import('@php-wasm/universal');
+  const php = new U.PHP(await loadWebRuntime(v)); T.php_boot_ms = Math.round(performance.now() - t0);
+  const files = await (await fetch('/filelist.json')).json();
+  await Promise.all(files.map(async f => {
+    let b = new Uint8Array(await (await fetch('/www/' + f)).arrayBuffer());
+    if (qs.get('debugticks') && f.endsWith('.php')) { // DEBUG ONLY (in-memory, not an app patch): tick instrumentation
+      const s = new TextDecoder().decode(b); if (s.startsWith('<?php')) b = new TextEncoder().encode('<?php declare(ticks=' + (qs.get('tickgran') || 50) + '); ' + s.slice(5));
+    }
+    const p = '/www/' + f; php.mkdirTree(p.slice(0, p.lastIndexOf('/'))); php.writeFile(p, b);
+  }));
+  T.app_files = files.length; T.app_mounted_ms = Math.round(performance.now() - t0);
+  const db = new Uint8Array(await (await fetch('/db/synergy.db')).arrayBuffer());
+  php.mkdirTree('/db'); php.writeFile('/db/synergy.db', db); T.db_bytes = db.byteLength; T.db_mounted_ms = Math.round(performance.now() - t0);
+  sample();
+  const h = new U.PHPRequestHandler({ php, documentRoot: '/www', absoluteUrl: 'http://127.0.0.1:8765/',
+    getFileNotFoundAction: () => ({ type: 'internal-redirect', uri: '/index.php' }) });
+  const reqs = [];
+  await post(RUN + '-phase', { phase: 'mounted', ...T });
+  php.writeFile('/www/e5probe.php', '<?php echo "probe ok ", PHP_VERSION, " ", count(get_included_files()); $d = new SQLite3("/db/synergy.db"); echo " genes=", $d->querySingle("select count(*) from gene");');
+  { const t = performance.now(); const r = await h.request({ url: '/e5probe.php' }); await post(RUN + '-phase', { phase: 'probe', ms: Math.round(performance.now() - t), status: r.httpStatusCode, body: r.text, errors: r.errors }); }
+  if (qs.get('probewrite')) {
+    php.writeFile('/www/e5probe2.php', '<?php $t=microtime(true); $d = new SQLite3("/db/synergy.db"); echo "open "; $ok = $d->exec("insert into ci_sessions (session_id, ip_address, user_agent, last_activity, user_data) values (\'probe\',\'1\',\'ua\',1,\'\')"); echo "insert=", var_export($ok, true), " n=", $d->querySingle("select count(*) from ci_sessions"), " ms=", round((microtime(true)-$t)*1000);');
+    const t = performance.now(); await post(RUN + '-phase', { phase: 'probewrite-start' }); const r = await h.request({ url: '/e5probe2.php' }); await post(RUN + '-phase', { phase: 'probewrite', ms: Math.round(performance.now() - t), status: r.httpStatusCode, body: r.text, errors: r.errors });
+  }
+  if (qs.get('debugticks')) {
+    php.writeFile('/www/e5debug.php', '<?php declare(ticks=' + (qs.get('tickgran') || 50) + '); $GLOBALS["__n"]=0; register_tick_function(function(){ if (++$GLOBALS["__n"] > ' + Number(qs.get('debugticks')) + ') { while (ob_get_level()) ob_end_clean(); echo "TICKLIMIT\\n"; foreach (debug_backtrace() as $f) { echo (isset($f["file"])?$f["file"]:"?"), ":", (isset($f["line"])?$f["line"]:"?"), " ", (isset($f["class"])?$f["class"]."::":""), $f["function"], "\\n"; } exit; } }); require "/www/index.php";');
+    const t = performance.now(); const r = await h.request({ url: '/e5debug.php' }); await post(RUN + '-phase', { phase: 'debugticks', ms: Math.round(performance.now() - t), status: r.httpStatusCode, body: r.text.slice(0, 4000), errors: r.errors });
+  }
+  const PLANX = qs.get('paths') ? qs.get('paths').split(',').map((p, i) => ['x' + i, 'GET', p]) : qs.get('only') ?PLAN.filter(p => qs.get('only').split(',').includes(p[0])) : PLAN;
+  for (const [id, method, url, body] of PLANX) {
+    await post(RUN + '-phase', { phase: 'start', id });
+    const t = performance.now(); let r, err = null;
+    try {
+      r = await h.request(method === 'GET' ? { url } : { method, url, body: enc(body), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+    } catch (e) { err = String(e && (e.stack || e)).slice(0, 2000); }
+    const ms = Math.round(performance.now() - t); sample();
+    const rec = { id, method, url, ms, status: r ? r.httpStatusCode : null, headers: r ? r.headers : null, body: r ? r.text : null, errors: r ? r.errors : null, err };
+    if (id === '1') T.cold_first_page_ms = Math.round(performance.now() - t0);
+    await post(RUN + '-req-' + id, rec);
+    reqs.push({ id, url, ms, status: rec.status, bytes: rec.body ? rec.body.length : 0, err });
+  }
+  const res = performance.getEntriesByType('resource');
+  T.download_encoded_bytes = res.reduce((a, e) => a + (e.encodedBodySize || 0), 0);
+  T.download_transfer_bytes = res.reduce((a, e) => a + (e.transferSize || 0), 0);
+  T.download_resources = res.length;
+  sample();
+  document.getElementById('out').textContent = JSON.stringify(reqs, null, 1);
+  await post(RUN, { v, ...T, reqs, peak_js_heap_bytes: peakHeap, errors, final: true });
+} catch (e) { sample(); await post(RUN, { v, ...T, error: String(e && (e.stack || e)).slice(0, 3000), errors, peak_js_heap_bytes: peakHeap, final: true }); }
+</script>

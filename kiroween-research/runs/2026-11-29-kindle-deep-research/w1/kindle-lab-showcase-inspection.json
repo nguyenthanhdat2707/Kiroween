@@ -1,0 +1,20 @@
+{
+  "sha256": "d1495fb4284f7e379126054c0a1fad13f88304542de8339b2665d7ba85c7dec2",
+  "members": 20,
+  "zip_crc_failure": null,
+  "opf": [
+    {
+      "name": "OEBPS/package.opf",
+      "language": [
+        {
+          "value": "en",
+          "attrib": {}
+        }
+      ]
+    }
+  ],
+  "vietnamese_files": [
+    "OEBPS/chapter-7.xhtml"
+  ],
+  "embedded_font_files": []
+}

@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><title>E4 pyodide flask</title><pre id=out></pre>
+<script type=module>
+const APP = new URLSearchParams(location.search).get('app') || 'flask'; const name = new URLSearchParams(location.search).get('e4name') || ('pyodide-' + APP);
+let peakHeap = 0; const sample = () => { const m = performance.memory; if (m) peakHeap = Math.max(peakHeap, m.usedJSHeapSize); };
+setInterval(sample, 100);
+const post = (o) => fetch('/result/' + name, { method: 'POST', body: JSON.stringify(o) });
+const t0 = performance.now(); const T = {};
+try {
+  const { loadPyodide } = await import('/pyodide/pyodide.mjs');
+  const py = await loadPyodide({ indexURL: '/pyodide/' }); T.core_ms = Math.round(performance.now() - t0);
+  await py.loadPackage(APP === 'flask' ? ['sqlalchemy', 'jinja2', 'click', 'micropip'] : ['sqlalchemy', 'micropip']); T.pkgs_ms = Math.round(performance.now() - t0);
+  const wheels = (APP === 'flask' ? ['flask-3.1.3-py3-none-any', 'werkzeug-3.1.9-py3-none-any', 'itsdangerous-2.2.0-py3-none-any', 'blinker-1.9.0-py3-none-any']
+    : ['pyramid-2.1-py3-none-any', 'hupper-1.12.1-py3-none-any', 'plaster-1.1.2-py2.py3-none-any', 'plaster_pastedeploy-1.0.1-py2.py3-none-any', 'PasteDeploy-3.1.0-py3-none-any', 'translationstring-1.4-py2.py3-none-any', 'venusian-3.1.1-py3-none-any', 'webob-1.8.11-py2.py3-none-any', 'zope_deprecation-6.1-py3-none-any', 'setuptools-81.0.0-py3-none-any', 'legacy_cgi-2.6.4-py3-none-any'])
+    .map(w => location.origin + '/py/wheels/' + w + '.whl');
+  if (APP !== 'flask') py.FS.writeFile('/tmp/zi.tar.gz', new Uint8Array(await (await fetch('/py/wheels/zope_interface-8.7.tar.gz')).arrayBuffer()));
+  py.globals.set('WHEELS', py.toPy(wheels));
+  await py.runPythonAsync('import micropip\nawait micropip.install(WHEELS, deps=False)'); T.wheels_ms = Math.round(performance.now() - t0);
+  const src = await (await fetch(APP === 'flask' ? '/py/app.py' : '/py/app_pyramid.py')).text();
+  await py.runPythonAsync(src); T.boot_and_first_request_ms = Math.round(performance.now() - t0);
+  const r = py.globals.get('RESULT').toJs({ dict_converter: Object.fromEntries });
+  sample();
+  const ok = r.status === 200 && r.html.includes('count=1000') && r.html.includes('sll0096 0.99') && r.html.includes('C0=100');
+  document.getElementById('out').textContent = r.html;
+  await post({ ok, ...T, ...r, pyodide: py.version, peak_js_heap_bytes: peakHeap, final: true });
+} catch (e) { sample(); await post({ ok: false, ...T, error: String(e && (e.stack || e)).slice(0, 3000), peak_js_heap_bytes: peakHeap, final: true }); }
+</script>

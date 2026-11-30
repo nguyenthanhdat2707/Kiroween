@@ -1,0 +1,23 @@
+{
+  "agent": "B",
+  "stage": 2,
+  "questions_answered": 9,
+  "questions_unanswerable": 0,
+  "conflicts_raised": 8,
+  "claims_challenged": ["A-C16", "A-C9", "A-C10", "A-C15", "C-C45", "C-C31"],
+  "own_claims_relabelled": [
+    {"claim": "B-C20", "from": "INFERENCE", "to": "VERIFIED", "reason": "Agent A opened Flashpoint's own site directly (A-C10, >200,000 items), which together with B's snippet completes primary + confirmation for the scoped self-report."}
+  ],
+  "own_deliverables_changed": [
+    {"id": "B-M1", "change": "kept", "reason": "No new evidence changes the donation-nonprofit assessment.", "triggered_by": "self"},
+    {"id": "B-M2", "change": "kept", "reason": "No new evidence; A's Flashpoint/Nitrome evidence is consistent with the stated legal failure mode.", "triggered_by": "A"},
+    {"id": "B-M3", "change": "kept", "reason": "Arquivo.pt (A) and the re-checked KDL SLA figures strengthen the institutional model.", "triggered_by": "A"},
+    {"id": "B-M4", "change": "revised", "reason": "Conifer's stated closure reason is technical tooling divergence, not finance, so its counterevidence is narrowed to maintenance burden of a hosted tool.", "triggered_by": "self"},
+    {"id": "B-M5", "change": "revised", "reason": "Redefined as BYOS plus a mandatory deposit copy in an institutional archive, with 'independently recoverable' only after C's recovery test (C-C33).", "triggered_by": "C"}
+  ],
+  "combinations": [
+    {"experience": "A-E2", "operating_models": ["B-M5", "B-M3"], "architecture": "C-X2", "fit": "Client-side Ruffle/CheerpJ replay of PhET legacy SWF/JAR simulations, which are CC BY 3.0 US (B-C47), keeps platform cost low with an institutional deposit copy.", "blocking_conflicts": ["Residue after PhET's own HTML5 ports and CheerpJ is unmeasured (C-C42).", "No behavioural demand evidence for the academic niche and no payer for curation labour."], "resurrection_anchor": "Adobe Flash EOL 2020-12-31; Java browser applets"},
+    {"experience": "A-E1", "operating_models": ["B-M5", "B-M3"], "architecture": "C-X1", "fit": "Past-vs-present pairs from one rights holder under open licences (PhET legacy Flash/Java vs HTML5 successors), with third-party captures only linked to Wayback, avoid the commercial-site rights problem; C-X2 is needed for the SWF side.", "blocking_conflicts": ["Open-ended comparative browsing has counterevidence (A-C15) and V1 cannot run before the deadline.", "Per-pair curation labour has no payer; PhET scope narrows the 'web history' framing to science simulations."], "resurrection_anchor": "Adobe Flash EOL 2020-12-31; Java browser applets"},
+    {"experience": "A-E3", "operating_models": ["B-M3", "B-M5"], "architecture": "C-X1", "fit": "Operator/community packages a site before shutdown (KDL/Cohost pattern), deposits with an institution and serves static replay on the lowest-risk architecture.", "blocking_conflicts": ["Personal data and consent (GDPR Art. 17/89, Vietnam Decree 356/2025) block public demo content.", "Weak Resurrection anchor and no payer at shutdown time."], "resurrection_anchor": null}
+  ]
+}

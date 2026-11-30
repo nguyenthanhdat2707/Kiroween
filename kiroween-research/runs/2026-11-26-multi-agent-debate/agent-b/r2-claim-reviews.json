@@ -1,0 +1,146 @@
+[
+  {
+    "target_claim_id": "A-C2",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra trực tiếp RES/runs/2026-11-26-technical-validation/w2/results.csv (17 ứng viên, dòng 2–18): đúng là chỉ Synergy và NTS đạt verdict=candidate; 15 ứng viên còn lại trượt chủ yếu do thiếu dump SQL khớp schema hoặc phụ thuộc Solr/IIIF/PostgreSQL nội bộ.",
+    "would_change_decision": false,
+    "refuting_experiment": "Quét thêm ≥30 repo DH archived khác để kiểm tra tỷ lệ ứng viên đủ source+dump+licence."
+  },
+  {
+    "target_claim_id": "A-C5",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra RES/runs/2026-11-26-technical-validation/w3/e5/report.md dòng 76–83: xác nhận console ghi 'Call php.setSpawnHandler()' và php-wasm treo vô hạn (400s) khi gặp `git describe` / popen.",
+    "would_change_decision": false,
+    "refuting_experiment": "Cài php.setSpawnHandler trả lỗi ngay trên Synergy chưa sửa header.php để kiểm tra có thoát treo hoàn toàn không."
+  },
+  {
+    "target_claim_id": "A-C17",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Trong r1-report.md §4 (bảng giả định dòng A-C17), Agent A lấy Kant DB (CC-BY-4.0, 6 MB) làm ví dụ 'app thực #2 ngoài Synergy' để kiểm tra tính tái dùng của E1; tuy nhiên w2/results.csv dòng 4 ghi rõ Kant DB + SRC mới xuất bản 2026-09-15 và đang sống tại https://urncts.eu/ (bị loại ở tiêu chí 7). Kant chỉ phù hợp làm app hiệu chuẩn sống (như C-C24), không chứng minh được khả năng hồi sinh app đã ngừng hoạt động.",
+    "would_change_decision": true,
+    "refuting_experiment": "Tìm và chạy thử 1 ứng dụng PHP/MySQL thực sự đã ngừng hoạt động (archived/offline) ngoài Synergy trong ≤4 giờ."
+  },
+  {
+    "target_claim_id": "A-C18",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Kiểm tra w3/e5/report.md dòng 105–107: peak JS heap là 641,7 MB vì DB 211 MB nằm cả trong JS lẫn trong FS của Wasm (MEMFS). Nén Brotli/gzip mà A-C18 nêu chỉ làm giảm dung lượng truyền qua mạng, không giảm RAM khi trình duyệt giải nén vào bộ nhớ; chỉ VACUUM, bỏ index hoặc cắt tập con mới giảm được RAM.",
+    "would_change_decision": true,
+    "refuting_experiment": "Chạy VACUUM + bỏ index phụ + tạo subset 200 gene trên synergy.db và đo đồng thời kích thước đĩa, kích thước nén và peak RSS Chromium."
+  },
+  {
+    "target_claim_id": "A-C22",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra web ngày 2026-11-26 về ktock/container2wasm xác nhận qemu-wasm thường cấu hình -sTOTAL_MEMORY=2300MB trong wasm32 để chứa guest OS Linux + runtime; khẳng định nhận định của A rằng E2 (container2wasm/v86) quá nặng và chậm cho MVP 8 ngày.",
+    "would_change_decision": false,
+    "refuting_experiment": "Đóng gói Synergy + MySQL + Python 2 bằng container2wasm và đo thời gian boot + peak RAM thực tế."
+  },
+  {
+    "target_claim_id": "A-C23",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "Kiểm tra RES/competition/rules.md §4: Kiro specs/steering/hooks là công cụ hỗ trợ phát triển trong IDE lúc build, không thể dùng làm cổng kiểm tra trong luồng runtime của sản phẩm cho người dùng cuối như r1-report.md §6 của A mô tả. Ngoài ra lợi thế của E1 so với Baseline A vẫn phụ thuộc vào việc chạy được app thứ 2 và giảm kích thước DB.",
+    "would_change_decision": true,
+    "refuting_experiment": "Xây cổng kiểm tra tách biệt thành mã CLI/ứng dụng của pipeline (dùng Kiro specs/hooks để phát triển và kiểm thử bộ mã đó) và chạy thử trên app thứ 2."
+  },
+  {
+    "target_claim_id": "C-C4",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Mở trực tiếp https://raw.githubusercontent.com/WordPress/sqlite-database-integration/trunk/packages/mysql-on-sqlite/README.md ngày 2026-11-26: xác nhận đây là pure-PHP PDO MySQL drop-in (WP_MySQL_On_SQLite), giấy phép GPL-2.0-or-later, hỗ trợ các hàm regex/query MySQL nhưng chưa hỗ trợ prepared statements, parameter binding và multi-statement queries.",
+    "would_change_decision": false,
+    "refuting_experiment": "Chạy thử test suite MySQL-on-SQLite với các truy vấn từ Gene_model.php và Genelist_model.php của Synergy."
+  },
+  {
+    "target_claim_id": "C-C5",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Kiểm tra all.diff (w3/e5/evidence/patches/all.diff) và README của mysql-on-sqlite: CodeIgniter 3.0-dev đang dùng dbdriver='sqlite3' (không phải WP_MySQL_On_SQLite), còn driver pdo của CI gọi new PDO(...) chuẩn chứ không tự khởi tạo WP_MySQL_On_SQLite; thêm nữa README ghi rõ chưa hỗ trợ prepared statements/parameter binding và C-C5 tự nêu VIEW reconstructor có '@TODO'. Do đó khẳng định '0 hunk mã app, chỉ đổi config/driver' là chưa có cơ sở và nhiều khả năng vẫn cần sửa driver/shim.",
+    "would_change_decision": true,
+    "refuting_experiment": "Thử X1 (2–3 giờ): đấu nối WP_MySQL_On_SQLite vào CodeIgniter 3.0-dev trên Synergy không sửa model, chạy 10 oracle của E5."
+  },
+  {
+    "target_claim_id": "C-C7",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Gọi trực tiếp API CDX của Wayback Machine ngày 2026-11-26 (url=synergy.plantgenie.org/gene/details/&matchType=prefix&filter=statuscode:200): xác nhận trả về các bản chụp thật từ 2019 đến 2020-11-28 (vd. 6803t02, 6803t07), đúng như C-C7 báo cáo; tuy nhiên nội dung HTML bên trong capture có thể so sánh được hay không vẫn CHƯA RÕ.",
+    "would_change_decision": true,
+    "refuting_experiment": "Mở nội dung ≥20 trang capture từ Wayback và đối chiếu các trường gene với kết quả php-wasm E5 (thử X2 của C)."
+  },
+  {
+    "target_claim_id": "C-C14",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra w3/e5/report.md (DB SQLite 211.009.536 B) và RES/competition/rules.md (§4 yêu cầu repo GitHub công khai chứa toàn bộ nguồn và tài sản): đúng là 211 MB vượt giới hạn 100 MiB/tệp của GitHub, buộc phải có giải pháp LFS, host ngoài kèm hash hoặc subset.",
+    "would_change_decision": true,
+    "refuting_experiment": "Chạy VACUUM + bỏ index hoặc tạo subset để kiểm tra kích thước .db có xuống dưới 100 MiB (và 50 MB) hay không."
+  },
+  {
+    "target_claim_id": "C-C15",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Truy vấn trực tiếp https://registry.npmjs.org/@php-wasm/web-7-4/latest ngày 2026-11-26 xác nhận license='GPL-2.0-or-later' (v3.1.66); đối chiếu w2/results.csv xác nhận CodeIgniter 3.0-dev dùng AFL-3.0/OSL-3.0 và mysql-on-sqlite dùng GPL-2.0-or-later. Việc phân phối chung mã PHP GPL-2.0 vào gói OSL-3.0 đặt ra câu hỏi tương thích giấy phép thực sự.",
+    "would_change_decision": true,
+    "refuting_experiment": "Tách rời engine php-wasm khỏi gói mã ứng dụng (nạp runtime từ npm/CDN hoặc tách thư mục NOTICE) và kiểm tra điều khoản OSL-3.0 vs GPL-2.0 trước khi đóng gói E2."
+  },
+  {
+    "target_claim_id": "C-C24",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra w2/results.csv dòng 4: Kant DB + SRC có PHP + kant.sql 6,02 MB, CC-BY-4.0 cả mã lẫn dữ liệu, đang chạy live tại https://urncts.eu/. Phù hợp làm đối chứng hiệu chuẩn phương pháp (live differential), nhưng không dùng thay cho bằng chứng hồi sinh app đã chết.",
+    "would_change_decision": false,
+    "refuting_experiment": "Thử chạy Kant trên php-wasm và đối chiếu response với https://urncts.eu/ đang sống."
+  },
+  {
+    "target_claim_id": "D-C2",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra w3/e5/oracle-preregistered.md mục Giới hạn: xác nhận E5 tính kỳ vọng bằng SQL trực tiếp trên SQLite đã chuyển đổi do không có MySQL server, nên 9/10 chưa chứng minh tương đương 100% với MySQL gốc.",
+    "would_change_decision": false,
+    "refuting_experiment": "Đối chiếu response từ php-wasm với trang capture gốc trên Wayback (X2) hoặc dựng MySQL gốc trong container cô lập."
+  },
+  {
+    "target_claim_id": "D-C4",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra w4/report.md: xác nhận E2 mới kiểm độc lập trên 3 mô phỏng Flash PhET (equation-grapher, stern-gerlach, resonance) và phát hiện 6 vấn đề trong RESTORE.md/NOTICE.md; gói Synergy theo chuẩn E2 chưa từng được kiểm khôi phục độc lập.",
+    "would_change_decision": true,
+    "refuting_experiment": "Đóng gói Synergy thành BagIt E2 và đưa cho một phiên độc lập khác họ model phục hồi offline."
+  },
+  {
+    "target_claim_id": "D-C6",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "Đúng một phần (partly): K3b (Datasette Lite ở w3/report.md Q3) loại bỏ controller/giao diện mạng Cytoscape/basket của Synergy nên thực sự đổi mục tiêu từ 'hành vi ứng dụng' sang 'truy cập dữ liệu' (khớp DPC Handbook & B-C8 KDL). Tuy nhiên, bác bỏ K3b như một tầng lùi hợp lệ là sai vì ngay cả K3a ở E5 đã mất Python 2/MEME (bảo tồn bán phần); K3b vẫn có giá trị làm tầng hạ bậc tường minh nếu áp chính sách E1+ (chỉ hạ sang K3b khi giá trị cốt lõi là dữ liệu hoặc operator xác nhận chấp nhận mất hành vi trên Fidelity Card).",
+    "would_change_decision": true,
+    "refuting_experiment": "Thử nghiệm E1+ với 2 operator trên hồ sơ E3 (vd. NTS vs Derrida vs Synergy) để xem cơ chế phân tầng giá trị + hạ bậc có người duyệt có tránh được lỗi nhầm mục tiêu hay không."
+  },
+  {
+    "target_claim_id": "D-C12",
+    "stance": "support",
+    "checked_source": true,
+    "finding": "Kiểm tra web ngày 2026-11-26 xác nhận seanmorris/php-wasm là dự án riêng (mặc định heap nhỏ 64–128 MiB) khác với @php-wasm/web của WordPress Playground dùng trong E5.",
+    "would_change_decision": false,
+    "refuting_experiment": "Không cần; chỉ là đính chính nhận diện thư viện đúng."
+  },
+  {
+    "target_claim_id": "D-C19",
+    "stance": "insufficient_evidence",
+    "checked_source": true,
+    "finding": "D-E khóa MVP vào đúng 1 adapter K3a Synergy + UI 3 bước + gói E2, cắt cả K3b lẫn thử app thứ 2. Dù an toàn kỹ thuật, chưa có bằng chứng cho thấy một workbench chỉ chạy n=1 (Synergy) mang lại giá trị đáng kể hơn Baseline A về mặt Innovation hay Reusability (chính D chấm D-E 64,00 so với A 60,75, chênh lệch rất mỏng).",
+    "would_change_decision": true,
+    "refuting_experiment": "Thử chạy một app PHP/MySQL thứ 2 dưới cap 4 giờ; nếu thành công sẽ bác bỏ lý do khóa chặt n=1 của D-E."
+  },
+  {
+    "target_claim_id": "D-C21",
+    "stance": "dispute",
+    "checked_source": true,
+    "finding": "D-C21 gọi C là CONDITIONAL GO với 5 điều kiện nặng trong khi tự đánh giá A > B/C/D, chấm C chỉ 50,25/100 và khẳng định thiếu thời gian cho pipeline 3 nhánh trước 05/12. Với bằng chứng hiện tại (E1 bác bỏ K1, K1/K3a/K3b rời rạc, chỉ 2/17 ứng viên E3), giả thuyết C nguyên dạng phải là NO-GO thay vì Conditional Go.",
+    "would_change_decision": false,
+    "refuting_experiment": "Hoàn thành cả 3 nhánh K3a+K3b+K1 + AI router + restore trước ngày 03/12 đạt đủ 5 điều kiện của D."
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "A_overlay": {
+    "plain": 0.16999999955296516,
+    "traced": 0.3699999999254942,
+    "traced+nosnap": 0.30000000037252905,
+    "traced+nostack": 0.5299999997019768,
+    "traced+nosnap,nostack": 0.23000000044703484
+  },
+  "B_stopPropagation": {
+    "plain": 0.6999999992549419,
+    "traced": 1.5399999998509883,
+    "traced+nosnap": 1.9700000014156103,
+    "traced+nostack": 2.760000000521541,
+    "traced+nosnap,nostack": 3.4700000006705523
+  },
+  "C_wrong_guard": {
+    "plain": 0.8099999990314245,
+    "traced": 0.5299999997019768,
+    "traced+nosnap": 0.4199999999254942,
+    "traced+nostack": 0.6799999997019768,
+    "traced+nosnap,nostack": 0.5099999994039536
+  },
+  "D_stale_closure": {
+    "plain": 1.6599999990314245,
+    "traced": 2.730000000447035,
+    "traced+nosnap": 2.730000000447035,
+    "traced+nostack": 1.6200000010430813,
+    "traced+nosnap,nostack": 0.7800000000745058
+  },
+  "E_swallowed_rejection": {
+    "plain": 0.2899999998509884,
+    "traced": 0.7400000002235174,
+    "traced+nosnap": 0.8099999997764826,
+    "traced+nostack": 0.7199999999254942,
+    "traced+nosnap,nostack": 0.5599999994039535
+  },
+  "F_theme_ok": {
+    "plain": 1.2299999993294477,
+    "traced": 1.930000000074506,
+    "traced+nosnap": 2.180000000447035,
+    "traced+nostack": 1.5599999990314246,
+    "traced+nosnap,nostack": 1.1599999997764825
+  },
+  "G_add_task_ok": {
+    "plain": 1.6099999997764827,
+    "traced": 4.810000000521541,
+    "traced+nosnap": 3.2599999990314243,
+    "traced+nostack": 1.4400000009685754,
+    "traced+nosnap,nostack": 1.7099999997764825
+  }
+}

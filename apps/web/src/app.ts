@@ -18,6 +18,9 @@ import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
 import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
 import type { AppMode } from './model/index.ts';
+import { createSpokenController, type SpokenController } from './audio/spoken.ts';
+import { createVoskEngine } from './audio/asrVosk.ts';
+import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
 const { RECENTRE_HOLD_MS } = CONSTANTS.head;
@@ -129,10 +132,14 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let lastAvailability: string | null = null;
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
-      if (d.kind === 'command') dispatch({ type: 'command', value: d.event, tMs: mono() });
+      if (d.kind !== 'command') return;
+      // Words mode and Sounds mode are exclusive (interaction v3 §7 #3): no voice burst acts while ASR is on.
+      if (spoken?.enabled && d.event.source === 'voice') return;
+      dispatch({ type: 'command', value: d.event, tMs: mono() });
     },
     pointer: (p) => {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
+      spoken?.pushPointer({ tMs: p.tMs, position: p.position });
     },
     faceState: (state) => {
       face = state;
@@ -181,19 +188,83 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   // ---- devices ----
+  // Owner test T-head (interaction v3 §6): key T records 60 s of raw HeadSamples to a local JSON download.
+  // Nothing leaves the browser. Used to replay head filters offline instead of synthetic jitter.
+  let headTrace: { untilMs: number; samples: FaceFrame['sample'][] } | null = null;
+  const TRACE_MS = 60_000;
+  doc.addEventListener('keydown', (e) => {
+    if (e.key !== 't' && e.key !== 'T') return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
+    if (headTrace !== null) return;
+    headTrace = { untilMs: now() + TRACE_MS, samples: [] };
+    say('Recording head trace for 60 s: hold still 20 s, read aloud 20 s, aim at small targets 20 s.', 'info');
+  });
+  const traceFace = (f: FaceFrame): void => {
+    if (headTrace === null) return;
+    headTrace.samples.push(f.sample);
+    if (now() < headTrace.untilMs) return;
+    const blob = new Blob([JSON.stringify({ kind: 'vj-head-trace', version: 1, samples: headTrace.samples })],
+      { type: 'application/json' });
+    headTrace = null;
+    const url = URL.createObjectURL(blob);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = `head-trace-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    doc.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say('Head trace saved.', 'ok');
+  };
+
   const onFace = (f: FaceFrame): void => {
+    traceFace(f);
     pipeline.pushFace(f);
     controller.pushFace(f);
     onFaceForCentre(f.sample);
   };
 
+  // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
+  // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
+  let spoken: SpokenController | null = null;
+  let spokenLoading = false;
+  const wordsWanted = win?.location?.search.includes('words=0') !== true;
+  async function ensureSpoken(): Promise<void> {
+    if (!wordsWanted || spoken !== null || spokenLoading) return;
+    spokenLoading = true;
+    say('Loading the Vietnamese speech model (first time ~30 MB, then cached)…', 'info');
+    try {
+      const engine = await createVoskEngine(doc, VOICE_VOCABULARY, 16000);
+      spoken = createSpokenController({
+        engine,
+        sampleRate: 16000,
+        emit: (value) => dispatch({ type: 'spoken', value, tMs: mono() }),
+      });
+      spoken.setEnabled(session.state().inputMode === 'Voice');
+      say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
+    } catch {
+      say('Speech model unavailable: sound commands only.', 'warn');
+    } finally {
+      spokenLoading = false;
+    }
+  }
+
   async function startMedia(tag: Tag): Promise<void> {
+    void ensureSpoken();
     pipeline.setGeneration(tag.generation);
     const errors: string[] = [];
     let micOk = true;
     let camOk = true;
     const micStarted = mic.start(
-      (b) => { pipeline.pushAudio(b); controller.pushAudio(b); },
+      (b) => {
+        pipeline.pushAudio(b);
+        controller.pushAudio(b);
+        if (spoken !== null) {
+          const wantOn = session.state().inputMode === 'Voice';
+          if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
+          spoken.pushAudio(b);
+        }
+      },
       (err, detail) => {
         if (err.reason === 'stalled') { say('Microphone stopped sending audio. Commands pause until it resumes.', 'warn'); return; }
         micOk = false; micLive = false;
@@ -336,6 +407,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case 'set-neutral': pipeline.setNeutral(fx.pose); break;
       case 'measure-centre': centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] }; break;
       case 'export-ink': void exportInk(fx); break;
+      case 'voice-feedback': say(fx.text, fx.tone); break;
     }
   });
 

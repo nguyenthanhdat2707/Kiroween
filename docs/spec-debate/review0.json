@@ -1,0 +1,96 @@
+{
+  "verdict": "block",
+  "summary": "The spec is well structured, and the spike numbers it cites (93.6%, 98.6%, 43 ms, 1,913 frames, 48.8 ms max, 22–24 s calibration) match REPORT.md. Blocking defects remain: two acceptance criteria require derivation from owner recordings that the design does not provide, the R5.6/R5.7 accuracy targets can receive a READY gate without owner data, and tasks add interface functions that the design does not define. The remaining findings are traceability gaps and uncited parameter rationales.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "design.md, Design parameters table (Separability_Threshold row); requirements.md R2.5",
+      "evidence": "\"2.0 is a starting point to tune during calibration testing with the owner.\" R2.5: \"`design.md` SHALL record the data from which its value was derived\"",
+      "trigger": "Reviewing design.md against R2.5, which requires the design to record the data behind the Separability_Threshold value.",
+      "consequence": "The design records no derivation data, and it says the spike's confusion rate cannot be carried over. R2.5 is unmet and the threshold is an unsourced guess that drives the R2.4 warning.",
+      "requirement_id": "2.5",
+      "fix": "Record the derivation in design.md: either the owner's calibration recordings with the measured Bhattacharyya distance for the ah/er pair, or an explicit deferral with a task that sets the value from those recordings before R2.4 is verified."
+    },
+    {
+      "severity": "block",
+      "location": "design.md, Design parameters table (Confidence_Threshold row); requirements.md R4.8",
+      "evidence": "\"Chance level for 4 classes is 0.25; 0.6 leaves a margin above chance\" against R4.8: \"whose value `design.md` derives from the owner's recordings and records with its source.\"",
+      "trigger": "Reviewing the Confidence_Threshold rationale against R4.8, which requires derivation from the owner's recordings.",
+      "consequence": "The value 0.6 comes from chance-level reasoning, not from owner data, so R4.8 is not satisfied. The R4.4/R4.3 gating and the R5.7 gated-out budget rest on an unsourced number.",
+      "requirement_id": "4.8",
+      "fix": "Change the design to state that Confidence_Threshold is set from the owner's calibration run (name the fixture and the sweep), and add a task that writes the measured value and its source into design.md before R4.8 is claimed."
+    },
+    {
+      "severity": "block",
+      "location": "tasks.md, sub-task 12.8 and sub-task 12.1; requirements.md R5.6, R5.7",
+      "evidence": "12.8: \"asserts that each exists, that the accuracy report states `fixtureSource` as `owner` or `proxy`\". 12.1: \"a proxy run never claims R5.6 or R5.7 for the owner's voice.\"",
+      "trigger": "The owner's held-out recordings are absent, as the README step in 12.1 anticipates, and the proxy fixture is used.",
+      "consequence": "12.8 only checks that a report exists and carries a label, so the gate can return READY while R5.6 (≥85%) and R5.7 (gated-out ≤0.2) were never verified on owner data. The task list claims coverage that the test cannot fail on.",
+      "requirement_id": "5.6",
+      "fix": "In 12.8, fail the gate when fixtureSource is proxy, or split R5.6/R5.7 into an owner-only gate that stays BLOCKED until the owner recordings exist, and mark the task list as not covering them until then."
+    },
+    {
+      "severity": "block",
+      "location": "tasks.md, sub-tasks 8.2 and 7.1, 7.2 and 10.4; design.md Components and Interfaces",
+      "evidence": "8.2: \"Also export a pure `applyDrawFrame(state, voiceGateOpen, point)` ... this additive function is noted in the task notes.\" Task notes: \"Additive interface changes made by tasks (store settings API in 7.1, injected frame source in 7.2, `applyDrawFrame` in 8.2) must be recorded in the task notes\". BRIEF: \"`design.md` must define TypeScript interface contracts ... so implementers and test builders can work in parallel.\"",
+      "trigger": "The test builder writes 10.2 (pen follows gate) and 10.4 (calibration with an injected frame source) from design.md, where neither applyDrawFrame, the injected source nor the settings API is defined.",
+      "consequence": "The test builder cannot code against the contract, and implementer and test builder may diverge. This breaks the parallel-work rule in the BRIEF and the tasks depend on undocumented signatures.",
+      "requirement_id": "9.1",
+      "fix": "Add applyDrawFrame, the injected frame-source parameter of CalibrationController.start, and the settings read/write API to design.md's Components and Interfaces before wave 8, so 8.2, 7.1, 7.2 and 10.2/10.4 reference one agreed signature."
+    },
+    {
+      "severity": "concern",
+      "location": "design.md, Design parameters table; requirements.md R7.5 and tasks.md 8.1",
+      "evidence": "R7.5: \"whose minimum size is a design parameter.\" Task 8.1: \"large targets with a design minimum size\"",
+      "trigger": "Checking design.md for the Cursor_Mode minimum target size.",
+      "consequence": "No row in the parameter table defines the minimum target size or the stage dimensions, so R7.5 and the hover tests in 10.1 cannot be checked against a value.",
+      "requirement_id": "7.5",
+      "fix": "Add a row to the design parameters table with a proposed minimum target size (px) and stage bounds, labelled proposed."
+    },
+    {
+      "severity": "concern",
+      "location": "requirements.md, Assumptions item 7",
+      "evidence": "\"The number of recordings is defined in `design.md`.\"",
+      "trigger": "Searching design.md for the number of calibration and held-out recordings.",
+      "consequence": "The referenced definition does not exist, so the R5.6/R5.7 evaluation protocol has no sample size and the 85% target cannot be judged for sample adequacy.",
+      "requirement_id": "5.6",
+      "fix": "Add a row in design.md stating the number of calibration recordings and held-out recordings per owner, or change Assumption 7 to name the task that sets it."
+    },
+    {
+      "severity": "concern",
+      "location": "requirements.md, R9.2; Glossary entry Processing_Latency",
+      "evidence": "R9.2: \"lift the pen within the Processing_Latency bound of R3.8.\" R3.8: \"a 95th-percentile Processing_Latency of at most 100 ms\"",
+      "trigger": "Writing the R9.2 pen-up test in 12.4 from the stated text.",
+      "consequence": "R3.8 is a p95 statistic over fixture frames, not a per-event bound, so a single pen-lift that exceeds 100 ms is not a failure under R9.2 and the test has no defined pass/fail rule for one event.",
+      "requirement_id": "9.2",
+      "fix": "Rewrite R9.2 as a stated percentile over pen-lift events (for example p95 ≤ 100 ms over the Voice_Gate close events in the 12.4 fixture), or as a per-event maximum with a stated number."
+    },
+    {
+      "severity": "concern",
+      "location": "design.md, Design parameters table (Dwell_Time and Min_Voiced_Frames rows)",
+      "evidence": "\"Standard dwell-click duration range (500–800 ms) used in gaze/switch-access interfaces\" and \"well under the ~500 frames a 5 s recording yields above gate\"",
+      "trigger": "Checking the rationale for Dwell_Time and Min_Voiced_Frames against the evidence rule that every number cites a source.",
+      "consequence": "Both rationales are uncited or unmeasured. The 500–800 ms range has no reference, and the claim about 500 voiced frames per 5 s is not measured, so the evidence rule is broken.",
+      "requirement_id": "1.8",
+      "fix": "Cite a source for the 500–800 ms range, or label it proposed with no source claim; label the ~500 voiced-frame figure as estimated or remove it."
+    },
+    {
+      "severity": "concern",
+      "location": "design.md, Testing Strategy, first bullet",
+      "evidence": "\"all classified `EXAMPLE`/`SMOKE` in the prework\"",
+      "trigger": "Looking for the prework document that classifies the criteria as EXAMPLE, SMOKE, EDGE_CASE or INTEGRATION.",
+      "consequence": "No prework file is part of the spec, so the classification that decides which criteria get unit tests and which get integration runs cannot be checked and the reference is unsupported.",
+      "requirement_id": "none",
+      "fix": "Either add the prework classification table to the spec folder or remove the reference and list the classification directly in the Testing Strategy."
+    },
+    {
+      "severity": "nit",
+      "location": "requirements.md, Glossary entry Frame_Accuracy",
+      "evidence": "\"**Frame_Accuracy**: The metric defined in R5.3.\"",
+      "trigger": "Following the glossary cross-reference to R5.3.",
+      "consequence": "R5.3 defines label-track validation; Frame_Accuracy is defined in R5.4, so the reference points to the wrong criterion.",
+      "requirement_id": "5.4",
+      "fix": "Change the glossary reference from R5.3 to R5.4."
+    }
+  ]
+}

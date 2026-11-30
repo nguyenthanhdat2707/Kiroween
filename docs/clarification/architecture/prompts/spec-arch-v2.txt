@@ -1,0 +1,4 @@
+Vocal Joystick — Architecture v2 (Codex, high effort).
+Read and follow docs/clarification/architecture/prompts/arch-v2-multimodal.md (ROOT = /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen). Binding.
+Write only docs/clarification/architecture/ARCHITECTURE-v2.md and new ADR-008+ files in docs/clarification/architecture/adr/.
+Time box 40 minutes. Never wait for user input. Finish with Orca worker_done naming your files and any failures.

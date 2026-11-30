@@ -1,0 +1,2 @@
+# Seat E — Kiroween judge lens (Kiro, claude-haiku-5.5)
+Lens: score the spec as a judge would on the five official criteria (1–10 each, one-line reason) and the round-1 gate "built with Kiro". Which Kiro features does this spec actually exercise (specs with correctness properties, steering, hooks, custom agents, sub-agent task execution) and how will the write-up/video prove it with evidence in `docs/evidence/`? Flag spec items that add work without moving any criterion. Propose changes that raise the weakest criterion (expected: Potential Impact).

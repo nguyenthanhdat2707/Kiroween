@@ -1,0 +1,11 @@
+# P2 — Human-review spec: 06 Testing and 09 Risks (Claude, low)
+
+ROOT = `/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen`. Write **only** `docs/spec/06-kiem-thu.md` and `docs/spec/09-rui-ro.md`. No other edits, no installs, no git. Never read credential paths or print environment variables.
+
+Use the **better-writing** skill (plain language, technical writing; no filler, no invented facts). Write in **Vietnamese** (technical terms and identifiers may stay English). Follow the format, legend (✅ 📄 💡 🔧 ❓, ⏸ 🔒 ✏️ ❌) and header table of `docs/spec/00-README.md` and the sample card `docs/spec/02-yeu-cau/R04-gate-im-lang-va-do-tin-cay.md`; link to the technical spec sections; prefer tables and mermaid diagrams.
+
+Sources: `.kiro/specs/vocal-joystick/design.md` (Correctness Properties, Testing, Owner acceptance vs regression gate, Threshold tuning), `tasks.md`, `scripts/gate.sh`, `docs/evidence/README.md`, `docs/clarification/architecture/STACK.md` §2 testing + §6 risks, `docs/clarification/architecture/review.json`, `docs/spec-debate/review1.json`, `docs/interaction-research/BAO-CAO.md` §6 (H1–H3), `docs/ai-drawing-research/BAO-CAO.md`, `docs/spec/08-quyet-dinh.md`, `docs/BUILD-ROOM.md` (incidents).
+
+`06-kiem-thu.md`: test pyramid (Node unit/property, Node replay accuracy, Playwright fake-mic browser, owner live tests H1–H3), what each layer proves and cannot prove, property list grouped by requirement (table: property → what it checks in plain words → requirement → task), fixtures (owner takes, proxy, parity — licence note), the per-task gate and verdict files, owner-acceptance vs regression, Kiro's role (spec-derived properties, hooks, reviews), and known gaps (e.g. review findings about latency field, flock, Node 26 on Vercel). Mark which parts change after G4.
+`09-rui-ro.md`: risk register table (risk · evidence label · likelihood · impact · mitigation · owner · trigger to act) covering product (H1 real mic, fatigue, impact score), technical (latency, main-thread contention, browser portability, fixture licence), process (spec size, agent incidents from BUILD-ROOM, Codex weekly quota 69%, Kiro credits unknown, runner bugs), schedule (deadline 05/12 05:00, cut order D-16), and privacy. Then open questions for the owner.
+Time box 40 minutes. Finish with Orca `worker_done` naming both files.

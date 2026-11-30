@@ -1,0 +1,95 @@
+{
+ "verdict": "block",
+ "findings": [
+  {
+   "severity": "block",
+   "location": "ARCHITECTURE-v2.md §1 Dependency rule, §4 module map, 'Spec alignment' row 1; ADR-008; requirements.md R14.8 and Glossary; tasks.md 1.4, 4.2, 5.5",
+   "issue": "The architecture requires a third workspace, @vj/fusion. The owner-approved revision-2 spec says 'Fusion in the Vision_Library' (R14.8, Glossary, design.md 'packages/vj-vision: Head_Pointer, geometry, Fusion, Jaw_Gesture', Tasks 1.4/4.2/5.5). Steering (structure.md, tech.md) names only vj-dsp and apps/web, so vj-vision is not covered either. Task 1 would scaffold the wrong layout. Fusion's inputs are primitives and types, and the existing rule 'vision imports dsp for types and constants only' already allows a fusion folder inside vj-vision. The ADR itself says the third package only 'saves' nothing but adds export/typecheck/test targets, in a 3-day build.",
+   "fix": "Decide before Task 1. Preferred: keep fusion at packages/vj-vision/src/fusion/ (spec unchanged) and enforce the audio-contract import with the folder-level TS-resolution check. Otherwise vj-spec rewrites R14.8, 1.4, 4.2, 5.5 and every Owns: line, and the Coordinator updates structure.md and tech.md for both vj-vision and vj-fusion."
+  },
+  {
+   "severity": "block",
+   "location": "ARCHITECTURE-v2.md §5 last paragraph and §9 Day 1; scripts/gate.sh; AGENTS.md work loop",
+   "issue": "The gate cannot return READY for any task as built. It runs unscoped `npm run typecheck`, `npm test` and full Playwright. It emits NOT_READY, with no task-path scoping or pairing check. The spec orders test tasks after or beside impl tasks (e.g. 5.x before 3.4), and stubs throw NotImplemented. Every repo-wide `npm test` therefore fails until almost everything exists. 'Done = READY' is unachievable on Day 1, and a full 60 s Playwright egress run would execute on every task. §9 does not schedule the gate rewrite as a Day-1 prerequisite.",
+   "fix": "Make 'Coordinator: scope gate.sh by Owns: paths, check Paired: tests, rename to READY/BLOCKED' step 0 of Day 1, ahead of Task 1. Until then, define an explicit interim rule for how Day-1 tasks are declared done."
+  },
+  {
+   "severity": "concern",
+   "location": "§2 type block vs design.md 'Components and Interfaces'",
+   "issue": "Names collide with the spec. Arch `Command` is an event record and `CommandKind` the union. Spec `Command` is the union and `CommandEvent` the record. Arch `FaceFrame` (nested, nullable face) replaces spec `HeadSample` (flat, faceFound). Spec `RawFrame`/`BurstFrame`/`createBurstTracker` closure and `createStreamingFramer(..., queueMs)` become `FeatureFrame`/`AudioFrame`/`VoicingFrame`, `stepBurst(state, ...)` and a framer without queueMs. The test builder writes against the Task-1 stubs. R5.8, R17.3 and Task 13.4 consume HeadSample JSON. Two vocabularies will diverge in code and tests.",
+   "fix": "Add one rename/mapping table and let vj-spec update design.md and the stubs before Task 1, or drop the new names. Keep one vocabulary."
+  },
+  {
+   "severity": "concern",
+   "location": "§2 contracts: MonoMs, ContextId, Point, Mouth, TargetId, Profile",
+   "issue": "Shared types have no stated home. By default they land in the audio package, and Profile (dsp) already carries neutralPose and mouth baselines, which are vision concepts. ContextId (screen, mode, layout change) is stamped on AudioFrame/VoicingFrame, so pure DSP would need app-level knowledge. The module map says FeatureFrame has only sample positions, which conflicts with AudioFrame carrying `context`.",
+   "fix": "Declare dsp/types.ts the shared kernel (MonoMs, Point, ContextId, branded constructors) or put it in a tiny types file. Keep DSP outputs sample-indexed and let the pipeline attach context and MonoMs."
+  },
+  {
+   "severity": "concern",
+   "location": "§2 contracts and §4 fusion/vision rows",
+   "issue": "The stream contracts are incomplete or inconsistent. HeadStep, FusionStep, StrategyStep, JawStep and the strategy `evidence` type are never defined. `Rejection` has no `detail` field, yet §3 proposes `locked-out` with 'typed diagnostic detail speech-veto'. `Command.latchedPosition` does not say whether it is `Latch.sample.aim` or the snapped `position`. PLACE routing in spec R8.1/R9.3 depends on it. Mouth fields lack units or range. PointerSample needs targetId from web layout and the magnet snap (web core `magnetSnap`), but no module owns composing it. The prose says 'active layout revision', and PointerSample has no such field.",
+   "fix": "Add the missing types and fields (`detail?`, layout revision, which point is latched). Name the module that builds PointerSample, probably pipeline, with layout injected through a pure `LayoutSnapshot` port."
+  },
+  {
+   "severity": "concern",
+   "location": "§2 Join and latch, Ordering; design.md constants table",
+   "issue": "The join logic uses thresholds with no named constant: sample freshness at lookup, ring capacity, face and audio watchdog timeouts, the stale audio backlog budget, and the sample-discontinuity tolerance. Spec rule: 'No other file declares a numeric threshold'. They will be hard-coded or invented by implementers.",
+   "fix": "List them as CONSTANTS/TUNABLES entries (or reuse FACE_LOCK_MS, STALL_TIMEOUT_MS explicitly) and get the Task 2.1 constants test to cover them."
+  },
+  {
+   "severity": "concern",
+   "location": "§2 'One event clock' Audio",
+   "issue": "The anchor comes from the first block's main-thread receivedMs. That block arrives during startup, while the main thread is compiling the WASM and creating the landmarker. A late first block shifts every audio timestamp later for the whole session. Onset then looks later than it was, so the latch reads a pose after the true onset, which defeats the 100 ms lead. The doc accepts 'first-delivery bias' but not its worst case. A single anchor also ignores drift between audio and monotonic clocks.",
+   "fix": "Anchor with a minimum-delay estimator over the first N blocks, or start the anchor after the landmarker is ready. Optionally re-anchor on low-latency blocks, or use AudioContext.getOutputTimestamp. Log the anchor delta. Mark this HYPOTHESIS and cover it in T1/T3."
+  },
+  {
+   "severity": "concern",
+   "location": "§3 Session reducer and effects",
+   "issue": "The reducer is not closed. AppEvent has no layout/resize or timer events, though layout change must advance ContextId. The `measure-centre` effect has no event that returns its result (Recentre waits 1 s of centered aim, optional rest-return). Ink history and DrawPhase sit inside AppMode, while the module map has separate pure draw functions (`placeOnCanvas`, `undo`) and a separate VoiceDrawState in the spec. 7.1 (core) and 7.2 (draw) run in the same wave, and `transition` needs the draw functions. The export effect carries `operations`, but `exportCanvasPng` takes a canvas layer.",
+   "fix": "Add `layout-changed`, `tick` or timer events and a `centre-result` event. State that AppMode holds DrawState and that core imports draw's pure functions. Order 7.2 before 7.1 or move the pure draw functions to a prior task."
+  },
+  {
+   "severity": "concern",
+   "location": "§1 Enforcement; §4 apps/web layout",
+   "issue": "Only package edges and 'pure core/theme' are enforced. Nothing defines allowed imports between web folders. pipeline needs the layout and context from core, and core consumes PipelineEvent, so they form a type-level cycle. draw/ mixes pure code (placeOnCanvas) and DOM code (renderOperations, exportCanvasPng) in one folder, so an ES-only tsconfig cannot cover 'pure web' folders. Date.now and Math.random exist in the ES lib, so tsc cannot catch them, and the text scan cannot see 'globalThis' reached indirectly.",
+   "fix": "Add an import matrix for web folders (e.g. core, draw/model, hud, tuning, log are pure; audio, camera, storage, ui, draw/render are adapters; pipeline only composes). Split pure and DOM code into separate folders. Use a second ES-only tsconfig for the pure folders. Say plainly that the clock/random scan is best-effort and `types: []` catches the rest."
+  },
+  {
+   "severity": "concern",
+   "location": "§5 Playwright row; ADR-012",
+   "issue": "The Chromium fake camera yields no face, so no browser test covers MediaPipe result → FaceFrame → pointer → command. Only the pure `matrixToYawPitch` and owner T1 exercise the adapter glue (IOD from landmarks 33/263, blendshape name map, matrix layout, timeSource). The web unit tests under apps/web/e2e/unit have no stated Vitest environment. jsdom would be a new dependency. Node env needs adapters free of import-time globals.",
+   "fix": "Split the camera adapter into a thin landmarker call plus a pure `resultToFaceFrame(result, meta)` and test it with recorded result JSON. State `environment: 'node'` for web unit tests and the rule that adapters touch globals only inside `start()`."
+  },
+  {
+   "severity": "concern",
+   "location": "§7 Privacy; ADR-013; tasks 6.2, 13.2",
+   "issue": "The logger patch runs on postinstall and mutates node_modules. `npm ci --ignore-scripts`, or a Vercel install config, would skip it. check-vision-egress is test-owned, and nothing says it runs inside the build or Vercel buildCommand. CSP is configured in vite.config.ts (dev/preview) only. No task owns the deployed header config (vercel.json under infra/, Coordinator). R16.3 says 'served production build', and `vite preview` is not Vercel. A deploy could ship unpatched assets with no CSP.",
+   "fix": "Add an infra/vercel.json headers task for the Coordinator. Make `npm run build` run apply-patch plus the egress check and fail. Have e2e assert the CSP header on the same artifact that is deployed. Also state the delegate (CPU/GPU) and the post-build hash check."
+  },
+  {
+   "severity": "concern",
+   "location": "§9 Three-day build order; tasks.md waves 0–10",
+   "issue": "The build order is not a thin vertical slice. Day 1 packs Tasks 1–6: full DSP, vision, self-hosted patched MediaPipe, both clocks, calibration and fused 'ah'. No end-to-end path exists until Day 2 (7/8.5). Fixing the spec first, a new package, 14 tasks and 7 ADRs add overhead. Calibration is mandatory (R1.14), so the slice cannot skip it.",
+   "fix": "Day 1: array sources → hard-coded or synthetic Profile → pipeline → session → canvas → undo → PNG (the 8.5 skeleton), with live adapters swapped in afterward. Move calibration, Voice-Rest, HUD and the tuning panel behind the slice, and apply the cut order early."
+  },
+  {
+   "severity": "concern",
+   "location": "§1 Strategy, Typed subscriptions",
+   "issue": "Some patterns add cost without reducing risk at this size. `ConfirmationStrategy<State>` is generic over two mode-exclusive producers, and the spec already has `fuseCandidate` and `createJawGestureDetector`. `PointerMapping` has one production implementation plus a test-only one. A `Source<T>` with subscribe/unsubscribe adds a dispatch layer. The reducer, the command-plus-undo list and the constants overlay are well placed.",
+   "fix": "Use a discriminated union keyed by InputMode, with two plain functions, and keep PointerMapping as a parameter only if a test needs it. Keep Source<T> to the mic and camera adapters."
+  },
+  {
+   "severity": "concern",
+   "location": "§1 Configuration; §3 Meter text; §6",
+   "issue": "The overlay clears in-flight evidence and filter state on every accepted recognition or geometry change. A slider drag fires many changes, so the pointer filter resets repeatedly. R18.3 says the value applies on the next Head_Sample or Frame. R4.11's per-Frame text update (≈100 nodes/s) is deferred to an unresolved spec question. The camera delegate and the worklet message size are unspecified. At 128 samples that is ≈125 messages/s with an owned Float32Array each.",
+   "fix": "Debounce slider commits or apply on release. Reword R18.3 to match. Decide the R4.11 cadence now. Batch worklet output per 160-sample hop or use a ring, and fix the delegate for the T1 budget."
+  },
+  {
+   "severity": "nit",
+   "location": "§5 'Missing paired tests'; 'Spec alignment' row 4",
+   "issue": "Several spec problems are listed but have no owner or date: R1's 29 s arithmetic, R18 yaw 35° vs TURN_LOCK 28°, R14.10 speech-veto reason, R13.4 monotonicity wording, Task 2.2 `m01_cal.wav` vs generated PCM, and the 115 KB spec size.",
+   "fix": "Open a single spec-debate proposal with these items and a Day-1 deadline, since AGENTS.md forbids silent divergence."
+  }
+ ]
+}

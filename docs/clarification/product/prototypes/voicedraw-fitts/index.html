@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>C1 VoiceDraw &amp; Fitts Lab — prototype (simulated input)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="vj-sim-banner" role="note" aria-label="Simulated input instructions">
+  <strong>SIMULATED INPUT</strong>
+  <span>No microphone is used. Hold
+    <span class="vj-kbd" data-kbd="1">1</span> "ee" ↑ ·
+    <span class="vj-kbd" data-kbd="2">2</span> "ah" ↓ ·
+    <span class="vj-kbd" data-kbd="3">3</span> "oo" ← ·
+    <span class="vj-kbd" data-kbd="4">4</span> "er" → ·
+    <span class="vj-kbd" data-kbd="shift">Shift</span> louder ·
+    two keys = ambiguous ·
+    <span class="vj-kbd" data-kbd="0">0</span> audio stall · no key = silence</span>
+  <a href="../index.html">All prototypes</a>
+</div>
+
+<header class="vj-topbar">
+  <div class="vj-brand">Vocal Joystick Web — VoiceDraw &amp; Fitts Lab
+    <small>Revives UW Vocal Joystick (2005–2011) · Not a medical device</small></div>
+  <span class="vj-spacer"></span>
+  <span class="vj-mic" data-mic data-live="false">MIC OFF</span>
+</header>
+
+<div id="vj-alerts" class="alerts">
+  <div class="vj-alert vj-alert--error" id="stall-alert" role="alert" hidden>Audio input has stalled. Movement stopped. Release key 0 to resume.</div>
+</div>
+
+<main>
+  <!-- Screen 1: Calibrate & Check -->
+  <section class="vj-screen" id="s-cal" aria-labelledby="h-cal">
+    <h1 id="h-cal">1 · Calibrate &amp; Check</h1>
+    <div class="cal-grid">
+      <div class="vj-panel">
+        <p>Calibration is automatic: 2 s silence, then four steady sounds you choose. There is no Next button.</p>
+        <p><button class="vj-btn vj-btn--primary" id="start-mic">Start Mic (simulated) — the only pointer gesture</button></p>
+        <p id="cal-prompt" class="prompt" aria-live="polite">Press Start Mic to begin.</p>
+        <ol class="vj-steps" id="cal-steps">
+          <li><span>Silence</span><span class="vj-muted">noise floor</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>1 · "ee" ↑</span><span class="vj-muted">key 1</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>2 · "ah" ↓</span><span class="vj-muted">key 2</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>3 · "oo" ←</span><span class="vj-muted">key 3</span><span class="vj-steps__status">waiting</span></li>
+          <li><span>4 · "er" →</span><span class="vj-muted">key 4</span><span class="vj-steps__status">waiting</span></li>
+        </ol>
+      </div>
+      <div class="vj-panel" id="sep-panel" hidden>
+        <h2>Separability check</h2>
+        <p id="sep-text"></p>
+        <div class="vj-alert" id="sep-warn" hidden>Two sounds are too similar. Re-record, or continue with a visible low-separability flag.</div>
+        <div class="vj-alert vj-alert--error" id="cal-fail" hidden></div>
+        <div class="vj-dock">
+          <button class="vj-dwell" id="btn-rerecord"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Re-record<span class="vj-dwell__state">restart calibration</span></span></button>
+          <button class="vj-dwell" id="btn-continue"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Next screen → Voice Studio<span class="vj-dwell__state" id="continue-state">continue</span></span></button>
+          <button class="vj-dwell vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic<span class="vj-dwell__state">ends session</span></span></button>
+        </div>
+      </div>
+      <div class="vj-panel">
+        <h2>Live readout</h2>
+        <div class="vj-compass" data-hud="compass" aria-hidden="true">
+          <span class="c-up" data-c="0">↑<br>ee</span><span class="c-left" data-c="2">←<br>oo</span>
+          <span class="c-mid">+</span>
+          <span class="c-right" data-c="3">→<br>er</span><span class="c-down" data-c="1">↓<br>ah</span>
+        </div>
+        <div class="vj-hud" style="margin-top:16px">
+          <div class="vj-hud__cell"><span class="vj-hud__label">Class</span><span class="vj-hud__value vj-class" data-hud="cls" data-cls="-1">—</span></div>
+          <div class="vj-hud__cell"><span class="vj-hud__label">Confidence</span><span class="vj-hud__value" data-hud="conf">—</span><div class="vj-meter" data-hud="confmeter"><div class="vj-meter__fill"></div><div class="vj-meter__tick"></div></div></div>
+          <div class="vj-hud__cell"><span class="vj-hud__label">Voice gate</span><span class="vj-hud__value vj-gate" data-hud="vgate" data-open="false">CLOSED</span></div>
+          <div class="vj-hud__cell"><span class="vj-hud__label">Level</span><span class="vj-hud__value" data-hud="level">—</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2: Voice Studio -->
+  <section class="vj-screen" id="s-studio" aria-labelledby="h-studio" hidden>
+    <h1 id="h-studio">2 · Voice Studio <span class="vj-muted" id="pen-badge">Pen: MOVE (pen up)</span> <span class="flag" id="low-sep-flag" hidden>LOW SEPARABILITY</span></h1>
+    <div class="studio">
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="900" height="560" aria-label="Drawing canvas. Strokes drawn by voice."></canvas>
+        <div class="vj-alert" id="freeze-alert" hidden>Frozen — <span id="freeze-left">3.0</span> s left. Movement and pen held.</div>
+      </div>
+      <nav class="vj-dock" aria-label="Studio controls (dwell 600 ms)">
+        <button class="vj-dwell" id="btn-pen" aria-pressed="false"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Draw / Move<span class="vj-dwell__state" id="pen-state">now: MOVE</span></span></button>
+        <button class="vj-dwell" id="btn-freeze"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Freeze 3 s<span class="vj-dwell__state">rest without drift</span></span></button>
+        <button class="vj-dwell" id="btn-undo"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Undo<span class="vj-dwell__state" id="undo-state">nothing to undo</span></span></button>
+        <button class="vj-dwell" id="btn-clear"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Clear<span class="vj-dwell__state">undoable</span></span></button>
+        <button class="vj-dwell" id="btn-export"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Export PNG<span class="vj-dwell__state">local download</span></span></button>
+        <button class="vj-dwell" data-recal><span class="vj-dwell__ring" aria-hidden="true"></span><span>Recalibrate</span></button>
+        <button class="vj-dwell" id="btn-to-fitts"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Next screen → Fitts</span></button>
+        <button class="vj-dwell vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic</span></button>
+      </nav>
+    </div>
+    <div class="vj-hud">
+      <div class="vj-hud__cell"><span class="vj-hud__label">Class</span><span class="vj-hud__value vj-class" data-hud="cls" data-cls="-1">—</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Confidence</span><span class="vj-hud__value" data-hud="conf">—</span><div class="vj-meter" data-hud="confmeter"><div class="vj-meter__fill"></div><div class="vj-meter__tick"></div></div></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Voice gate</span><span class="vj-hud__value vj-gate" data-hud="vgate" data-open="false">CLOSED</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Motion gate</span><span class="vj-hud__value vj-gate" data-hud="mgate" data-open="false">CLOSED</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Level</span><span class="vj-hud__value" data-hud="level">—</span></div>
+      <div class="vj-hud__cell"><span class="vj-hud__label">Strokes</span><span class="vj-hud__value" data-hud="strokes">0</span></div>
+    </div>
+  </section>
+
+  <!-- Screen 3: Fitts Benchmark -->
+  <section class="vj-screen" id="s-fitts" aria-labelledby="h-fitts" hidden>
+    <h1 id="h-fitts">3 · Fitts Benchmark — trial <span id="trial-n">1</span>/12</h1>
+    <div class="vj-row">
+      <button class="vj-dwell" id="btn-to-studio"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Next screen → Studio</span></button>
+      <button class="vj-dwell" id="btn-restart-fitts"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Restart block</span></button>
+      <button class="vj-dwell vj-dwell--danger" data-stop><span class="vj-dwell__ring" aria-hidden="true"></span><span>Stop Mic</span></button>
+    </div>
+    <div class="arena" id="arena" aria-label="Benchmark area">
+      <button class="vj-dwell fitts-target" id="fitts-target" aria-label="Fitts target"><span class="vj-dwell__ring" aria-hidden="true"></span><span>Target</span></button>
+    </div>
+    <div class="vj-panel results">
+      <p class="big"><span id="tp">—</span> bits/s <span class="vj-muted">(movement time includes 600 ms dwell)</span></p>
+      <p>Trials done: <span id="trials-done">0</span>/12 · Mean movement time: <span id="mt">—</span></p>
+      <p class="vj-note">Reference, Harada et al. CHI 2009 (n = 9, 10 sessions): 1.64 bits/s NMI, 1.17 bits/s MI, 3.9–6.2 bits/s mouse. Not a clinical result, not a comparison to either cohort; one block is not directly comparable to 10 sessions of 9 participants.</p>
+    </div>
+  </section>
+</main>
+
+<div class="vj-cursor" id="cursor" hidden aria-hidden="true"><span class="vj-cursor__tag"></span></div>
+<div id="vj-status" class="vj-visually-hidden" role="status" aria-live="polite"></div>
+<script src="../shared/vj-sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

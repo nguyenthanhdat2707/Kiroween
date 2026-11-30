@@ -1,0 +1,69 @@
+{
+  "verdict": "block",
+  "summary": "The revised spec implements most of S1-S14: accuracy is gated in Node, the contract-first stubs exist, the Voice Studio and three-screen layout are present, and the Fitts and theme requirements match the synthesis. Three block defects remain: the Fitts throughput definition contradicts itself between requirements and design, task 1 has no paired tests so its READY gate cannot be met, and task 13 requires READY while its latency criterion needs owner fixtures that do not exist. The concerns cover a calibration timing mismatch, an unconditional silence criterion that the spec elsewhere marks PENDING, and missing S12 and tasks.meta.json items.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "requirements.md, R10.4 vs design.md, fitts.ts computeThroughput",
+      "evidence": "R10.4: \"De is the mean actual distance between successive selection points along the task axis\"; design.md: \"De = mean |projection of (selection - start) on the start-to-center axis|\"",
+      "trigger": "Any implementation or test oracle built from one of the two definitions, as Property 41 requires an independent reference built from the requirement.",
+      "consequence": "Throughput values differ between the scorer and its reference, so Property 41 and the demo Fitts result (R10.10) cannot be trusted.",
+      "requirement_id": "10.4",
+      "fix": "Change design.md to the requirement's definition (distance between successive selection points) or change R10.4 to the start-to-selection definition, then re-derive Property 41's reference."
+    },
+    {
+      "severity": "block",
+      "location": "tasks.md, Task 1 (Workspace scaffolding and typed stubs [impl]) and its Done line; SYNTHESIS S3",
+      "evidence": "\"Done: `scripts/gate.sh 1` returns READY.\"; R6.7: \"THE Gate_Script SHALL return READY for an implementation task only when the test files paired with that task exist and pass.\"",
+      "trigger": "Task 1 has no paired [test] task in wave 0 or 1. Task 11 (impl) is paired only with the contrast/import test in task 12, not with a test for its screens.",
+      "consequence": "The gate for task 1 cannot reach READY as R6.7 defines it, or it reaches READY with no tests, which breaks the S3 rule that every [impl] task is paired in its wave.",
+      "requirement_id": "6.7",
+      "fix": "Add a paired [test] sub-task for task 1 (stub-shape tests) in the same wave, and pair 11.2 and 11.3 with their test files in wave 5."
+    },
+    {
+      "severity": "block",
+      "location": "tasks.md, 13.2 and the Done line of task 13; requirements.md, R3.8",
+      "evidence": "R3.8: \"WHEN the browser harness processes the owner's Fixtures in Chromium ... THE Web_App SHALL show a 95th-percentile Processing_Latency ... of at most 100 ms\"; task 13: \"Done: `scripts/gate.sh 13` returns READY.\"",
+      "trigger": "Owner Fixtures do not exist (task 14.3 is PENDING until they do), yet 13.2 has no PENDING branch for latency, unlike its room-ambient silence check.",
+      "consequence": "Task 13 either cannot reach READY, or the latency check is vacuous on proxy audio while the requirement names owner fixtures.",
+      "requirement_id": "3.8",
+      "fix": "State in R3.8 and 13.2 that the latency gate runs on proxy fixtures for READY and on owner fixtures for the acceptance record, with PENDING when no owner fixture exists."
+    },
+    {
+      "severity": "concern",
+      "location": "requirements.md, R4.7 and Assumption 5",
+      "evidence": "R4.7: \"THE Web_App SHALL produce zero non-zero Velocity updates and zero pixels of cursor displacement for each Fixture\"; Assumption 5: \"Until it exists, the room-ambient check is reported PENDING\"",
+      "trigger": "The room-ambient WAV has not been recorded.",
+      "consequence": "R4.7 as written cannot be verified, and it conflicts with the PENDING state that the spec and task 13.2 allow.",
+      "requirement_id": "4.7",
+      "fix": "Add to R4.7: \"WHEN the room-ambient Fixture exists; until then the result is PENDING.\""
+    },
+    {
+      "severity": "concern",
+      "location": "design.md, Calibration section (CALIBRATION_SCHEDULE and calibrationMaxDurationMs)",
+      "evidence": "CALIBRATION_SCHEDULE: \"leadInMs: 2000\"; calibrationMaxDurationMs(): \"// 2000 + 4*(2500+2000) = 20000\"",
+      "trigger": "The schedule includes a lead-in of 2000 ms per class, which the 20 s formula omits.",
+      "consequence": "If the lead-in is additive, the maximum calibration is 28 s. Task 6.1 asserts '20 s' on a schedule that does not match, so R1.7 is tested against the wrong total.",
+      "requirement_id": "1.7",
+      "fix": "Either remove leadInMs from the schedule (it is covered by the rest) or change the formula and the R1.7 text to include it, which is still within 30 s."
+    },
+    {
+      "severity": "concern",
+      "location": "tasks.md, task list; SYNTHESIS S12",
+      "evidence": "SYNTHESIS S12: \"Day-2 vertical slice mic → pipeline → cursor.\"",
+      "trigger": "No task in tasks.md covers a vertical slice; task 7.1 and 11.2 build the mic and screens without an early end-to-end checkpoint.",
+      "consequence": "The day-2 integration checkpoint promised by S12 is not scheduled, so integration problems surface late.",
+      "requirement_id": "none",
+      "fix": "Add a [test] checkpoint sub-task after wave 4 that drives mic source to pipeline to cursor on the proxy fixture."
+    },
+    {
+      "severity": "nit",
+      "location": ".kiro/specs/vocal-joystick/ (directory listing)",
+      "evidence": "evidence.md: \"The submission write-up ... citing ... `.kiro/specs/*/tasks.meta.json`\"; the file read returned ENOENT.",
+      "trigger": "The spec directory has no tasks.meta.json yet.",
+      "consequence": "The submission write-up cannot cite the Kiro task record until Kiro generates it.",
+      "requirement_id": "6.8",
+      "fix": "Generate tasks.meta.json in the Kiro spec run, or note it as pending in the evidence index."
+    }
+  ]
+}

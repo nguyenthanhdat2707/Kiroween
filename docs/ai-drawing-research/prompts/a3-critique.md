@@ -1,0 +1,3 @@
+# A3 — Critique and recommendation (Kiro, claude-sonnet-5.5)
+
+Read `docs/ai-drawing-research/COMMON.md`, `out/a1-landscape.md`, `out/a2-feasibility.md`. Write `docs/ai-drawing-research/out/a3-critique.md` (≤ 1,500 words): (1) user value vs added complexity for people with limited hand movement — does NL actually reduce effort compared with the approved model, or add a second skill to learn? (2) evidence quality (flag unverifiable claims); (3) a go / no-go for integration before 2026-12-05, with the smallest worthwhile slice if "go"; (4) what to build after the hackathon; (5) risks to the main project (privacy rule, mic contention, scope). Be decisive.

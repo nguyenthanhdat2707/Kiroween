@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="vi" data-theme="light"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H4 v4 — khóa/nhả con trỏ, nghe trong mưa, hàm cá nhân, lịch sử hình (throw-away)</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+
+<!-- Icon sprite: one outline family, 24 px viewBox, 1.9 px stroke, round caps (stroke/fill come from .ico in style.css) -->
+<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 3.5l6.8 16.2 2.3-6.7 6.7-2.3z"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M6.5 17.5l11-11"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="5" r="1.7"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17.5l5-5 3.5 3.5 2.5-2.5 4 4"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2.1-.9 2.1-1.9 0-1.3-1.1-1.6-1.1-2.8 0-1 .8-1.8 1.9-1.8H17a3.5 3.5 0 003.5-3.6C20.5 6.6 16.8 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.3" cy="7.6" r="1"/><circle cx="14.6" cy="7.6" r="1"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8.5a2 2 0 012-2h2l1.5-2h6l1.5 2h2a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1115 0"/><path d="M12 17l4-5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.4 1.4L7.2 5M3.5 12l1.4 1.4 2.3-2.4M3.5 18l1.4 1.4 2.3-2.4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 11a7.5 7.5 0 10-2.2 5.3"/><path d="M19.5 4.5V11H13"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7"/><path d="M4 4.5v4.2h4.2M12 8v4.5l3 1.8"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></symbol>
+</svg>
+
+<canvas id="ink"></canvas>
+
+<!-- Top-centre toolbar: tools | colours | stroke | lock + menu + history + export | drawer toggle. data-id values are the ids the pointer/voice engine activates; the Khoá/Nhả button has no data-id on purpose (native control only). -->
+<header id="toolbar" class="fl" role="toolbar" aria-label="Công cụ vẽ">
+  <div class="grp">
+    <button class="tool" data-id="menu:Move" aria-pressed="true" title="Move: di chuyển, không vẽ. Trỏ vào nút rồi nói ah để chọn">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-move"></use></svg><span class="lbl">Move</span><small class="hint">ah → chọn</small></button>
+    <button class="tool" data-id="menu:Line" aria-pressed="false" title="Line: đường thẳng hai điểm (chọn bằng ah, rồi ah đặt điểm A và B)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-line"></use></svg><span class="lbl">Line</span><small class="hint">ah → chọn</small></button>
+    <button class="tool" data-id="menu:Circle" aria-pressed="false" title="Circle: tâm A, bán kính tới B (chọn bằng ah, rồi ah đặt điểm A và B)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-circle"></use></svg><span class="lbl">Circle</span><small class="hint">ah → chọn</small></button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="grp" role="group" aria-label="Màu nét">
+    <button class="sw" data-id="menu:c0" style="--sw:var(--vj-ink-0)" aria-pressed="true" aria-label="Màu cam" title="Cam"></button>
+    <button class="sw" data-id="menu:c1" style="--sw:var(--vj-ink-1)" aria-pressed="false" aria-label="Màu tím" title="Tím"></button>
+    <button class="sw" data-id="menu:c2" style="--sw:var(--vj-ink-2)" aria-pressed="false" aria-label="Màu xanh" title="Xanh"></button>
+    <button class="sw" data-id="menu:c3" style="--sw:var(--vj-ink-3)" aria-pressed="false" aria-label="Màu đen" title="Đen"></button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="grp" role="group" aria-label="Cỡ nét">
+    <button class="stroke" data-id="menu:w0" style="--w:3px" aria-pressed="true" aria-label="Nét mảnh, 3 px" title="Nét mảnh (3 px)"><i></i></button>
+    <button class="stroke" data-id="menu:w1" style="--w:8px" aria-pressed="false" aria-label="Nét dày, 8 px" title="Nét dày (8 px)"><i></i></button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div class="grp">
+    <button class="tool" id="btnLock" aria-pressed="false" title="Khoá / Nhả con trỏ (giọng: ee; bàn phím: F9). Khoá = con trỏ đứng yên tại điểm này, bạn quay đầu về nhìn màn hình rồi nhả">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg><span class="lbl" id="btnLockLbl">Khoá</span><small class="hint">ee / F9</small></button>
+    <button class="tool" data-id="dock:menu" title="Menu: công cụ, màu, nét, đặt lại tâm (trỏ vào rồi nói ah)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg><span class="lbl">Menu</span><small class="hint">ah → mở</small></button>
+    <button class="tool" id="btnHistory" data-id="dock:history" aria-pressed="false" title="Lịch sử: xem và xóa nhiều hình trong một bước (chỉ mở khi đang ở Move)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-history"></use></svg><span class="lbl">Lịch sử</span><small class="hint">ah → mở</small></button>
+    <button class="tool" data-id="dock:png" title="Xuất PNG">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg><span class="lbl">PNG</span><small class="hint">ah → xuất</small></button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="ibtn" id="btnDrawer" aria-label="Mở hoặc đóng bảng thử nghiệm (phím D)" title="Bảng thử nghiệm (D)" aria-expanded="false" aria-controls="drawer">
+    <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-panel"></use></svg></button>
+</header>
+
+<!-- Top-left: session controls + status chips -->
+<section id="ctl" class="fl" aria-label="Điều khiển phiên">
+  <div class="row">
+    <button class="ibtn pri" id="btnStart" aria-label="Bắt đầu (bật camera và mic)" title="Bắt đầu (bật camera + mic)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
+    <button class="ibtn" id="btnPause" aria-label="Tạm dừng hoặc tiếp tục" title="Tạm dừng / tiếp tục" aria-pressed="false">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg></button>
+    <button class="ibtn" id="btnStop" aria-label="Dừng camera và mic" title="Dừng camera + mic">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-stop"></use></svg></button>
+    <button class="ibtn" id="btnRecenter" aria-label="Đặt lại tâm đầu" title="Đặt lại tâm (nhìn thẳng, giữ yên 1 s)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg></button>
+    <button class="ibtn" id="btnJson" aria-label="Tải nhật ký JSON" title="Tải JSON (window.__h4)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg></button>
+    <button class="ibtn" id="btnTheme" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối">
+      <svg class="ico ico-moon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+      <svg class="ico ico-sun" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg></button>
+  </div>
+  <div class="seg" role="radiogroup" aria-label="Chế độ xác nhận">
+    <label><input type="radio" name="mode" value="voice" checked><span>Có tiếng</span></label>
+    <label><input type="radio" name="mode" value="rest"><span>Nghỉ giọng</span></label>
+  </div>
+  <div class="row chips" aria-label="Trạng thái">
+    <span class="chip off" id="chipCam">Camera tắt</span>
+    <span class="chip off" id="chipMic">Mic tắt</span>
+    <span class="chip off" id="chipFace">Chưa có mặt</span>
+    <span class="chip warn" id="chipCal">Chưa hiệu chỉnh</span>
+  </div>
+  <div id="stateMsg" class="status warn" role="status" hidden></div>
+  <div id="sysStatus" class="status mut">Chưa bật. Bấm nút phát (Bắt đầu), cho phép camera + mic. Dữ liệu chỉ nằm trong bộ nhớ trang này, không gửi đi đâu.</div>
+</section>
+
+<!-- Top-right: "Máy đang nghe" (collapsible to a pill) -->
+<aside id="listen" class="fl" data-collapsed="false" aria-label="Máy đang nghe">
+  <div class="lh">
+    <h2>Máy đang nghe</h2>
+    <button class="ibtn" id="listenToggle" aria-label="Thu gọn hoặc mở thẻ Máy đang nghe" title="Thu gọn / mở" aria-expanded="true">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></button>
+  </div>
+  <div class="lbody">
+    <div class="hear" id="hearBox"><div class="big" id="hear">· im lặng</div><div class="conf" id="hearConf">—</div><div class="cap" id="hearCap">&nbsp;</div></div>
+    <div class="cls3" id="clsMeters" aria-label="Xác suất từng âm (vạch = ngưỡng 75%)">
+      <div class="cm" id="cm0"><span class="cn">ah</span><b id="cmv0">0%</b><div class="cb"><div id="cmb0"></div><i></i></div><em id="cmo0"></em></div>
+      <div class="cm" id="cm1"><span class="cn">ee</span><b id="cmv1">0%</b><div class="cb"><div id="cmb1"></div><i></i></div><em id="cmo1"></em></div>
+      <div class="cm" id="cm2"><span class="cn">oo</span><b id="cmv2">0%</b><div class="cb"><div id="cmb2"></div><i></i></div><em id="cmo2"></em></div>
+    </div>
+    <div class="lgrid">
+      <div class="camwrap"><video id="cam" autoplay muted playsinline aria-label="Xem trước camera (đã lật gương)"></video><span class="pill" id="faceInd">Chưa bật</span></div>
+      <div class="meters">
+        <span class="pill" id="stateInd">—</span>
+        <div class="cap" id="hearLvl">—</div>
+        <div class="bar" title="Mức âm (thanh) so với sàn (vạch chấm) và ngưỡng mở (vạch đậm)"><div id="lvlBar"></div><i id="lvlFloor" class="mk-floor"></i><i id="lvlOpen"></i></div>
+        <div class="cap" id="hearYin">—</div>
+        <div class="bar" title="Điểm cao độ (1−CMND). Vạch: ngưỡng giữ và ngưỡng mở"><div id="yinBar"></div><i id="yinCloseMark"></i><i id="yinOpenMark"></i></div>
+        <div class="cap" id="hearSfm">—</div>
+      </div>
+    </div>
+    <div class="cap" id="mouthLine">Miệng: —</div>
+    <ol id="listenTicker" aria-label="3 lệnh nghe gần nhất">
+      <li id="tk0"><span id="tkt0"></span><small id="tkh0"></small></li>
+      <li id="tk1"><span id="tkt1"></span><small id="tkh1"></small></li>
+      <li id="tk2"><span id="tkt2"></span><small id="tkh2"></small></li>
+    </ol>
+  </div>
+</aside>
+
+<!-- Right drawer: tests | tuning | signals. Scrolls inside itself. -->
+<aside id="drawer" class="fl" aria-label="Bảng thử nghiệm">
+  <div class="dh">
+    <div class="dtabs" role="tablist" aria-label="Mục của bảng">
+      <button role="tab" id="dtab-tests" data-dtab="tests" aria-selected="true" aria-controls="dp-tests" title="Kiểm thử: hiệu chỉnh, T1–T6, R">
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-checks"></use></svg>Kiểm thử</button>
+      <button role="tab" id="dtab-tune" data-dtab="tune" aria-selected="false" aria-controls="dp-tune" title="Tinh chỉnh: thanh trượt con trỏ và cổng âm">
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-sliders"></use></svg>Tinh chỉnh</button>
+      <button role="tab" id="dtab-signal" data-dtab="signal" aria-selected="false" aria-controls="dp-signal" title="Tín hiệu: âm lượng, phổ, hàm, tư thế đầu">
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-gauge"></use></svg>Tín hiệu</button>
+    </div>
+    <button class="ibtn" id="drawerClose" aria-label="Đóng bảng (phím D)" title="Đóng bảng (D)">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="dbody">
+    <div class="dpanel" id="dp-tests" role="tabpanel" aria-labelledby="dtab-tests">
+      <div id="runBar" class="runbar" hidden><b id="runName"></b><span id="runTime"></span></div>
+      <nav id="tabs" aria-label="Danh sách bài thử"></nav>
+      <section id="panes"></section>
+    </div>
+    <div class="dpanel" id="dp-tune" role="tabpanel" aria-labelledby="dtab-tune" hidden>
+      <div class="cap">Đổi có hiệu lực ngay và được ghi vào <code>__h4.tuning</code> kèm thời gian.</div>
+      <div id="tuneRows"></div>
+      <div class="thr">One Euro, 2 bước: (1) giữ đầu thật yên, hạ “min-cutoff” cho tới khi con trỏ hết rung; (2) rồi di chuyển nhanh, tăng “beta” cho tới khi độ trễ chấp nhận được.</div>
+      <div class="cap" id="tuneNote"></div>
+      <div><button id="tuneReset" class="sm">Về số mặc định v2</button></div>
+    </div>
+    <div class="dpanel" id="dp-signal" role="tabpanel" aria-labelledby="dtab-signal" hidden>
+      <div class="card">
+        <div class="cap">Âm lượng thô, trước pre-emphasis. Nét liền = mức · chấm = sàn thích nghi · đứt = ngưỡng mở.</div>
+        <canvas class="g" id="lvl" aria-label="Đồ thị âm lượng, sàn và ngưỡng mở"></canvas>
+        <div class="cap" id="hearDetail">—</div>
+      </div>
+      <div class="card">
+        <div class="cap">Dải tần 0–4 kHz</div>
+        <canvas class="g" id="spec" aria-label="Phổ tần số 0 đến 4 kilohertz"></canvas>
+      </div>
+      <div class="card">
+        <div class="cap">jawOpen <b id="jawVal"></b></div>
+        <div class="bar"><div id="jawBar"></div><i id="mArm" style="display:none"></i><i id="mReset" style="display:none"></i></div>
+        <div class="cap">mouthStretch</div>
+        <div class="bar"><div id="strBar"></div></div>
+        <div class="cap">mouthPucker</div>
+        <div class="bar"><div id="pucBar"></div></div>
+        <div id="poseTxt">yaw — · pitch —</div>
+      </div>
+      <div class="card"><b>Lý do bị từ chối</b> <button id="rejReset" class="sm">xoá đếm</button>
+        <div id="rejList" class="cap">chưa có</div></div>
+      <div class="card cap" id="drawTxt">—</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Bottom-centre prompt banner (only while a step runs) -->
+<div id="banner" class="fl" hidden data-size="xl">
+  <div id="bnTitle"></div><div id="bnStep"></div><div id="bnPrompt" aria-live="polite"></div><div id="bnTimer"></div>
+</div>
+
+<!-- Bottom-left shape history (ga §4, owner decision 5): Undo (N) · Redo, the last 5 shapes as thumbnails (the one the next Undo removes is marked), the 3 s undo-chain countdown. Sits above the voice-load chip. -->
+<section id="historyStrip" class="fl" aria-label="Lịch sử hình">
+  <div class="hs-row">
+    <button class="hb" id="btnUndo" data-id="dock:undo" title="Hoàn tác / Hủy lớp trên cùng (giọng: oo)"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg><span class="lbl" id="btnUndoLbl">Hoàn tác (0)</span></button>
+    <button class="hb" id="btnRedo" data-id="dock:redo" title="Làm lại hình hoặc lô hình vừa hoàn tác"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-redo"></use></svg><span class="lbl">Làm lại</span></button>
+  </div>
+  <div class="hs-chips" id="hsChips" aria-label="Các hình gần nhất"></div>
+  <div id="undoChain" hidden><div class="cap" id="undoChainTxt"></div><div class="bar"><div id="undoChainBar"></div></div></div>
+</section>
+
+<!-- History panel (opens from the toolbar, Move only): pick "Về mốc này" on a thumbnail, check the red dashed preview on the canvas, confirm ONCE. oo or Đóng only removes the preview. -->
+<section id="history" class="fl" hidden role="dialog" aria-modal="false" aria-labelledby="hpTitle">
+  <div class="lh"><h2 id="hpTitle">Lịch sử hình · về mốc</h2>
+    <button class="ibtn" data-id="hist:close" aria-label="Đóng lịch sử, giữ nguyên hình" title="Đóng (oo)"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div>
+  <div class="cap">Chọn một hình: mọi hình sau nó sẽ bị xóa trong một bước (có thể Làm lại). Hình sắp mất được tô nét đứt đỏ trên canvas.</div>
+  <div id="hpChips" class="hp-chips"></div>
+  <div class="hp-row"><b id="hpN">—</b></div>
+  <div class="hp-row">
+    <button id="hpMinus" data-id="hist:minus" aria-label="Bớt một hình">−</button><button id="hpPlus" data-id="hist:plus" aria-label="Thêm một hình">+</button>
+    <button data-id="hist:p5">+5</button><button data-id="hist:p10">+10</button><button data-id="hist:all">Tất cả</button>
+  </div>
+  <div class="hp-row">
+    <button class="pri" id="hpConfirm" data-id="hist:confirm"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg><span class="lbl">Hoàn tác 1 hình</span></button>
+    <button id="hpRedo" data-id="dock:redo"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-redo"></use></svg>Làm lại</button>
+  </div>
+</section>
+
+<!-- Bottom-left voice-load chip -->
+<div id="hud" class="fl" role="status" aria-label="Tải giọng 120 giây gần nhất" title="Tải giọng (120 s gần nhất)"><span id="hudTxt">Giọng — </span></div>
+
+<!-- Screen-reader messages: one polite sentence per discrete event (WCAG 4.1.3), never per frame. srAlert only for blocking problems. -->
+<div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="srAlert" class="sr-only" role="alert"></div>
+
+<!-- Calibration: reminder card (not calibrated) and the guided stepper card (while Tab 0 runs). Never shown together. -->
+<section id="calBanner" class="fl" hidden aria-label="Chưa hiệu chỉnh">
+  <div class="big">Chưa hiệu chỉnh</div>
+  <div class="cap" id="calMissing"></div>
+  <div>Lệnh bị tắt cho tới khi xong hiệu chỉnh âm + đầu + hàm (tab 0 trong bảng Kiểm thử).</div>
+  <button class="pri" id="calQuick"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg>Hiệu chỉnh nhanh (60 s)</button>
+</section>
+<section id="calCard" class="fl" hidden role="dialog" aria-modal="false" aria-labelledby="calTitle">
+  <div class="lh"><h2 id="calTitle">Hiệu chỉnh có hướng dẫn</h2><span class="cap" id="calClock" aria-live="off">0 s</span>
+    <button class="ibtn" id="calClose" aria-label="Đóng thẻ hiệu chỉnh" title="Đóng">
+      <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div>
+  <ol class="stepper" id="calStepper" aria-label="Các bước hiệu chỉnh">
+    <li>Im lặng</li><li>Tâm đầu</li><li>Bốn hướng</li><li>Âm ah·ee·oo</li><li>Hàm</li>
+  </ol>
+  <div id="calRows"></div>
+  <div id="calMsg" class="status mut" role="status"></div>
+</section>
+
+<!-- Menu: a fixed toolbar button (dock:menu) selected by pointing + ah, or the mouse. It is no longer opened by voice. 3-column grid of large tiles (JS places it under the toolbar, inside the viewport) -->
+<div id="menu" hidden role="group" aria-label="Menu công cụ">
+  <button class="tgt" data-id="menu:Move" aria-pressed="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-move"></use></svg><span>Move</span></button>
+  <button class="tgt" data-id="menu:Line" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-line"></use></svg><span>Line</span></button>
+  <button class="tgt" data-id="menu:Circle" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-circle"></use></svg><span>Circle</span></button>
+  <button class="tgt" data-id="menu:c0" style="--sw:var(--vj-ink-0)" aria-pressed="true"><i class="dot"></i><span>Cam</span></button>
+  <button class="tgt" data-id="menu:c1" style="--sw:var(--vj-ink-1)" aria-pressed="false"><i class="dot"></i><span>Tím</span></button>
+  <button class="tgt" data-id="menu:c2" style="--sw:var(--vj-ink-2)" aria-pressed="false"><i class="dot"></i><span>Xanh</span></button>
+  <button class="tgt" data-id="menu:c3" style="--sw:var(--vj-ink-3)" aria-pressed="false"><i class="dot"></i><span>Đen</span></button>
+  <button class="tgt" data-id="menu:w0" style="--w:3px" aria-pressed="true"><i class="wl"></i><span>Mảnh</span></button>
+  <button class="tgt" data-id="menu:w1" style="--w:8px" aria-pressed="false"><i class="wl"></i><span>Dày</span></button>
+  <button class="tgt" data-id="menu:recenter"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg><span>Đặt lại tâm</span></button>
+  <button class="tgt wide" data-id="menu:close"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg><span>Huỷ</span></button>
+</div>
+
+<a id="pngLink" hidden>PNG</a>
+<canvas id="ov"></canvas>
+
+<script src="vj-core.js"></script>
+<script type="module" src="tests.js"></script>
+</body></html>

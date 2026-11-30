@@ -1,0 +1,36 @@
+// H1 live mic test driver: opens a visible Chromium with the REAL microphone, auto-grants permission,
+// clicks Start, waits for the 24-trial test, downloads the JSON and prints the verdict.
+// Usage: node run-h1.cjs [quiet|noisy]
+const path = require('path'), fs = require('fs'), readline = require('readline');
+const { chromium } = require('/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-29-research-driven/spikes/vj/node_modules/playwright-core');
+const label = process.argv[2] === 'noisy' ? 'noisy' : 'quiet';
+const outDir = __dirname;
+const ask = q => new Promise(r => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, a => { rl.close(); r(a); }); });
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: false,
+    args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await browser.newContext({ permissions: ['microphone'], acceptDownloads: true, viewport: { width: 1100, height: 760 } });
+  const page = await ctx.newPage();
+  page.on('console', m => { if (m.type() === 'error') console.log('[page error]', m.text()); });
+  await page.goto('http://127.0.0.1:8765/live-test.html');
+  if (label === 'noisy') await page.check('#noisy');
+  console.log(`\n=== H1 (${label}) — cửa sổ Chromium đã mở, dùng MIC THẬT của laptop ===`);
+  console.log('Khi sẵn sàng: BẤM NÚT "Bắt đầu" NGAY TRÊN TRANG (hoặc nhấn Enter ở terminal này — cách nào cũng được).');
+  console.log('Test: 2 s im lặng, 4 âm hiệu chỉnh, rồi 24 lượt theo chữ to trên màn hình (~2.5 phút).');
+  const started = page.waitForSelector('#start[disabled]', { timeout: 0 });
+  const enter = ask('').then(async () => { if (!(await page.isDisabled('#start'))) await page.click('#start'); });
+  await Promise.race([started, enter]);
+  console.log('Đang chạy… (~2.5 phút). Làm theo cue trên trang.');
+  await page.waitForSelector('#dl:not([disabled])', { timeout: 8 * 60 * 1000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#dl')]);
+  const file = path.join(outDir, `h1-${label}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  await dl.saveAs(file);
+  const r = JSON.parse(fs.readFileSync(file, 'utf8')); const s = r.summary || {};
+  const gatedFrac = s.framesScored ? s.gatedOut / s.framesScored : NaN;
+  const verdict = s.accOfVoiced >= 0.85 && gatedFrac <= 0.2 ? 'PASS' : s.accOfVoiced < 0.70 ? 'KILL-zone' : 'INCONCLUSIVE';
+  console.log(`\nKết quả: accOfVoiced=${(s.accOfVoiced * 100).toFixed(1)}%  gated=${(gatedFrac * 100).toFixed(1)}%  → ${verdict}`);
+  console.log(`Đã lưu: ${file}`);
+  fs.appendFileSync(path.join(outDir, 'h1.status'), `H1_DONE ${label} ${verdict} ${file}\n`);
+  console.log('Trình duyệt sẽ đóng sau 15 s.'); await page.waitForTimeout(15000);
+  await browser.close(); process.exit(0);
+})().catch(e => { console.error('H1 ERROR:', e.message); fs.appendFileSync(path.join(outDir, 'h1.status'), `H1_ERROR ${e.message}\n`); process.exit(1); });

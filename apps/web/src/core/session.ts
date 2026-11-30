@@ -388,8 +388,12 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
     case 'hold':
-    case 'release':
+    case 'release': {
+      // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
+      const holding = pointer.kind === 'Held';
+      if ((intent.kind === 'hold') === holding) return same(mode);
       return route(mode, 'CLUTCH', 'voice', null, displayedPoint(mode), tMs);
+    }
     case 'shape': {
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');

@@ -77,6 +77,8 @@ export interface ScreenCallbacks {
   /** `gesture` is true only for a trusted pointer/keyboard activation (R12.2: devices start only on one). */
   onControl(id: TargetId, gesture: boolean): void;
   onQuickCalibrate(gesture: boolean): void;
+  /** Interaction v3: enter Voice Studio in Words mode without the vowel calibration. */
+  onWordsOnly?(): void;
   onDeleteProfile(): void;
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
@@ -283,10 +285,15 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const banner = el('div', { className: 'gb-banner' });
   banner.setAttribute('role', 'status');
   const bannerText = el('span');
-  bannerText.append(el('b', { text: 'Not calibrated. ' }), doc.createTextNode(NOT_CALIBRATED_BANNER.replace('Calibration is not done. ', '')));
-  const btnQuick = el('button', { className: 'pri', text: 'Quick calibration (30 s)' });
+  bannerText.append(el('b', { text: 'Voice commands need no calibration. ' }),
+    doc.createTextNode('Sound commands (ah / ee / oo) and mouth commands need a 30 s calibration.'));
+  const btnQuick = el('button', { text: 'Sound commands: calibrate (30 s)' });
   btnQuick.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
-  banner.append(bannerText, btnQuick);
+  // Interaction v3: Words mode needs no vowel recording, only a 1 s look at the screen centre.
+  const btnWords = el('button', { className: 'pri', text: 'Start voice commands' });
+  btnWords.addEventListener('click', () => cb.onWordsOnly?.());
+  btnWords.hidden = cb.onWordsOnly === undefined;
+  banner.append(bannerText, btnWords, btnQuick);
   const stepper = el('ol', { className: 'gb-stepper' });
   stepper.setAttribute('aria-label', 'Calibration steps');
   const steps = [el('li', { text: 'Silence' }), el('li'), el('li'), el('li')];
@@ -509,7 +516,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       // R1.14: persistent banner while no Profile, with the quick-calibration control (it is never a skip).
       banner.hidden = mode.profile !== null || running;
       btnQuick.disabled = mode.availability === 'starting';
-      btnQuick.textContent = mode.availability === 'stopped' ? 'Start and calibrate (30 s)' : 'Quick calibration (30 s)';
+      btnWords.disabled = mode.availability === 'starting';
+      btnQuick.textContent = 'Sound commands: calibrate (30 s)';
       intro.textContent = mode.availability === 'stopped'
         ? 'Press “Start” (camera and microphone). Nothing is recorded before that, and audio and video never leave this device.'
         : running ? 'Follow the prompt. There is no skip: every step teaches the app your voice and head position.'

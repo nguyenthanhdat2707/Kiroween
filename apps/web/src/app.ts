@@ -100,6 +100,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const screens = mountScreens(root, {
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
+    onWordsOnly: () => {
+      try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
+      dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
+    },
     onDeleteProfile: () => deleteProfile(),
     onLabel: (i, label) => { draftLabels[i] = label; },
     paint: {
@@ -110,7 +114,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       },
     },
   });
-  const session = createSession(screens.stage(), initial !== null, initial);
+  // Words mode is the default direction (owner, 2026-11-30): once chosen, open Voice Studio directly next time;
+  // the vowel calibration stays available for Sounds mode only. Only this flag is stored, nothing audio-derived.
+  const WORDS_KEY = 'vj-words-mode';
+  const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
+    : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+  const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
+  const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
 
   // ---- pipeline over the audio clock ----
   const audioClock = createAudioClock();
@@ -130,6 +140,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   let lastAvailability: string | null = null;
+  let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
       if (d.kind !== 'command') return;
@@ -143,6 +154,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     },
     faceState: (state) => {
       face = state;
+      // Words-only entry: measure the head centre as soon as the face is tracked (no stored profile pose).
+      if (autoCentre && state === 'ok' && session.state().screen === 'Voice Studio'
+        && session.state().availability !== 'starting') {
+        autoCentre = false;
+        queueMicrotask(() => dispatch({ type: 'native-action', action: { kind: 'recentre' }, tMs: mono() }));
+      }
       const m = session.state();
       if (m.availability === 'stopped' || m.availability === 'starting') return;
       const want = state === 'ok' ? 'live' : state === 'locked' ? 'locked' : state === 'rest' ? 'Rest' : 'waiting';
@@ -273,6 +290,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   }
 
   async function startMedia(tag: Tag): Promise<void> {
+    // Without a profile there is no stored head centre: measure it once the face is tracked.
+    if (session.state().profile === null) autoCentre = true;
     void ensureSpoken();
     pipeline.setGeneration(tag.generation);
     const errors: string[] = [];
@@ -430,7 +449,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case 'cancel-timers': cancelTimers(fx.context); break;
       case 'pipeline-timer': pipeline.timer(fx.timer, fx.tMs); break;
       case 'set-neutral': pipeline.setNeutral(fx.pose); break;
-      case 'measure-centre': centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] }; break;
+      case 'measure-centre':
+        centre = { tag: fx.tag, untilMs: now() + RECENTRE_HOLD_MS, samples: [] };
+        say('Look at the centre of the screen for 1 second…', 'info');
+        break;
       case 'export-ink': void exportInk(fx); break;
       case 'voice-feedback': say(fx.text, fx.tone); break;
     }

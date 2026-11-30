@@ -76,7 +76,9 @@ export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked
 export type UiAction =
   | Readonly<{
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
-        | 'undo' | 'redo' | 'history' | 'export' | 'cancel';
+        | 'undo' | 'redo' | 'history' | 'export' | 'cancel'
+        /** Interaction v3: go to Voice Studio in Words mode without the vowel calibration (head centre only). */
+        | 'words-only';
     }>
   | Readonly<{ kind: 'menu' | 'place'; position: Point }>
   | Readonly<{ kind: 'select-tool'; tool: DrawTool | 'Move' }>

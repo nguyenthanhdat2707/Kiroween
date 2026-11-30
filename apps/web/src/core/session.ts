@@ -321,6 +321,12 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'redo': return redoAction(mode);
     case 'history': return same(openHistoryOp(mode));
     case 'back-to-mark': return same(backToMarkOp(mode, a.index, tMs).mode);
+    case 'words-only': {
+      // Words mode needs no sound profile: open Voice Studio and start the devices; the shell requests Recentre
+      // once the face is live (app.ts, autoCentre), so the session's media flow is unchanged.
+      const studio = mode.screen === 'Voice Studio' ? same(mode) : relayout(mode, 'Voice Studio', tMs);
+      return chain(studio, (m) => start(m, tMs));
+    }
   }
 }
 

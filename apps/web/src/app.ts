@@ -177,6 +177,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       lastAvailability = want;
       dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
     },
+    lock: (event, position) => dispatch({ type: 'lock-event', event, position, tMs: mono() }),
     requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
   }, { layout: session.state().layout, context: session.state().context });
   pipeline.setProfile(initial);
@@ -561,11 +562,23 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
   };
 
+  // Session pointer state → pipeline lock (debate v4): Held freezes the cursor, Reanchor waits for a still head.
+  let lockShown: 'tracking' | 'held' | 'reanchor' = 'tracking';
+  const syncLock = (): void => {
+    const p = session.state().pointer;
+    const want = p.kind === 'Held' ? 'held' : p.kind === 'Reanchor' ? 'reanchor' : 'tracking';
+    if (want === lockShown) return;
+    lockShown = want;
+    if (want === 'tracking') pipeline.setLock({ kind: 'tracking' });
+    else if (p.kind === 'Held' || p.kind === 'Reanchor') pipeline.setLock({ kind: want, position: p.position });
+  };
+
   let alive = true;
   const frame = (): void => {
     if (!alive) return;
     const t = now();
     controller.tick(t);
+    syncLock();
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,

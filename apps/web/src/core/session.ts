@@ -425,7 +425,11 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
       // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
       const holding = pointer.kind === 'Held';
       if ((intent.kind === 'hold') === holding) return same(mode);
-      return route(mode, 'CLUTCH', 'voice', null, displayedPoint(mode), tMs);
+      // Lock at the latched cursor (the session's own Tracking position is not updated every frame).
+      const t = route(mode, 'CLUTCH', 'voice', null, intent.kind === 'hold' ? at ?? displayedPoint(mode) : displayedPoint(mode), tMs);
+      return withFeedback(t, intent.kind === 'hold'
+        ? `${heard}: đã khoá con trỏ — đầu di chuyển tự do; nói “thả” để mở`
+        : `${heard}: giữ đầu yên một chút để con trỏ đi tiếp từ chỗ khoá`, 'info');
     }
     case 'shape': {
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
@@ -472,6 +476,14 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
     case 'command': return command(mode, e.value, tMs);
     case 'spoken': return spoken(mode, e.value, tMs);
     case 'stroke-point': return strokePoint(mode, e.point, tMs);
+    case 'lock-event': {
+      const p = mode.pointer;
+      if (p.kind !== 'Reanchor') return same(mode);
+      const pointer: AppMode['pointer'] = e.event === 'reanchored'
+        ? { kind: 'Tracking', position: { ...e.position }, offset: { x: 0, y: 0 } }
+        : { kind: 'Held', position: { ...e.position } };
+      return advanceContext(withStudio({ ...mode, pointer }, { reanchorFrom: null }), tMs);
+    }
     case 'native-action': return nativeAction(mode, e.action, tMs);
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);

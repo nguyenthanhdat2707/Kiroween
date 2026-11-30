@@ -70,6 +70,8 @@ export interface PipelineSinks {
   /** One-shot monotonic deadline; the shell answers with `timer(kind, tMs)`. */
   readonly requestTimer?: (timer: TimerKind, dueMs: MonoMs) => void;
   readonly log?: (entry: PipelineLogEntry) => void;
+  /** Reanchor finished (head still → tracking resumes from the held point) or timed out (back to held). */
+  readonly lock?: (event: 'reanchored' | 'reanchor-timeout', position: Point, tMs: MonoMs) => void;
 }
 
 export interface PipelineOptions {
@@ -98,4 +100,10 @@ export interface RuntimePipeline {
   timer(kind: TimerKind, tMs: MonoMs): void;
   /** Stream time: newest mapped audio hop, face sample, tick or timer seen. */
   streamNow(): MonoMs | null;
+  /**
+   * Cursor lock (debate v4): 'held' freezes the displayed position at `position` while the head moves freely;
+   * 'reanchor' keeps it frozen until the head is still, then resumes from the same point with an offset;
+   * 'tracking' resumes immediately (offset kept). Recentre (setNeutral) clears the offset.
+   */
+  setLock(lock: Readonly<{ kind: 'tracking' }> | Readonly<{ kind: 'held' | 'reanchor'; position: Point }>): void;
 }

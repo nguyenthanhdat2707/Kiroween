@@ -133,6 +133,8 @@ export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'spoken'; value: SpokenCommand }>
   /** Head pointer position while a freehand stroke is drawn (stage coordinates). */
   | Readonly<{ type: 'stroke-point'; point: Point }>
+  /** The pipeline finished (or abandoned) a reanchor after "thả" (debate v4 cursor lock). */
+  | Readonly<{ type: 'lock-event'; event: 'reanchored' | 'reanchor-timeout'; position: Point }>
   | Readonly<{ type: 'native-action'; action: UiAction }>
   | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>
   | Readonly<{ type: 'layout-changed'; layout: LayoutSnapshot }>

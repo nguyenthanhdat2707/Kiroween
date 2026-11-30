@@ -65,6 +65,8 @@ export interface ScreenView {
   /** Voice-load HUD (hud/ computeHud). */
   readonly hud?: Readonly<{ secondsOpenPerMin: number; commandsPerMin: number; warn: boolean }> | null;
   readonly redoCount?: number;
+  /** Words mode active: hints name spoken words instead of calibrated sounds. */
+  readonly words?: boolean;
   readonly chainRemainingMs?: number | null;
   /** Head direction relative to the anchor pose, each axis in [-1, 1]; drawn while Held or Reanchor. */
   readonly headDirection?: Readonly<{ x: number; y: number }> | null;
@@ -431,7 +433,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     // Native Day-2 toolbar buttons (Lock/Release, Menu, Redo, History) in the free run before Stop's guard gap.
     lastView = v;
     const extras = studio ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
-    const faces = extraFaces(mode, v.redoCount ?? 0);
+    const faces = extraFaces(mode, v.redoCount ?? 0, v.words ?? false);
     const liveExtra = new Set<ExtraId>();
     for (const t of extras) {
       const id = t.id as ExtraId;
@@ -470,7 +472,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     setChip(chipCam, v.cameraLive ? 'Camera live' : 'Camera off', v.cameraLive ? 'live' : 'off');
     const faceText = { off: 'No face yet', waiting: 'Looking for face', ok: 'Face found', locked: 'Face lost: locked', rest: 'Rest' }[v.face];
     setChip(chipFace, faceText, v.face === 'ok' ? '' : v.face === 'off' || v.face === 'waiting' ? 'off' : 'warn');
-    setChip(chipCal, mode.profile === null ? 'Not calibrated' : 'Calibrated', mode.profile === null ? 'warn' : '');
+    // Without a profile, voice commands still work: the chip only says the sound commands are off (not a warning).
+    setChip(chipCal, mode.profile === null ? 'Sound commands off' : 'Calibrated', '');
     if (v.face !== lastFaceKey) { lastFaceKey = v.face; if (v.face === 'locked' || v.face === 'rest') announce(faceText); }
     const note = v.notice;
     msg.textContent = note?.text ?? '';

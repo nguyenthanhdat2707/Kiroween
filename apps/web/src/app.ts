@@ -48,19 +48,21 @@ const REASON_TEXT = {
 } as const;
 
 /** Face of every Fixed_Control target for the current mode (labels mirror the shared native operation). */
-export function controlFaces(mode: AppMode): ReadonlyMap<TargetId, ControlFace> {
+export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId, ControlFace> {
   const stopped = mode.availability === 'stopped';
   const rest = mode.availability === 'Rest';
+  // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
+  const h = (sound: string, word: string): string => (words ? word : sound);
   return new Map<TargetId, ControlFace>([
     [CONTROL.start, stopped
       ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
       : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
-    [CONTROL.line, { label: 'Line', hint: 'ah → arm', icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
-    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: 'ah / oo', icon: 'undo' }],
-    [CONTROL.export, { label: 'Export PNG', hint: 'ah → save', icon: 'image' }],
+    [CONTROL.line, { label: 'Line', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
+    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
+    [CONTROL.export, { label: 'Export PNG', hint: h('ah → save', 'aim + “chốt”'), icon: 'image' }],
     [CONTROL.pause, rest
-      ? { label: 'Resume', hint: 'ah → resume', icon: 'play', cls: 'pri' }
-      : { label: 'Pause', hint: 'ah → rest', icon: 'pause', disabled: stopped }],
+      ? { label: 'Resume', hint: h('ah → resume', 'aim + “chốt”'), icon: 'play', cls: 'pri' }
+      : { label: 'Pause', hint: h('ah → rest', 'aim + “chốt”'), icon: 'pause', disabled: stopped }],
     [CONTROL.recentre, { label: 'Recentre', hint: 'look ahead', icon: 'target', disabled: stopped }],
     [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
   ]);
@@ -244,6 +246,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
   // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
   let spoken: SpokenController | null = null;
+  // Hints follow the mode the user is in (Words mode chosen or loaded), not whether the ASR is listening this instant.
+  const wordsHints = (): boolean => session.state().inputMode === 'Voice' && (spoken !== null || spokenLoading || wordsChosen);
   // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
   const asrLog: unknown[] = [];
   doc.addEventListener('keydown', (e) => {
@@ -496,7 +500,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
-      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state()),
+      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints()), words: wordsHints(),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };

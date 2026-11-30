@@ -50,14 +50,14 @@ export type ExtraFace = Readonly<{
 }>;
 
 /** Faces derived from the mode; `redoCount` comes from the history model when the shell provides it. */
-export function extraFaces(m: AppMode, redoCount: number): ReadonlyMap<ExtraId, ExtraFace> {
+export function extraFaces(m: AppMode, redoCount: number, words = false): ReadonlyMap<ExtraId, ExtraFace> {
   const live = m.screen === 'Voice Studio' && m.availability !== 'stopped' && m.availability !== 'starting';
   const held = m.pointer.kind === 'Held' || m.pointer.kind === 'Reanchor';
   const canLock = live && (held || m.pointer.kind === 'Tracking') && m.overlay.kind === 'None';
   return new Map<ExtraId, ExtraFace>([
-    [EXTRA.lock, { label: held ? 'Release' : 'Lock', hint: '“ee” / F9', icon: 'lock', pressed: held, disabled: !canLock }],
+    [EXTRA.lock, { label: held ? 'Release' : 'Lock', hint: words ? (held ? '“thả” / F9' : '“giữ” / F9') : '“ee” / F9', icon: 'lock', pressed: held, disabled: !canLock }],
     [EXTRA.menu, { label: 'Menu', hint: 'tools', icon: 'menu', pressed: m.overlay.kind === 'Menu', disabled: !live }],
-    [EXTRA.redo, { label: redoCount > 0 ? `Redo (${redoCount})` : 'Redo', hint: 'button', icon: 'redo', disabled: redoCount === 0 }],
+    [EXTRA.redo, { label: redoCount > 0 ? `Redo (${redoCount})` : 'Redo', hint: words ? '“làm lại”' : 'button', icon: 'redo', disabled: redoCount === 0 }],
     [EXTRA.history, { label: 'History', hint: 'back to mark', icon: 'history', pressed: m.overlay.kind === 'History', disabled: m.screen !== 'Voice Studio' }],
   ]);
 }

@@ -1,0 +1,1 @@
+Kiroween submission draft (agy Pro). ROOT=/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen. Read and follow docs/submission/PROMPT-draft.md (binding). Write only inside docs/submission/. Time box 30 minutes. Never wait for user input. Finish with Orca worker_done naming your files.

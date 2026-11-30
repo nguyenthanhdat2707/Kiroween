@@ -4,3 +4,5 @@
 2. **Proxy labels:** `tools/harness/make-proxy.mjs` must label the second class `CLUTCH`, not `MENU`, and use harmonic vowel-like signals (not only pure tones).
 3. **Day-1 SFM:** add `SFM_VETO = 0.5` (absolute, 250–3500 Hz) to the constants module for the Day-1 tracker and 5.1/P11; task 12.2 replaces it with the room-relative check and removes the constant.
 4. **P10 / low-energy:** P10 forbids *accepted* candidates when the gate never opens; a voiced run that never reaches entry level may produce exactly one diagnostic `low-energy` rejection (R14.10 precedence). `face-invalid`, `no-mouth`, `mode-changed` and lockout stay in fusion tests.
+
+5. **Jaw gate form (Kiro review of gate 4.2, concern):** keep the **baseline-relative** rule `jawOpen − baseline ≥ CHANNEL_MOTION_FRACTION × comfortable amplitude` (final-design §2.3, H4 PROMPT-v4). The tasks.md 4.2 wording "jawOpen ≥ CHANNEL_MOTION_FRACTION" is shorthand and must be read as this rule. FusionConfig requires the mouth calibration.

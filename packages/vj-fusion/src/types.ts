@@ -117,8 +117,9 @@ export interface FusionConfig extends LatchConfig {
   readonly channelMotionFraction: number;
   readonly faceLookaheadGraceMs: number;
   readonly commandLockoutMs: number;
-  readonly mouthBaseline?: Mouth;
-  readonly comfortableAmplitude?: Mouth;
+  // Required: without the user's mouth calibration no PLACE can pass the jaw gate (Kiro review, gate 4.2).
+  readonly mouthBaseline: Mouth;
+  readonly comfortableAmplitude: Mouth;
 }
 
 export interface CandidateEvidence {

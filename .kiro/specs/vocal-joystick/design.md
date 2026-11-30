@@ -346,6 +346,142 @@ Fixture_Recorder; `make-proxy.mjs`; `make-parity-fixture.mjs` (`VJ.featuresOf` o
 
 **Profile** (schema 3 is written; schema 2 is still read; the only derived data stored, R1.9, R12.7, R21): `{ schemaVersion: 3, classes: [{command:"PLACE",label:<Chosen_Word>}, {command:"MENU",label:…}, {command:"CANCEL",label:…}], templates: [3 × { sequences: [4–5 × [n × 12 numbers]], intraDistance, looDistances: [one per sequence], rejectBasis }], verified: boolean, model: {means: [3 × 12], variance: [12]}, d2P95: [n,n,n], trainingBurstCounts: [n,n,n], silenceLevelDb, neutralPose: {yawDeg, pitchDeg}, mouthBaseline, comfortableAmplitude, lowSeparabilityFlag }`. `classes[i].label` is the single store of the Chosen_Word and `templates[i]` belongs to `classes[i]`. A sequence holds CMN c1..c12 vectors of at most about 70 Frames, never samples, so the whole Profile stays at a few tens of KB. The per-Command Reject_Threshold is derived, `rejectBasis × D_REJECT_FACTOR`, not stored, so the Tuning_Panel factor applies at once. `trainingBurstCounts` is the number of accepted Takes (4 or 5 each). A schema 2 Profile is the same record without `templates` and `verified`, with `schemaVersion: 2`, and runs on the Gaussian_Fallback. `parseProfile` returns a typed error naming the field for: fewer than `ENROLL_MIN_CONSISTENT` sequences in a Command, a vector of length other than 12, a value that is not a finite number, an empty or duplicate Chosen_Word (trim, case-insensitive), a `verified` that is not boolean, an unknown `schemaVersion`, or text that is not JSON; it never throws. Settings hold `reducedMotion` only; tuning values are never stored. **Label_Track:** `{ meta: {fixtureId, source, takeSet, takeId}, segments: [{startMs, endMs, label}] }`, half-open. **ThresholdsRecord:** `docs/evidence/tuning/thresholds.json`. **GateVerdict:** `docs/evidence/gates/<task-id>-<timestamp>.json`, written only by `scripts/gate.sh`. **Owner log:** in memory until `exportJson()`.
 
+## Interaction v3
+
+Sources: `docs/spec-debate/INTERACTION-V3-DEBATE.md` (debate and red-team responses) and `docs/spec-debate/proposal-v3.md` (requirements R22 to R24, owner brief 2026-11-30). This section covers the design of those requirements. Its rules for Words mode and the head settle stage apply on top of the Day-1 design above. Every value here is initial and unmeasured.
+
+### Layers
+
+```mermaid
+graph LR
+  A[ASR text: local Vosk, VOICE_VOCABULARY plus unk] --> B[parseVoiceCommand, pure]
+  B --> C[sizedShape and colour validation]
+  C --> D[session reducer, spoken event]
+  D --> E[same operations as toolbar actions]
+```
+
+1. **ASR text.** A local Vosk recogniser runs in the browser. Its vocabulary is `VOICE_VOCABULARY` plus `[unk]`. A word with confidence below `WORD_CONFIDENCE_MIN` becomes `[unk]`.
+2. **`parseVoiceCommand`.** This function is pure and rule based. It executes nothing. It returns one command or one refusal reason from {empty, unknown, ambiguous, missing-dimension, bad-number}.
+3. **`sizedShape` and colour validation.** This step checks the size limits, the centre and the colour name.
+4. **Session reducer, `spoken` event.** The reducer applies a change only through the same operations that toolbar actions use.
+
+No model output executes an action directly. The parser and the validator are the only path from speech to the canvas.
+
+### Input modes and arbitration
+
+Exactly one input mode is active at a time.
+
+| Mode | Source | Effect of speech |
+|---|---|---|
+| Sounds | Burst commands (Day-1 design) | Burst commands act. Words are off. |
+| Words | Spoken parameterised commands (R22) | Words act. Burst commands are off. |
+| Voice_Rest | Silent mouth open and close (R10) | ASR results are ignored (proposal A5). |
+
+Words and Burst commands are mutually exclusive.
+
+Priority order, first to last: safety locks (face lost, Work_Zone exit), then cancel, then other commands. An utterance yields at most one command. `Command_Lockout_Ms` applies after any command.
+
+Spoken shape, colour and undo act only in Tracking and Held. In Rest, SafetyHold and Inactive they do not act.
+
+Voice words for Rest and resume, clear-all and fine mode are out of scope for 2026-12-05.
+
+### Words grammar and anti-chatter
+
+Speech recognition maps ordinary speech onto command words with high confidence, so the grammar is narrow.
+
+- A command head is a full phrase, for example "hình vuông" or "màu đỏ".
+- These words are never commands on their own: "thôi", "bỏ", "đặt", "chấm", "trở lại", bare "đường", bare "vuông", bare "tròn", and bare colour names.
+- Before a head, only these words may appear: `[unk]`, vẽ, cho, tôi, một, cái, hãy, chọn, đổi, sang.
+- An utterance with two or more command words is refused silently.
+- The grammar follows debate §2.4. It covers Vietnamese numbers 0 to 999, decimals written with `phẩy` or `chấm`, `rưỡi` (a half), and the units cm, mm and px. The default unit is cm.
+
+Refusals are shown or hidden as follows:
+- Reasons `unknown` and `empty`, and any `[unk]` speech, act silently. Normal conversation must not show errors.
+- Reasons `ambiguous`, `missing-dimension` and `bad-number` show the text that was heard and the reason, as text on screen.
+- A multi-command utterance is refused silently, whatever reason the parser assigns to it.
+
+### Sizes and units
+
+- 1 cm = 96 / 2.54 CSS px. `PX_PER_CM` is `96 / CM_PER_INCH`.
+- A size below `SIZE_MIN_CM` (0.2 cm) is rejected. A size above the canvas diagonal is rejected. A centre outside the canvas is rejected. Each rejection shows its limit as text.
+- The UI labels every size "cm theo bản vẽ" (cm on the drawing). It does not claim a physical size on the user's screen.
+- A sized shape creates exactly one Operation with the current ink style. The centre is the Latched_Position in Tracking, or the held point in Held. The creation is one undo step.
+- A shape without a size enters Preview with point A at the latched point. The next PLACE sets point B (D-19). A rectangle uses A and B as opposite corners (proposal A2).
+
+### Latch and fast path
+
+- Latched_Position is the pointer position at time (start of the first recognised word − `LATCH_LEAD_MS`). The position comes from a pointer history of at least `LATCH_HISTORY_MS` (5 s).
+- Live tracking does not freeze during speech.
+- Vosk's own endpoint fires 1.0 to 1.3 s after speech ends (measured in Chromium WASM). The design does not wait for it:
+  - A complete command in the partial result acts after `FAST_QUIET_MS` (150 ms) of quiet when it is one word. It acts after `FULL_QUIET_MS` (350 ms) of quiet when it is more than one word.
+  - A shape without a size waits for the final result.
+  - The final result never acts a second time. Each utterance acts at most once.
+- ASR audio is sent to the recogniser only when all three hold: Voice Studio is open, availability is live, and Input_Mode is Voice. The audio never leaves the browser (R22.9, R12).
+
+### Settle stage (R23)
+
+The settle stage is a pure function of the Head_Sample history (R13.10). When its parameters are absent from `HeadPointerParams`, the stage is disabled and the Day-1 pointer runs alone. Its purpose is to hold the displayed pointer still while the head rests.
+
+**Entering Settled.** The stage enters Settled when both hold:
+- The One Euro velocity magnitude stays below `SETTLE_SPEED_IN_DEG_S` for `SETTLE_MS`.
+- Convergence holds (see below).
+
+On entry the filtered pose freezes.
+
+**Leaving Settled.** The stage leaves Settled when either holds:
+- The filtered pose moves more than max(`SETTLE_RADIUS_MIN_DEG`, `SETTLE_SIGMA_K` × σ) from the frozen pose.
+- The speed exceeds `SETTLE_SPEED_OUT_DEG_S`.
+
+σ² is an EWMA with factor `SETTLE_SIGMA_ALPHA` of the raw-minus-filtered residual. It learns only while the head is slow.
+
+**Convergence.** The EWMA with factor `SETTLE_CONVERGE_ALPHA` of the signed residual (raw minus filtered) must be at most max(`SETTLE_CONVERGE_MIN_DEG`, `SETTLE_CONVERGE_SIGMA_K` × σ) before Settled is entered. This keeps the pointer from freezing while the filter still lags behind a large move.
+
+**Glide.** On leaving Settled, the displayed position glides to the live target within `SETTLE_GLIDE_MS`.
+
+**Lag budget.** Settle adds at most 0.5 px of lag over the same filter without settle. Day-1 is about 3.5 px behind the target 700 ms after a 10° move. That One Euro lag is unchanged here.
+
+**Owner test T-head.** Key T records 60 s of raw Head_Samples to a local JSON download. The final thresholds come from that trace, not from synthetic data (R23.4).
+
+### Settle and voice v3 constants
+
+All values are initial and unmeasured. The SETTLE_* values are set from the T-head trace. They go in a new `settle` group in `packages/vj-dsp/src/constants.ts`.
+
+| Constant | Initial value | Source | Tuning step |
+|---|---|---|---|
+| `SETTLE_SPEED_IN_DEG_S` | 2 °/s | R23.1 | T3 (T-head) |
+| `SETTLE_MS` | 150 ms | R23.1 | T3 (T-head) |
+| `SETTLE_SPEED_OUT_DEG_S` | 5 °/s | R23.1 | T3 (T-head) |
+| `SETTLE_RADIUS_MIN_DEG` | 0.2° | R23.1 | T3 (T-head) |
+| `SETTLE_SIGMA_K` | 3 | R23.1 | T3 (T-head) |
+| `SETTLE_SIGMA_ALPHA` | 0.02 | R23.1 | T3 (T-head) |
+| `SETTLE_CONVERGE_ALPHA` | 0.2 | R23.1a | T3 (T-head) |
+| `SETTLE_CONVERGE_MIN_DEG` | 0.03° | R23.1a | T3 (T-head) |
+| `SETTLE_CONVERGE_SIGMA_K` | 0.5 | R23.1a | T3 (T-head) |
+| `SETTLE_GLIDE_MS` | 120 ms | R23.2 | T3 (T-head) |
+
+Voice v3 constants, in a new `voice` group in the same file:
+
+| Constant | Value | Note |
+|---|---|---|
+| `FAST_QUIET_MS` | 150 ms | Initial. Quiet time before a one-word partial command acts. |
+| `FULL_QUIET_MS` | 350 ms | Initial. Quiet time before a multi-word partial command acts. |
+| `WORD_CONFIDENCE_MIN` | 0.5 | Initial. Words below it become `[unk]`. |
+| `LATCH_HISTORY_MS` | at least 5000 ms | Minimum history length. |
+| `SIZE_MIN_CM` | 0.2 cm | Initial. Smallest accepted size. |
+| `CM_PER_INCH` | 2.54 | Fixed. |
+| `PX_PER_CM` | 96 / `CM_PER_INCH` | Derived. Fixed by the CSS unit definition. |
+
+The proposal gives no tuning step for the voice v3 constants, so none is assigned here.
+
+### Vendor and build
+
+- Every vendored file must match `apps/web/public/vendor/SHA256SUMS` (R22.13).
+- `scripts/fetch-vosk.sh` builds the Vosk model archive deterministically.
+- The runtime `vosk-browser` 0.0.8 (Apache-2.0) and the model `vosk-model-small-vn-0.4` (Apache-2.0) are self-hosted under `/vendor/vosk/`. The app fetches them only from its own origin (R22.8, R16.1).
+- This is the one exception to the rule stated above that `@mediapipe/tasks-vision` is the only runtime dependency. Proposal A4 approves it. Any other new runtime dependency still needs a justification in the task notes.
+
+Properties for R22 to R24 are not yet written in the Correctness Properties section. Their tests are tracked in tasks 22.x and 23.x.
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*

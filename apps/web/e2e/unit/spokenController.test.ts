@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { MonoMs } from '@vj/contracts';
 import type { AudioBlock, SpokenCommand } from '../../src/model/index.ts';
 import {
-  createSpokenController, gateWords, positionAt,
+  PARTIAL_LAG_MS, createSpokenController, gateWords, positionAt,
 } from '../../src/audio/spoken.ts';
 import type { AsrEngine, AsrResult, PositionSample, SpokenController } from '../../src/audio/spoken.ts';
 
@@ -19,26 +19,35 @@ interface FakeEngine extends AsrEngine {
   resets: number;
   disposed: number;
   emitResult(r: AsrResult): void;
+  emitPartial(text: string): void;
 }
 
 function fakeEngine(): FakeEngine {
   let listener: ((r: AsrResult) => void) | null = null;
+  let partialListener: ((text: string) => void) | null = null;
   const e: FakeEngine = {
     feeds: 0,
     resets: 0,
     disposed: 0,
     feed() { e.feeds += 1; },
     onResult(l) { listener = l; },
+    onPartial(l) { partialListener = l; },
     reset() { e.resets += 1; },
     dispose() { e.disposed += 1; },
     emitResult(r) { listener?.(r); },
+    emitPartial(t) { partialListener?.(t); },
   };
   return e;
 }
 
-/** A block of `samples` mono samples whose last sample was received at `receivedMs`. */
+/** A block of `samples` mono samples (silence) whose last sample was received at `receivedMs`. */
 function block(receivedMs: number, samples: number): AudioBlock {
   return { generation: 1, firstSample: 0, pcm: new Float32Array(samples), receivedMs: ms(receivedMs) };
+}
+
+/** A block of speech-level audio (constant 0.5, about -6 dB) received at `receivedMs`. */
+function loudBlock(receivedMs: number, samples: number): AudioBlock {
+  return { generation: 1, firstSample: 0, pcm: new Float32Array(samples).fill(0.5), receivedMs: ms(receivedMs) };
 }
 
 interface Harness {
@@ -121,6 +130,13 @@ describe('spoken controller: latch from the first word (R22.7)', () => {
     expect(positionAt(history, 1000)).toEqual({ x: 2, y: 2 });
     expect(positionAt([], 500)).toBeNull();
   });
+
+  // Validates: proposal-v3 R22.7 (the latch is the pointer at the requested time; a history that does not reach
+  // back that far gives no position, never the oldest kept sample).
+  it('positionAt returns null when the history starts after the requested time', () => {
+    const history: PositionSample[] = [{ tMs: 1000, position: { x: 2, y: 2 } }];
+    expect(positionAt(history, 500)).toBeNull();
+  });
 });
 
 // ---- word confidence gating (R22.8) -----------------------------------------------------------------
@@ -171,17 +187,79 @@ describe('spoken controller: word confidence gating (R22.8)', () => {
 // ---- pointer history (R22.7) ------------------------------------------------------------------------
 
 describe('spoken controller: pointer history (R22.7)', () => {
-  // Validates: proposal-v3 R22.7 (history of at least 5 s; older samples are dropped)
-  it('samples older than 5 s are dropped, so the latch falls back to the oldest kept sample', () => {
+  // Validates: proposal-v3 R22.7 (history of at least 5 s; older samples are dropped; a latch time that the kept
+  // history does not reach back to gives no position, not the oldest kept sample).
+  it('samples older than 5 s are dropped, and the latch is null when the history does not reach back', () => {
     const { engine, emitted, ctrl } = harness();
     ctrl.setEnabled(true);
     ctrl.pushPointer({ tMs: 0, position: { x: 10, y: 10 } });
     ctrl.pushPointer({ tMs: 1000, position: { x: 20, y: 20 } });
     ctrl.pushPointer({ tMs: 7000, position: { x: 70, y: 70 } }); // cutoff 2000 ms: first two samples dropped
     ctrl.pushAudio(block(1000, SR));
-    // Onset 600 ms, latch time 500 ms: no kept sample is at or before 500 ms.
+    // Onset 600 ms, latch time 500 ms: no kept sample is at or before 500 ms, so there is no latch.
     engine.emitResult({ text: 'hình vuông', words: [{ word: 'hình', start: 0.6, end: 0.8, conf: 0.9 }] });
     expect(emitted).toHaveLength(1);
-    expect(emitted[0]!.latchedPosition).toEqual({ x: 70, y: 70 });
+    expect(emitted[0]!.latchedPosition).toBeNull();
+  });
+});
+
+// ---- partial fast path (red team B #3; proposal-v3 R22.7) --------------------------------------------
+
+describe('spoken controller: partial fast path (red team B #3)', () => {
+  // Validates: proposal-v3 R22.7 (latch from the first word), R22.8 (no act on partial speech that continues).
+  it('partial "chốt" then ≥ 150 ms quiet emits exactly one place command at firstSeen − PARTIAL_LAG_MS', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushPointer({ tMs: 600, position: { x: 10, y: 20 } });
+    ctrl.pushAudio(loudBlock(1000, 1600)); // stream starts at 900 ms; stream time is 1000 ms at the end of this block
+    engine.emitPartial('chốt'); // first seen at stream time 1000 ms
+    for (let i = 0; i < 15; i++) ctrl.pushAudio(block(1010 + i * 10, 160)); // 150 ms of zeros
+
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.parse).toMatchObject({ ok: true, intent: { kind: 'place' } });
+    expect(emitted[0]!.onsetMs).toBe(1000 - PARTIAL_LAG_MS);
+    // Latch time = onset − LATCH_LEAD_MS (100 ms): 650 ms, which the history at 600 ms covers.
+    expect(emitted[0]!.latchedPosition).toEqual({ x: 10, y: 20 });
+  });
+
+  it('the later final result "chốt" does not emit a second command', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushAudio(loudBlock(1000, 1600));
+    engine.emitPartial('chốt');
+    for (let i = 0; i < 15; i++) ctrl.pushAudio(block(1010 + i * 10, 160));
+    expect(emitted).toHaveLength(1);
+    engine.emitResult({ text: 'chốt', words: [{ word: 'chốt', start: 1.0, end: 1.2, conf: 0.9 }] });
+    expect(emitted).toHaveLength(1);
+  });
+
+  it('a partial "hình" (not a one-word command) never fast-fires, even after 300 ms of quiet', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushAudio(loudBlock(1000, 1600));
+    engine.emitPartial('hình');
+    for (let i = 0; i < 30; i++) ctrl.pushAudio(block(1010 + i * 10, 160));
+    expect(emitted).toHaveLength(0);
+  });
+
+  it('a partial "chốt" followed by loud audio (the speaker continues) does not fire', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushAudio(block(1000, 1600)); // silence first, so the noise floor is quiet
+    engine.emitPartial('chốt');
+    for (let i = 0; i < 10; i++) ctrl.pushAudio(loudBlock(1100 + i * 100, 1600));
+    expect(emitted).toHaveLength(0);
+  });
+
+  // IMPLEMENTATION?: a loud block before the partial is counted as quiet, because the noise floor starts at that
+  // block's own level (audio/spoken.ts floorDb). Expected: 50 ms of quiet after speech must not fire a one-word
+  // command, but the implementation fires once quietMs (which includes the 100 ms of speech) reaches 150 ms.
+  it('IMPLEMENTATION? speech counted before the partial does not count toward the 150 ms quiet window', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushAudio(loudBlock(1000, 1600));
+    engine.emitPartial('chốt');
+    for (let i = 0; i < 5; i++) ctrl.pushAudio(block(1010 + i * 10, 160)); // only 50 ms of quiet after the partial
+    expect(emitted).toHaveLength(0);
   });
 });

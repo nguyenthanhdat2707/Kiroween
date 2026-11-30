@@ -149,15 +149,14 @@ describe('spoken session: colour commands (R22.2, R22.8)', () => {
     expect(r.s.state().draw.ink.colour).toBe(red!.value);
   });
 
-  it('"màu trắng" (no preset) changes nothing and emits a bad feedback tone', () => {
+  // Validates: INTERACTION-V3-DEBATE §2.3, proposal-v3 R22.8 (a colour without a preset is unknown, so it is silent).
+  it('"màu trắng" (no preset) is unknown: the mode is unchanged and no effects are emitted', () => {
     const r = live();
-    const before = r.s.state().draw.ink.colour;
+    const before = r.s.state();
     r.fx.length = 0;
     say(r, 'màu trắng', null);
-    expect(r.s.state().draw.ink.colour).toBe(before);
-    const feedback = feedbackOf(r);
-    expect(feedback).toHaveLength(1);
-    expect(feedback[0]!.tone).toBe('bad');
+    expect(r.s.state()).toEqual(before);
+    expect(r.fx).toHaveLength(0);
   });
 });
 

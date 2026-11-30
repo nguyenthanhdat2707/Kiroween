@@ -227,6 +227,22 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
   // Disabled with ?words=0. Loads once; while it loads (or if it fails) Sounds mode works as before.
   let spoken: SpokenController | null = null;
+  // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
+  const asrLog: unknown[] = [];
+  doc.addEventListener('keydown', (e) => {
+    if (e.key !== 'l' && e.key !== 'L') return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
+    const blob = new Blob([JSON.stringify({ kind: 'vj-asr-log', version: 1, entries: asrLog })], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = `asr-log-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    doc.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say(`ASR log saved (${asrLog.length} entries).`, 'ok');
+  });
   let spokenLoading = false;
   const wordsWanted = win?.location?.search.includes('words=0') !== true;
   async function ensureSpoken(): Promise<void> {
@@ -238,7 +254,14 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       spoken = createSpokenController({
         engine,
         sampleRate: 16000,
-        emit: (value) => dispatch({ type: 'spoken', value, tMs: mono() }),
+        emit: (value) => {
+          asrLog.push({
+            atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
+            result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
+          });
+          dispatch({ type: 'spoken', value, tMs: mono() });
+        },
+        partial: (text) => { if (text !== '') asrLog.push({ atMs: Math.round(now()), partial: text }); },
       });
       spoken.setEnabled(session.state().inputMode === 'Voice');
       say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');

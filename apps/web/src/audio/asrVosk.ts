@@ -20,7 +20,7 @@ type VoskMessage = Readonly<{
 interface VoskGlobal { createModel(modelUrl: string, logLevel?: number): Promise<VoskModel> }
 
 export const VOSK_SCRIPT_URL = '/vendor/vosk/vosk.js';
-export const VOSK_MODEL_URL = '/vendor/vosk/vosk-model-small-vn-0.4.tar.gz';
+export const VOSK_MODEL_URL = '/vendor/vosk/vosk-model-small-vn-0.4.tgz'; // .tgz, not .tar.gz: static servers add Content-Encoding to .gz;
 
 function loadScript(doc: Document, src: string): Promise<VoskGlobal> {
   const existing = (doc.defaultView as unknown as { Vosk?: VoskGlobal } | null)?.Vosk;

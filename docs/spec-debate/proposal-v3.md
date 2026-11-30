@@ -51,6 +51,16 @@ phân" so that a shape of that size appears where I am pointing, without placing
 8. Out-of-grammar or low-confidence speech (word confidence < 0.5 → `[unk]`) SHALL not act and SHALL not show an
    error (normal conversation stays silent); other refusals SHALL show what was heard and why, as text.
 9. THE ASR, its model and all audio SHALL stay in the browser (R12); the model loads from the app origin only.
+10. Anti-chatter (spike: grammar decoding maps ordinary speech onto command words with confidence up to 0.98):
+    command heads SHALL be full phrases ("hình vuông", "màu đỏ"); "thôi", "bỏ", "đặt", "chấm", "trở lại" and bare
+    "đường"/"vuông"/"tròn"/colour names SHALL not be commands; only [unk] and the prefix words vẽ, cho, tôi, một, cái,
+    hãy, chọn, đổi, sang may precede the head; several command words in one utterance SHALL be refused silently.
+11. Fast path: Vosk's own endpoint fires 1.0–1.3 s after speech (measured, Chromium WASM). A complete command in the
+    partial result SHALL act after Fast_Quiet_Ms (150 ms) of quiet for one word or Full_Quiet_Ms (350 ms) for more;
+    a shape without size SHALL wait for the final result; the final result SHALL not act a second time.
+12. ASR audio SHALL be fed only in Voice Studio, availability live and Input_Mode Voice.
+13. Build: vendor files SHALL match `public/vendor/SHA256SUMS`; the model archive is built deterministically by
+    `scripts/fetch-vosk.sh`.
 
 ### R23: Adaptive settle (head pointer)
 
@@ -58,6 +68,10 @@ phân" so that a shape of that size appears where I am pointing, without placing
    Settle_Ms (150 ms), freezing the filtered pose; it SHALL leave Settled when the filtered pose moves more than
    max(Settle_Radius_Min 0.2°, Settle_Sigma_K 3 × σ) from the frozen pose or the speed exceeds Settle_Speed_Out
    (5 °/s), where σ² is an EWMA (α 0.02) of the raw − filtered residual learned only while slow (all initial, T3).
+1a. Entering Settled SHALL also require convergence: the EWMA (α 0.2) of the signed raw − filtered residual is at most
+   max(0.03°, 0.5 σ), so the pointer never freezes while the One Euro filter still lags behind a large move.
+1b. Property budget: settle SHALL add at most 0.5 px of lag over the same filter without settle (Day-1 itself is
+   ~3.5 px from the target 700 ms after a 10° move; that is One Euro lag, unchanged here).
 2. On leaving Settled the displayed position SHALL glide to the live target within Settle_Glide_Ms (120 ms).
 3. THE settle stage SHALL be a pure function of the Head_Sample history (R13.10) and SHALL be disabled when its
    params are absent.

@@ -389,10 +389,12 @@ describe('Property 22: Undo', () => {
 // ---- Property 23: style timing and PNG round trip (R9.9, R9.10) -------------------------------------
 
 describe('Property 23: style timing', () => {
-  it('R9.9: the presets are exactly four colours and two widths, each with a text name', () => {
-    expect(INK_COLOURS).toHaveLength(4);
-    expect(INK_COLOURS.map((c) => c.name)).toEqual(['Pumpkin', 'Violet', 'Green', 'Ink']);
-    expect(new Set(INK_COLOURS.map((c) => c.value)).size).toBe(4);
+  it('R9.9: the presets are exactly eight colours and two widths, each with a text name', () => {
+    expect(INK_COLOURS).toHaveLength(8);
+    expect(INK_COLOURS.map((c) => c.name)).toEqual([
+      'Pumpkin', 'Violet', 'Green', 'Ink', 'Red', 'Blue', 'Yellow', 'Pink',
+    ]);
+    expect(new Set(INK_COLOURS.map((c) => c.value)).size).toBe(8);
     expect(INK_WIDTHS_PX).toHaveLength(2);
   });
 

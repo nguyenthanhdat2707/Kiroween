@@ -110,6 +110,8 @@ describe('voiceIntent: synonyms and digits (§2.4, §2.5)', () => {
 describe('voiceIntent: Vietnamese numbers (§2.5)', () => {
   it.each([
     ['mười', 10], ['mười lăm', 15], ['hai mươi mốt', 21], ['hai mươi tư', 24], ['một trăm linh năm', 105],
+    // Validates: INTERACTION-V3-DEBATE §2.5 (hundreds with rưỡi, bare hundreds, mươi, linh).
+    ['một trăm rưỡi', 150], ['một trăm hai', 120], ['một trăm hai mươi', 120], ['một trăm linh hai', 102],
   ])('"%s" in a square command parses to %d', (words, n) => {
     expect(parseVoiceCommand(`hình vuông ${words} phân`)).toMatchObject({
       ok: true, intent: { shape: 'square', side: cm(n) },
@@ -154,12 +156,27 @@ describe('voiceIntent: refusals (§2.4)', () => {
     expect(parseVoiceCommand('hôm nay trời đẹp')).toMatchObject({ ok: false, reason: 'unknown' });
   });
 
-  it('"xanh" alone is ambiguous (xanh lá or xanh dương)', () => {
-    expect(parseVoiceCommand('xanh')).toMatchObject({ ok: false, reason: 'ambiguous' });
+  // Validates: INTERACTION-V3-DEBATE §2.3 (anti-chatter: colours need "màu"; bare colour words are unknown).
+  it('"xanh" alone is unknown (a bare colour word needs "màu")', () => {
+    expect(parseVoiceCommand('xanh')).toMatchObject({ ok: false, reason: 'unknown' });
   });
 
-  it('a colour and a shape in one utterance is ambiguous', () => {
-    expect(parseVoiceCommand('đỏ hình vuông')).toMatchObject({ ok: false, reason: 'ambiguous' });
+  it('"màu xanh" is ambiguous (xanh lá or xanh dương)', () => {
+    expect(parseVoiceCommand('màu xanh')).toMatchObject({ ok: false, reason: 'ambiguous' });
+  });
+
+  // Validates: INTERACTION-V3-DEBATE §2.3 (a colour word before a shape is not a valid utterance).
+  it('a colour and a shape in one utterance is unknown (silent), not ambiguous', () => {
+    expect(parseVoiceCommand('đỏ hình vuông')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  it('a bare "đỏ" without "màu" is unknown', () => {
+    expect(parseVoiceCommand('đỏ')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  // Validates: INTERACTION-V3-DEBATE §2.3, proposal-v3 R22.8 (colours without a preset are refused).
+  it.each([['màu trắng'], ['màu nâu'], ['màu xám']])('"%s" (no preset colour) is unknown', (text) => {
+    expect(parseVoiceCommand(text)).toMatchObject({ ok: false, reason: 'unknown' });
   });
 
   it('a rectangle with only a width is missing-dimension', () => {
@@ -186,6 +203,63 @@ describe('voiceIntent: refusals (§2.4)', () => {
 
   it('a stray number after an argument-free command is unknown', () => {
     expect(parseVoiceCommand('hoàn tác ba')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+});
+
+describe('voiceIntent: anti-chatter rules (INTERACTION-V3-DEBATE §2.3)', () => {
+  // Validates: §2.3 shape heads are full phrases only.
+  it.each([['vuông bốn phân'], ['tròn'], ['đường'], ['vuông']])('bare head "%s" is not a command (unknown)', (text) => {
+    expect(parseVoiceCommand(text)).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  it('"vòng tròn bán kính hai xăng ti mét" is a circle with radius 2 cm', () => {
+    expect(parseVoiceCommand('vòng tròn bán kính hai xăng ti mét')).toMatchObject({
+      ok: true, intent: { kind: 'shape', shape: 'circle', radius: cm(2) },
+    });
+  });
+
+  it('"đoạn thẳng" is a line', () => {
+    expect(parseVoiceCommand('đoạn thẳng')).toMatchObject({ ok: true, intent: { kind: 'shape', shape: 'line' } });
+  });
+
+  // Validates: §2.3 removed commands are not in the vocabulary any more.
+  it.each([['thôi'], ['bỏ'], ['đặt'], ['chấm'], ['trở lại']])('removed command "%s" is unknown', (text) => {
+    expect(parseVoiceCommand(text)).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  // Validates: §2.3 tokens before the command: only [unk], vẽ, cho, tôi, một, cái, hãy, chọn, đổi, sang.
+  it('allowed lead-in words before a command are accepted ("vẽ", "cho tôi", "hãy")', () => {
+    expect(parseVoiceCommand('vẽ hình vuông bốn phân')).toMatchObject({ ok: true, intent: { shape: 'square', side: cm(4) } });
+    expect(parseVoiceCommand('cho tôi hình tròn')).toMatchObject({ ok: true, intent: { shape: 'circle' } });
+    expect(parseVoiceCommand('hãy hoàn tác')).toMatchObject({ ok: true, intent: { kind: 'undo' } });
+  });
+
+  it('an unlisted word before the command is unknown ("đỏ hình vuông" and "xyz hình vuông bốn phân")', () => {
+    expect(parseVoiceCommand('đỏ hình vuông')).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(parseVoiceCommand('hôm nay hình vuông bốn phân')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  // Validates: §2.3 several command words in one utterance are refused silently.
+  it('several command words in one utterance are unknown, not ambiguous', () => {
+    expect(parseVoiceCommand('màu đỏ hoàn tác')).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(parseVoiceCommand('hình tròn hình vuông bốn phân')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+
+  // Validates: §2.3 trailing courtesy words are allowed.
+  it('trailing "nhé", "ạ", "đi" are allowed', () => {
+    expect(parseVoiceCommand('hình vuông bốn phân nhé')).toMatchObject({ ok: true, intent: { shape: 'square', side: cm(4) } });
+    expect(parseVoiceCommand('hoàn tác ạ')).toMatchObject({ ok: true, intent: { kind: 'undo' } });
+    expect(parseVoiceCommand('hình vuông bốn phân đi')).toMatchObject({ ok: true, intent: { shape: 'square', side: cm(4) } });
+  });
+
+  // Validates: §2.3 a rectangle with two widths is refused as ambiguous.
+  it('"hình chữ nhật rộng bốn rộng sáu" is ambiguous', () => {
+    expect(parseVoiceCommand('hình chữ nhật rộng bốn rộng sáu')).toMatchObject({ ok: false, reason: 'ambiguous' });
+  });
+
+  // Validates: §2.3 "hình vuông bốn phân nhé" parses like the bare command.
+  it('"hình vuông bốn phân nhé" parses to a 4 cm square', () => {
+    expect(parseVoiceCommand('hình vuông bốn phân nhé')).toMatchObject({ ok: true, intent: { side: cm(4) } });
   });
 });
 

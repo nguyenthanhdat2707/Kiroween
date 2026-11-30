@@ -104,7 +104,10 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   let fast: { text: string; quietNeededMs: number } | null = null;
   let utteranceSeenMs: number | null = null; // stream time of the first non-empty partial of this utterance
   let firedText: string | null = null;
-  let floorDb = Number.POSITIVE_INFINITY;
+  // Noise floor starts low (not at the first block's level, which may already be speech) and follows a quieter
+  // room at once but a louder one only slowly (time constant ~5 s at 100 blocks/s).
+  const FLOOR_START_DB = -60;
+  let floorDb = FLOOR_START_DB;
   let quietMs = 0;
   const streamNow = (): number => (streamStartMs ?? 0) + (fedSamples / o.sampleRate) * 1000;
 
@@ -170,6 +173,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       firedText = null;
       utteranceSeenMs = null;
       quietMs = 0;
+      floorDb = FLOOR_START_DB;
       if (on) o.engine.reset();
     },
     get enabled() { return enabled; },

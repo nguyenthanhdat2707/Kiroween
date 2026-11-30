@@ -9,6 +9,8 @@
 //
 // Noise is synthetic and deterministic: mulberry32 PRNG, bounded "Gaussian-like" (mean of 3 uniforms), |noise| <= amp.
 // Where a property failure points at the implementation, the test is kept and marked `// IMPLEMENTATION?`.
+// Settled is entered only after the signed residual converges (biasYawDeg/biasPitchDeg, fast EWMA α 0.2, bound
+// max(0.03°, 0.5·σ)), so the hysteresis fixtures use a zero-mean residual (see `jitter`).
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -245,10 +247,11 @@ function rampMinDistance(
 }
 
 describe('deliberate large move is not swallowed (Validates: R23, A3; Property 3)', () => {
-  it('a 10 deg ramp over 400 ms after 1 s of stillness reaches the target within leash + 2 px within 700 ms of the ramp end', () => {
+  it('a 10 deg ramp over 400 ms after 1 s of stillness: settle adds at most 0.5 px over Day-1 within 700 ms of the ramp end', () => {
     // Feature: v3-T3, Property 3: no swallowing of real moves
-    // IMPLEMENTATION? if this fails: the settle holds or glides the pointer short of the projected target, or the
-    // One Euro lag alone exceeds the budget (see the control test below).
+    // The remaining ~3.5 px at 700 ms is One Euro lag shared with Day-1 (proposal-v3 R23 note), so the budget is
+    // relative to Day-1 with the same params and no settle.
+    // IMPLEMENTATION? if this fails: the settle holds or glides the pointer more than 0.5 px short of where Day-1 is.
     const arb = fc.record({
       axis: fc.constantFrom<'yaw' | 'pitch'>('yaw', 'pitch'),
       sign: fc.constantFrom<1 | -1>(1, -1),
@@ -257,19 +260,20 @@ describe('deliberate large move is not swallowed (Validates: R23, A3; Property 3
       leashPx: fc.integer({ min: 0, max: 10 }),
     });
     fc.assert(
-      fc.property(arb, ({ axis, sign, yawRel, pitchRel, leashPx }) =>
-        rampMinDistance({ ...SETTLE, leashPx }, axis, sign, yawRel, pitchRel) <= leashPx + 2),
+      fc.property(arb, ({ axis, sign, yawRel, pitchRel, leashPx }) => {
+        const withSettle = rampMinDistance({ ...SETTLE, leashPx }, axis, sign, yawRel, pitchRel);
+        const day1 = rampMinDistance({ ...BASE, leashPx }, axis, sign, yawRel, pitchRel);
+        return withSettle <= day1 + 0.5;
+      }),
       FC,
     );
   });
 
   it('diagnostic on the shrunk counterexample (yaw +10, leash 0): settle vs Day-1 minimum distance in the window', () => {
-    // IMPLEMENTATION? Run 2 (seed 42): settle=5.32 px, Day-1=3.50 px. Both miss the 2 px budget at 700 ms, so the
-    // One Euro lag (shared) is the main cause; the settle adds about 1.8 px on top. Either relax the spec budget or
-    // shorten the lag; do not weaken this test without a spec change (docs/spec-debate/).
+    // Budget: settle adds at most 0.5 px over Day-1 (the One Euro lag is shared, proposal-v3 R23 note).
     const withSettle = rampMinDistance({ ...SETTLE, leashPx: 0 }, 'yaw', 1, 0, 0);
     const day1 = rampMinDistance({ ...BASE, leashPx: 0 }, 'yaw', 1, 0, 0);
-    expect(withSettle, `min distance px: settle=${withSettle.toFixed(2)}, Day-1=${day1.toFixed(2)}`).toBeLessThanOrEqual(2);
+    expect(withSettle, `min distance px: settle=${withSettle.toFixed(2)}, Day-1=${day1.toFixed(2)}`).toBeLessThanOrEqual(day1 + 0.5);
   });
 });
 
@@ -278,14 +282,20 @@ describe('deliberate large move is not swallowed (Validates: R23, A3; Property 3
 const SP = DEFAULT_SETTLE_PARAMS;
 const radiusOf = (s: SettleState): number => Math.max(SP.radiusMinDeg, SP.sigmaK * Math.sqrt(s.jitterVar));
 
-/** Drives stepSettle with a constant filtered pose and a constant residual of `amp` per axis until Settled. */
+/**
+ * Zero-mean residual: +amp on even samples, -amp on odd samples. Real tracker jitter has no sustained offset, and a
+ * constant offset would keep the signed bias above the convergence bound (Settled never entered).
+ */
+const jitter = (amp: number, k: number): number => (k % 2 === 0 ? amp : -amp);
+
+/** Drives stepSettle with a constant filtered pose and a zero-mean residual of ±amp per axis until Settled. */
 function settledAt(held: Pose, amp: number): { state: SettleState; tMs: number } {
   let state: SettleState | undefined;
   let tMs = 0;
   const still: Pose = { yawDeg: 0, pitchDeg: 0 };
   for (let i = 0; i < 200; i++) {
     tMs = Math.round(i * FRAME_MS);
-    const raw: Pose = { yawDeg: held.yawDeg + amp, pitchDeg: held.pitchDeg + amp };
+    const raw: Pose = { yawDeg: held.yawDeg + jitter(amp, i), pitchDeg: held.pitchDeg + jitter(amp, i) };
     const out = stepSettle(state, raw, held, still, ms(tMs), SP);
     state = out.state;
   }
@@ -324,10 +334,10 @@ describe('hysteresis: exit radius max(radiusMin, sigmaK * sigma) and speedOut (V
         let { state, tMs } = settledAt(held, amp);
         const frozen = state.heldPose;
         if (frozen === null) return false;
-        for (const step of steps) {
+        for (const [k, step] of steps.entries()) {
           tMs += FRAME_MS;
           const filtered = offset(frozen, step.factor * radiusOf(state), step.angle);
-          const raw: Pose = { yawDeg: filtered.yawDeg + amp, pitchDeg: filtered.pitchDeg + amp };
+          const raw: Pose = { yawDeg: filtered.yawDeg + jitter(amp, k), pitchDeg: filtered.pitchDeg + jitter(amp, k) };
           const velocity: Pose = { yawDeg: step.speedFraction * SP.speedOutDps, pitchDeg: 0 };
           const out = stepSettle(state, raw, filtered, velocity, ms(Math.round(tMs)), SP);
           if (!out.settled || out.exited) return false;
@@ -352,7 +362,7 @@ describe('hysteresis: exit radius max(radiusMin, sigmaK * sigma) and speedOut (V
         const { state, tMs } = settledAt(held, amp);
         const drift = factor * radiusOf(state);
         const filtered = offset(held, drift, angle);
-        const raw: Pose = { yawDeg: filtered.yawDeg + amp, pitchDeg: filtered.pitchDeg + amp };
+        const raw: Pose = { yawDeg: filtered.yawDeg + jitter(amp, 1), pitchDeg: filtered.pitchDeg + jitter(amp, 1) };
         const out = stepSettle(state, raw, filtered, { yawDeg: 0, pitchDeg: 0 }, ms(Math.round(tMs + FRAME_MS)), SP);
         const radiusAfter = radiusOf(out.state);
         // Measure the realised drift from the frozen pose, not the requested one (floating-point round trip).
@@ -375,7 +385,7 @@ describe('hysteresis: exit radius max(radiusMin, sigmaK * sigma) and speedOut (V
     fc.assert(
       fc.property(arb, ({ held, amp, speed, angle }) => {
         const { state, tMs } = settledAt(held, amp);
-        const raw: Pose = { yawDeg: held.yawDeg + amp, pitchDeg: held.pitchDeg + amp };
+        const raw: Pose = { yawDeg: held.yawDeg + jitter(amp, 0), pitchDeg: held.pitchDeg + jitter(amp, 0) };
         const velocity: Pose = { yawDeg: speed * Math.cos(angle), pitchDeg: speed * Math.sin(angle) };
         const out = stepSettle(state, raw, held, velocity, ms(Math.round(tMs + FRAME_MS)), SP);
         return out.exited && !out.settled;

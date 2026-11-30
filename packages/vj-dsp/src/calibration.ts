@@ -8,6 +8,7 @@ import { mahalanobisD2, trainGaussianModel } from './gaussian.ts';
 import { stepNoiseFloor, stepVoiceGate } from './gates.ts';
 import { AUDIO_COMMANDS } from './profile.ts';
 import { pairwiseSeparability, separabilityWarnings } from './separability.ts';
+import { percentileNearestRank } from './noiseFloor.ts';
 
 const { HOP_LENGTH, SAMPLE_RATE_HZ } = CONSTANTS.dsp;
 const { TEACH_BURSTS, TEACH_MIN_USABLE_HOPS, TEACH_MIN_HOPS_PER_CLASS, SILENCE_MS, CAPTURE_TIMEOUT_MS, REST_MS } =
@@ -16,11 +17,6 @@ const sampleMs = 1000 / SAMPLE_RATE_HZ;
 const hopMs = HOP_LENGTH * sampleMs;
 const classIndices = [0, 1, 2] as const;
 
-function percentileNearestRank(values: readonly number[], p: number): number {
-  const sorted = values.slice().sort((a, b) => a - b);
-  const i = Math.max(0, Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1));
-  return sorted[i] ?? NaN;
-}
 
 export function createCaptureTracker(gate: GateParams, burst: BurstParams, floorDb: number): CaptureTracker {
   const segmenter = createGateSegmenter(burst);

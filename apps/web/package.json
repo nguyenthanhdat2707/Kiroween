@@ -1,0 +1,21 @@
+{
+  "name": "@vj/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.pure.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@vj/contracts": "0.0.0",
+    "@vj/dsp": "0.0.0",
+    "@vj/vision": "0.0.0",
+    "@vj/fusion": "0.0.0",
+    "@mediapipe/tasks-vision": "1.2.3"
+  }
+}

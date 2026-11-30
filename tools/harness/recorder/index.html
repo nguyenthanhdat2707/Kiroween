@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture_Recorder: take recorder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font: 16px/1.4 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin: .5rem 0; }
+    input, select { font: inherit; }
+    #cue { font-size: 2.5rem; min-height: 4rem; margin: 1rem 0; }
+    #live { display: inline-block; padding: .1rem .5rem; border: 2px solid #444; }
+    #live[data-on="true"] { background: #b00020; color: #fff; border-color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Fixture_Recorder</h1>
+  <p>Records one owner take (16 kHz mono, echo cancellation, noise suppression and AGC off) with timed cues, then offers
+     the WAV and its Label_Track JSON as local downloads. Nothing is uploaded.</p>
+  <form id="form">
+    <label>Take set
+      <select id="takeSet"><option>calibration</option><option>tuning</option><option>heldout</option></select></label>
+    <label>Take id (unique across take sets) <input id="takeId" value="o1" pattern="[A-Za-z0-9_-]+" required></label>
+    <label>Sounds for PLACE, MENU, CANCEL <input id="labels" value="ah,ee,oo" required></label>
+    <label>Repeats per sound <input id="repeats" type="number" min="1" max="20" value="5"></label>
+    <label>Order
+      <select id="order"><option value="blocked">blocked (calibration)</option><option value="shuffled">shuffled</option></select></label>
+    <label>Seed <input id="seed" type="number" value="20261129"></label>
+    <label>Speech-negative cues (say a sentence) <input id="speech" type="number" min="0" max="10" value="0"></label>
+    <button id="start" type="submit">Start recording (asks for the microphone)</button>
+  </form>
+  <p>Microphone: <span id="live" data-on="false" role="status">off</span></p>
+  <div id="cue" aria-live="polite"></div>
+  <p id="result"></p>
+  <script type="module" src="recorder.js"></script>
+</body>
+</html>

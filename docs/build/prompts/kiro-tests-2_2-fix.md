@@ -1,0 +1,1 @@
+Fix [test] sub-task 2.2 per docs/spec-debate/DECISION-dsp-day1.md item 2: tools/harness/make-proxy.mjs labels the second class CLUTCH (not MENU) and generates harmonic vowel-like signals (F0 100–220 Hz with formant-shaped harmonics) besides pure tones; regenerate any committed proxy fixtures. Follow docs/build/prompts/test-common.md.

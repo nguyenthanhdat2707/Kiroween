@@ -1,0 +1,1 @@
+Implement [test] sub-task 14.3 of tasks.md, writing every file in its Owns: line. Design sources: kiroween-research/runs/2026-11-30-clutch-undo/{cd,km,ga,kc}/findings.md. Follow docs/build/prompts/test-common.md; shell allowed for npx vitest run, npx playwright test, npm run typecheck, ls, cat, grep.

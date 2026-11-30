@@ -1,0 +1,1 @@
+Ghostbrush build — task 1 scaffold (Codex). ROOT=/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen. Read and follow docs/build/prompts/task-1-scaffold.md (binding). Time box 45 minutes. Never wait for user input. Finish with Orca worker_done naming the files.

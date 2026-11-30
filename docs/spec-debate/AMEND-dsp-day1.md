@@ -1,0 +1,1 @@
+Apply docs/spec-debate/DECISION-dsp-day1.md to .kiro/specs/vocal-joystick/{requirements,design,tasks}.md: glossary/voiced-frame contract (item 1), constants manifest gains SFM_VETO 0.5 with tuning step and a note that 12.2 removes it (item 3), P10 wording (item 4), and task 2.2/12.2 notes (items 2, 3). Minimal edits only; write only the spec files.

@@ -1,0 +1,482 @@
+/* H4 v3b — full-screen drawing-app UI (Excalidraw / tldraw style), light theme by default + the dark "Lantern" theme as an option. Throw-away experiment.
+ * Dark tokens copied from docs/clarification/product/design-system/tokens.css ("Lantern"). No web fonts, no URLs, no external files.
+ *
+ * Markup contract (see index.html): canvas#ink (full viewport) · header#toolbar · section#ctl · aside#listen · aside#drawer
+ * · div#banner · div#hud · section#calBanner / #calCard · div#menu · canvas#ov (pointer overlay, last).
+ * Every floating panel carries class "fl". The page never scrolls: html/body are overflow:hidden and every panel that can grow
+ * scrolls inside itself (drawer body, calibration card, long banner prompt).
+ *
+ * THEMES. <html data-theme="light|dark">. Light is the default (no attribute, or data-theme="light"); app.js sets the attribute from localStorage
+ * (try/catch) and flips it with the sun/moon button (#btnTheme). Everything below reads semantic tokens only (--vj-*), so a theme is one token block.
+ * app.js reads --vj-paper, --vj-ink-0..3, --vj-focus, --vj-state-*, --p-class-up/right, --vj-spec-alpha for the canvas drawing.
+ *
+ * LIGHT THEME CONTRAST (WCAG 2.x: ratio = (L1 + 0.05) / (L2 + 0.05), L = 0.2126 R + 0.7152 G + 0.0722 B on linearised sRGB).
+ * Computed by hand (no script or browser was available in the session that wrote this), rounded to 2 decimals. Re-check with any contrast tool before relying on them.
+ * Relative luminance L: paper #FFFFFF 1.0000 · panel #F6F6F9 0.9234 · raised #EDEDF2 0.8498 · hover #E4E4EB 0.7796 · text #1B1B1F 0.0112 · muted #5F5F6B 0.1167
+ *   accent #C2410C 0.1527 · focus #2563EB 0.1532 · ok #15803D 0.1593 · warn #8A5700 0.1221 · error #B91C1C 0.1123 · ash #6B6B78 0.1500 · border-ui #7C7C88 0.2048 · edge #D6D6DE 0.6769
+ * TEXT pairs, all >= 4.5 : 1
+ *   text #1B1B1F on paper 17.17 · on panel 15.92 · on raised 14.71 · on hover 13.56
+ *   muted #5F5F6B on paper 6.30 · on panel 5.84 · on raised 5.40 · on hover 4.98   (also on the tinted .hear states: .cap there uses --vj-text)
+ *   on-accent #FFFFFF on accent #C2410C 5.18 (hover darkens the fill, so the ratio only grows) · accent as text on paper 5.18 · on panel 4.80 (never used on raised: 4.44)
+ *   ok #15803D on paper 5.02 · on panel 4.65 · white on ok (pill, stepper tick) 5.02
+ *   warn #8A5700 on paper 6.10 · on panel 5.65 · on raised 5.22
+ *   error #B91C1C on paper 6.47 · on panel 6.00 · on raised 5.54 · white on error (pill) 6.47
+ * UI BOUNDARIES AND INDICATORS, all >= 3 : 1
+ *   border-ui #7C7C88 (buttons, segmented controls, inputs, menu tiles, scrollbar thumb, swatch ring) on paper 4.12 · on panel 3.82 · on raised 3.53 · on hover 3.26
+ *   focus ring #2563EB on paper 5.17 · on panel 4.79 (the ring sits 2 px outside the control, so it always meets paper or panel)
+ *   ash #6B6B78 (locked pointer, "off" chip ring) on paper 5.25 · on panel 4.87 · accent #C2410C as a bar fill on paper 5.18
+ *   not required to reach 3:1 (decorative): panel edge #D6D6DE on paper 1.44 · on panel 1.34 (panels are also separated by fill and shadow and are not controls),
+ *   hairlines inside panels, the dot grid #D9D9E1.
+ * INKS on the paper (>= 3 : 1; on the toolbar panel in brackets): near-black #1B1B1F 17.17 (15.92) · pumpkin #EA580C 3.56 (3.30) · violet #7C3AED 5.70 (5.28) · green #16A34A 3.30 (3.06)
+ * CANVAS OVERLAY on paper (pointer ring, preview, graphs): idle = focus #2563EB 5.17 · armed = ok #15803D 5.02 · preview = accent #C2410C 5.18 · locked = ash #6B6B78 5.25
+ *   level line / spectrum #1D4ED8 6.70 (spectrum bars use alpha >= 0.75, effective colour #567AE2 on white 3.98) · floor line #0F766E 5.47 · open-threshold line = warn #8A5700 6.10
+ * Class tokens (unused by rules, kept for parity): down #B45309 5.02 · left #6D28D9 7.10.
+ * The dark theme keeps the v3 Lantern values (AA documented in tokens.css); its numbers are not repeated here.
+ */
+
+/* ---------- Shared tokens + LIGHT theme (default) ---------- */
+:root {
+  color-scheme: light;
+  /* Lantern palette, used by the dark theme below (class colours are per theme) */
+  --p-night-950: #0B0A12; --p-night-900: #16141F; --p-night-800: #221F2E; --p-night-600: #6E6884;
+  --p-bone-50: #F4F1EA; --p-bone-300: #BDB7CC; --p-ash-400: #A39DB5;
+  --p-pumpkin-400: #FF8A3D; --p-pumpkin-ink: #1A0E05; --p-candle-300: #FFD166;
+  --p-moss-300: #5EE6A8; --p-amber-300: #FFC24B; --p-blood-300: #FF7A7A;
+
+  /* light semantic tokens */
+  --vj-bg: #FFFFFF;                 /* paper */
+  --vj-paper: #FFFFFF;              /* PNG export background (app.js exportPng) */
+  --vj-surface: #F6F6F9;            /* floating panels */
+  --vj-surface-raised: #EDEDF2;
+  --vj-inset: #FFFFFF;              /* boxes inside the drawer */
+  --vj-border: #7C7C88;             /* UI boundary, >= 3:1 */
+  --vj-edge: #D6D6DE;               /* panel edge, decorative */
+  --hair: #D6D6DE;                  /* hairlines inside panels, decorative */
+  --vj-ctl-border: var(--vj-border);/* border of text buttons and segmented controls */
+  --vj-dot: #D9D9E1;                /* dot grid on the paper */
+  --vj-hover: #E4E4EB; --vj-hover-soft: #E4E4EB; --vj-hover-filter: brightness(0.92);
+  --vj-text: #1B1B1F; --vj-text-muted: #5F5F6B;
+  --vj-accent: #C2410C; --vj-on-accent: #FFFFFF; --vj-on-state: #FFFFFF; --vj-focus: #2563EB;
+  --vj-state-open: #15803D; --vj-state-closed: #6B6B78; --vj-state-warn: #8A5700; --vj-state-error: #B91C1C;
+  --vj-mic-live: var(--vj-state-error); --vj-simulated: var(--vj-state-warn);
+  --p-class-up: #1D4ED8; --p-class-down: #B45309; --p-class-left: #6D28D9; --p-class-right: #0F766E;
+  --vj-class-0: var(--p-class-up); --vj-class-1: var(--p-class-down); --vj-class-2: var(--p-class-left); --vj-class-3: var(--p-class-right);
+  --vj-ink-0: #EA580C; --vj-ink-1: #7C3AED; --vj-ink-2: #16A34A; --vj-ink-3: #1B1B1F;   /* pumpkin, violet, green, near-black */
+  --vj-spec-alpha: 0.75;            /* quietest spectrum bar alpha (app.js drawSpec) */
+  --vj-panel-mix: 100%;             /* panel opacity: solid on white */
+  --vj-shadow-drop: 0 1px 2px rgb(27 27 31 / 0.06), 0 8px 24px rgb(27 27 31 / 0.12);
+
+  --vj-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --vj-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+  --vj-text-xs: 0.875rem; --vj-text-sm: 1rem; --vj-text-md: 1.125rem; --vj-text-lg: 1.5rem; --vj-text-xl: 2rem;
+  --vj-weight-regular: 400; --vj-weight-bold: 700; --vj-leading: 1.5; --vj-leading-tight: 1.2;
+
+  --vj-space-1: 4px; --vj-space-2: 8px; --vj-space-3: 12px; --vj-space-4: 16px; --vj-space-5: 24px; --vj-space-6: 32px; --vj-space-7: 48px;
+  --vj-target-min: 72px; --vj-target-lg: 96px; --vj-target-gap: 16px; --vj-pointer-target: 44px;
+  --vj-radius-sm: 6px; --vj-radius-md: 12px; --vj-radius-pill: 999px;
+  --vj-border-w: 2px; --vj-focus-w: 3px; --vj-focus-offset: 3px;
+
+  --vj-dur-instant: 0ms; --vj-dur-fast: 150ms; --vj-dur-base: 200ms;   /* v3: 150–200 ms per prompt */
+  --vj-ease-out: cubic-bezier(0.2, 0, 0, 1); --vj-decor-motion: 1;
+  --vj-shadow-raised: 0 0 0 1px var(--vj-edge), var(--vj-shadow-drop);   /* the one shadow level, used by every floating panel */
+
+  /* v3 layout constants (4/8 px rhythm) */
+  --m: 12px;                                  /* outer margin */
+  --r: 10px;                                  /* panel radius (8–12) */
+  --r-sm: 8px;
+  --bar-h: 66px;                              /* toolbar height (v3b: 64 → 66 so the two-line tool buttons fit) */
+  --drawer-w: clamp(300px, 26vw, 380px);
+  --listen-w: 280px;
+  --ctl-w: 244px;
+  --hud-w: 232px;
+  --below-bar: calc(var(--m) + var(--bar-h) + 8px);
+  --panel: color-mix(in srgb, var(--vj-surface) var(--vj-panel-mix), transparent);
+}
+
+/* ---------- DARK theme (the v3 "Lantern" look; opt-in with the moon/sun button) ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --vj-bg: var(--p-night-950); --vj-paper: var(--p-night-950); --vj-surface: var(--p-night-900); --vj-surface-raised: var(--p-night-800);
+  --vj-inset: var(--p-night-900);
+  --vj-border: var(--p-night-600); --vj-edge: var(--vj-border);
+  --hair: color-mix(in srgb, var(--vj-border) 55%, transparent);
+  --vj-ctl-border: var(--hair);
+  --vj-dot: color-mix(in srgb, var(--vj-border) 42%, transparent);
+  --vj-hover: color-mix(in srgb, var(--p-night-800) 80%, var(--p-bone-50)); --vj-hover-soft: var(--p-night-800); --vj-hover-filter: brightness(1.08);
+  --vj-text: var(--p-bone-50); --vj-text-muted: var(--p-bone-300);
+  --vj-accent: var(--p-pumpkin-400); --vj-on-accent: var(--p-pumpkin-ink); --vj-on-state: var(--p-pumpkin-ink); --vj-focus: var(--p-candle-300);
+  --vj-state-open: var(--p-moss-300); --vj-state-closed: var(--p-ash-400); --vj-state-warn: var(--p-amber-300); --vj-state-error: var(--p-blood-300);
+  --p-class-up: #8FB8FF; --p-class-down: #FFB86B; --p-class-left: #C9A8FF; --p-class-right: #6FE3D0;
+  --vj-ink-0: var(--p-pumpkin-400); --vj-ink-1: var(--p-class-left); --vj-ink-2: var(--p-moss-300); --vj-ink-3: var(--p-bone-50);   /* pumpkin, violet, moss, bone */
+  --vj-spec-alpha: 0.45;
+  --vj-panel-mix: 94%;
+  --vj-shadow-drop: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) { :root { --vj-dur-fast: 0ms; --vj-dur-base: 0ms; --vj-decor-motion: 0; } }
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"] { --vj-border: var(--p-bone-300); --vj-text-muted: var(--p-bone-50); --vj-focus-w: 4px; }
+  :root:not([data-theme="dark"]) { --vj-border: #4A4A55; --vj-text-muted: #1B1B1F; --hair: #7C7C88; --vj-edge: #7C7C88; --vj-focus-w: 4px; }
+}
+
+/* ---------- Layout variables (declared on body so body.drawer-open can override them) ----------
+ * --right-inset : space the open drawer takes on the right (drawer width + 2 margins)
+ * --tb-l/--tb-r : free band the toolbar is centred in (margin:auto between left and right)
+ * --bn-l/--bn-r : same for the bottom banner, --cal-l/--cal-r for the calibration cards
+ * Wide (>= 1340 px): ctl top-left beside the toolbar; listen top-right; with the drawer open, listen sits under the toolbar, left of the drawer.
+ * Medium (1101–1339 px): ctl and listen both sit under the toolbar. Narrow (<= 1100 px): drawer is an overlay, listen is a pill. */
+body {
+  --right-inset: var(--m);
+  --ctl-top: var(--below-bar); --listen-top: var(--below-bar);
+  --tb-l: var(--m); --tb-r: var(--m);
+  --bn-l: calc(var(--hud-w) + 2 * var(--m)); --bn-r: calc(var(--hud-w) + 2 * var(--m));
+  --cal-l: calc(var(--ctl-w) + 2 * var(--m) + 8px); --cal-r: calc(var(--listen-w) + 2 * var(--m));
+}
+@media (min-width: 1101px) {
+  body.drawer-open { --right-inset: calc(var(--drawer-w) + 2 * var(--m)); --tb-r: var(--right-inset); --bn-r: var(--right-inset);
+    --cal-r: calc(var(--right-inset) + var(--listen-w) + var(--m)); }
+}
+@media (min-width: 1340px) {
+  body { --ctl-top: var(--m); --listen-top: var(--m); --tb-l: calc(var(--listen-w) + 2 * var(--m)); --tb-r: calc(var(--listen-w) + 2 * var(--m)); }
+  body.drawer-open { --listen-top: var(--below-bar); --tb-l: calc(var(--ctl-w) + 2 * var(--m)); --tb-r: var(--right-inset); }
+}
+@media (max-width: 1100px) {
+  body { --listen-top: var(--m); --tb-r: 190px; }
+}
+
+/* ---------- Base: the page never scrolls ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  position: relative; color: var(--vj-text);
+  background: radial-gradient(circle, var(--vj-dot) 1px, transparent 1.6px) 0 0 / 24px 24px, var(--vj-bg);
+  font: 14px/1.4 var(--vj-font-sans); -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; line-height: var(--vj-leading-tight); }
+h3 { font-size: 15px; margin: 4px 0 8px; }
+a { color: var(--vj-accent); }
+code, pre { font-family: var(--vj-font-mono); font-size: 12px; }
+:focus-visible { outline: var(--vj-focus-w) solid var(--vj-focus); outline-offset: 2px; }
+.mut, .cap { color: var(--vj-text-muted); } .cap { font-size: 12px; line-height: 1.35; }
+* { scrollbar-width: thin; scrollbar-color: var(--vj-border) transparent; }
+
+/* ---------- Canvas layers ---------- */
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; background: transparent; touch-action: none; }
+#ov { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+/* ---------- Floating panels ---------- */
+.fl { position: fixed; z-index: 20; background: var(--panel); color: var(--vj-text); border-radius: var(--r);
+  box-shadow: var(--vj-shadow-raised); backdrop-filter: blur(6px); }
+
+/* ---------- Buttons and icons ---------- */
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+button { font: inherit; color: var(--vj-text); background: var(--vj-surface-raised); border: 1px solid var(--vj-ctl-border); border-radius: var(--r-sm);
+  min-height: 32px; padding: 4px 10px; margin: 2px 4px 2px 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background var(--vj-dur-fast) var(--vj-ease-out), border-color var(--vj-dur-fast), color var(--vj-dur-fast); }
+button .ico { width: 18px; height: 18px; }
+button:hover:not(:disabled) { border-color: var(--vj-border); background: var(--vj-hover); }
+button:disabled { opacity: .45; cursor: default; }
+button.pri { background: var(--vj-accent); color: var(--vj-on-accent); border-color: var(--vj-accent); font-weight: 700; }
+button.pri:hover:not(:disabled) { background: var(--vj-accent); filter: var(--vj-hover-filter); }
+button.sm { min-height: 24px; padding: 1px 8px; font-size: 12px; }
+.ibtn, .tool, .sw, .stroke { margin: 0; }
+.ibtn { width: 40px; height: 40px; min-height: 40px; padding: 0; background: transparent; border-color: transparent; }
+.ibtn .ico { width: 20px; height: 20px; }
+.ibtn:hover:not(:disabled) { background: var(--vj-hover-soft); border-color: var(--hair); }
+.ibtn.pri { background: var(--vj-accent); border-color: var(--vj-accent); }
+.ibtn.pri:hover:not(:disabled) { background: var(--vj-accent); }
+/* selected = accent fill + on-accent icon + underline bar (shape cue, not colour alone) */
+[aria-pressed="true"] { background: var(--vj-accent); color: var(--vj-on-accent); border-color: var(--vj-accent); position: relative; }
+.tool[aria-pressed="true"]::after, .stroke[aria-pressed="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3px; height: 3px; border-radius: 2px; background: var(--vj-on-accent); }
+[aria-pressed="true"]:hover:not(:disabled) { background: var(--vj-accent) !important; filter: var(--vj-hover-filter); }
+.ibtn[aria-pressed="true"], .tool[aria-pressed="true"], .stroke[aria-pressed="true"], .tgt[aria-pressed="true"] { background: var(--vj-accent); color: var(--vj-on-accent); border-color: var(--vj-accent); }
+/* pointer hover (set by JS on the element under the head pointer) */
+[data-id].hov { outline: var(--vj-focus-w) solid var(--vj-focus); outline-offset: 1px; z-index: 1; }
+
+/* ---------- Top-centre toolbar ---------- */
+#toolbar { top: var(--m); left: var(--tb-l); right: var(--tb-r); width: max-content; margin: 0 auto; height: var(--bar-h); padding: 4px 8px;
+  display: flex; align-items: center; gap: 2px; white-space: nowrap; border-radius: var(--vj-radius-md); }
+.grp { display: flex; align-items: center; gap: 2px; }
+.sep { width: 1px; align-self: stretch; margin: 6px 3px; background: var(--hair); }
+/* tool = icon + label + voice hint on a second line. v3b: the hint used to be clipped (line-height 1 + overflow hidden cut the Vietnamese diacritics and the long hint);
+ * it now has its own line box, never clips, and the button grows with its content (min-width keeps the 72 px target). The full sentence stays in the title tooltip. */
+.tool { min-width: 72px; width: auto; height: 58px; padding: 3px 4px; flex-direction: column; gap: 1px; background: transparent; border-color: transparent; position: relative; }
+.tool:hover:not(:disabled) { background: var(--vj-hover-soft); border-color: var(--hair); }
+.tool .ico { width: 18px; height: 18px; }
+.tool .lbl { font-size: 12px; line-height: 1.15; }
+.tool .hint { font-size: 11px; line-height: 1.25; color: var(--vj-text-muted); white-space: nowrap; }
+.tool[aria-pressed="true"] .hint, .tool[aria-pressed="true"] .lbl, .tool[aria-pressed="true"] .ico { color: var(--vj-on-accent); }
+.sw { width: 30px; height: 36px; padding: 0; background: transparent; border-color: transparent; position: relative; }
+.sw::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--sw); border: 2px solid var(--vj-bg); box-shadow: 0 0 0 1px var(--vj-border); }
+.sw[aria-pressed="true"] { background: transparent; border-color: var(--vj-focus); }
+.sw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--vj-text); }
+.sw[aria-pressed="true"]::after { content: ""; position: absolute; left: 10px; bottom: 3px; width: 10px; height: 3px; border-radius: 2px; background: var(--vj-text); }
+.sw[aria-pressed="true"]:hover:not(:disabled) { background: transparent !important; filter: none; }
+.stroke { width: 36px; height: 36px; padding: 0; background: transparent; border-color: transparent; position: relative; }
+.stroke i { display: block; width: 20px; height: var(--w, 3px); border-radius: 99px; background: currentColor; }
+#btnDrawer { width: 36px; height: 36px; min-height: 36px; }
+#btnDrawer[aria-expanded="true"] { background: var(--vj-accent); color: var(--vj-on-accent); border-color: var(--vj-accent); }
+
+/* ---------- Top-left control group ---------- */
+#ctl { top: var(--ctl-top); left: var(--m); width: var(--ctl-w); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+/* v3b: six icon buttons (start, pause, stop, recentre, JSON, theme) in one 228 px row: 6 × 36 + 5 × 2 = 226 px */
+#ctl > .row:first-child { gap: 2px; flex-wrap: nowrap; }
+#ctl > .row:first-child .ibtn { width: 36px; height: 36px; min-height: 36px; }
+/* theme toggle shows the theme a click switches TO: moon while light, sun while dark */
+#btnTheme .ico-sun { display: none; }
+:root[data-theme="dark"] #btnTheme .ico-sun { display: block; }
+:root[data-theme="dark"] #btnTheme .ico-moon { display: none; }
+.btnrow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+.btnrow button { margin: 0; }
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--vj-bg); border: 1px solid var(--vj-ctl-border); border-radius: var(--r-sm); }
+.seg label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 30px; margin: 0; padding: 2px 8px;
+  border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--vj-text-muted); text-align: center;
+  transition: background var(--vj-dur-fast), color var(--vj-dur-fast); }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--vj-accent); color: var(--vj-on-accent); font-weight: 700; }
+.seg label:has(input:focus-visible) { outline: var(--vj-focus-w) solid var(--vj-focus); outline-offset: 2px; }
+.chips { gap: 4px; }
+.chip, .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: var(--vj-radius-pill); border: 1px solid var(--hair);
+  background: var(--vj-bg); color: var(--vj-text); font-size: 12px; line-height: 1; white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vj-state-open); flex: none; }
+.chip.off::before { background: transparent; border: 2px solid var(--vj-state-closed); }
+.chip.warn::before { background: var(--vj-state-warn); border-radius: 2px; }
+.chip.bad::before { background: var(--vj-state-error); border-radius: 2px; transform: rotate(45deg); }
+.pill.ok { background: var(--vj-state-open); color: var(--vj-on-state); border-color: transparent; font-weight: 700; }
+.pill.bad { background: var(--vj-state-error); color: var(--vj-on-state); border-color: transparent; font-weight: 700; }
+.status { font-size: 12px; line-height: 1.35; color: var(--vj-text-muted); }
+.status.ok { color: var(--vj-state-open); } .status.bad { color: var(--vj-state-error); } .status.warn { color: var(--vj-state-warn); }
+#stateMsg { padding: 4px 6px; border-left: 3px solid var(--vj-state-warn); background: var(--vj-bg); border-radius: 0 6px 6px 0; }
+#sysStatus { max-height: 4.1em; overflow-y: auto; min-height: 0; padding: 0 2px; }
+
+/* ---------- Top-right "Máy đang nghe" card ---------- */
+#listen { top: var(--listen-top); right: var(--right-inset); width: var(--listen-w); padding: 8px; }
+.lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.lh h2 { font-size: 13px; font-weight: 700; color: var(--vj-text-muted); }
+.lh .ibtn { width: 28px; height: 28px; min-height: 28px; }
+#listenToggle .ico { width: 18px; height: 18px; transition: transform var(--vj-dur-fast); }
+.lbody { display: grid; gap: 8px; margin-top: 4px; }
+/* collapsed = zero-height but still laid out (visibility:hidden), so the <video> keeps decoding frames for the tracker */
+#listen[data-collapsed="true"] { width: auto; }
+#listen[data-collapsed="true"] .lbody { height: 0; overflow: hidden; visibility: hidden; margin: 0; }
+#listen[data-collapsed="true"] #listenToggle .ico { transform: rotate(180deg); }
+.hear { border: 2px solid var(--vj-border); border-radius: var(--r-sm); padding: 6px 8px; text-align: center; background: var(--vj-bg);
+  transition: background var(--vj-dur-fast), border-color var(--vj-dur-fast); }
+.hear .big { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.hear.voiced { border-color: var(--vj-state-open); background: color-mix(in srgb, var(--vj-state-open) 14%, var(--vj-bg)); }
+.hear.good { border-color: var(--vj-state-open); background: color-mix(in srgb, var(--vj-state-open) 24%, var(--vj-bg)); }
+.hear.unsure { border-color: var(--vj-state-warn); border-style: dashed; }
+.hear.bad { border-color: var(--vj-state-error); background: color-mix(in srgb, var(--vj-state-error) 16%, var(--vj-bg)); }
+.hear.voiced .cap, .hear.good .cap, .hear.bad .cap { color: var(--vj-text); }   /* v3b: the tinted backgrounds are too close to muted text */
+.lgrid { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; align-items: start; }
+.camwrap { position: relative; width: 120px; height: 90px; border-radius: var(--r-sm); overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--hair); }
+#cam { width: 120px; height: 90px; display: block; object-fit: cover; transform: scaleX(-1); background: #000; }
+.camwrap .pill { position: absolute; left: 4px; bottom: 4px; height: 20px; font-size: 11px; padding: 0 6px; }
+.meters { display: grid; gap: 3px; min-width: 0; }
+.meters .pill { justify-self: start; height: 22px; }
+.meters .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lastCmd { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; } #lastRej { overflow-wrap: anywhere; }
+
+/* ---------- Right drawer ---------- */
+#drawer { top: var(--m); right: var(--m); bottom: var(--m); width: var(--drawer-w); z-index: 30; display: flex; flex-direction: column; overflow: hidden;
+  transition: transform var(--vj-dur-base) var(--vj-ease-out), visibility var(--vj-dur-base); }
+#drawer:not([data-open]) { transform: translateX(calc(100% + var(--m) + 8px)); visibility: hidden; }
+.dh { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--hair); }
+.dtabs { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; background: var(--vj-bg); border: 1px solid var(--hair); border-radius: var(--r-sm); }
+.dtabs button { margin: 0; min-height: 32px; padding: 2px 4px; gap: 4px; border: 0; background: transparent; color: var(--vj-text-muted); font-size: 12px; white-space: nowrap; min-width: 0; }
+.dtabs button .ico { width: 16px; height: 16px; }
+.dtabs button[aria-selected="true"] { background: var(--vj-accent); color: var(--vj-on-accent); font-weight: 700; }
+#drawerClose { width: 32px; height: 32px; min-height: 32px; }
+.dbody { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px; overscroll-behavior: contain; }
+.dpanel { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card { background: var(--vj-bg); border: 1px solid var(--hair); border-radius: var(--r-sm); padding: 8px; }
+.runbar { position: sticky; top: -8px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; margin: -8px -8px 0;
+  background: var(--vj-surface-raised); border-bottom: 2px solid var(--vj-accent); font-size: 13px; }
+.runbar span { font-variant-numeric: tabular-nums; color: var(--vj-state-warn); font-weight: 700; }
+
+/* Kiểm thử: compact segmented list of tests */
+#tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; margin: 0 0 8px; background: var(--vj-bg); border: 1px solid var(--hair); border-radius: var(--r-sm); }
+#tabs button { margin: 0; min-height: 30px; padding: 2px 4px; justify-content: center; text-align: center; font-size: 12px; line-height: 1.2; border: 0; background: transparent; color: var(--vj-text-muted); min-width: 0; }
+#tabs button.act { background: var(--vj-accent); color: var(--vj-on-accent); font-weight: 700; }
+#tabs button:not([data-tab]) { grid-column: 1 / -1; color: var(--vj-text); background: var(--vj-surface-raised); }
+.pane { display: none; } .pane.act { display: block; }
+.thr { background: var(--vj-inset); border: 1px solid var(--hair); border-left: 3px solid var(--vj-state-warn); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 6px 8px; margin: 6px 0; font-size: 12px; line-height: 1.45; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+td, th { border: 1px solid var(--hair); padding: 3px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--vj-text-muted); font-weight: 600; }
+.pass, .fail, .pend { font-weight: 700; }
+.pass { color: var(--vj-state-open); } .fail { color: var(--vj-state-error); } .pend { color: var(--vj-state-warn); }
+.verdict { font-size: 18px; margin-top: 4px; }
+.rstep { margin: 6px 0; padding: 6px 8px; background: var(--vj-inset); border: 1px solid var(--hair); border-radius: var(--r-sm); font-size: 12px; }
+.rstep.act { outline: 2px solid var(--vj-accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--vj-accent); }
+input[type="range"] { width: 100%; max-width: 100%; vertical-align: middle; }
+textarea, input[type="number"] { font: inherit; background: var(--vj-bg); color: var(--vj-text); border: 1px solid var(--vj-border); border-radius: 6px; max-width: 100%; }
+.rating { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(80px, 1.4fr) 22px; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0; }
+.rating b { text-align: right; font-variant-numeric: tabular-nums; }
+.rating.check { display: block; }
+.pane .status { margin: 4px 0; overflow-wrap: anywhere; }
+
+/* Tinh chỉnh */
+#tuneRows .tg { margin: 10px 0 2px; font-weight: 700; color: var(--vj-accent); font-size: 12px; }
+#tuneRows .tr { display: grid; grid-template-columns: minmax(80px, 1.2fr) minmax(70px, 1fr) 44px; gap: 6px; align-items: center; font-size: 12px; min-height: 28px; }
+#tuneRows .tr.bool label { grid-column: 1 / 3; }
+#tuneRows .tr b { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
+
+/* Tín hiệu */
+canvas.g { width: 100%; height: auto; display: block; background: var(--vj-bg); border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--hair); }
+#lvl { aspect-ratio: 380 / 110; } #spec { aspect-ratio: 380 / 60; }
+#hearDetail { white-space: pre-line; margin-top: 4px; overflow-wrap: anywhere; }
+.bar { height: 10px; background: var(--vj-surface-raised); border-radius: 5px; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px var(--hair); }
+.bar > div { height: 100%; width: 0; background: var(--vj-accent); }
+.bar > i { position: absolute; top: 0; width: 2px; height: 100%; background: var(--vj-state-warn); }
+.bar > i.mk-floor { width: 0; border-left: 2px dotted var(--p-class-right); background: transparent; }
+#yinBar, #lvlBar { transition: none; }
+#poseTxt { font-size: 16px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.big { font-size: 28px; font-weight: 700; }
+
+/* ---------- Bottom-centre prompt banner (cue text sizes by length: data-size) ---------- */
+#banner { bottom: var(--m); left: var(--bn-l); right: var(--bn-r); margin: 0 auto; width: min(640px, calc(100vw - var(--bn-l) - var(--bn-r)));
+  max-height: 150px; overflow: hidden; padding: 8px 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title step" "prompt timer"; align-items: center; column-gap: 12px; row-gap: 2px; text-align: center;
+  border: 2px solid var(--vj-accent); }
+#bnTitle { grid-area: title; font-size: 13px; color: var(--vj-text-muted); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bnStep { grid-area: step; font-size: 13px; font-weight: 700; color: var(--vj-text-muted); font-variant-numeric: tabular-nums; }
+#bnPrompt { grid-area: prompt; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; font-size: 56px; max-height: 66px; overflow: hidden; }
+#bnTimer { grid-area: timer; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vj-state-warn); min-width: 3.5ch; text-align: right; }
+#banner[data-size="lg"] #bnPrompt { font-size: 40px; max-height: 46px; }
+#banner[data-size="md"] #bnPrompt { font-size: 28px; max-height: 64px; }
+#banner[data-size="sm"] #bnPrompt { font-size: 20px; line-height: 1.25; max-height: 78px; }
+#banner[data-size="long"] { max-height: min(260px, 36vh); }
+#banner[data-size="long"] #bnPrompt { font-size: 17px; line-height: 1.4; font-weight: 400; text-align: left; max-height: min(200px, 28vh); overflow-y: auto; padding-right: 4px; }
+
+/* ---------- Bottom-left HUD chip ---------- */
+#hud { bottom: var(--m); left: var(--m); width: var(--hud-w); padding: 6px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; border-radius: var(--vj-radius-pill); }
+#hud::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vj-state-open); flex: none; }
+#hud.warn { background: color-mix(in srgb, var(--vj-state-warn) 22%, var(--vj-surface)); box-shadow: 0 0 0 2px var(--vj-state-warn), var(--vj-shadow-drop); }
+#hud.warn::before { background: var(--vj-state-warn); border-radius: 2px; }
+#hudTxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Menu opened by "ee": 3 columns of >= 72 px tiles ---------- */
+#menu { position: fixed; z-index: 60; padding: 8px; display: grid; grid-template-columns: repeat(3, 72px); grid-auto-rows: 72px; gap: 8px;
+  background: var(--panel); border: 2px solid var(--vj-accent); border-radius: var(--vj-radius-md); box-shadow: var(--vj-shadow-raised); }
+.tgt { margin: 0; min-width: 72px; min-height: 72px; padding: 4px; flex-direction: column; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 600;
+  border: 2px solid var(--vj-border); border-radius: var(--r); background: var(--vj-surface-raised); color: var(--vj-text); }
+.tgt.wide { grid-column: span 2; }
+.tgt .ico { width: 24px; height: 24px; }
+.tgt .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--vj-text); background: var(--sw); display: block; }
+.tgt .wl { width: 32px; height: var(--w, 3px); border-radius: 99px; background: currentColor; display: block; }
+.tgt[aria-pressed="true"] { border-color: var(--vj-accent); }
+.tgt.hov { border-color: var(--vj-focus); background: color-mix(in srgb, var(--vj-accent) 24%, var(--vj-surface-raised)); outline: none; box-shadow: 0 0 0 3px var(--vj-focus); }
+.tgt[aria-pressed="true"].hov { background: var(--vj-accent); }
+
+/* ---------- Calibration: reminder card and the guided stepper card, centred in the free canvas band ---------- */
+#calBanner, #calCard { z-index: 40; left: var(--cal-l); right: var(--cal-r); top: calc(var(--below-bar) + 8px); bottom: 172px; margin: auto;
+  height: max-content; max-height: calc(100vh - var(--below-bar) - 8px - 172px); width: min(560px, calc(100vw - var(--cal-l) - var(--cal-r)));
+  overflow-y: auto; padding: 16px; border-radius: var(--vj-radius-md); }
+#calBanner { border: 2px solid var(--vj-state-error); }
+#calBanner .big { font-size: 20px; line-height: 1.2; margin-bottom: 4px; }
+#calBanner .pri { margin-top: 8px; }
+#calCard .lh h2 { font-size: 14px; color: var(--vj-text); }
+.stepper { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; counter-reset: s; }
+.stepper li { counter-increment: s; display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 11px; line-height: 1.2; text-align: center; color: var(--vj-text-muted); }
+.stepper li::before { content: counter(s); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--vj-border); font-size: 12px; font-weight: 700; }
+.stepper li.act { color: var(--vj-text); font-weight: 700; }
+.stepper li.act::before { background: var(--vj-accent); border-color: var(--vj-accent); color: var(--vj-on-accent); }
+.stepper li.done::before { content: "✓"; background: var(--vj-state-open); border-color: var(--vj-state-open); color: var(--vj-on-state); }
+.calrow { display: grid; grid-template-columns: 138px minmax(0, 1fr) 28px; gap: 2px 8px; align-items: center; margin: 6px 0; font-size: 12px; }
+.calrow .cl { font-weight: 600; }
+.calrow .cs { overflow-wrap: anywhere; min-width: 0; }
+.calrow .bar { grid-column: 1 / -1; height: 6px; }
+.calrow button { margin: 0; width: 28px; min-height: 24px; padding: 0; }
+#calMsg { margin-top: 8px; min-height: 1.35em; }
+
+@media (forced-colors: active) {
+  [aria-pressed="true"], .seg label:has(input:checked), .dtabs button[aria-selected="true"], #tabs button.act { outline: 2px solid Highlight; }
+  .fl { border: 1px solid CanvasText; }
+}
+
+/* ---------- Narrow screens: drawer becomes an overlay, listen card becomes a pill ---------- */
+@media (max-width: 1100px) {
+  #drawer { width: min(380px, calc(100vw - 2 * var(--m))); z-index: 50; }
+  #listen:not([data-expanded="true"]) { width: auto; }
+  #listen:not([data-expanded="true"]) .lbody { height: 0; overflow: hidden; visibility: hidden; margin: 0; }
+  #listen:not([data-expanded="true"]) #listenToggle .ico { transform: rotate(180deg); }
+  #listen[data-expanded="true"] { top: var(--below-bar); }
+  body.drawer-open #listen { visibility: hidden; }
+}
+/* below 1060 px the hint line is dropped (the title tooltip keeps the sentence), so the tool shrinks to icon + label */
+@media (max-width: 1060px) { .tool { min-width: 56px; padding: 3px 2px; } .tool .hint { display: none; } .tool { height: 46px; } }
+@media (max-width: 760px) { .tool .lbl { display: none; } .tool { min-width: 40px; } .sep { margin: 6px 1px; } }
+@media (max-height: 720px) {
+  #hearCap { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* =====================================================================================================================
+ * v4 additions (PROMPT-v4.md). Same tokens, same panels. Colours: no new values, only the existing semantic tokens (contrast figures above still apply:
+ * warn #8A5700 on paper 6.10 / on panel 5.65, error #B91C1C 6.47 / 6.00, ok #15803D 5.02 / 4.65, muted on panel 5.84). Every state keeps text + shape, not colour alone.
+ * ===================================================================================================================== */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.pill.warn { background: var(--vj-state-warn); color: var(--vj-on-state); border-color: transparent; font-weight: 700; }
+.hear .big { font-size: 24px; }
+.hear .conf { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 1.2em; overflow-wrap: anywhere; }
+.hear.good .conf, .hear.bad .conf, .hear.voiced .conf { color: var(--vj-text); }
+
+/* per-class bars: ah / ee / oo, line at the 75% mean-posterior rule; the leading class is underlined and green, "! lạ" + hatched bar = far from the taught sample (d²) */
+.cls3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 4px; font-size: 12px; }
+.cm .cn { font-weight: 700; } .cm b { text-align: right; font-variant-numeric: tabular-nums; }
+.cm .cb { grid-column: 1 / -1; position: relative; height: 6px; margin-top: 2px; background: var(--vj-surface-raised); border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair); }
+.cm .cb > div { height: 100%; width: 0; background: var(--p-class-up); }
+.cm .cb > i { position: absolute; left: 75%; top: 0; width: 2px; height: 100%; background: var(--vj-state-warn); }
+.cm[data-lead="true"] .cn { text-decoration: underline; text-underline-offset: 2px; }
+.cm[data-lead="true"] .cb > div { background: var(--vj-state-open); }
+.cm[data-odd="true"] .cb > div { background: repeating-linear-gradient(45deg, var(--vj-state-warn) 0 4px, var(--vj-surface-raised) 4px 8px); }
+.cm em { grid-column: 1 / -1; font-style: normal; font-size: 11px; line-height: 1.1; color: var(--vj-state-warn); font-weight: 700; } .cm em:empty { display: none; }
+#mouthLine { overflow-wrap: anywhere; }
+/* ticker: the 3 newest recognitions, accept / reject + what to do about it */
+#listenTicker { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#listenTicker li { display: grid; padding: 2px 6px; min-height: 30px; font-size: 12px; line-height: 1.25; border-left: 3px solid var(--hair); background: var(--vj-bg); border-radius: 0 6px 6px 0; overflow-wrap: anywhere; }
+#listenTicker li[data-ok="true"] { border-left-color: var(--vj-state-open); }
+#listenTicker li[data-ok="false"] { border-left-color: var(--vj-state-error); }
+#listenTicker li[data-old="true"] { opacity: .6; }
+#listenTicker small { color: var(--vj-text-muted); font-size: 11px; line-height: 1.25; } #listenTicker small:empty { display: none; }
+
+/* bottom-left shape history: Undo (N) · Redo, 5 thumbnails, undo-chain countdown. Above the voice-load chip, left of the banner (its --bn-l is 256 px). */
+#historyStrip { bottom: calc(var(--m) + 38px); left: var(--m); width: var(--hud-w); padding: 6px; display: grid; gap: 4px; }
+.hs-row { display: flex; gap: 4px; }
+.hb { flex: 1 1 0; min-width: 0; margin: 0; min-height: 34px; padding: 2px 6px; font-size: 12px; gap: 4px; white-space: nowrap; }
+.hb .lbl { overflow: hidden; text-overflow: ellipsis; }
+.hs-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 36px; }
+.hchip { margin: 0; padding: 2px; min-height: 0; flex-direction: column; gap: 0; background: var(--vj-bg); border-radius: 5px; position: relative; }
+.hchip canvas { display: block; border-radius: 3px; }
+.hchip b { font-size: 10px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hchip.next { border: 2px solid var(--vj-state-error); }
+.hchip.gone { outline: 2px dashed var(--vj-state-error); outline-offset: -1px; }
+.hchip.gone::after { content: "✕"; position: absolute; top: 0; right: 2px; font-size: 11px; font-weight: 700; color: var(--vj-state-error); }
+.hmore { font-size: 11px; color: var(--vj-text-muted); white-space: nowrap; }
+#undoChain .cap { color: var(--vj-state-warn); font-weight: 700; margin-bottom: 2px; }
+#undoChainBar { background: var(--vj-state-warn); transition: none; }
+/* history panel: centred in the free band like the calibration card */
+#history { z-index: 40; left: var(--cal-l); right: var(--cal-r); top: calc(var(--below-bar) + 8px); margin: auto; height: max-content; max-height: calc(100vh - var(--below-bar) - 8px - 172px); width: min(560px, calc(100vw - var(--cal-l) - var(--cal-r)));
+  overflow-y: auto; padding: 12px; border-radius: var(--vj-radius-md); border: 2px solid var(--vj-state-error); }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.hp-chips .hchip { min-width: 60px; min-height: 64px; padding: 3px; }
+.hp-chips .hchip b { font-size: 12px; }
+.hp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
+.hp-row button { margin: 0; min-height: 40px; min-width: 44px; }
+#hpN { font-size: 14px; }
+#calClock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+#calClock[data-over="true"] { color: var(--vj-state-warn); }
+
+/* the toolbar now also carries Khoá, Menu, Lịch sử: up to 1500 px wide the voice-hint line is dropped (the title tooltip keeps the sentence) so it still fits next to the drawer at 1366 px */
+@media (max-width: 1500px) {
+  .tool { min-width: 52px; height: 46px; padding: 3px 2px; } .tool .hint { display: none; }
+  .sw { width: 26px; } .stroke { width: 32px; }
+}
+@media (max-height: 700px) { #historyStrip .hs-chips { display: none; } #listenTicker small { display: none; } }
+@media (max-width: 1100px) { #historyStrip .hs-chips { display: none; } }
+@media (forced-colors: active) { .hchip.next, .hchip.gone { outline: 2px solid Highlight; } }

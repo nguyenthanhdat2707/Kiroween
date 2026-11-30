@@ -8,6 +8,13 @@ Shared instructions for every coding agent in this repo (Kiro, Claude Code, Code
 3. Run `scripts/gate.sh <task-id>`. The task is done only when the verdict is `READY`. Report the verdict file path from `docs/evidence/gates/`.
 4. If the spec is wrong or ambiguous, stop and write a proposal in `docs/spec-debate/` — do not silently diverge from the spec.
 
+## Token budget (owner decision 2026-11-30)
+- Use the cheapest model that can do the job. Strong models (e.g. `claude-sonnet-5.5` and above) are for spec writing, design decisions and final review only. Writing repetitive tests, fixes and mechanical edits uses a smaller model.
+- Run at most 2 headless agents at the same time. Start another only when one has finished. Do not fan out "4 at once".
+- Every headless run has a time limit (target 10 minutes) and a retry limit: run tests at most 2 times, then stop and write the reason to the output file instead of looping.
+- Run only the tests for the files you changed (`npx vitest run <file>`), not the whole suite. The full suite belongs to `scripts/gate.sh` or CI.
+- Anything deterministic (typecheck, lint, unit/property tests, build, Playwright smoke) runs as a script or CI job, not through an LLM agent. Use an agent only for work that needs judgement: writing new code or tests, and code review.
+
 ## Hard rules
 - No network calls carrying audio-derived data; no new runtime dependency without justification; no AWS services.
 - Do not read credential paths (`~/.ssh`, `~/.aws`, `~/.kiro`, `~/.claude*`, `~/.codex`, `~/.gemini`, `~/.config`, `.env*`) or print environment variables.

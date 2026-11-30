@@ -1,0 +1,2 @@
+# H4 v4 fix — apply the Kiro code review (Kiro vj-h4-builder)
+Edit only docs/experiments/h4/{app.js,tests.js,voicing.js,mouth.js,history.js,README.md}. Read docs/experiments/h4/review-v4.json and fix every finding: the **block** (clutch release must not jump: the new offset must be computed so the pointer stays exactly at the held point given the first post-release filtered pose; verify with a small numeric self-check in README), the 3 concerns and the 3 nits. Keep everything else unchanged. Update README "Chưa kiểm".

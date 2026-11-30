@@ -1,0 +1,2 @@
+Ghostbrush build — implement sub-tasks 6.3, 6.4 of .kiro/specs/vocal-joystick/tasks.md. ROOT=/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen.
+Read and follow docs/build/prompts/impl-common.md (binding). Time box 60 minutes. Never wait for user input. Finish with Orca worker_done naming files and test results.

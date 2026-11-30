@@ -1,0 +1,3 @@
+# I3 — Source verification (Kiro, read + web)
+
+Read `docs/interaction-research/COMMON.md`. Check the sources cited in `docs/interaction-research/out/i1-lineage.md`, `docs/interaction-research/out/i2-assisted.md` and `docs/interaction-research/out/i6-transfer.md`: pick the 15 claims that matter most for design decisions (numbers, n, study findings, "users complained that…"). For each, open the cited URL and report: claim · file · URL opens (yes/no) · does the source say it (yes / partly / no / abstract-only) · note. Write `docs/interaction-research/out/i3-verify.md` as one table plus a 3-line summary. Do not rewrite the other files.

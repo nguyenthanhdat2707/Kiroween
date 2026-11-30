@@ -45,3 +45,4 @@ docs/experiments/h4/vendor/mediapipe/*.task
 # downloaded third-party pages kept for research only
 kiroween-research/runs/2026-11-29-kindle-deep-research/w1/nvda-addon-catalog.json
 kiroween-research/runs/2026-11-29-kindle-deep-research/w1/epub33-spec.html
+.vitest/

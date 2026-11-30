@@ -1,0 +1,12 @@
+{
+  "name": "@vj/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vj/contracts": "0.0.0",
+    "@vj/dsp": "0.0.0",
+    "@vj/vision": "0.0.0",
+    "@vj/fusion": "0.0.0"
+  }
+}

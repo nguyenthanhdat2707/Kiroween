@@ -1,0 +1,56 @@
+{
+ "verdict": "block",
+ "note": "docs/experiments/h4/review-v4.json was NOT written: every shell call, including the write, was refused with a permission error. This JSON is the review output. Static reading only; line numbers are approximate.",
+ "findings": [
+  {
+   "severity": "block",
+   "file": "docs/experiments/h4/app.js",
+   "line": 433,
+   "issue": "clutchSample release (owner decision 2, no jump). The offset comes from the median of the stable window (`const yaw = median(k.buf.map(q => q.yawRel))`). The first free frame, after fYaw/fPitch were reset, uses the newest raw sample. The cursor jumps by (newest − median) at about 31 px per degree, minus the 4 px leash. Normal 0.1–0.3° jitter gives 3–9 px, and up to ~90 px within the 3° swing window. That first free frame also applies the magnet (24 px), which snaps to a button centre if the anchor is near one. cd says to seed at the newest pose and drop the magnet on the initial sample. V4 stage 3 requires first-frame jump ≤ 1 px in 5/5 cycles, so it fails by construction.",
+   "fix": "Compute off from the newest sample (s.yawRel, s.pitchRel) and keep the median only for the stability test. Skip the magnet in onDetection while P.pendingJump is set."
+  },
+  {
+   "severity": "concern",
+   "file": "docs/experiments/h4/tests.js",
+   "line": 700,
+   "issue": "v4s3 never releases a leftover clutch. If a cycle times out while Held (the 45 s wait) or the stage is aborted, S.clutch stays set. Neither v4Stage's finally block nor H.clearDrawing() clears it. Every later cycle then gets 'noop:clutch-busy' from holdAt, so 'hold' is never logged and locked=false. One missed release fails the whole stage and leaves the cursor frozen.",
+   "fix": "At the start of each cycle and in v4Stage's finally, release a leftover clutch through a public call, for example an exported clearClutch that sets S.clutch = null and bumps the epoch."
+  },
+  {
+   "severity": "concern",
+   "file": "docs/experiments/h4/app.js",
+   "line": 812,
+   "issue": "addShape does not reset UNDO.chainUntil. If the user draws a new shape within 3 s of an `oo`, the countdown 'Đã xóa · nói oo tiếp để xóa #N' stays up. undoPreview also keeps highlighting the new shape as the next removal.",
+   "fix": "Set UNDO.chainUntil = 0 in addShape and in clearDrawing."
+  },
+  {
+   "severity": "concern",
+   "file": "docs/experiments/h4/voicing.js",
+   "line": 181,
+   "issue": "After reset or stream-gap, lastHoldT is −1e9, so the first burst gets preSilence ≈ 1e9 ms. The isFinite guard in app.js onBurstEnd passes it, so preSilenceMs is logged as ~1000000000. The pre-silence gate itself is correct, but the logged value is wrong.",
+   "fix": "Initialise lastHoldT and streakPre to −Infinity, or log null when preSilence > 1e6."
+  },
+  {
+   "severity": "nit",
+   "file": "docs/experiments/h4/app.js",
+   "line": 735,
+   "issue": "jawStep logs a gesture blocked by fast head motion (P.headSpeed > HEAD_SPEED_MAX_DPS) as 'mouth-unmeasurable', because that is the ternary's last branch. The ticker then blames the mouth for what is head speed.",
+   "fix": "Add a 'head-fast' reason with REASON_VI and HINT_VI entries."
+  },
+  {
+   "severity": "nit",
+   "file": "docs/experiments/h4/app.js",
+   "line": 206,
+   "issue": "announce() drops any message identical to the previous one. A second identical rejection (for example 'Không nhận ah: quá ngắn') is never announced to screen-reader users.",
+   "fix": "Clear srStatus.textContent and set it again on the next frame."
+  },
+  {
+   "severity": "nit",
+   "file": "docs/experiments/h4/voicing.js",
+   "line": 150,
+   "issue": "createSegmenter seeds the run with held = [streakFirst, h], which assumes ONSET_HOPS == 2. ONSET_HOPS is not in the tuning panel, so nothing breaks today. If it is raised, the hops between the first and the current strong hop are missing from held, which skews voicedFrac and SFM coverage.",
+   "fix": "Keep the streak's hops in an array and seed held from it."
+  }
+ ],
+ "unverified": "Not checked: style.css (no overflow at 1366×768 and 1920×1080), README, the km test E/F tail of tests.js past line ~826, whether VJ.mfcc returns a fresh array per frame (burst frames[] rely on it), and the real-camera landmark z scale in mouthFeatures. Checked and consistent with cd: command-table rows for Move, Armed, Preview, Menu, History, Held and Reanchor; layered `oo` cancel; Held keeps A and Preview; two-stack history with batch redo; segmenter open, close, quarantine, too-long and pre-silence paths; teaching uses the shared segmenter and judgeShared; mouth classifier training and reject math (std is floored, so no NaN path)."
+}

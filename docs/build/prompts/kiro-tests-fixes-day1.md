@@ -1,0 +1,6 @@
+Fix the Day-1 test/fixture issues (you own [test] sub-tasks 2.2, 5.1, 5.2, 7.2). Follow docs/build/prompts/test-common.md; shell allowed for node tools/harness/*.mjs, npx vitest run, npm run typecheck, ls, cat, grep.
+1. packages/vj-dsp/test/constants.test.ts: SFM_VETO is now an accepted Day-1 constant (docs/spec-debate/DECISION-dsp-day1.md item 3; spec amended) — update the "removed constants" and manifest expectations accordingly (ENERGY_HYST_DB / BURST_STUCK_MS stay removed only if the spec manifest says so; read design.md).
+2. packages/vj-dsp/test/parity.test.ts needs the frozen parity fixture: run tools/harness/make-parity-fixture.mjs (generated PCM → spike vj-core.js oracle) and write it under packages/vj-dsp/test/fixtures/ as the test expects.
+3. packages/vj-dsp/test/command.test.ts: the 'clear 10/12 majority gives CANCEL' fixture has mean d² ≈ 200 vs a cutoff ≈ 6 (see docs/spec-debate/proposal-3.2.md) — build the CANCEL frames from the class model so they are inside the d² cutoff.
+4. apps/web/e2e/unit/resultToFaceFrame.test.ts needs the recorded landmarker JSON fixture (2.2): create a small synthetic but schema-correct landmarker result fixture (478 landmarks, 52 named blendshapes, 4×4 matrix) under apps/web/e2e/fixtures/face/ and document it as synthetic in fixtures/README.md.
+Report each fix and the final run of the touched test files.

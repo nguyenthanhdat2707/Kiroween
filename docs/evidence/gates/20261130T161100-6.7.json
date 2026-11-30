@@ -1,0 +1,50 @@
+{
+  "task": "6.7",
+  "timestamp": "20261130T161100",
+  "git_head": "e1bcd75",
+  "dirty_tree": true,
+  "verdict": "NOT_READY",
+  "reasons": [
+    "scope: fail",
+    "browser_harness: fail",
+    "kiro_review: block"
+  ],
+  "steps": [
+    {
+      "step": "scope",
+      "required": true,
+      "status": "fail",
+      "seconds": 0.0
+    },
+    {
+      "step": "paired_tests",
+      "required": true,
+      "status": "pass",
+      "seconds": 0.0
+    },
+    {
+      "step": "typecheck",
+      "required": true,
+      "status": "pass",
+      "seconds": 4.1
+    },
+    {
+      "step": "unit_property",
+      "required": true,
+      "status": "pass",
+      "seconds": 1.7
+    },
+    {
+      "step": "browser_harness",
+      "required": true,
+      "status": "fail",
+      "seconds": 60.9
+    }
+  ],
+  "review_file": "docs/evidence/reviews/20261130T161100-6.7.json",
+  "review_counts": {
+    "block": 1,
+    "concern": 1,
+    "nit": 0
+  }
+}

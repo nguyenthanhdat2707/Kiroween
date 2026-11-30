@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H2/H3 test bench — VoiceDraw (throw-away)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+ body{margin:0;background:var(--vj-bg);color:var(--vj-text);font:var(--vj-text-sm)/var(--vj-leading) var(--vj-font-sans);display:flex;gap:var(--vj-space-4);padding:var(--vj-space-3)}
+ #stage{position:relative;width:980px;height:700px;background:var(--vj-surface);border:var(--vj-border-w) solid var(--vj-border);border-radius:var(--vj-radius-md);flex:none}
+ #board{position:absolute;left:24px;top:24px;width:800px;height:560px;background:#1c1a26;border:var(--vj-border-w) solid var(--vj-border)}
+ #board canvas{position:absolute;left:0;top:0}
+ .tgt{position:absolute;min-width:var(--vj-target-min);height:var(--vj-target-min);display:flex;align-items:center;justify-content:center;background:var(--vj-surface-raised);border:var(--vj-border-w) solid var(--vj-border);border-radius:var(--vj-radius-sm);font-size:var(--vj-text-md);box-sizing:border-box;padding:0 8px;overflow:hidden}
+ .tgt .fill{position:absolute;left:0;bottom:0;height:6px;background:var(--vj-accent);width:0}
+ .tgt.on{border-color:var(--vj-accent)} .tgt.prompt{outline:4px dashed var(--vj-focus);outline-offset:3px}
+ #stop{right:16px;top:16px;width:96px;border-color:var(--vj-state-error)}
+ #cursor{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid var(--vj-focus);pointer-events:none;z-index:5}
+ #panel{width:330px;display:flex;flex-direction:column;gap:var(--vj-space-2)}
+ #panel button,#panel select{font:inherit;min-height:var(--vj-pointer-target);background:var(--vj-surface-raised);color:var(--vj-text);border:var(--vj-border-w) solid var(--vj-border);border-radius:var(--vj-radius-sm)}
+ #panel button:disabled{opacity:.4} .row{display:flex;gap:var(--vj-space-2);align-items:center;flex-wrap:wrap}
+ #status,#hud,#prompt{font-family:var(--vj-font-mono);font-size:var(--vj-text-xs);color:var(--vj-text-muted);white-space:pre-wrap}
+ #prompt{color:var(--vj-focus);font-size:var(--vj-text-md)}
+ #mode{font-weight:var(--vj-weight-bold);color:var(--vj-accent)}
+ #lvl{width:100%;background:#0b0b0c;border-radius:6px}
+ .hear{font-size:28px;font-weight:700;text-align:center;padding:8px;border-radius:8px;border:3px solid #333}
+ .hear.on{border-color:#5EE6A8;background:rgba(94,230,168,.15)} .hear.unsure{border-color:#FFD166;font-size:18px}
+ #cal span{display:inline-block;padding:2px 6px;margin:2px;border-radius:5px;background:#2a2a2d} #cal span.ok{background:#2fbf71;color:#06140c}
+ #guide{font-size:13px;line-height:1.45} #guide li{margin-bottom:3px}
+</style></head><body>
+<div id="stage">
+  <div id="board"><canvas id="ink" width="800" height="560"></canvas><canvas id="ov" width="800" height="560"></canvas></div>
+  <div class="tgt" id="stop" data-id="stop">Stop Mic<div class="fill"></div></div>
+  <div id="dock"></div>
+  <div id="cursor"></div>
+</div>
+<div id="panel">
+  <b>H2/H3 bench (experimenter, mouse)</b>
+  <div class="row"><button id="start">Start Mic + calibrate</button></div>
+  <div id="status">Mic off.</div>
+  <div id="cal"></div>
+  <div class="hear" id="hear">· im lặng</div>
+  <canvas id="lvl" width="330" height="90"></canvas>
+  <ol id="guide">
+   <li><b>Start Mic + calibrate</b>: im lặng 2 s, rồi kéo dài ee↑ ah↓ oo←  er→ (thanh % phải xanh).</li>
+   <li><b>H2 dock dwell</b>: lái con trỏ tới nút có viền đứt, <b>im lặng</b> 0,6 s để chọn. Lặp 5 lần.</li>
+   <li><b>H2 dock pass</b>: lái con trỏ <b>đi xuyên qua</b> nút không dừng; xong bấm "Pass done". Không được chọn nhầm.</li>
+   <li><b>H3 line / circle / route</b>: mỗi task làm 1 lần FIXED, bấm "Next trial" làm lại bằng LOUDNESS. Chấm Effort 1–5 sau mỗi lượt.</li>
+   <li>Kiểm tra tay: Freehand vẽ 1 nét, nghỉ lấy hơi giữa nét, rồi Undo → phải xoá đúng 1 nét.</li>
+   <li>Xong: bấm <b>Download log</b> (mình cũng tự đọc được log từ trang).</li>
+  </ol>
+  <div class="row">Speed: <select id="speed"><option value="FIXED">FIXED 220 px/s</option><option value="LOUDNESS">LOUDNESS (spike ramp)</option></select> <span id="mode"></span></div>
+  <div class="row">Task: <select id="task">
+    <option value="dock-dwell">H2 dock: 5 dwell selections</option>
+    <option value="dock-pass">H2 dock: 5 voiced passes</option>
+    <option value="line">H3 route: line A→B</option>
+    <option value="circle">H3 route: circle</option>
+    <option value="route">H3 route: to dock button</option></select></div>
+  <div class="row"><button id="begin">Begin trial</button><button id="passdone" disabled>Pass done →</button><button id="end" disabled>End trial</button></div>
+  <div class="row">Effort 1–5: <select id="effort"><option></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+  <div class="row"><button id="next">Next trial (alternate mode)</button><button id="dl">Download log</button></div>
+  <div id="prompt"></div>
+  <div id="hud"></div>
+  <div id="trials"></div>
+</div>
+<script src="vj-core.js"></script>
+<script src="app.js"></script>
+</body></html>

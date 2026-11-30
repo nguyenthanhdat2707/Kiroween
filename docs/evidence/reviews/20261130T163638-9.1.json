@@ -1,0 +1,15 @@
+{
+  "verdict": "pass",
+  "summary": "The owned file apps/web/src/draw/model/history.ts has no diff against HEAD, and its code matches the task 9.1 contract: two stacks, one entry per shape, revision-checked undoBatch, exact-batch redo, and new commits clearing redo. I could not run git status or git diff for the other files in scope.json's changed list, so changes outside the owned file remain unverified.",
+  "findings": [
+    {
+      "severity": "concern",
+      "location": "docs/evidence/raw/gate-20261130T163638-9.1/scope.json",
+      "evidence": "\"outside_owns\": [\"apps/web/e2e/unit/commandTable.test.ts\", \"apps/web/src/core/session.ts\", \"packages/vj-dsp/src/constants.ts\", ...]",
+      "trigger": "The changed list names about 50 files, most of which are outside task 9.1's Owns line, and the permission for git status and git diff HEAD was denied, so I could not check whether those files carry uncommitted edits.",
+      "consequence": "If the working tree holds implementer edits to test-owned paths or to other tasks' files, the 9.1 gate's changed-files-subset-of-Owns check would fail and the task could not be READY.",
+      "requirement_id": "none",
+      "fix": "Rerun git status --short and git diff HEAD --stat in the repo root, then confirm that the only changed file for 9.1 is apps/web/src/draw/model/history.ts."
+    }
+  ]
+}

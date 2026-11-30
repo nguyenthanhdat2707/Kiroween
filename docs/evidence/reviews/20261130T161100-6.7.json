@@ -1,0 +1,24 @@
+{
+  "verdict": "block",
+  "summary": "The git diff and git status commands were denied permission, so the diff content could not be reviewed and no code-level findings are reported. The scope manifest shows three changed files outside task 6.7's Owns list, including two test-owned files that structure.md reserves for vj-test-builder. This block stands on the manifest alone and needs the diff to confirm or clear the rest.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "docs/evidence/raw/gate-20261130T161100-6.7/scope.json, key \"outside_owns\"",
+      "evidence": "\"outside_owns\": [\"apps/web/e2e/unit/draw.test.ts\", \"apps/web/e2e/unit/stores.test.ts\", \"scripts/run-kiro-v2.sh\"]",
+      "trigger": "Task 6.7 changes include test files under apps/web/e2e/unit/ and a script that are not in its Owns line (apps/web/src/calibration/{controller,silence}.ts, apps/web/src/storage/{profile,store}.ts, apps/web/src/ui/{screens,start}.ts, apps/web/src/{app,main}.ts).",
+      "consequence": "An implementer edited test-owned paths, which structure.md forbids (only vj-test-builder may edit apps/web/e2e/). AGENTS.md step 3 and the tasks.md gate rule (changed files must be a subset of Owns) fail, so scripts/gate.sh cannot return READY for 6.7.",
+      "requirement_id": "none",
+      "fix": "Revert the changes to apps/web/e2e/unit/draw.test.ts and apps/web/e2e/unit/stores.test.ts and to scripts/run-kiro-v2.sh, or move them into a separate test-builder or coordinator task. Re-run the scope check so changed ⊆ Owns."
+    },
+    {
+      "severity": "concern",
+      "location": "git diff HEAD and git status for the 6.7 scope (all listed files)",
+      "evidence": "The permission request failed before it was answered, so this call did not run",
+      "trigger": "Any review that needs the diff, which was not produced in this run.",
+      "consequence": "Correctness, requirement coverage (R1.2–R1.12, R1.14, R7.1, R12.2, R12.3, R12.7, R12.8), privacy and dependency checks are unverified for the in-scope files.",
+      "requirement_id": "none",
+      "fix": "Grant read access to git diff HEAD and git status --porcelain, then re-run the review on the listed files."
+    }
+  ]
+}

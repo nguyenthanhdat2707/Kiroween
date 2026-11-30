@@ -1,0 +1,51 @@
+{
+  "verdict": "block",
+  "summary": "The change includes a test-owned file that the implementer edited to skip a CLUTCH/CANCEL fusion test, and the 4.1 scope contains files owned by other sub-tasks. The head pointer's yaw work-zone lock also scales with the tunable YAW_RANGE_DEG, so tuning it moves Turn_Lock_Deg away from 28°. The geometry matrix layout check is a likely misread for row-major matrices with zero translation.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "packages/vj-fusion/test/fusion.test.ts:214",
+      "evidence": "// enable in task 10.2 (Paired: 14.x)\ndescribe.skip('fuseCandidate: CLUTCH and CANCEL accept any mouth channel (impl 10.2) (Validates: R14.4; Property 27)'",
+      "trigger": "Any gate or test run after this change, since the skipped describe block is never executed.",
+      "consequence": "The R14.4 test for CLUTCH and CANCEL on any mouth channel is silently disabled, so the suite passes while that behaviour is untested. The edit also breaks structure.md, which says test-owned paths are edited only by vj-test-builder.",
+      "requirement_id": "R14.4",
+      "fix": "Revert the change to packages/vj-fusion/test/fusion.test.ts and leave the describe block active. Hand the failing 10.2 expectation to the test builder."
+    },
+    {
+      "severity": "block",
+      "location": "docs/evidence/raw/gate-20261130T154717-4.1/scope.json (outside_owns)",
+      "evidence": "\"outside_owns\": [\"packages/vj-fusion/src/fusion.ts\", \"packages/vj-fusion/src/history.ts\", \"packages/vj-fusion/src/types.ts\", \"packages/vj-fusion/test/fusion.test.ts\", \"scripts/gate.sh\", \"scripts/gate_scope.py\"]",
+      "trigger": "Gate run for task 4.1, which checks that changed files are a subset of its Owns: (packages/vj-vision/src/{types,geometry,head}.ts).",
+      "consequence": "Task 4.1 cannot return READY. Files owned by 4.2 and 10.2 and by the Coordinator are mixed into one implementer change, which breaks the one-owner-per-path rule in AGENTS.md step 2.",
+      "requirement_id": "none",
+      "fix": "Split the change: keep only the three 4.1 vision files in the 4.1 change, and move the fusion, test and gate edits to their own sub-tasks or to the Coordinator."
+    },
+    {
+      "severity": "block",
+      "location": "packages/vj-vision/src/head.ts (stepHeadPointer, found-face branch)",
+      "evidence": "inWorkZone(\n    head, neutral, params.yawRangeDeg + defaults.YAW_LOCK_MARGIN_DEG, defaults.TURN_LOCK_DEG,\n  );",
+      "trigger": "The owner moves the YAW_RANGE_DEG slider (tunable 15–35) in the Tuning_Panel, for example to 35.",
+      "consequence": "The yaw lock becomes 41° instead of Turn_Lock_Deg 28°. Commands stay enabled when the head is turned past the Work_Zone, and at range 15 the lock tightens to 21°. Both break the fixed Work_Zone boundary.",
+      "requirement_id": "R13.7",
+      "fix": "Pass defaults.TURN_LOCK_DEG as the yaw limit: inWorkZone(head, neutral, defaults.TURN_LOCK_DEG, defaults.TURN_LOCK_DEG)."
+    },
+    {
+      "severity": "concern",
+      "location": "packages/vj-vision/src/geometry.ts:matrixToYawPitch, layout check",
+      "evidence": "const columnMajor = matrix[3] === 0 && matrix[7] === 0 && matrix[11] === 0;",
+      "trigger": "A row-major 4x4 matrix with zero translation (for example a rotation-only replay), because indices 3, 7 and 11 are then zero.",
+      "consequence": "The code reads the column-major elements (indices 8, 9) and gives yaw and pitch from the wrong axes. The cursor then moves along the wrong direction on recorded replays.",
+      "requirement_id": "R13.1",
+      "fix": "Make the matrix layout an explicit parameter fixed by the pinned MediaPipe version, and add a Node replay test for each layout with zero translation."
+    },
+    {
+      "severity": "concern",
+      "location": "scripts/gate.sh:46",
+      "evidence": "run_step typecheck 1 npm run --silent typecheck $WS",
+      "trigger": "A task touches one workspace while another package is mid-edit by a parallel worker.",
+      "consequence": "Typecheck covers only the touched workspaces, so type errors in other packages are not reported. The gate script is Coordinator-owned, so this implementer edit also breaks structure.md.",
+      "requirement_id": "R6.4",
+      "fix": "Revert the gate.sh and gate_scope.py edits in this change, and have the Coordinator propose the typecheck scope change through docs/spec-debate/."
+    }
+  ]
+}

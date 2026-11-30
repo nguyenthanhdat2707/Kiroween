@@ -1,0 +1,69 @@
+{
+  "verdict": "block",
+  "summary": "Two blocking scope problems: the change set includes two test files owned by vj-test-builder and a coordinator-scope script that is outside the 6.7 Owns list. The scoped app code I read makes no network calls and touches storage and the microphone only as specified, apart from the start-gesture gap and the unsaved-profile flag below. I could not run git or the dsp source checks in this session, so finalizeProfile, createStreamingFramer and the HeadSample clock origin are unverified.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "apps/web/e2e/unit/draw.test.ts and apps/web/e2e/unit/stores.test.ts (change set, scope.json)",
+      "evidence": "\"outside_owns\": [\"apps/web/e2e/unit/draw.test.ts\", \"apps/web/e2e/unit/stores.test.ts\", \"scripts/run-kiro-v2.sh\"]; structure.md: \"`packages/*/test/`, `apps/web/e2e/`, `tools/harness/` | ... | Kiro `vj-test-builder` only\"",
+      "trigger": "The 6.7 implementation change set contains files under apps/web/e2e/, which are not in the task's Owns list and are test-owned.",
+      "consequence": "Implementer edits to test-owned paths violate the structure.md rule, and scripts/gate.sh fails its changed-files-subset-of-Owns check, so 6.7 cannot reach READY.",
+      "requirement_id": "none",
+      "fix": "Remove both test files from this change set and have Kiro vj-test-builder produce them under the 7.1 and 7.4 tasks."
+    },
+    {
+      "severity": "block",
+      "location": "scripts/run-kiro-v2.sh (whole file)",
+      "evidence": "\"outside_owns\": [... \"scripts/run-kiro-v2.sh\"]; structure.md: \"`scripts/gate.sh` | local quality gate | Coordinator\"; run-kiro-v2.sh is not listed in any Owns line of tasks.md",
+      "trigger": "The file is changed in the same working tree as task 6.7 but is not in 6.7's Owns.",
+      "consequence": "The gate's changed-files check flags an out-of-scope file, which blocks the task and mixes coordinator tooling into an implementer's change.",
+      "requirement_id": "none",
+      "fix": "Exclude scripts/run-kiro-v2.sh from the 6.7 change set and commit it separately under the Coordinator."
+    },
+    {
+      "severity": "concern",
+      "location": "apps/web/src/app.ts, onControl()",
+      "evidence": "case CONTROL.start: action = { kind: 'start' }; break; (and ui/start.ts: \"export function isUserGesture(e: Event): boolean { return e.isTrusted; }\" is never imported by app.ts)",
+      "trigger": "A script calls click() on the Start control, or any synthetic click reaches onControl.",
+      "consequence": "Camera and microphone start without a trusted user activation, which weakens the 'explicit user action' rule for the microphone.",
+      "requirement_id": "R12.2",
+      "fix": "Bind the Start control through bindStartGesture (which checks isTrusted) instead of attaching onControl directly to the click."
+    },
+    {
+      "severity": "concern",
+      "location": "apps/web/src/app.ts, runCalibration() -> applyProfile()",
+      "evidence": "let saved = true; try { store.save(r.profile); } catch { saved = false; } ... applyProfile(r.profile); ... dispatch({ type: 'profile-result', ..., persisted: p !== null, ... })",
+      "trigger": "store.save throws (quota exceeded or blocked storage) after calibration succeeds.",
+      "consequence": "The session records the profile as persisted although it was not saved, so the UI and session disagree about durability.",
+      "requirement_id": "R1.10",
+      "fix": "Pass the save result through: call applyProfile with a persisted flag and dispatch persisted: saved."
+    },
+    {
+      "severity": "concern",
+      "location": "apps/web/src/calibration/controller.ts, pushFace() / onFrame() (mouth window)",
+      "evidence": "const window = recentFaces.filter((f) => f.tMs >= now - MOUTH_LOOKBACK_MS);",
+      "trigger": "HeadSample.tMs is not on the same timeline as deps.now() (performance.now() in app.ts).",
+      "consequence": "mouthPeakOverBaseline finds no faces, no peak is pushed, and comfortableAmplitude falls back to 0 for every channel, so the calibration stores an unusable mouth amplitude.",
+      "requirement_id": "R1.8",
+      "fix": "Verify that HeadSample.tMs uses the same clock as now(); if not, pass the face timestamps through the same clock before filtering."
+    },
+    {
+      "severity": "concern",
+      "location": "scripts/run-kiro-v2.sh, line 1 (ORCA variable)",
+      "evidence": "ORCA=/home/tdat/.config/orca/linux-orca-cli-shim/orca",
+      "trigger": "The script runs when a task is launched.",
+      "consequence": "AGENTS.md forbids reading ~/.config; the script executes a binary from that path and hardcodes a coordinator terminal id, which breaks on other machines.",
+      "requirement_id": "none",
+      "fix": "Resolve the orca binary from PATH or an environment variable, and read the coordinator id from the environment only."
+    },
+    {
+      "severity": "nit",
+      "location": "apps/web/src/ui/screens.ts, render() intro text",
+      "evidence": ": 'Camera and microphone are on.';",
+      "trigger": "Camera or microphone fails to start while the mode is not stopped.",
+      "consequence": "The intro text says both devices are on, which contradicts the error notice.",
+      "requirement_id": "R12.6",
+      "fix": "Show the intro line only when micLive and cameraLive are both true."
+    }
+  ]
+}

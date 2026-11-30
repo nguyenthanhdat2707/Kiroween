@@ -1,0 +1,7 @@
+# H4 v3b — light (white) theme as default (Kiro)
+Owner (30/11): "đổi màu sang màu trắng cho dễ dùng". Edit only `docs/experiments/h4/{style.css,index.html,app.js,README.md}`; do not change algorithms, constants in `C`, `voicing.js`, `vj-core.js`, vendor, logs.
+1. Add a **light theme as default**: white/near-white canvas "paper" (#FFFFFF) with a very light dot grid, light-grey floating panels (#F6F6F9) with subtle border (#D6D6DE) and soft shadow, dark text (#1B1B1F), muted text ≥4.5:1 on its background, accent pumpkin darkened for contrast on white (e.g. #C2410C, check ≥4.5:1 for text on it or use white text ≥4.5:1), focus ring visible on white (e.g. #2563EB), ok/warn/error colours with ≥4.5:1 text contrast. Compute and write each contrast ratio in a CSS comment (WCAG formula); every text pair ≥4.5:1, UI boundaries ≥3:1.
+2. Keep the existing dark Lantern theme as an option: a sun/moon toggle in the top-left group, remembered in `localStorage` (try/catch), `data-theme` on `<html>`.
+3. Ink colours must stay visible on white: replace the white swatch with near-black (#1B1B1F); keep pumpkin/violet/green but darken to ≥3:1 against white. Pointer ring and preview colours must be ≥3:1 on white. PNG export uses the current paper colour as background.
+4. Fix the clipped voice-hint text under toolbar icons (show it fully, e.g. a small second line or tooltip).
+5. Re-check: no page overflow at 1366×768 and 1920×1080; README theme section.

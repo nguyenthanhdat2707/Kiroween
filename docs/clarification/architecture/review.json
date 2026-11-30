@@ -1,0 +1,78 @@
+{
+  "verdict": "block",
+  "summary": "The stack, the ADRs and the steering files agree on the main choices: zero runtime dependencies, a static Vite app, Node replay for accuracy and Playwright fake mic for latency and silence. One contract gap makes the headline latency figure under-reported if the frozen design is followed literally. Several decisions that multi-agent work needs are unresolved or scattered: gate concurrency, probe build parity, Vercel on Node 26, fixture git-ignores, and a consolidated list of spec deltas.",
+  "findings": [
+    {
+      "severity": "block",
+      "location": "STACK.md §1 'Timing item' table and the paragraph after it, against design.md 'Latency definition and clock mapping' and the `RawFrame` interface",
+      "evidence": "STACK: \"Sample receipt before framing/MFCC, so DSP time is included.\" design.md: \"`processingMs` is `now()` at commit minus `now()` at receipt\". `RawFrame` has `queueMs` but no receipt timestamp, and `createRuntimePipeline(source, profile, now, ...)` only reads `now()` in its `onFrame` callback.",
+      "trigger": "An implementer follows the frozen `FrameSource`/`RawFrame` contracts. `FrameSource` runs the framer, MFCC and energy before it emits the `RawFrame`, so the pipeline's first `now()` read comes after that work.",
+      "consequence": "`processingMs` leaves out framing and MFCC, the dominant main-thread cost (spike 2.0 ms p95, 48.8 ms max). The gated p95 ≤ 100 ms (R3.8) and the pen-lift latency (R9.2) are then under-reported while the harness reports a pass. STACK states the intended behaviour but does not list the missing contract field as a required spec change.",
+      "fix": "Add a spec change for `vj-spec`: either a `receivedAtMs` field on `RawFrame`, excluded from Property 2's equality comparison, or a `FrameSource` callback that carries the receipt time. Add a unit test with a fake clock that advances during MFCC and asserts `processingMs` includes it."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md Fixture contract 'Browser capture' row; tasks.md Task Dependency Graph wave 4; scripts/gate.sh",
+      "evidence": "STACK: \"Run timing specifications serially, with concurrent CPU-heavy jobs paused\". tasks.md wave 4 lists ten tasks in parallel. The spike measured: \"the contended proxy run fell to 93.8 frames/s\".",
+      "trigger": "Several Orca workers each run `scripts/gate.sh <task-id>` on one laptop, so a Playwright timing step overlaps with another worker's tests or Kiro review.",
+      "consequence": "Latency and silence checks give false failures, or runs are marked invalid for lack of coverage. Agents re-run gates and no verdict can be trusted. No document decides who serialises browser runs.",
+      "fix": "Have the Coordinator wrap the `browser_harness` step in `gate.sh` in a machine-wide lock (`flock`). Record in AGENTS.md that timing specs run only through the gate. Optionally record the load average in the verdict JSON."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md Fixture contract 'Structured debug capture' row; ADR-007 Decision; tasks.md 11.3",
+      "evidence": "STACK: \"a build-time harness flag can exclude this detailed probe from the public site while preserving the same production signal path.\" tasks.md 11.3: \"`installProbe` active only with `?probe=1`\".",
+      "trigger": "The proposed build-time flag is adopted. Latency, silence and privacy specs run on the probe build, and the owner deploys a build without it.",
+      "consequence": "The latency and R12.2 network evidence come from an artifact other than the shipped one. The build flag also adds a second build configuration that the 14 tasks do not cover.",
+      "fix": "Drop the build flag. The probe is in-memory and inert without `?probe=1`, so ship one build. Add a privacy spec that runs against the deployed-style preview, and record that choice in ADR-007."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md Shared build contract, ADR-006 Consequences, infra/README.md",
+      "evidence": "STACK: \"A host that cannot use Node 26 requires coordinator agreement before changing Node or choosing prebuilt upload.\" and \"**UNKNOWN:** Fresh workspace import, Vite build and Vercel install have yet to be exercised.\" infra/README.md: \"Vercel project root directory: `apps/web`; build `npm run build`; output `dist`.\"",
+      "trigger": "Task 1.1 sets `engines` to Node 26, and Vercel does not offer Node 26 or rejects the engines range. Alternatively the `@vj/dsp` source entry fails and the `dist` fallback is needed, but the Vercel build command in `apps/web` never builds the package first.",
+      "consequence": "The first public deploy fails late (day 2 or 3) on the only hosting path allowed (no AWS). Mic over HTTPS cannot be demonstrated, and the 'public Vercel demo' risk lands near the deadline.",
+      "fix": "Add a day-1 checkpoint to Task 1 that records which Node versions Vercel supports. If Node 26 is unsupported, set `engines` to a range Vercel accepts (for example `>=24`) while keeping Node 26 locally. Update the infra build command so it works with the `dist` fallback."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md §6 'Fixture privacy/redistribution' row; tasks.md 2.2; .gitignore; tools/harness/README.md",
+      "evidence": "STACK: \"Keep owner audio and labels local by default.\" tasks.md 2.2: \"commits `m01_cal.wav` and `m01_cal.mfcc.json`\" (a copy of a Hillenbrand file). `.gitignore` ignores `spikes/vj/testkit/` but has no entry for `tools/harness/fixtures/owner/` or `tools/harness/fixtures/proxy/`. README: \"Hillenbrand WAVs are not redistributed — licence unknown\".",
+      "trigger": "The owner records takes into `tools/harness/fixtures/owner/`, or `make-proxy.mjs` writes Hillenbrand-derived WAVs into `fixtures/proxy/`, and the human owner then runs `git add .`.",
+      "consequence": "Voice recordings of the owner, or WAVs from a source with unknown licence, end up in a public repo. That breaks the stack's own 'local by default' rule. The committed parity WAV in 2.2 contradicts the README.",
+      "fix": "Add `tools/harness/fixtures/owner/` and `tools/harness/fixtures/proxy/` to `.gitignore` (Coordinator). Make the parity fixture generated PCM, not a copy of Hillenbrand, as STACK §6 suggests, and put that change in the same spec-debate note."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md §1 (Capture timing and scheduling, Stall bullets), §2 Fixture contract, §3 Setup and dwell, §4 Dependency budget",
+      "evidence": "STACK: \"Exact policies for discontinuities, age and calibration invalidation need the coordinator to accept them in the design.\" It also proposes `connect-src 'none'`, a session token, a bounded probe where \"overflow as a failed measurement\", `@types/node` and `erasableSyntaxOnly`. tasks.md 1.3 specifies only a CSP \"that allows same-origin plus `blob:`\".",
+      "trigger": "Agents implement tasks 7 to 13 against both STACK and the frozen spec within about 3 days.",
+      "consequence": "The deltas are scattered across sections and none is marked P0 or P1. Interface changes (sample-continuity or discontinuity fields, a receipt time, the CSP string) cannot be absorbed in Task 1's typed stubs unless design.md changes first, which design.md requires. Stale-block rejection, invalid-interval reporting, coverage reporting, two test classes and deployed-session verification add work that the 14 tasks do not carry.",
+      "fix": "Add one 'Required spec deltas' table to STACK, with columns id, source section, affected design contract, priority P0/P1 and the cut rule. Move stale-block, discontinuity and overflow handling to P1 unless a measurement shows they are needed. Send the P0 rows to `vj-spec` before wave 0."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md §5 'Checks and format'; .kiro/steering/tech.md",
+      "evidence": "STACK: \"Use strict `tsc` for implicit type errors and the scoped review for explicit `any`, dependency boundaries and failure handling.\" tech.md: \"TypeScript (strict, no `any`)\".",
+      "trigger": "An implementer writes `: any` or `as any`. `tsc --strict` accepts it, and the only check is the Haiku review, which can miss it or return malformed JSON (gate.sh then records verdict 'error').",
+      "consequence": "A hard steering rule depends on a probabilistic reviewer. The quote/format conventions in STACK §5 (single quotes, trailing commas) have no enforcement either, so parallel agents will drift.",
+      "fix": "Add a deterministic gate step, a `grep -rnE '(:|as|<)\\s*any\\b' packages/*/src apps/*/src` check that is scoped to the task's paths and needs no new dependency. Drop the style rules or state that they are advisory."
+    },
+    {
+      "severity": "concern",
+      "location": "STACK.md §1 latency paragraph ('queueMs = (contextTimeAtReceiptSec − ...)'); design.md 'Latency definition'",
+      "evidence": "STACK: \"`queueMs = (contextTimeAtReceiptSec − (closingBlockStartSec + (j + 1)/16000)) × 1000`\". The same paragraph says \"A suspended or inconsistent clock invalidates the affected measurement.\" It sets no rule for values below zero or for quantisation.",
+      "trigger": "`audioContext.currentTime` advances in render-quantum steps. At receipt it can lag the block's last sample time, which gives a small negative or zero `queueMs`.",
+      "consequence": "Per-frame totals are biased by up to one block (8 ms of the 25 ms headroom), and a negative component can pass as valid. The 'invalid interval' rule does not say what counts as invalid.",
+      "fix": "Specify that `queueMs < 0` is clamped to 0 and counted in the coverage report, and that the harness reports the quantisation bound. Include an assertion on the clamp rate in the latency spec."
+    },
+    {
+      "severity": "nit",
+      "location": "STACK.md §2 'Decision matrix'; §4 'Toolchain and external test artifact'",
+      "evidence": "The matrix gives integer scores 1 to 5 for about 35 options, and states \"All numeric scores are **HYPOTHESIS**\". The toolchain row says \"Observed here: Node 26.13.1 and npm 12.2.3\" with no file or command cited.",
+      "trigger": "A reader or judge looks for the basis of the scores or the toolchain versions.",
+      "consequence": "Scores and observed versions without a source conflict with evidence.md ('Every number ... cites its source'). The matrix adds length without changing any recommendation.",
+      "fix": "Remove the numeric scores and keep the one-line rationale per option. Cite a `node -v` run saved under `docs/evidence/` for the toolchain versions."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Vocal Joystick Web — concept prototypes</title>
+<link rel="stylesheet" href="../design-system/components.css">
+<style>
+  main { max-width: 900px; margin: 0 auto; padding: var(--vj-space-6) var(--vj-space-4); }
+  ul { list-style: none; padding: 0; display: grid; gap: var(--vj-space-4); }
+  li a { display: block; min-height: var(--vj-target-min); padding: var(--vj-space-4); border: var(--vj-border-w) solid var(--vj-border); border-radius: var(--vj-radius-md); background: var(--vj-surface); color: var(--vj-text); text-decoration: none; }
+  li a:hover { border-color: var(--vj-accent); }
+  li a strong { display: block; font-size: var(--vj-text-md); color: var(--vj-accent); }
+</style>
+</head>
+<body>
+<div class="vj-sim-banner" role="note"><strong>SIMULATED INPUT</strong><span>All prototypes fake the microphone with keys 1–4 (sounds), Shift (louder), 0 (audio stall). No network, no microphone.</span></div>
+<main>
+  <h1>Vocal Joystick Web — clickable concept prototypes</h1>
+  <p class="vj-muted">Phase C clarification artefacts. Design system: <a href="../design-system/DESIGN-SYSTEM.md">DESIGN-SYSTEM.md</a> · notes: <a href="NOTES.md">NOTES.md</a>.</p>
+  <ul>
+    <li><a href="voicedraw-fitts/index.html"><strong>C1 · VoiceDraw &amp; Fitts Lab</strong>Calibrate → draw by voice with Draw/Move, Freeze, Undo, Clear, Export → 12-trial dwell Fitts block with bits/s.</a></li>
+    <li><a href="vocaldeck/index.html"><strong>C2 · VocalDeck</strong>Calibrate → pan/zoom a local wiring schematic under a fixed reticle with Crawl/Fast-Pan loudness gears, drop pins → review and export pins.</a></li>
+    <li><a href="vocalhaunt/index.html"><strong>C3 · VocalHaunt</strong>Calibrate + 360° glide compass → steer a lantern past ghosts with posterior-blended vowel glides, pause in safe alcoves → run summary.</a></li>
+  </ul>
+</main>
+</body>
+</html>

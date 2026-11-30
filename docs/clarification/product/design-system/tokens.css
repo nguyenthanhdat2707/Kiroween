@@ -1,0 +1,127 @@
+/* Vocal Joystick Web — design tokens ("Lantern" system, v0.1, 2026-11-29)
+ * Static CSS custom properties. No external fonts, no CDN, no build step.
+ * Contrast ratios in comments are WCAG 2.x ratios measured against --vj-bg (#0B0A12)
+ * with a script (see DESIGN-SYSTEM.md §4). Every text pair >= 4.5:1; every UI boundary >= 3:1.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ---------- Primitive palette ---------- */
+  --p-night-950: #0B0A12;   /* page background */
+  --p-night-900: #16141F;   /* surface 1 */
+  --p-night-800: #221F2E;   /* surface 2 (raised) */
+  --p-night-600: #6E6884;   /* borders: 3.73 bg / 3.05 s2 */
+  --p-bone-50:   #F4F1EA;   /* text: 17.46 */
+  --p-bone-300:  #BDB7CC;   /* muted text: 10.14 */
+  --p-ash-400:   #A39DB5;   /* "off/closed" state: 7.55 */
+  --p-pumpkin-400: #FF8A3D; /* accent: 8.40 */
+  --p-pumpkin-ink: #1A0E05; /* text on accent: 8.08 */
+  --p-candle-300: #FFD166;  /* focus ring: 13.66 */
+  --p-moss-300:  #5EE6A8;   /* open / ok: 12.53 */
+  --p-amber-300: #FFC24B;   /* warning: 12.26 */
+  --p-blood-300: #FF7A7A;   /* error / stop: 7.80 */
+
+  /* Sound-class hues: NEVER used alone — always paired with arrow glyph + sound label */
+  --p-class-up:    #8FB8FF; /* 9.82 */
+  --p-class-down:  #FFB86B; /* 11.55 */
+  --p-class-left:  #C9A8FF; /* 9.87 */
+  --p-class-right: #6FE3D0; /* 12.73 */
+
+  /* ---------- Semantic tokens ---------- */
+  --vj-bg: var(--p-night-950);
+  --vj-surface: var(--p-night-900);
+  --vj-surface-raised: var(--p-night-800);
+  --vj-border: var(--p-night-600);
+  --vj-text: var(--p-bone-50);
+  --vj-text-muted: var(--p-bone-300);
+  --vj-accent: var(--p-pumpkin-400);
+  --vj-on-accent: var(--p-pumpkin-ink);
+  --vj-focus: var(--p-candle-300);
+
+  --vj-state-open: var(--p-moss-300);
+  --vj-state-closed: var(--p-ash-400);
+  --vj-state-warn: var(--p-amber-300);
+  --vj-state-error: var(--p-blood-300);
+  --vj-mic-live: var(--p-blood-300);   /* paired with "MIC LIVE" text + filled dot */
+  --vj-simulated: var(--p-amber-300);  /* SIMULATED INPUT banner */
+
+  --vj-class-0: var(--p-class-up);
+  --vj-class-1: var(--p-class-down);
+  --vj-class-2: var(--p-class-left);
+  --vj-class-3: var(--p-class-right);
+
+  /* ---------- Typography (system stacks only) ---------- */
+  --vj-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --vj-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+  --vj-text-xs: 0.875rem;  /* 14px — legal/footnotes only */
+  --vj-text-sm: 1rem;      /* 16px — minimum body */
+  --vj-text-md: 1.125rem;  /* 18px — HUD readouts, control labels */
+  --vj-text-lg: 1.5rem;    /* 24px — screen titles, class readout */
+  --vj-text-xl: 2rem;      /* 32px — hero numbers (bits/s, countdown) */
+  --vj-weight-regular: 400;
+  --vj-weight-bold: 700;
+  --vj-leading: 1.5;
+  --vj-leading-tight: 1.2;
+
+  /* ---------- Spacing (8px rhythm, spacious) ---------- */
+  --vj-space-1: 4px;
+  --vj-space-2: 8px;
+  --vj-space-3: 12px;
+  --vj-space-4: 16px;
+  --vj-space-5: 24px;
+  --vj-space-6: 32px;
+  --vj-space-7: 48px;
+
+  /* ---------- Targets ---------- */
+  --vj-target-min: 72px;     /* dwell target floor (>= 70px spec) */
+  --vj-target-lg: 96px;      /* game/pause tiles (C3 asks >= 90px) */
+  --vj-target-gap: 16px;     /* gap between dwell targets: avoids accidental neighbour dwell */
+  --vj-pointer-target: 44px; /* ordinary pointer/keyboard controls before mic start */
+
+  /* ---------- Shape ---------- */
+  --vj-radius-sm: 6px;
+  --vj-radius-md: 12px;
+  --vj-radius-pill: 999px;
+  --vj-border-w: 2px;
+  --vj-focus-w: 3px;
+  --vj-focus-offset: 3px;
+
+  /* ---------- Dwell ring ---------- */
+  --vj-dwell-ms: 600;          /* unitless, read by JS */
+  --vj-dwell-ring-w: 6px;
+  --vj-dwell-ring-color: var(--vj-accent);
+  --vj-dwell-track-color: var(--vj-border);
+
+  /* ---------- Motion ---------- */
+  --vj-dur-instant: 0ms;
+  --vj-dur-fast: 120ms;   /* state flips (gate, class pill) */
+  --vj-dur-base: 200ms;   /* panel/screen swaps */
+  --vj-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --vj-decor-motion: 1;   /* 0 under reduced motion; JS reads it for particles/flicker */
+
+  /* ---------- Elevation (dark UI: borders over shadows) ---------- */
+  --vj-shadow-raised: 0 0 0 1px var(--vj-border), 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vj-dur-fast: 0ms;
+    --vj-dur-base: 0ms;
+    --vj-decor-motion: 0;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --vj-border: var(--p-bone-300);
+    --vj-text-muted: var(--p-bone-50);
+    --vj-focus-w: 4px;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --vj-dwell-ring-color: Highlight;
+    --vj-dwell-track-color: CanvasText;
+  }
+}

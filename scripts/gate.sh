@@ -43,7 +43,9 @@ fi
 TOUCHES_WEB=$(python3 -c "import json,sys;print(1 if json.load(open(sys.argv[1])).get('touches_web') else 0)" "$RAW/scope.json")
 
 if [ -d node_modules ]; then
-  run_step typecheck 1 npm run --silent typecheck
+  # typecheck only the workspaces the task touches (parallel workers may leave other packages mid-edit)
+  WS=$(python3 -c "import json,sys,re;d=json.load(open(sys.argv[1]));m={'packages/vj-contracts':'@vj/contracts','packages/vj-dsp':'@vj/dsp','packages/vj-vision':'@vj/vision','packages/vj-fusion':'@vj/fusion','apps/web':'@vj/web'};ws=sorted({v for f in d['changed']+d['owns'] for k,v in m.items() if f.startswith(k)});print(' '.join('-w '+w for w in ws))" "$RAW/scope.json")
+  if [ -n "$WS" ]; then run_step typecheck 1 npm run --silent typecheck $WS; else run_step typecheck 1 npm run --silent typecheck; fi
   if [ -n "$TEST_PATHS" ]; then run_step unit_property 1 npx vitest run $TEST_PATHS
   else run_step unit_property 1 npm test --silent; fi
   if [ "$TOUCHES_WEB" = 1 ] && [ -f apps/web/e2e/playwright.config.ts ]; then run_step browser_harness 1 npx playwright test -c apps/web/e2e/playwright.config.ts --reporter=line

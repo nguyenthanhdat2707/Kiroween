@@ -64,7 +64,7 @@ def changed_files(base):
     # With --base: judge only the committed range base..HEAD (parallel workers may have
     # uncommitted files of other tasks in the same tree). Without: working tree + untracked.
     if base:
-        out = subprocess.run(["git", "diff", "--name-only", base, "HEAD"], capture_output=True, text=True).stdout
+        out = subprocess.run(["git", "diff", "--name-only", base, os.environ.get("GATE_HEAD", "HEAD")], capture_output=True, text=True).stdout
         return sorted(set(out.split()))
     files = set(subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True, text=True).stdout.split())
     files |= set(subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], capture_output=True, text=True).stdout.split())

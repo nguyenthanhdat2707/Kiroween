@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture_Recorder: landmarker results</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>body { font: 16px/1.4 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; } label { display: block; margin: .5rem 0; } input { font: inherit; width: 100%; }</style>
+</head>
+<body>
+  <h1>Landmarker results recorder</h1>
+  <p>Runs the vendored Face Landmarker over every frame of a local cleared-face <code>.y4m</code> (640x480, 4:2:0)
+     and saves the results as JSON (schema in <code>apps/web/e2e/fixtures/README.md</code>). The file is read locally; nothing is uploaded.
+     Open this page as <code>/landmarker.html?module=...&amp;wasm=...&amp;model=...</code>. Defaults assume the vendor layout below and are unverified until task 6.5 exists.</p>
+  <label>y4m file <input id="file" type="file" accept=".y4m"></label>
+  <button id="run" type="button">Record results</button>
+  <p id="status" role="status"></p>
+  <p id="out"></p>
+  <script type="module" src="landmarker.js"></script>
+</body>
+</html>

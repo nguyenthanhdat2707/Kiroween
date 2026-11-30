@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "vj-task-tests-on-subagent-stop",
+      "description": "After a Kiro sub-agent (e.g. spec-task-execution) stops, run unit/property tests and log the result to docs/evidence/kiro-ledger.jsonl.",
+      "trigger": "SubagentStop",
+      "action": { "type": "command", "command": "bash scripts/hooks/subagent-stop.sh" },
+      "timeout": 300
+    }
+  ]
+}

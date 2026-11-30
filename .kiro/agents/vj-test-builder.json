@@ -1,0 +1,91 @@
+{
+  "name": "vj-test-builder",
+  "description": "Owns property tests, unit tests, Playwright fake-mic harness and Fitts scorer",
+  "model": "claude-sonnet-5.5",
+  "prompt": "You implement ONLY test-owned tasks from .kiro/specs/*/tasks.md: property tests (fast-check, fixed seeds), unit tests, Playwright fake-mic harness, Fitts scorer, fixtures. Each test names the requirement/property it validates. You never edit implementation files under packages/*/src or apps/web/src; if implementation is missing, write the test against the interface in design.md and report it as expected-failing. Run tests with the allowed commands and report honestly; never mark a task complete unless its tests ran.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://AGENTS.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/**"
+        ],
+        "exclude": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/packages/*/test/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/apps/web/e2e/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/tools/harness/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/tests/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/packages/*/test/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/apps/web/e2e/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/tools/harness/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/tests/**",
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test",
+          "npm test *",
+          "npm run test*",
+          "npm run typecheck*",
+          "npx vitest *",
+          "npx tsc *",
+          "npx playwright test *",
+          "git status",
+          "git diff *",
+          "scripts/gate.sh *",
+          "bash scripts/gate.sh *"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
+}

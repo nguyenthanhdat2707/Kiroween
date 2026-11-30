@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "vj-typecheck-on-save",
+      "description": "Typecheck after Kiro edits a TypeScript file (fires only for agent edits).",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": { "type": "command", "command": "bash scripts/hooks/typecheck.sh" },
+      "timeout": 90
+    }
+  ]
+}

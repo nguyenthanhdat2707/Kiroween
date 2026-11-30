@@ -1,9 +1,10 @@
 # .kiro
 
-Kiro workspace configuration for this project (required at the repo root by the Kiroween 2026 rules).
+Kiro workspace configuration (required at the repo root by the Kiroween 2026 rules).
 
-- `steering/` — project context and conventions Kiro follows
-- `specs/` — requirements, design and task specs for features
-- `hooks/` — agent hooks triggered by IDE events
+- `steering/` — shared project context (also referenced by the root `AGENTS.md` for non-Kiro agents)
+- `specs/` — requirements / design / tasks, owned by the `vj-spec` agent
+- `hooks/` — event hooks (CLI v3 trigger names verified in spike A: `PostFileSave`, `SubagentStop`, `Stop`, `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`)
+- `agents/` — `vj-*` build agents; `research-*`, `kindle-*`, `verifier-*` etc. are kept from the research phase
 
-Populated as the build starts. Do not add this directory to `.gitignore`.
+How Kiro is used in this project, with evidence: `docs/kiro-usage.md`.

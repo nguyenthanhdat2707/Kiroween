@@ -35,6 +35,9 @@ const MANIFEST: readonly ManifestGroup[] = [
     values: {
       ENERGY_OPEN_DB: 8, ENERGY_HOLD_DB: 5, YIN_OPEN: 0.82, YIN_HOLD: 0.72, ONSET_HOPS: 2, END_CONFIRM_HOPS: 6,
       BURST_MIN_HOPS: 12, BURST_MAX_HOPS: 40, VOICED_FRAC_MIN: 0.6, PRE_SILENCE_MS: 300,
+      // Day-1 absolute median flatness veto (250-3500 Hz); DECISION-dsp-day1.md item 3, tasks.md manifest gate line.
+      // Removed by task 12.2 (then drop it here and add it back to REMOVED).
+      SFM_VETO: 0.5,
     },
   },
   {
@@ -132,8 +135,9 @@ const RANGES: Readonly<Record<string, readonly [number, number]>> = {
   ONE_EURO_BETA: [0, 0.2], LEASH_PX: [0, 10], MAGNET_PX: [0, 24],
 };
 
-// Manifest "Removed" line: replaced by 12.1 / 12.2.
-const REMOVED = ['ENERGY_HYST_DB', 'BURST_STUCK_MS', 'SFM_VETO'];
+// Manifest "Removed" line: ENERGY_HYST_DB (= open - hold) and BURST_STUCK_MS (replaced by 12.1).
+// SFM_VETO stays for Day 1 (DECISION-dsp-day1.md item 3) and is removed by 12.2, so it is not listed here.
+const REMOVED = ['ENERGY_HYST_DB', 'BURST_STUCK_MS'];
 const ALL_STEPS = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'R', 'V4', 'fixed'];
 
 const MANIFEST_FLAT: Readonly<Record<string, Scalar>> = Object.assign({}, ...MANIFEST.map((g) => g.values)) as Record<string, Scalar>;
@@ -223,9 +227,10 @@ describe('constants module equals the tasks.md manifest (Validates: R6.3, R14.10
     expect(Object.keys(steps).some((k) => k.startsWith('STAGE_MIN')), 'STAGE_MIN has no step').toBe(true);
   });
 
-  it('removed constants are gone (ENERGY_HYST_DB, BURST_STUCK_MS, SFM_VETO)', () => {
+  it('removed constants are gone (ENERGY_HYST_DB, BURST_STUCK_MS); SFM_VETO is a Day-1 constant', () => {
     const flat = constants();
     expect(REMOVED.filter((n) => flat.has(n))).toEqual([]);
+    expect(flat.get('SFM_VETO')).toBe(0.5);
   });
 
   it('declares no constant outside the manifest except derived ring capacities', () => {

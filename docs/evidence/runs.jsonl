@@ -50,3 +50,4 @@
 {"label": "v4-T7 claude-sonnet-5.5 v4-tests-new", "agent": "vj-test-builder", "model": "", "prompt": "docs/build/prompts/.md", "start": "2026-12-01T01:17:42+07:00", "end": "2026-12-01T01:17:42+07:00", "exit": 2, "tool": "kiro-cli"}
 {"label": "v4-T6", "agent": "vj-test-builder", "model": "claude-haiku-5.5", "prompt": "docs/build/prompts/v4-tests-update.md", "start": "2026-12-01T01:17:55+07:00", "end": "2026-12-01T01:24:57+07:00", "exit": 0, "tool": "kiro-cli"}
 {"label": "v4-T7", "agent": "vj-test-builder", "model": "claude-sonnet-5.5", "prompt": "docs/build/prompts/v4-tests-new.md", "start": "2026-12-01T01:17:57+07:00", "end": "2026-12-01T01:27:23+07:00", "exit": 0, "tool": "kiro-cli"}
+{"label": "v4-T8", "agent": "vj-test-builder", "model": "claude-haiku-5.5", "prompt": "docs/build/prompts/v4-tests-fix2.md", "start": "2026-12-01T01:28:06+07:00", "end": "2026-12-01T01:30:14+07:00", "exit": 0, "tool": "kiro-cli"}

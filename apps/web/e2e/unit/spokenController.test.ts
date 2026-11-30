@@ -233,25 +233,28 @@ describe('spoken controller: pointer history (R22.7)', () => {
 // ---- recogniser gain (debate v4 decision 3) ---------------------------------------------------------
 
 describe('spoken controller: recogniser gain (debate v4 decision 3)', () => {
-  // Validates: docs/spec-debate/v4 decision 3 (blocks fed scaled, ≤ 8×, clipped to [-1, 1], once loud speech is seen).
-  it('after loud speech, the engine receives the block scaled up and clipped to [-1, 1]', () => {
+  // Validates: docs/spec-debate/v4 decision 3 (gain starts once speech is heard, raises speech quieter than about
+  // −22 dBFS RMS, at most ×8, clipped to [-1, 1]).
+  it('after quiet speech, the engine receives the block scaled up and clipped to [-1, 1]', () => {
     const { engine, ctrl } = harness();
     ctrl.setEnabled(true);
-    ctrl.pushAudio(loudBlock(1000, 160)); // constant 0.5 (about −6 dBFS); gain ≈ 2.2 so 0.5 · gain clips at 1
-    expect(engine.fed).toHaveLength(1);
-    const sent = engine.fed[0]!;
+    for (let i = 0; i < 5; i++) {
+      ctrl.pushAudio({ generation: 1, firstSample: 0, pcm: new Float32Array(160).fill(0.001), receivedMs: ms(1000 + i * 10) });
+    }
+    // Constant 0.03 (about −30 dBFS RMS): quieter than −22 dBFS, so the gain applies and the values rise above 0.03.
+    const speech = new Float32Array(160).fill(0.03);
+    ctrl.pushAudio({ generation: 1, firstSample: 0, pcm: speech, receivedMs: ms(1060) });
+    expect(engine.fed).toHaveLength(6);
+    const sent = engine.fed[5]!;
     expect(sent.length).toBe(160);
     for (const v of sent) {
-      expect(v).toBeGreaterThan(0.5);
+      expect(v).toBeGreaterThan(0.03);
       expect(v).toBeLessThanOrEqual(1);
     }
-    expect(sent[0]).toBe(1);
   });
 
-  // Validates: docs/spec-debate/v4 decision 3 (quiet-only input is fed unscaled).
-  // IMPLEMENTATION?: audio/spoken.ts starts with speechDb = −30 and applies the gain from the first block, so a quiet
-  // block (constant 0.001, about −60 dBFS, below the noise floor + 8 dB) reaches the engine at ≈ 0.0025, not 0.001.
-  it('IMPLEMENTATION? quiet-only input is fed to the engine unscaled', () => {
+  // Validates: docs/spec-debate/v4 decision 3 (gain starts only after speech is heard, so quiet-only input is fed unscaled).
+  it('quiet-only input is fed to the engine unscaled', () => {
     const { engine, ctrl } = harness();
     ctrl.setEnabled(true);
     const quiet = new Float32Array(160).fill(0.001);

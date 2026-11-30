@@ -327,11 +327,10 @@ describe('freehand: "vẽ tự do", stroke-point, "xong", "hủy"', () => {
     expect(feedbackOf(r).at(-1)!.tone).toBe('bad');
   });
 
-  it('P-free-short: "xong" never commits a stroke with fewer than 3 points, whatever was appended', () => {
-    // IMPLEMENTATION? Spec text "< 3 points refuses" is ambiguous about the final point. src (operations.ts placeOnCanvas)
-    // counts the final point, so start + ONE appended point + "xong" commits points = [a, q, q] (a 2-point line with a
-    // duplicated end). Counterexample: say('vẽ tự do', p); stroke(p + 20 px); say('xong') -> 1 Free op. The k >= 1 branch below
-    // records the current behaviour (one op); change it if the spec decides that a 2-point path must be refused.
+  it('P-free-short: "xong" refuses a stroke with fewer than 3 points and commits one with 3 or more', () => {
+    // The lift point is appended only when it differs from the last recorded point. "xong" is sent here without a point,
+    // so the recorded path is the start point plus k appended points. k = 0 or 1 gives 1 or 2 points: refused, stroke open.
+    // k >= 2 gives 3 or more points: one Free operation.
     fc.assert(fc.property(fc.integer({ min: 0, max: 5 }), (k) => {
       const r = live();
       const p = inCanvas(r, 300, 200);
@@ -339,7 +338,7 @@ describe('freehand: "vẽ tự do", stroke-point, "xong", "hủy"', () => {
       for (let i = 1; i <= k; i++) stroke(r, { x: p.x + 20 * i, y: p.y });
       say(r, 'xong', null);
       for (const op of opsOf(r)) expect(op.points!.length).toBeGreaterThanOrEqual(3);
-      if (k === 0) {
+      if (k < 2) {
         expect(opsOf(r)).toHaveLength(0);
         expect(phaseOf(r).kind).toBe('Preview');
         expect(feedbackOf(r).at(-1)!.tone).toBe('bad');

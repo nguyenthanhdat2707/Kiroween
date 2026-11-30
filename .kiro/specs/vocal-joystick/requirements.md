@@ -209,9 +209,10 @@ Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/DES
 6. WHILE the Menu is open in Preview, THE VoiceDraw SHALL keep A and freeze the preview. A colour or width cell SHALL keep A, and a Tool cell SHALL discard A.
 7. IF the cursor is outside the canvas in Preview, THEN THE VoiceDraw SHALL accept no point B and keep A until the cursor returns or the preview is cancelled.
 8. WHEN Undo occurs, THE VoiceDraw SHALL remove the most recent Operation, leave the canvas unchanged if none exists, and FOR ALL n committed Operations followed by n Undos SHALL show the blank canvas (undo property).
-9. WHEN a colour or width is applied, THE Voice_Studio SHALL use it only for Operations committed afterwards and show colour name and width as text. THE Voice_Studio SHALL offer four preset colours and two preset widths and no free entry.
+9. WHEN a colour or width is applied, THE Voice_Studio SHALL use it only for Operations committed afterwards and show colour name and width as text. THE Web_App SHALL offer eight preset colours (Pumpkin `#EA580C`, Violet `#7C3AED`, Green `#16A34A`, Ink `#1B1B1F`, Red `#DC2626`, Blue `#2563EB`, Yellow `#CA8A04`, Pink `#DB2777`) and two preset widths, each with a text name, and no free entry.
 10. WHEN Export PNG is applied, THE VoiceDraw SHALL create a PNG in the browser from the committed Operations without cursor, preview, Menu, HUD or Tuning_Panel, show "Saved <filename>" for at least 3 s, and the decoded pixels SHALL equal the canvas pixels (round-trip property).
 11. IF a Command or control cannot apply in the current Phase, THEN THE Voice_Studio SHALL leave the drawing unchanged and show the reason as text.
+12. THE Draw model SHALL support a Rect Operation whose points A and B are opposite corners; Rect is created by spoken commands (R22) and by the two-point tool armed by a spoken shape without size.
 
 ### Requirement 10: Voice-Rest mode
 
@@ -222,7 +223,7 @@ Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/DES
 #### Acceptance Criteria
 
 1. THE Web_App SHALL offer a visible Input_Mode control, keep exactly one mode active and show it as text.
-2. WHILE the Input_Mode is Voice_Rest, THE Web_App SHALL ignore voice Command_Candidates and use the microphone only as a local veto, and WHILE it is Voice, THE Web_App SHALL ignore Jaw_Gestures.
+2. WHILE the Input_Mode is Voice_Rest, THE Web_App SHALL ignore voice Command_Candidates and use the microphone only as a local veto, and WHILE it is Voice, THE Web_App SHALL ignore Jaw_Gestures. WHILE the Input_Mode is Voice_Rest, THE Web_App SHALL not act on ASR results.
 3. WHEN the user first selects Voice_Rest, THE Calibration_Wizard SHALL record three comfortable mouth openings and store the jawOpen Comfortable_Amplitude, with Arm_Fraction 50% and Reset_Fraction 25% (initial), and WHILE this recording is missing, THE Web_App SHALL emit no mouth Command_Event.
 4. WHEN a Jaw_Gesture completes (above the arm level for 250–600 ms, then below the reset level for at least 100 ms), THE Web_App SHALL emit one PLACE Command_Event with source mouth and onset at the arm crossing.
 5. IF a voiced sound occurs from Veto_Lead_Ms (300, initial) before the onset until the closing, or the face is lost, or the head leaves the Work_Zone, or an opening exceeds 600 ms, THEN THE Web_App SHALL cancel the candidate, and an over-long opening SHALL stay rejected until the next closing.
@@ -280,7 +281,7 @@ Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/DES
 9. WHEN the Recentre cell is applied, THE Web_App SHALL take a new Neutral_Pose after the user looks at the screen centre for 1 s.
 10. THE Head_Pointer SHALL be a pure function of the Head_Sample history testable under Node by replaying Head_Sample JSON, and THE Web_App SHALL display yaw, pitch and faceFound as text.
 11. WHEN Owner_Test T1 runs a 60 s steady window with camera and microphone live, THE Web_App SHALL produce at least 24 camera results/s and 98 audio Frames/s, a p95 video inference of at most 25 ms and at most 3 stalls over 50 ms (proposed).
-12. THE Head_Pointer SHALL start at the first filtered target and move the displayed position only when the filtered target is more than Leash_Px (4 px, initial) away, then along the line toward it until the distance equals Leash_Px, and FOR ALL histories the distance between the displayed position and the filtered target SHALL not exceed Leash_Px after each update (leash property).
+12. THE Head_Pointer SHALL start at the first filtered target and move the displayed position only when the filtered target is more than Leash_Px (4 px, initial) away, then along the line toward it until the distance equals Leash_Px, and FOR ALL histories the distance between the displayed position and the filtered target SHALL not exceed Leash_Px after each update (leash property). WHILE the Head_Pointer is Settled (R23), the displayed position SHALL stay frozen and the leash property applies only while Moving.
 13. IF the distance between the landmarks 33 and 263 is below Min_Iod_Px (36 px at 640 × 480, initial), THEN THE Head_Tracker SHALL report faceFound false for that result.
 14. WHILE no Head_Sample with faceFound has arrived since the streams started, THE Web_App SHALL lock all Command sources and display "waiting for face" as text.
 
@@ -323,7 +324,7 @@ Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/DES
 
 #### Acceptance Criteria
 
-1. THE Web_App SHALL serve the Vision_Runtime wasm and model from its own origin, pin `@mediapipe/tasks-vision` to one exact version and add no other runtime dependency.
+1. THE Web_App SHALL serve the Vision_Runtime wasm and model from its own origin, pin `@mediapipe/tasks-vision` to one exact version and add no other runtime dependency except `vosk-browser` 0.0.8 (Apache-2.0) and the Vosk Vietnamese model `vosk-model-small-vn-0.4` (Apache-2.0), both self-hosted under `/vendor/vosk/` and fetched only from the app's own origin (R22.8).
 2. THE Web_App SHALL ship the Vision_Runtime with its usage logger removed by a documented local patch, and a static check on the production bundle SHALL fail when `odml.pa.googleapis.com` or any other non-same-origin URL appears in the Vision_Runtime output.
 3. THE Web_App SHALL enforce the Content-Security-Policy directives `connect-src 'self' blob:` and `script-src 'self' 'wasm-unsafe-eval'`, and a test SHALL assert them on the served production build.
 4. WHEN a Playwright test runs the production build (`vite preview`) in Chromium with the fake-device flags of `tech.md`, keeps camera and microphone live for at least 60 s of steady operation, then activates Stop Camera and Mic and closes the page, THE test SHALL record zero requests to a non-same-origin host and zero requests carrying audio samples, MFCC_Vectors, frames, landmarks, Head_Samples, classes, Profile data, drawings, tuning values or logs, and SHALL report CSP violations and failed requests separately.
@@ -404,6 +405,52 @@ Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/DES
 3. IF a schema version 3 Profile has a Command with fewer than ENROLL_MIN_CONSISTENT Templates, a Template with a vector length other than 12 or a non-finite value, an empty or duplicate Chosen_Word, or a verified flag that is not boolean, THEN THE Profile parser SHALL return a typed error naming the field, and THE Web_App SHALL handle it as R1.11 states.
 4. WHEN the Profile parser reads a schema version 2 Profile, THE Web_App SHALL load it without change as a Gaussian_Fallback Profile and SHALL not rewrite it in the stored form until the user completes a new calibration.
 5. THE Profile_Store SHALL keep the serialization of the Profile free of audio samples and camera data, and THE delete-profile control of R1.12 SHALL remove Chosen_Words and Templates with the rest of the Profile.
+
+### Requirement 22: Spoken parameterised commands (Words mode)
+
+**User Story:** As a user who cannot use my hands, I want to say short Vietnamese commands such as "hình vuông bốn phân" so that a shape of that size appears where I am pointing, without placing a second point.
+
+**Priority:** P0
+
+#### Acceptance Criteria
+
+1. THE Words_Mode SHALL run a local ASR restricted to the closed vocabulary `VOICE_VOCABULARY` plus `[unk]`, and SHALL be mutually exclusive with voice Burst commands: WHILE Words_Mode is enabled, voice Burst Command_Events SHALL not act.
+2. THE pipeline SHALL be layered: ASR text → `parseVoiceCommand` (pure, rule based, no execution) → `sizedShape` / colour validation → the session reducer `spoken` event, which applies changes only through the same operations as toolbar actions. No model output SHALL execute an action directly.
+3. THE parser SHALL accept the grammar of debate §2.4 (shapes with optional sizes, Vietnamese numbers 0–999 with `phẩy`/`chấm` decimals and `rưỡi`, units cm/mm/px with cm as default, colours, undo/redo/cancel, place, hold/release) and SHALL refuse with exactly one reason from {empty, unknown, ambiguous, missing-dimension, bad-number}.
+4. WHEN a sized shape is recognised, THE Web_App SHALL create exactly one Operation centred at the Latched_Position (Tracking) or the held point (Held) with the current ink style, as one undo step.
+5. WHEN a shape is recognised without a size, THE Web_App SHALL enter Preview with A at the latched point; the next PLACE sets B (D-19).
+6. Document units: 1 cm = 96 / 2.54 CSS px (CSS absolute units); sizes below 0.2 cm or above the canvas diagonal, or a centre outside the canvas, SHALL be rejected with the limit shown as text. The UI SHALL label sizes "cm theo bản vẽ" (not physical screen size).
+7. THE Latched_Position of an utterance SHALL be the pointer position at the start time of its first recognised word minus Latch_Lead_Ms, from a pointer history of at least 5 s; live tracking SHALL not freeze during speech.
+8. Out-of-grammar or low-confidence speech (word confidence < 0.5 → `[unk]`) SHALL not act and SHALL not show an error (normal conversation stays silent); other refusals SHALL show what was heard and why, as text.
+9. THE ASR, its model and all audio SHALL stay in the browser (R12); the model loads from the app origin only.
+10. Anti-chatter (spike: grammar decoding maps ordinary speech onto command words with confidence up to 0.98): command heads SHALL be full phrases ("hình vuông", "màu đỏ"); "thôi", "bỏ", "đặt", "chấm", "trở lại" and bare "đường"/"vuông"/"tròn"/colour names SHALL not be commands; only [unk] and the prefix words vẽ, cho, tôi, một, cái, hãy, chọn, đổi, sang may precede the head; several command words in one utterance SHALL be refused silently.
+11. Fast path: Vosk's own endpoint fires 1.0–1.3 s after speech (measured, Chromium WASM). A complete command in the partial result SHALL act after Fast_Quiet_Ms (150 ms) of quiet for one word or Full_Quiet_Ms (350 ms) for more; a shape without size SHALL wait for the final result; the final result SHALL not act a second time.
+12. ASR audio SHALL be fed only in Voice Studio, availability live and Input_Mode Voice.
+13. Build: vendor files SHALL match `public/vendor/SHA256SUMS`; the model archive is built deterministically by `scripts/fetch-vosk.sh`.
+
+### Requirement 23: Adaptive settle (head pointer)
+
+**Priority:** P0
+
+#### Acceptance Criteria
+
+1. THE Head_Pointer SHALL enter Settled when the One Euro velocity magnitude stays below Settle_Speed_In (2 °/s) for Settle_Ms (150 ms), freezing the filtered pose; it SHALL leave Settled when the filtered pose moves more than max(Settle_Radius_Min 0.2°, Settle_Sigma_K 3 × σ) from the frozen pose or the speed exceeds Settle_Speed_Out (5 °/s), where σ² is an EWMA (α 0.02) of the raw − filtered residual learned only while slow (all initial, T3).
+1a. Entering Settled SHALL also require convergence: the EWMA (α 0.2) of the signed raw − filtered residual is at most max(0.03°, 0.5 σ), so the pointer never freezes while the One Euro filter still lags behind a large move.
+1b. Property budget: settle SHALL add at most 0.5 px of lag over the same filter without settle (Day-1 itself is ~3.5 px from the target 700 ms after a 10° move; that is One Euro lag, unchanged here).
+2. On leaving Settled the displayed position SHALL glide to the live target within Settle_Glide_Ms (120 ms).
+3. THE settle stage SHALL be a pure function of the Head_Sample history (R13.10) and SHALL be disabled when its params are absent.
+4. [Owner test T-head] key T SHALL record 60 s of raw Head_Samples to a local JSON download; final thresholds are set from this trace, not from synthetic data.
+
+### Requirement 24: Interaction arbitration
+
+**Priority:** P0
+
+#### Acceptance Criteria
+
+1. Input modes: Sounds (Burst commands, existing), Words (R22), Voice_Rest (R10); exactly one active.
+2. Priority: safety locks (face lost, Work_Zone exit) > cancel > other commands; at most one command per utterance; Command_Lockout_Ms applies after any command.
+3. Spoken shape, colour and undo SHALL work in Tracking and Held; in Rest, SafetyHold and Inactive they SHALL not act.
+4. Voice words for Rest/resume, clear-all and fine mode are out of scope for 2026-12-05.
 
 ## Owner Test Gates
 

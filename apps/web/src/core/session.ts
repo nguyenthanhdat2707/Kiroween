@@ -15,6 +15,8 @@ import {
 import { CONTROL, hitTest, layoutSnapshot, sameGeometry } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
 import type { CommandSource, Resolution } from './commandTable.ts';
+import { colourValue, sizedShape } from '../draw/model/voiceShapes.ts';
+import type { SpokenCommand } from '../model/index.ts';
 import {
   alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, openHistoryOp, recordDraw, redoOp,
   setHistoryNOp, undoOneOp, withStudio,
@@ -337,12 +339,93 @@ function command(mode: AppMode, e: CommandEvent, tMs: MonoMs): Transition {
   return { mode: consume(t.mode, e.id), effects: t.effects };
 }
 
+// ---- spoken commands (interaction v3 §2, §4) -------------------------------------------------------
+
+const REFUSAL_TEXT: Record<string, string> = {
+  empty: 'Không nghe rõ.',
+  unknown: 'Không phải lệnh — bỏ qua.',
+  ambiguous: 'Lệnh chưa rõ',
+  'missing-dimension': 'Thiếu kích thước',
+  'bad-number': 'Số chưa rõ.',
+};
+
+function feedback(mode: AppMode, text: string, tone: 'ok' | 'info' | 'bad'): Transition {
+  return { mode, effects: [{ type: 'voice-feedback', text, tone }] };
+}
+
+function withFeedback(t: Transition, text: string, tone: 'ok' | 'info' | 'bad'): Transition {
+  return { mode: t.mode, effects: [...t.effects, { type: 'voice-feedback', text, tone }] };
+}
+
+/**
+ * Validated execution of one parsed utterance through the same operations as the toolbar. The parser never acts;
+ * this function decides, using the latched position (Tracking) or the held point (Held). Every shape is one undo step.
+ */
+function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
+  if (mode.availability === 'stopped' || mode.screen !== 'Voice Studio') return same(mode);
+  if (mode.inputMode !== 'Voice') return same(mode); // Voice-Rest: ASR results never act (R10.2)
+  const heard = `“${c.text}”`;
+  if (!c.parse.ok) {
+    const base = REFUSAL_TEXT[c.parse.reason] ?? 'Không hiểu.';
+    return c.parse.reason === 'unknown' || c.parse.reason === 'empty'
+      ? same(mode) // normal conversation: stay silent, never act
+      : feedback(mode, `${heard}: ${base}${c.parse.detail ? ` (${c.parse.detail})` : ''}`, 'bad');
+  }
+  const intent = c.parse.intent;
+  const pointer = mode.pointer;
+  const live = pointer.kind === 'Tracking' || pointer.kind === 'Held';
+  const at = pointer.kind === 'Held' ? pointer.position : c.latchedPosition;
+  switch (intent.kind) {
+    case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
+    case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
+    case 'cancel': return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
+    case 'colour': {
+      const value = colourValue(intent.colour);
+      if (value === null) return feedback(mode, `${heard}: chưa có màu này`, 'bad');
+      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: đổi màu`, 'ok');
+    }
+    case 'place':
+      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+      return place(mode, at, tMs, 'voice');
+    case 'hold':
+    case 'release': {
+      // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
+      const holding = pointer.kind === 'Held';
+      if ((intent.kind === 'hold') === holding) return same(mode);
+      return route(mode, 'CLUTCH', 'voice', null, displayedPoint(mode), tMs);
+    }
+    case 'shape': {
+      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: hãy trỏ vào vùng vẽ`, 'bad');
+      const centre = toCanvas(mode, at);
+      const canvas = { width: mode.layout.canvas.width, height: mode.layout.canvas.height };
+      const r = sizedShape(intent, centre, canvas, mode.draw.ink);
+      if (r.kind === 'rejected') {
+        const why = r.reason === 'too-small' ? `nhỏ hơn ${r.limitCm} cm`
+          : r.reason === 'too-large' ? `lớn hơn ${r.limitCm} cm` : 'tâm nằm ngoài vùng vẽ';
+        return feedback(mode, `${heard}: kích thước không hợp lệ (${why})`, 'bad');
+      }
+      if (r.kind === 'arm') {
+        // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
+        const armed: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: r.tool, a: centre } };
+        return withFeedback(withDraw(mode, armed, tMs), `${heard}: chọn điểm thứ hai rồi nói “chốt”`, 'info');
+      }
+      const drawn: DrawState = { ink: { ...mode.draw.ink, operations: [...mode.draw.ink.operations, r.op] }, phase: MOVE_PHASE };
+      return withFeedback(withDraw(mode, drawn, tMs), `${heard}: đã vẽ`, 'ok');
+    }
+    default:
+      return feedback(mode, `${heard}: lệnh này chưa hỗ trợ`, 'info');
+  }
+}
+
 // ---- the closed transition ----------------------------------------------------------------------
 
 export function transition(mode: AppMode, e: AppEvent): Transition {
   const tMs = e.tMs;
   switch (e.type) {
     case 'command': return command(mode, e.value, tMs);
+    case 'spoken': return spoken(mode, e.value, tMs);
     case 'native-action': return nativeAction(mode, e.action, tMs);
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);

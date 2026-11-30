@@ -3,6 +3,7 @@ import type {
 } from '@vj/contracts';
 import type { AudioProfile } from '@vj/dsp';
 import type { InputMode } from '@vj/fusion';
+import type { ParseResult } from './voiceIntent.ts';
 import type { HeadSample, MouthClassifier, Pointer } from '@vj/vision';
 
 export type { InputMode } from '@vj/fusion';
@@ -41,7 +42,8 @@ export interface Profile extends AudioProfile {
   readonly voiceRest?: Readonly<{ comfortableJawOpen: number; model: MouthClassifier }>;
 }
 
-export type DrawTool = 'Line' | 'Circle';
+/** Rect (a and b are opposite corners) is created only by spoken sized commands (interaction v3). */
+export type DrawTool = 'Line' | 'Circle' | 'Rect';
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>
@@ -112,8 +114,17 @@ export interface AppMode {
   readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export', Tag>>>;
 }
 
+/** One finalised utterance in Words mode (interaction v3 §2): parsed text + the position latched at speech onset. */
+export type SpokenCommand = Readonly<{
+  text: string;
+  parse: ParseResult;
+  latchedPosition: Point | null;
+  onsetMs: MonoMs;
+}>;
+
 export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'command'; value: CommandEvent }>
+  | Readonly<{ type: 'spoken'; value: SpokenCommand }>
   | Readonly<{ type: 'native-action'; action: UiAction }>
   | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>
   | Readonly<{ type: 'layout-changed'; layout: LayoutSnapshot }>
@@ -133,7 +144,9 @@ export type AppEffect =
   | Readonly<{ type: 'pipeline-timer'; timer: TimerKind; tag: Tag; tMs: MonoMs }>
   | Readonly<{ type: 'set-neutral'; pose: Pose; tag: Tag }>
   | Readonly<{ type: 'measure-centre'; tag: Tag; policy: 'screen-centre' | 'stable-return' }>
-  | Readonly<{ type: 'export-ink'; tag: Tag; operations: readonly DrawOperation[]; bounds: Bounds; scale: number }>;
+  | Readonly<{ type: 'export-ink'; tag: Tag; operations: readonly DrawOperation[]; bounds: Bounds; scale: number }>
+  /** Text feedback for a spoken command (what was heard and what happened or why not). */
+  | Readonly<{ type: 'voice-feedback'; text: string; tone: 'ok' | 'info' | 'bad' }>;
 
 export interface Transition {
   readonly mode: AppMode;

@@ -6,6 +6,16 @@ import { main as checkHashes } from '../harness/check-vendor-hashes.mjs';
 // These exact strings occur in comments, diagnostic messages and license/provenance text.
 // Scope each exception to its known file. Build hooks verify hashes before applying exceptions.
 const documentationUrls = new Map([
+  // vosk-browser 0.0.8 (interaction v3 Words mode): license headers, comments and one error message; never fetched.
+  ['vosk/vosk.js', new Set([
+    'https://github.com/uuidjs/uuid#getrandomvalues-not-supported',
+    'https://github.com/uuidjs/uuid/pull/434',
+    'https://github.com/blueimp/JavaScript-MD5',
+    'https://blueimp.net',
+    'https://opensource.org/licenses/MIT',
+    'http://pajhome.org.uk/crypt/md5',
+    'http://www.movable-type.co.uk/scripts/sha1.html',
+  ])],
   ['mediapipe/LICENSE', new Set([
     'http://www.apache.org/licenses/',
     'http://www.apache.org/licenses/LICENSE-2.0',

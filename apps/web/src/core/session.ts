@@ -393,6 +393,10 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
     case 'place':
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
+    case 'confirm':
+      if (mode.draw.phase.kind !== 'Preview') return same(mode);
+      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+      return place(mode, at, tMs, 'voice');
     case 'hold':
     case 'release': {
       // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
@@ -415,7 +419,7 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
       if (r.kind === 'arm') {
         // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
         const armed: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: r.tool, a: centre } };
-        return withFeedback(withDraw(mode, armed, tMs), `${heard}: chọn điểm thứ hai rồi nói “chốt”`, 'info');
+        return withFeedback(withDraw(mode, armed, tMs), `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
       }
       const drawn: DrawState = { ink: { ...mode.draw.ink, operations: [...mode.draw.ink.operations, r.op] }, phase: MOVE_PHASE };
       return withFeedback(withDraw(mode, drawn, tMs), `${heard}: đã vẽ`, 'ok');

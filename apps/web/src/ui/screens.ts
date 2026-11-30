@@ -629,6 +629,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       latch: studio ? v.latch ?? null : null,
       listening: studio ? v.listening ?? null : null,
       cursorTag: studio ? v.cursorTag ?? null : null,
+      previewHint: v.words ? 'nói “chốt”' : null,
     });
     g.restore();
   }

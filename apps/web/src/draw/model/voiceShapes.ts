@@ -70,7 +70,7 @@ export function sizedShape(intent: ShapeIntent, centre: Point, canvas: CanvasSiz
       return check(2 * r) ?? op({ x, y }, { x: x + r, y });
     }
     case 'square': {
-      if (intent.side === undefined) return { kind: 'arm', tool: 'Rect' };
+      if (intent.side === undefined) return { kind: 'arm', tool: 'Square' };
       const h = lengthToPx(intent.side) / 2;
       return check(2 * h) ?? op({ x: x - h, y: y - h }, { x: x + h, y: y + h });
     }

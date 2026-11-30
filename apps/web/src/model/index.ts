@@ -43,7 +43,8 @@ export interface Profile extends AudioProfile {
 }
 
 /** Rect (a and b are opposite corners) is created only by spoken sized commands (interaction v3). */
-export type DrawTool = 'Line' | 'Circle' | 'Rect';
+/** Square: A is the centre, B any point; half side = max(|dx|, |dy|) (spoken "hình vuông" without size). */
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square';
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>

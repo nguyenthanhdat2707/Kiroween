@@ -66,6 +66,8 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'làm lại': 'redo',
   'hủy': 'cancel', 'huỷ': 'cancel',
   'chốt': 'place',
+  // Finishes a two-point shape; acts only while point B is pending (session), so chatter cannot trigger it.
+  'xong': 'confirm',
   'giữ': 'hold', 'thả': 'release',
 };
 const DIMS: Record<string, Dim> = {

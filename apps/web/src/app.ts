@@ -545,8 +545,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
           : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
+    const pending = m.draw.phase.kind === 'Preview'
+      ? 'Quay đầu tới điểm thứ hai rồi nói “chốt” (hoặc “xong”). Nói “hủy” để bỏ.' : null;
     const wordsCard = wordsHints() ? {
-      done, centreProgress: centreView?.progress ?? null, blocked,
+      done, centreProgress: centreView?.progress ?? null, blocked, pending,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
     } : null;
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };

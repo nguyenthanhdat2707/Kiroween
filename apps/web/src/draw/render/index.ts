@@ -29,6 +29,13 @@ function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Poin
   if (tool === 'Line') {
     g.moveTo(a.x, a.y);
     g.lineTo(b.x, b.y);
+  } else if (tool === 'Square') {
+    const h = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    g.moveTo(a.x - h, a.y - h);
+    g.lineTo(a.x + h, a.y - h);
+    g.lineTo(a.x + h, a.y + h);
+    g.lineTo(a.x - h, a.y + h);
+    g.lineTo(a.x - h, a.y - h);
   } else if (tool === 'Rect') {
     g.moveTo(a.x, a.y);
     g.lineTo(b.x, a.y);

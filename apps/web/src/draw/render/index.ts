@@ -24,9 +24,13 @@ export interface Canvas2DLike {
   setLineDash(segments: number[]): void;
 }
 
-function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point): void {
+function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[]): void {
   g.beginPath();
-  if (tool === 'Line') {
+  if (tool === 'Free') {
+    const path = points ?? [a, b];
+    g.moveTo(path[0]!.x, path[0]!.y);
+    for (const q of path.slice(1)) g.lineTo(q.x, q.y);
+  } else if (tool === 'Line') {
     g.moveTo(a.x, a.y);
     g.lineTo(b.x, b.y);
   } else if (tool === 'Square') {
@@ -53,7 +57,7 @@ function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Poin
 function drawOperation(g: Canvas2DLike, op: Operation): void {
   g.strokeStyle = op.colour;
   g.lineWidth = op.widthPx;
-  strokeShape(g, op.tool, op.a, op.b);
+  strokeShape(g, op.tool, op.a, op.b, op.points);
 }
 
 /**
@@ -85,8 +89,8 @@ export function renderPreview(
     g.strokeStyle = style.colour;
     g.lineWidth = style.widthPx;
     g.lineCap = 'round';
-    g.setLineDash([8, 6]);
-    strokeShape(g, shape.tool, shape.a, shape.b);
+    g.setLineDash(shape.tool === 'Free' ? [] : [8, 6]); // a live freehand stroke looks like ink
+    strokeShape(g, shape.tool, shape.a, shape.b, shape.points);
   }
   g.restore();
 }

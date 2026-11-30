@@ -91,6 +91,9 @@ export function describeIntent(i: VoiceIntent): string {
     case 'cancel': return 'hủy';
     case 'place': return 'chốt điểm';
     case 'confirm': return 'xong — chốt hình';
+    case 'width-thick': return 'nét to';
+    case 'width-thin': return 'nét nhỏ';
+    case 'freehand': return 'vẽ tự do (hạ bút)';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
     default: return i.kind;
@@ -148,6 +151,7 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('p', '', 'Hình có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, '
       + '“hình chữ nhật rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
     mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
+    mk('p', '', 'Cọ: “vẽ tự do” → quay đầu để vẽ → “xong”. Độ dày: “nét to”, “nét nhỏ”.'),
     mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”.'),
   );
   el.append(title, steps, blocked, next, box, histTitle, hist, help);

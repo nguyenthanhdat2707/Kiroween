@@ -8,7 +8,7 @@ import { CONSTANTS } from '@vj/dsp';
 import type {
   AppEffect, AppEvent, AppMode, DrawState, LayoutSnapshot, Profile, Screen, Tag, TimerKind, Transition, UiAction,
 } from '../model/index.ts';
-import { initialDrawState, MOVE_PHASE } from '../draw/model/state.ts';
+import { initialDrawState, INK_WIDTHS_PX, MOVE_PHASE } from '../draw/model/state.ts';
 import {
   discardPreview, placeDraw, selectDrawStyle, selectTool,
 } from '../draw/model/operations.ts';
@@ -393,8 +393,31 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
     case 'place':
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
-    case 'confirm':
-      if (mode.draw.phase.kind !== 'Preview') return same(mode);
+    case 'width-thick':
+    case 'width-thin': {
+      const widthPx = intent.kind === 'width-thick' ? Math.max(...INK_WIDTHS_PX) : Math.min(...INK_WIDTHS_PX);
+      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, undefined, widthPx), tMs),
+        `${heard}: nét ${widthPx} px`, 'ok');
+    }
+    case 'freehand': {
+      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: hãy trỏ vào vùng vẽ`, 'bad');
+      const start = toCanvas(mode, at);
+      const pen: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: 'Free', a: start, points: [start] } };
+      return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang vẽ — nói “xong” để nhấc bút`, 'info');
+    }
+    case 'confirm': {
+      const ph = mode.draw.phase;
+      if (ph.kind !== 'Preview') return same(mode);
+      if (ph.tool === 'Free') {
+        // Lift the pen at the last recorded point (never routes to a control under the cursor).
+        const pts = ph.points ?? [ph.a];
+        const done = placeDraw(mode.draw, pts[pts.length - 1]!, 0);
+        if (done === mode.draw) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nói “xong”`, 'bad');
+        return withFeedback(withDraw(mode, done, tMs), `${heard}: đã vẽ nét`, 'ok');
+      }
+    }
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
     case 'hold':
@@ -429,6 +452,18 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
   }
 }
 
+/** Freehand: append the head pointer position to the open stroke (canvas only, ≥ 2 px apart). */
+function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
+  const ph = mode.draw.phase;
+  if (ph.kind !== 'Preview' || ph.tool !== 'Free' || mode.availability === 'stopped') return same(mode);
+  if (hitTest(p, mode.layout) !== 'canvas') return same(mode);
+  const q = toCanvas(mode, p);
+  const pts = ph.points ?? [ph.a];
+  const last = pts[pts.length - 1]!;
+  if (Math.hypot(q.x - last.x, q.y - last.y) < 2) return same(mode);
+  return withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points: [...pts, q] } }, tMs);
+}
+
 // ---- the closed transition ----------------------------------------------------------------------
 
 export function transition(mode: AppMode, e: AppEvent): Transition {
@@ -436,6 +471,7 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
   switch (e.type) {
     case 'command': return command(mode, e.value, tMs);
     case 'spoken': return spoken(mode, e.value, tMs);
+    case 'stroke-point': return strokePoint(mode, e.point, tMs);
     case 'native-action': return nativeAction(mode, e.action, tMs);
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);

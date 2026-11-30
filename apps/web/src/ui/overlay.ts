@@ -142,6 +142,13 @@ function headVector(g: CanvasRenderingContext2D, anchor: Point, dir: Point, warn
 }
 
 function bbox(op: DrawOperation): Rect {
+  if (op.tool === 'Free' && op.points && op.points.length > 0) {
+    const xs = op.points.map((q) => q.x);
+    const ys = op.points.map((q) => q.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
   if (op.tool === 'Square') {
     const h = Math.max(Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y));
     return { x: op.a.x - h, y: op.a.y - h, width: 2 * h, height: 2 * h };

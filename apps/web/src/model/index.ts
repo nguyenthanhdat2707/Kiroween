@@ -3,7 +3,7 @@ import type {
 } from '@vj/contracts';
 import type { AudioProfile } from '@vj/dsp';
 import type { InputMode } from '@vj/fusion';
-import type { ParseResult } from '../core/voiceIntent.ts';
+import type { ParseResult } from './voiceIntent.ts';
 import type { HeadSample, MouthClassifier, Pointer } from '@vj/vision';
 
 export type { InputMode } from '@vj/fusion';

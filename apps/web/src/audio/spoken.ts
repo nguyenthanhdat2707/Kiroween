@@ -3,7 +3,7 @@
 // Engine-agnostic: the Vosk adapter lives in asrVosk.ts. No audio or text leaves the browser.
 import type { MonoMs, Point } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import { parseVoiceCommand } from '../core/voiceIntent.ts';
+import { parseVoiceCommand } from '../model/voiceIntent.ts';
 import type { AudioBlock, SpokenCommand } from '../model/index.ts';
 
 export type AsrWord = Readonly<{ word: string; start: number; end: number; conf: number }>;

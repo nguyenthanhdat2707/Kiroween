@@ -1,0 +1,286 @@
+// Spoken command parser (interaction v3, docs/spec-debate/INTERACTION-V3-DEBATE.md §2). Pure: no DOM, no clock.
+// Layer 2 of ASR text → intent → validation → command system. It never executes anything: it only returns a
+// typed intent or a reason it refused. Vocabulary is closed (the ASR grammar uses VOICE_VOCABULARY).
+
+export type LengthUnit = 'cm' | 'mm' | 'px';
+export type Length = Readonly<{ value: number; unit: LengthUnit }>;
+export type ColourName =
+  | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'black' | 'white' | 'pink' | 'brown' | 'grey';
+
+export type ShapeIntent =
+  | Readonly<{ kind: 'shape'; shape: 'circle'; radius?: Length }>
+  | Readonly<{ kind: 'shape'; shape: 'square'; side?: Length }>
+  | Readonly<{ kind: 'shape'; shape: 'rect'; width?: Length; height?: Length }>
+  | Readonly<{ kind: 'shape'; shape: 'line'; length?: Length }>;
+
+export type SimpleIntentKind =
+  | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
+  | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest';
+
+export type VoiceIntent =
+  | ShapeIntent
+  | Readonly<{ kind: 'colour'; colour: ColourName }>
+  | Readonly<{ kind: SimpleIntentKind }>;
+
+export type ParseFailure = 'empty' | 'unknown' | 'ambiguous' | 'missing-dimension' | 'bad-number';
+export type ParseResult =
+  | Readonly<{ ok: true; intent: VoiceIntent; text: string }>
+  | Readonly<{ ok: false; reason: ParseFailure; text: string; detail?: string }>;
+
+type Head =
+  | Readonly<{ t: 'shape'; shape: ShapeIntent['shape'] }>
+  | Readonly<{ t: 'colour'; colour: ColourName | 'ambiguous' }>
+  | Readonly<{ t: 'simple'; kind: SimpleIntentKind }>;
+type Dim = 'radius' | 'diameter' | 'side' | 'width' | 'height' | 'long' | 'length';
+
+type Token =
+  | Readonly<{ t: 'head'; head: Head }>
+  | Readonly<{ t: 'dim'; dim: Dim }>
+  | Readonly<{ t: 'unit'; unit: LengthUnit }>
+  | Readonly<{ t: 'word'; w: string }>;
+
+const SHAPES: Record<string, ShapeIntent['shape']> = {
+  'hình tròn': 'circle', 'vòng tròn': 'circle', 'tròn': 'circle',
+  'hình vuông': 'square', 'vuông': 'square',
+  'hình chữ nhật': 'rect', 'chữ nhật': 'rect',
+  'đường thẳng': 'line', 'đoạn thẳng': 'line', 'đường': 'line',
+};
+const COLOURS: Record<string, ColourName | 'ambiguous'> = {
+  'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
+  'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
+  'xanh dương': 'blue', 'xanh nước biển': 'blue', 'xanh da trời': 'blue', 'lam': 'blue',
+  'tím': 'purple', 'đen': 'black', 'trắng': 'white', 'hồng': 'pink', 'nâu': 'brown', 'xám': 'grey',
+  'xanh': 'ambiguous',
+};
+const SIMPLE: Record<string, SimpleIntentKind> = {
+  'hoàn tác': 'undo', 'quay lại': 'undo', 'trở lại': 'undo',
+  'làm lại': 'redo',
+  'hủy': 'cancel', 'huỷ': 'cancel', 'thôi': 'cancel', 'bỏ': 'cancel',
+  'xóa hết': 'clear-all', 'xoá hết': 'clear-all', 'xóa tất cả': 'clear-all', 'xoá tất cả': 'clear-all',
+  'chắc chắn': 'confirm', 'đồng ý': 'confirm',
+  'chốt': 'place', 'đặt': 'place', 'chấm': 'place',
+  'giữ': 'hold', 'thả': 'release',
+  'tinh chỉnh': 'fine-on', 'xong': 'fine-off',
+  'căn giữa': 'recentre',
+  'nghỉ giọng': 'voice-rest', 'nghỉ': 'rest', 'tiếp tục': 'resume',
+};
+const DIMS: Record<string, Dim> = {
+  'bán kính': 'radius', 'đường kính': 'diameter', 'cạnh': 'side',
+  'chiều rộng': 'width', 'chiều ngang': 'width', 'rộng': 'width', 'ngang': 'width',
+  'chiều cao': 'height', 'chiều dọc': 'height', 'cao': 'height', 'dọc': 'height',
+  'chiều dài': 'long', 'dài': 'long',
+};
+const UNITS: Record<string, LengthUnit> = {
+  'xăng ti mét': 'cm', 'xen ti mét': 'cm', 'xăng ti': 'cm', 'xen ti': 'cm', 'phân': 'cm', 'cm': 'cm',
+  'centimet': 'cm', 'xentimet': 'cm',
+  'mi li mét': 'mm', 'mi li': 'mm', 'li': 'mm', 'mm': 'mm', 'milimet': 'mm',
+  'điểm ảnh': 'px', 'pixel': 'px', 'px': 'px',
+};
+const DIGITS: Record<string, number> = {
+  'không': 0, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'bẩy': 7, 'tám': 8, 'chín': 9,
+};
+/** Digit forms valid only after a tens word: hai mươi mốt (21), mười lăm (15), hai mươi tư (24). */
+const AFTER_TENS: Record<string, number> = { 'mốt': 1, 'lăm': 5, 'tư': 4 };
+const FILLERS = new Set([
+  'vẽ', 'cho', 'tôi', 'một', 'cái', 'màu', 'hình', 'đi', 'nhé', 'ạ', 'với', 'kích', 'thước', 'là', 'bằng',
+  'nhân', 'x', 'và', 'chiều', 'đổi', 'sang', 'chọn', 'tạo',
+]);
+export const UNKNOWN_TOKEN = '[unk]';
+
+/** Every word the ASR grammar may output (for the Vosk grammar list). */
+export const VOICE_VOCABULARY: readonly string[] = Object.freeze([...new Set(
+  [SHAPES, COLOURS, SIMPLE, DIMS, UNITS, DIGITS, AFTER_TENS].flatMap((table) => Object.keys(table))
+    .concat(['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS])
+    .flatMap((phrase) => phrase.split(' ')),
+)].sort());
+
+const PHRASES: readonly (readonly [readonly string[], Token])[] = [
+  ...Object.entries(SHAPES).map(([p, shape]) => [p, { t: 'head', head: { t: 'shape', shape } }] as const),
+  ...Object.entries(COLOURS).map(([p, colour]) => [p, { t: 'head', head: { t: 'colour', colour } }] as const),
+  ...Object.entries(SIMPLE).map(([p, kind]) => [p, { t: 'head', head: { t: 'simple', kind } }] as const),
+  ...Object.entries(DIMS).map(([p, dim]) => [p, { t: 'dim', dim }] as const),
+  ...Object.entries(UNITS).map(([p, unit]) => [p, { t: 'unit', unit }] as const),
+].map(([p, token]) => [p.split(' '), token] as const)
+  .sort((a, b) => b[0].length - a[0].length);
+
+export function normaliseText(text: string): string[] {
+  return text.normalize('NFC').toLowerCase()
+    .replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/[,.;:!?]+(?!\d)/g, ' ')
+    .split(/\s+/).filter((w) => w.length > 0);
+}
+
+function tokenise(words: readonly string[]): Token[] {
+  const out: Token[] = [];
+  let i = 0;
+  while (i < words.length) {
+    const hit = PHRASES.find(([p]) => p.every((w, k) => words[i + k] === w));
+    // "chấm" between two numbers is a decimal point, not PLACE.
+    if (hit && !(words[i] === 'chấm' && i > 0 && isNumberWord(words[i - 1]!) && isNumberWord(words[i + 1] ?? ''))) {
+      out.push(hit[1]);
+      i += hit[0].length;
+    } else {
+      out.push({ t: 'word', w: words[i]! });
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function isNumberWord(w: string): boolean {
+  return w in DIGITS || w in AFTER_TENS || ['mười', 'mươi', 'trăm', 'linh', 'lẻ'].includes(w) || /^\d/.test(w);
+}
+
+const word = (tokens: readonly Token[], i: number): string | undefined => {
+  const t = tokens[i];
+  return t?.t === 'word' ? t.w : undefined;
+};
+
+/** Parses a Vietnamese (or digit) number starting at i. Returns null if no number starts there. */
+export function parseNumberAt(tokens: readonly Token[], start: number): { value: number; next: number } | 'bad' | null {
+  let i = start;
+  const w0 = word(tokens, i);
+  if (w0 === undefined) return null;
+  const numeric = /^(\d+)(?:[.,](\d+))?$/.exec(w0);
+  let value = 0;
+  if (numeric) {
+    value = Number(`${numeric[1]}.${numeric[2] ?? '0'}`);
+    i += 1;
+  } else {
+    let any = false;
+    let tens = false;
+    const d = (k: number) => DIGITS[word(tokens, k) ?? ''];
+    if (d(i) !== undefined && word(tokens, i + 1) === 'trăm') {
+      value += 100 * d(i)!; i += 2; any = true;
+      if (word(tokens, i) === 'linh' || word(tokens, i) === 'lẻ') {
+        i += 1;
+        if (d(i) === undefined) return 'bad';
+        value += d(i)!; i += 1;
+        return finish(tokens, value, i);
+      }
+    }
+    if (word(tokens, i) === 'mười') { value += 10; i += 1; any = true; tens = true; }
+    else if (d(i) !== undefined && word(tokens, i + 1) === 'mươi') { value += 10 * d(i)!; i += 2; any = true; tens = true; }
+    const unitWord = word(tokens, i) ?? '';
+    if (d(i) !== undefined && d(i) !== 0) { value += d(i)!; i += 1; any = true; }
+    else if (tens && unitWord in AFTER_TENS) { value += AFTER_TENS[unitWord]!; i += 1; }
+    else if (!any && d(i) === 0) { i += 1; any = true; }
+    if (!any) return word(tokens, i) === 'mươi' || word(tokens, i) === 'trăm' ? 'bad' : null;
+  }
+  return finish(tokens, value, i);
+}
+
+function finish(tokens: readonly Token[], integer: number, at: number): { value: number; next: number } | 'bad' {
+  let i = at;
+  let value = integer;
+  const sep = word(tokens, i);
+  if (sep === 'phẩy' || sep === 'chấm') {
+    let digits = '';
+    i += 1;
+    while (DIGITS[word(tokens, i) ?? ''] !== undefined) { digits += String(DIGITS[word(tokens, i)!]); i += 1; }
+    if (digits === '') return 'bad';
+    value = Number(`${integer}.${digits}`);
+  }
+  if (word(tokens, i) === 'rưỡi') { value += 0.5; i += 1; }
+  return { value, next: i };
+}
+
+type Measured = { dim: Dim | null; length: Length };
+
+export function parseVoiceCommand(text: string): ParseResult {
+  const words = normaliseText(text);
+  // Out-of-vocabulary speech only before the command word is tolerated (hesitation "ờ … hình vuông").
+  const tokens = tokenise(words);
+  const heads = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.t === 'head');
+  const meaningful = tokens.filter((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || FILLERS.has(t.w))));
+  if (meaningful.length === 0) return { ok: false, reason: 'empty', text };
+  if (heads.length === 0) return { ok: false, reason: 'unknown', text, detail: 'no command word' };
+  const distinct = new Set(heads.map(([t]) => JSON.stringify(t)));
+  if (distinct.size > 1) return { ok: false, reason: 'ambiguous', text, detail: 'more than one command' };
+  const [headToken, headAt] = heads[0]!;
+  if (headToken.t !== 'head') return { ok: false, reason: 'unknown', text };
+  const rest = tokens.slice(headAt + 1);
+  if (rest.some((t) => t.t === 'word' && t.w === UNKNOWN_TOKEN)) {
+    return { ok: false, reason: 'unknown', text, detail: 'unrecognised speech after the command' };
+  }
+  const head = headToken.head;
+
+  if (head.t === 'colour') {
+    if (head.colour === 'ambiguous') return { ok: false, reason: 'ambiguous', text, detail: 'xanh lá or xanh dương' };
+    return strict(tokens, headAt, text) ?? { ok: true, intent: { kind: 'colour', colour: head.colour }, text };
+  }
+  if (head.t === 'simple') return strict(tokens, headAt, text) ?? { ok: true, intent: { kind: head.kind }, text };
+
+  // Shape: collect [dim] number [unit] groups after the shape word.
+  const measures: Measured[] = [];
+  let pendingDim: Dim | null = null;
+  for (let i = 0; i < rest.length;) {
+    const t = rest[i]!;
+    if (t.t === 'dim') { pendingDim = t.dim; i += 1; continue; }
+    const n = parseNumberAt(rest, i);
+    if (n === 'bad') return { ok: false, reason: 'bad-number', text };
+    if (n === null && t.t === 'word' && FILLERS.has(t.w)) { i += 1; continue; }
+    if (n === null) return { ok: false, reason: 'unknown', text, detail: `unexpected "${describe(t)}"` };
+    i = n.next;
+    let unit: LengthUnit = 'cm';
+    const u = rest[i];
+    if (u?.t === 'unit') {
+      unit = u.unit; i += 1;
+      const half = rest[i];
+      if (half?.t === 'word' && half.w === 'rưỡi') { n.value += 0.5; i += 1; }
+    }
+    measures.push({ dim: pendingDim, length: { value: n.value, unit } });
+    pendingDim = null;
+  }
+  if (pendingDim !== null) return { ok: false, reason: 'missing-dimension', text, detail: `no number after ${pendingDim}` };
+  return shapeIntent(head.shape, measures, text);
+}
+
+function describe(t: Token): string {
+  return t.t === 'word' ? t.w : t.t;
+}
+
+/** Colour and simple commands take no arguments: a stray number or dimension means mis-recognition. */
+function strict(tokens: readonly Token[], headAt: number, text: string): ParseResult | null {
+  const extra = tokens.slice(headAt + 1).find((t) => t.t !== 'word' || !FILLERS.has(t.w));
+  return extra ? { ok: false, reason: 'unknown', text, detail: `unexpected "${describe(extra)}"` } : null;
+}
+
+function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: string): ParseResult {
+  const fail = (detail: string): ParseResult => ({ ok: false, reason: 'missing-dimension', text, detail });
+  const tooMany = (): ParseResult => ({ ok: false, reason: 'ambiguous', text, detail: 'too many sizes' });
+  switch (shape) {
+    case 'circle': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (m.length > 1) return tooMany();
+      const { dim, length } = m[0]!;
+      if (dim !== null && dim !== 'radius' && dim !== 'diameter') return fail('circle takes bán kính or đường kính');
+      const radius = dim === 'diameter' ? { ...length, value: length.value / 2 } : length;
+      return { ok: true, intent: { kind: 'shape', shape, radius }, text };
+    }
+    case 'square': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (m.length > 1) return tooMany();
+      return { ok: true, intent: { kind: 'shape', shape, side: m[0]!.length }, text };
+    }
+    case 'line': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (m.length > 1) return tooMany();
+      return { ok: true, intent: { kind: 'shape', shape, length: m[0]!.length }, text };
+    }
+    case 'rect': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (m.length > 2) return tooMany();
+      if (m.length === 1) return fail(m[0]!.dim === 'height' ? 'thiếu chiều rộng' : 'thiếu chiều cao');
+      const [a, b] = m as [Measured, Measured];
+      // "dài … rộng …" names the long side first: dài = horizontal, rộng = vertical.
+      const longThenWide = (x: Measured, y: Measured) => x.dim === 'long' && y.dim === 'width';
+      let width: Length; let height: Length;
+      if (longThenWide(a, b)) { width = a.length; height = b.length; }
+      else if (longThenWide(b, a)) { width = b.length; height = a.length; }
+      else if (a.dim === 'height' || b.dim === 'width' || b.dim === 'long') { width = b.length; height = a.length; }
+      else { width = a.length; height = b.length; }
+      return { ok: true, intent: { kind: 'shape', shape, width, height }, text };
+    }
+  }
+}

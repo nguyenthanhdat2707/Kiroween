@@ -1,7 +1,7 @@
 // Layer 3 of spoken commands (docs/spec-debate/INTERACTION-V3-DEBATE.md §2.4–2.5): validate a parsed intent and
 // turn a sized shape into one Operation centred at the latched point. Pure: no DOM, no clock.
 import type { Point } from '@vj/contracts';
-import type { ColourName, Length, ShapeIntent } from '../../core/voiceIntent.ts';
+import type { ColourName, Length, ShapeIntent } from '../../model/voiceIntent.ts';
 import type { Operation } from './state.ts';
 import { INK_COLOURS } from './state.ts';
 

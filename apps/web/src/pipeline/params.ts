@@ -5,6 +5,10 @@ import {
 } from '@vj/dsp';
 import type { FusionConfig } from '@vj/fusion';
 import type { FaceLostConfig, HeadPointerParams } from '@vj/vision';
+import type { Profile } from '../model/index.ts';
+
+/** Timing part of FusionConfig: usable before calibration (latch marker, deadlines, lockout). */
+export type FusionTiming = Omit<FusionConfig, 'mouthBaseline' | 'comfortableAmplitude'>;
 
 export function defaultTuning(): TuningValues {
   const out = {} as Record<TunableName, number>;
@@ -45,7 +49,7 @@ export function faceLostConfig(): FaceLostConfig {
   return { lockMs: CONSTANTS.head.FACE_LOCK_MS, restMs: CONSTANTS.head.FACE_REST_MS };
 }
 
-export function fusionConfig(): FusionConfig {
+export function fusionTiming(): FusionTiming {
   const f = CONSTANTS.fusion;
   return {
     latchLeadMs: f.LATCH_LEAD_MS,
@@ -55,6 +59,15 @@ export function fusionConfig(): FusionConfig {
     channelMotionFraction: f.CHANNEL_MOTION_FRACTION,
     faceLookaheadGraceMs: f.FACE_LOOKAHEAD_GRACE_MS,
     commandLockoutMs: CONSTANTS.burst.COMMAND_LOCKOUT_MS,
+  };
+}
+
+/** Full fusion config: timing plus the calibrated Profile's mouth baseline and comfortable amplitude (gate 4.2). */
+export function fusionConfig(profile: Pick<Profile, 'mouthBaseline' | 'comfortableAmplitude'>): FusionConfig {
+  return {
+    ...fusionTiming(),
+    mouthBaseline: { ...profile.mouthBaseline },
+    comfortableAmplitude: { ...profile.comfortableAmplitude },
   };
 }
 

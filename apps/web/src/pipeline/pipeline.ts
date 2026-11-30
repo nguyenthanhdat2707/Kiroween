@@ -10,13 +10,13 @@ import {
 import {
   fuseCandidate, latchAt,
   type CandidateEvidence, type Decision, type DetectedCandidate, type FaceObservation, type GateObservation,
-  type Latch, type PointerSample,
+  type FusionConfig, type Latch, type PointerSample,
 } from '@vj/fusion';
 import { faceLostState, stepHeadPointer, type HeadPointerState, type HeadSample } from '@vj/vision';
 import { hitTest, magnetSnap } from '../layout/index.ts';
 import type { AudioBlock, FaceFrame, LayoutSnapshot, Profile, TimerKind } from '../model/index.ts';
 import {
-  FRAME_CENTER_OFFSET, HOP_MS, burstParams, defaultTuning, faceLostConfig, fusionConfig, gateParams, headParams,
+  FRAME_CENTER_OFFSET, HOP_MS, burstParams, defaultTuning, faceLostConfig, fusionConfig, fusionTiming, gateParams, headParams,
   recognitionChanged,
 } from './params.ts';
 import { createTimedRing } from './ring.ts';
@@ -76,7 +76,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let lastFaceMs: number | null = null;
   let streamMs: number | null = null;
 
-  const fcfg = fusionConfig();
+  const fcfg = fusionTiming();
+  let fusionCfg: FusionConfig | null = null;
   const pointerRing = createTimedRing<PointerSample>((p) => p.tMs, F.POSITION_HISTORY_MS, F.POINTER_RING_CAPACITY);
   const faceRing = createTimedRing<FaceObservation>((f) => f.head.tMs, F.POSITION_HISTORY_MS, F.FACE_RING_CAPACITY);
   const gateRing = createTimedRing<GateObservation>((g) => g.centerMs, F.POSITION_HISTORY_MS, F.GATE_RING_CAPACITY);
@@ -151,7 +152,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     tracker = profile === null ? null : createBurstTracker(profile, gateParams(tuning), burstParams());
   };
 
-  const evidenceFor = (id: CandidateId): CandidateEvidence => ({
+  const evidenceFor = (id: CandidateId, cfg: FusionConfig): CandidateEvidence => ({
     id,
     context,
     layoutRevision: layout.revision,
@@ -159,8 +160,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     pointerHistory: pointerRing.items(),
     faceHistory: faceRing.items(),
     gateHistory: gateRing.items(),
-    mouthBaseline: profile?.mouthBaseline ?? { jawOpen: 0, mouthStretch: 0, mouthPucker: 0 },
-    comfortableAmplitude: profile?.comfortableAmplitude ?? { jawOpen: 0, mouthStretch: 0, mouthPucker: 0 },
+    mouthBaseline: cfg.mouthBaseline,
+    comfortableAmplitude: cfg.comfortableAmplitude,
   });
 
   /** Resolve pending candidates in FIFO order once video covers onset + MOUTH_WINDOW_MS or the deadline passed. */
@@ -171,7 +172,9 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       const late = streamMs !== null && streamMs >= p.deadlineMs;
       if (!covered && !late) return;
       pending.shift();
-      emit(fuseCandidate(p.candidate, evidenceFor(p.id), fcfg));
+      // Pending candidates only exist with a Profile (setProfile cancels them), so fusionCfg is set here.
+      if (fusionCfg === null) { reject(p.id, p.candidate.onsetMs, { reason: 'mode-changed' }); continue; }
+      emit(fuseCandidate(p.candidate, evidenceFor(p.id, fusionCfg), fusionCfg));
     }
   };
 
@@ -313,6 +316,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     setProfile(next: Profile | null) {
       cancelPending();
       profile = next;
+      fusionCfg = next === null ? null : fusionConfig(next);
       floorDb = next?.silenceLevelDb ?? floorDb;
       if (next !== null) { neutral = next.neutralPose; headState = INITIAL_HEAD_STATE; }
       rebuildTracker();

@@ -1,0 +1,2 @@
+# Seat D — Product design and demo/presentation (Gemini)
+Lens: the 3-minute video and the judges' first 30 seconds. Is the Resurrection story (UW Vocal Joystick 2005–2011 → browser 2026) visible in the product? Onboarding/calibration UX, VoiceDraw delight, Fitts result screen as the "proof number", Halloween theme without hurting accessibility, what the video shows minute by minute, what must be P0 for the demo vs nice-to-have. Propose the smallest set of screens that tells the story.

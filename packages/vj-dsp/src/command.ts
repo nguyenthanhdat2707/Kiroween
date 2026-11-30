@@ -4,7 +4,7 @@ import type {
 import { CONSTANTS } from './constants.ts';
 import { d2Rejected, mahalanobisD2 } from './gaussian.ts';
 
-const { HOP_LENGTH, SAMPLE_RATE_HZ } = CONSTANTS.dsp;
+const { FRAME_LENGTH, HOP_LENGTH, SAMPLE_RATE_HZ } = CONSTANTS.dsp;
 const hopMs = HOP_LENGTH * 1000 / SAMPLE_RATE_HZ;
 const classes = [0, 1, 2] as const;
 
@@ -78,15 +78,54 @@ export function checkBurstShape(segment: SegmentedBurst, gate: GateParams, param
   return null;
 }
 
+/** A closed-gate frame that is voiced but below Entry_Level (R14.10 diagnostic `low-energy`). */
+function isQuietVoiced(frame: BurstFrame, gate: GateParams): boolean {
+  if (frame.gateOpen || frame.voicing === null || frame.voicing < gate.yinOpen) return false;
+  if (frame.floorDb === null || !Number.isFinite(frame.energyDb)) return false;
+  return frame.energyDb < frame.floorDb + gate.energyOpenDb;
+}
+
 export function createBurstTracker(audioProfile: AudioProfile, gate: GateParams, burst: BurstParams): BurstTracker {
   const segmenter = createGateSegmenter(burst);
+  const lockoutSamples = burst.commandLockoutMs * SAMPLE_RATE_HZ / 1000;
+  /** Bursts with an onset before this sample are locked out (set by an accepted command). */
+  let lockedUntil = Number.NEGATIVE_INFINITY;
+  /** Voiced run that the gate never opened for: onset, last frame end and length in hops. */
+  let quiet: { onsetSample: number; endSample: number; hops: number } | null = null;
 
-  return {
-    push(frame, silenceBeforeMs): CommandCandidate | null {
-      const segment = segmenter.push(frame, silenceBeforeMs);
-      if (!segment) return null;
+  /** Ends a quiet voiced run; one `low-energy` rejection when it lasted at least MIN_BURST_MS. */
+  function endQuietRun(): CommandCandidate | null {
+    const run = quiet;
+    quiet = null;
+    if (run === null || run.hops * hopMs < burst.minBurstMs) return null;
+    return { onsetSample: run.onsetSample, endSample: run.endSample, ok: false, rejection: { reason: 'low-energy' } };
+  }
+
+  function trackQuiet(frame: BurstFrame): CommandCandidate | null {
+    if (frame.gateOpen) {
+      quiet = null; // the run reached Entry_Level: it is a normal burst, not low-energy
+      return null;
+    }
+    if (isQuietVoiced(frame, gate)) {
+      if (quiet !== null && frame.startSample !== quiet.endSample - FRAME_LENGTH + HOP_LENGTH) quiet = null;
+      quiet ??= { onsetSample: frame.startSample, endSample: frame.endSampleExclusive, hops: 0 };
+      quiet.endSample = frame.endSampleExclusive;
+      quiet.hops++;
+      return null;
+    }
+    return endQuietRun();
+  }
+
+  function evaluate(segment: SegmentedBurst, decisionSample: number): CommandCandidate {
+    const candidate = classify(segment);
+    if (candidate.ok) lockedUntil = decisionSample + lockoutSamples;
+    return candidate;
+  }
+
+  function classify(segment: SegmentedBurst): CommandCandidate {
       const { onsetSample, endSample, voiced, voicedHops } = segment;
       const bounds = { onsetSample, endSample };
+      if (onsetSample < lockedUntil) return { ...bounds, ok: false, rejection: { reason: 'locked-out' } };
       const failedShape = checkBurstShape(segment, gate, burst);
       if (failedShape) return { ...bounds, ok: false, rejection: failedShape };
 
@@ -126,7 +165,19 @@ export function createBurstTracker(audioProfile: AudioProfile, gate: GateParams,
         return { ...bounds, ok: false, rejection: { reason: 'unknown-d2' } };
       }
       return { ...bounds, ok: true, command: sound.command };
+  }
+
+  return {
+    push(frame, silenceBeforeMs): CommandCandidate | null {
+      const lowEnergy = trackQuiet(frame);
+      const segment = segmenter.push(frame, silenceBeforeMs);
+      if (segment) return evaluate(segment, frame.startSample);
+      return lowEnergy;
     },
-    reset: segmenter.reset,
+    reset() {
+      segmenter.reset();
+      lockedUntil = Number.NEGATIVE_INFINITY;
+      quiet = null;
+    },
   };
 }

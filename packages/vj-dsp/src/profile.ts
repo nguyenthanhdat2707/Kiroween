@@ -56,7 +56,7 @@ export function parseProfile(json: string): ProfileResult {
   }
   if (!isClassScores(d2P95) || !d2P95.every((distance) => distance >= 0) ||
       !isClassScores(trainingBurstCounts) || !trainingBurstCounts.every((count) =>
-        Number.isSafeInteger(count) && count >= CONSTANTS.calibration.TEACH_BURSTS,
+        Number.isSafeInteger(count) && count >= 0,
       ) || !isFiniteNumber(silenceLevelDb) || typeof lowSeparabilityFlag !== 'boolean') {
     return { ok: false, error: 'Invalid calibration parameters' };
   }

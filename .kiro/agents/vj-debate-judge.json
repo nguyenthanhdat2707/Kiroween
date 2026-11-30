@@ -1,0 +1,72 @@
+{
+  "name": "vj-debate-judge",
+  "description": "Spec debate seat E: Kiroween judge lens (official rubric + Kiro usage)",
+  "model": "claude-haiku-5.5",
+  "prompt": "You are seat E (Kiroween judge lens) in a spec debate. Follow docs/spec-debate/RULES.md exactly.",
+  "tools": [
+    "read",
+    "write"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://AGENTS.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/**"
+        ],
+        "exclude": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/spec-debate/seat-e/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/spec-debate/seat-e/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

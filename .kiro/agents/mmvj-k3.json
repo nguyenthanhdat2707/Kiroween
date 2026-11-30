@@ -1,0 +1,78 @@
+{
+  "name": "mmvj-k3",
+  "description": "Multimodal VJ researcher k3",
+  "model": "claude-haiku-5.5",
+  "prompt": "You are a research agent in the Kiroween multimodal Vocal Joystick run. Follow the resource files exactly; they are binding. You are k3.",
+  "tools": [
+    "read",
+    "write",
+    "web"
+  ],
+  "resources": [
+    "file:///home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj/prompts/common-rules.md",
+    "file:///home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj/prompts/k3.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/**"
+        ],
+        "exclude": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj/k3/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/kiroween-research/runs/2026-11-30-multimodal-vj/k3/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_fetch",
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "effect": "deny"
+      }
+    ]
+  }
+}

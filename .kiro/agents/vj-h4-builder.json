@@ -1,0 +1,75 @@
+{
+  "name": "vj-h4-builder",
+  "description": "Builds the throw-away H4 multimodal owner-test bench (docs/experiments/h4)",
+  "model": "claude-sonnet-5.5",
+  "prompt": "You revise a throw-away experiment page. Follow the prompt file named in the user message exactly. Write only inside docs/experiments/h4/ and never modify docs/experiments/h4/vendor/, vj-core.js, run-h4.cjs or logs.",
+  "tools": [
+    "read",
+    "write"
+  ],
+  "resources": [
+    "file:///home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/experiments/h4/PROMPT-v4.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/.ssh/**",
+          "/home/tdat/.claude/**",
+          "/home/tdat/.claude.json",
+          "/home/tdat/.codex/**",
+          "/home/tdat/.gemini/**",
+          "/home/tdat/.config/**",
+          "/home/tdat/.aws/**",
+          "/home/tdat/.docker/**",
+          "/home/tdat/.kiro/**",
+          "/home/tdat/.local/share/keyrings/**",
+          "**/.env",
+          "**/.env.*",
+          "**/*.pem",
+          "**/*.key",
+          "/home/tdat/.zsh_history",
+          "/home/tdat/.bash_history"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/**"
+        ],
+        "exclude": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/experiments/h4/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/experiments/h4/vendor/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/docs/experiments/h4/**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  }
+}

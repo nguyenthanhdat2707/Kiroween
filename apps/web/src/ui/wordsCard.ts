@@ -109,6 +109,7 @@ export function describeIntent(i: VoiceIntent): string {
     case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
+    case 'recentre': return 'căn giữa con trỏ';
     default: return i.kind;
   }
   return '';
@@ -179,7 +180,7 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
     mk('p', '', 'Mắt: nháy MỘT mắt = chốt (điểm, nhấc bút, bấm nút đang trỏ) · nhắm HAI mắt 3 lần liền = khoá / mở con trỏ. Nói “kiểm tra mắt” để đo lại.'),
     mk('p', '', 'Cọ: “vẽ tự do” → quay đầu để vẽ → nháy mắt hoặc “xong”. Độ dày: “nét to”, “nét nhỏ”.'),
-    mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”.'),
+    mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”, “căn giữa”.'),
   );
   el.append(title, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, help);
 

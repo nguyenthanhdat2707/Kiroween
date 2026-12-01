@@ -107,8 +107,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
     onWordsOnly: () => {
-      wordsMode = true;
-      try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
+      wordsMode = true; // remembered (WORDS_KEY) only once the speech model has loaded (agy v4 flows #1)
+      if (micLive) void ensureSpoken();
       dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
     },
     onDeleteProfile: () => deleteProfile(),
@@ -126,7 +126,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const WORDS_KEY = 'vj-words-mode';
   const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
-  const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
+  // `?words=0` overrides a remembered choice so a user is never stuck in Words mode (agy v4 flows #1).
+  const wordsWanted = win?.location?.search.includes('words=0') !== true;
+  const wordsChosen = wordsWanted && (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
   const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
   let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
 
@@ -160,7 +162,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
       cursorHistory.push({ tMs: p.tMs, position: p.position });
-      if (cursorHistory.length > 90) cursorHistory = cursorHistory.slice(-60);
+      // Pruned by time, not count (agy v4 #5): at 60 fps 60 samples were only 1 s of history.
+      if (cursorHistory.length > 0 && cursorHistory[0]!.tMs < p.tMs - 3000) cursorHistory = cursorHistory.filter((q) => q.tMs >= p.tMs - 2500);
       // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
@@ -182,7 +185,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       lastAvailability = want;
       dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
     },
-    lock: (event, position) => dispatch({ type: 'lock-event', event, position, tMs: mono() }),
+    lock: (event, position, _t, neutral) => {
+      if (neutral !== undefined) neutralPose = neutral; // eye gestures' frontal gate follows the shifted neutral (agy #9)
+      dispatch({ type: 'lock-event', event, position, tMs: mono() });
+    },
     requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
   }, { layout: session.state().layout, context: session.state().context });
   pipeline.setProfile(initial);
@@ -297,7 +303,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
     // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink).
     if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : !eyeProfile.triple)) return;
-    const latched = positionAt(cursorHistory, g.onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    // A triple blink's onset is the FIRST of three closures, up to 2 s back (agy v4 #5): latch (and order it against
+    // spoken commands) at the start of the last closure instead, which is at most blinkMaxMs before it ended.
+    const onsetMs = g.kind === 'wink' ? g.onsetMs : Math.max(g.onsetMs, g.tMs - DEFAULT_EYE_PARAMS.blinkMaxMs) as MonoMs;
+    const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
     // A wink must never stop the camera: Stop needs a deliberate click or voice.
     if (g.kind === 'wink' && latched !== null && hitTest(latched, m.layout) === CONTROL.stop) {
       noteEyes('Nút “Stop” không nhận nháy mắt.');
@@ -310,7 +319,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const text = g.kind === 'wink' ? `(nháy mắt ${g.side === 'left' ? 'trái' : 'phải'})` : '(nhắm mắt 3 lần)';
     const parse = { ok: true as const, intent: { kind }, text };
     heardList = [{ text, parse }, ...heardList].slice(0, 5);
-    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs: g.onsetMs }, tMs: mono() });
+    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
   };
 
   const onFace = (f: FaceFrame): void => {
@@ -350,7 +359,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     say(`ASR log saved (${asrLog.length} entries).`, 'ok');
   });
   let spokenLoading = false;
-  const wordsWanted = win?.location?.search.includes('words=0') !== true;
   async function ensureSpoken(): Promise<void> {
     if (!wordsWanted || spoken !== null || spokenLoading) return;
     spokenLoading = true;
@@ -383,9 +391,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         marker: (p) => { latchMarker = p; },
       });
       spoken.setEnabled(session.state().inputMode === 'Voice');
+      if (wordsMode) { try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: this page only */ } }
       say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
     } catch {
-      say('Speech model unavailable: sound commands only.', 'warn');
+      // Not remembered, so a reload does not reopen Words mode on a model that cannot load.
+      try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
+      say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
     } finally {
       spokenLoading = false;
     }
@@ -395,7 +406,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     deviceError = null;
     // Without a profile there is no stored head centre: measure it once the face is tracked.
     if (session.state().profile === null) autoCentre = true;
-    void ensureSpoken();
     pipeline.setGeneration(tag.generation);
     const errors: string[] = [];
     let micOk = true;
@@ -407,7 +417,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         if (spoken !== null) {
           // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
           const m = session.state();
-          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio' && m.availability === 'live';
+          // A face flicker ('locked', ~120 ms) keeps the recogniser running so a sentence is not cut (agy v4 flows #8).
+          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio'
+            && (m.availability === 'live' || m.availability === 'locked');
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
         }
@@ -427,6 +439,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     await Promise.allSettled([micStarted, camStarted]);
     micLive = micOk;
     cameraLive = camOk;
+    // The ~30 MB model loads only with a working mic, and not for a user who calibrated Sounds mode (agy v4 #6, #21).
+    if (micOk && (wordsMode || initial === null)) void ensureSpoken();
     if (errors.length > 0) say(`${errors.join('. ')}. The controls stay usable.`, 'bad'); // R12.6
     deviceError = errors.length > 0 ? errors.join('. ') : null;
     if (!micOk && !camOk) {

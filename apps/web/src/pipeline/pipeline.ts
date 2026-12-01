@@ -93,12 +93,17 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
         if (tMs - still >= REANCHOR_STILL_MS) {
           // Shift the neutral pose (Codex v4 #2) instead of adding a pixel offset after clamping, so the current head
           // pose maps to the held point and the whole stage stays reachable by turning further.
-          if (neutral !== null) {
+          // Inverts the projection from the head pose itself, not from the stage-clamped aim (Codex v4 verify): a
+          // pose beyond the stage edge would otherwise lose its overshoot and the cursor would jump on the next turn.
+          const pose = headState.settle?.heldPose ?? headState.filteredPose;
+          if (neutral !== null && pose) {
             const p = headParams(tuning);
             const { width, height } = layout.bounds;
             neutral = {
-              yawDeg: neutral.yawDeg + (width > 0 ? ((aim.x - lock.position.x) * 2 * p.yawRangeDeg) / width : 0),
-              pitchDeg: neutral.pitchDeg + (height > 0 ? ((lock.position.y - aim.y) * (p.pitchUpDeg + p.pitchDownDeg)) / height : 0),
+              yawDeg: width > 0 ? pose.yawDeg - p.yawRangeDeg * ((2 * lock.position.x) / width - 1) : neutral.yawDeg,
+              pitchDeg: height > 0
+                ? pose.pitchDeg - (p.pitchUpDeg - (lock.position.y / height) * (p.pitchUpDeg + p.pitchDownDeg))
+                : neutral.pitchDeg,
             };
           }
           offset = { x: 0, y: 0 };
@@ -106,7 +111,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
           headState = { ...headState, aim: { ...lock.position } };
           const at = lock.position;
           lock = { kind: 'tracking' };
-          sinks.lock?.('reanchored', at, mono(tMs));
+          sinks.lock?.('reanchored', at, mono(tMs), neutral ?? undefined);
           return at;
         }
         lock = { ...lock, sinceMs: since, stillSinceMs: still };

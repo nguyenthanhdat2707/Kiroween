@@ -150,6 +150,25 @@ function pause(mode: AppMode, tMs: MonoMs): Transition {
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
 
+/**
+ * Face lost or out of the work zone for FACE_REST_MS (agy v4 flows #3, #4). Unlike the explicit Pause, nothing the
+ * user built is thrown away: a lock stays locked (a Reanchor in progress falls back to Held), point A of a two-point
+ * shape is kept, and an open freehand stroke is lifted as drawn so far (a stroke too short to keep is dropped).
+ */
+function faceRest(mode: AppMode, tMs: MonoMs): Transition {
+  if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
+  const p = mode.pointer;
+  const pointer: AppMode['pointer'] = p.kind === 'Reanchor' ? { kind: 'Held', position: p.position } : p;
+  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+  const ph = mode.draw.phase;
+  if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
+  const pts = ph.points ?? [ph.a];
+  const lifted = placeDraw({ ink: mode.draw.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
+  const draw = lifted.phase.kind === 'Preview' ? discardPreview(mode.draw) : lifted;
+  const t = withDraw(rested, draw, tMs);
+  return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
+}
+
 function resume(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability !== 'Rest') return same(mode);
   const p = mode.pointer;
@@ -393,7 +412,13 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
   switch (intent.kind) {
     case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
     case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
-    case 'cancel': return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
+    case 'cancel':
+      // A short word that chatter can produce (agy v4 flows #7): by voice it only drops a draft, closes an overlay
+      // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.
+      if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking') {
+        return feedback(mode, `${heard}: không có gì để hủy (xóa hình vừa vẽ: nói “hoàn tác”)`, 'info');
+      }
+      return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
     case 'colour': {
       const value = colourValue(intent.colour);
       if (value === null) return feedback(mode, `${heard}: chưa có màu này`, 'bad');
@@ -403,6 +428,9 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       if (mode.draw.phase.kind === 'Preview') return finishPreview(mode, c, at, live, tMs, heard);
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
+    case 'recentre':
+      if (mode.pending.centre !== undefined) return same(mode);
+      return withFeedback(recentre(mode, tMs), `${heard}: nhìn vào giữa màn hình, giữ yên đầu`, 'info');
     case 'width-thick':
     case 'width-thin': {
       const widthPx = intent.kind === 'width-thick' ? Math.max(...INK_WIDTHS_PX) : Math.min(...INK_WIDTHS_PX);
@@ -485,7 +513,9 @@ function finishPreview(
 /** Freehand: append the head pointer position to the open stroke (canvas only, ≥ 2 px apart). */
 function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
   const ph = mode.draw.phase;
-  if (ph.kind !== 'Preview' || ph.tool !== 'Free' || mode.availability === 'stopped') return same(mode);
+  // Only while the face is tracked live: a flicker or a lost face must not add a jump to the stroke.
+  if (ph.kind !== 'Preview' || ph.tool !== 'Free') return same(mode);
+  if (mode.availability === 'stopped' || mode.availability === 'locked' || mode.availability === 'Rest') return same(mode);
   if (hitTest(p, mode.layout) !== 'canvas') return same(mode);
   const q = toCanvas(mode, p);
   const pts = ph.points ?? [ph.a];
@@ -515,7 +545,7 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);
       if (e.state === mode.availability) return same(mode);
-      if (e.state === 'Rest') return pause(mode, tMs);
+      if (e.state === 'Rest') return faceRest(mode, tMs);
       // Face back after Rest (Codex v4 #1): a pointer parked in Rest (e.g. it was Held when the face was lost) would
       // otherwise stay there for good; resume tracking from where it stopped.
       if (mode.pointer.kind === 'Rest') {

@@ -87,6 +87,13 @@ export const PARTIAL_LAG_MS = 250;
  */
 export const SPEECH_LATCH_LEAD_MS = 200;
 export const ONSET_QUIET_MS = 150;
+/**
+ * An energy onset older than this when the first partial arrives belongs to earlier sound (a cough, chatter without
+ * a pause), not to this utterance (agy v4 flows #2); the partial-lag estimate is used instead.
+ */
+export const MAX_ONSET_AGE_MS = 1500;
+/** The noise floor follows a louder room quickly for this long after enabling, then slowly (agy v4 flows #15). */
+const FLOOR_WARMUP_MS = 1500;
 const QUIET_ABOVE_FLOOR_DB = 8;
 /**
  * The mic runs without browser AGC (the DSP needs raw levels), and laptop mics often deliver speech near −40 dBFS.
@@ -170,11 +177,14 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     if (utteranceSeenMs === null) {
       utteranceSeenMs = streamNow();
       utteranceOnsetMs = soundOnsetMs !== null && soundOnsetMs <= utteranceSeenMs
+        && utteranceSeenMs - soundOnsetMs <= MAX_ONSET_AGE_MS
         ? soundOnsetMs : utteranceSeenMs - PARTIAL_LAG_MS;
+      soundOnsetMs = null; // consumed: the next utterance needs its own onset
       o.marker?.(positionAt(history, utteranceOnsetMs - lead));
     }
     if (firedText !== null) return;
-    if (fastEligible(text)) {
+    // Partials carry no confidence: one containing unrecognised speech waits for the gated final result (agy #7).
+    if (!text.split(/\s+/).includes('[unk]') && fastEligible(text)) {
       const words = text.split(/\s+/).length;
       fast = { text, quietNeededMs: words === 1 ? FAST_QUIET_MS : FULL_QUIET_MS };
     } else {
@@ -198,7 +208,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       } else {
         o.engine.feed(b.pcm, o.sampleRate);
       }
-      floorDb = db < floorDb ? db : floorDb + 0.002 * (db - floorDb);
+      const warm = streamNow() - (streamStartMs ?? 0) < FLOOR_WARMUP_MS;
+      floorDb = db < floorDb ? db : floorDb + (warm ? 0.05 : 0.002) * (db - floorDb);
       const blockMs = (b.pcm.length / o.sampleRate) * 1000;
       const quiet = db < floorDb + QUIET_ABOVE_FLOOR_DB;
       // Energy onset: the first loud block after enough quiet marks where this utterance's sound began.

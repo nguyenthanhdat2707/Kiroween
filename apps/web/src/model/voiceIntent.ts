@@ -74,6 +74,7 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',
+  'căn giữa': 'recentre',
 };
 const DIMS: Record<string, Dim> = {
   'bán kính': 'radius', 'đường kính': 'diameter', 'cạnh': 'side',

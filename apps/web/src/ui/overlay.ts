@@ -102,7 +102,10 @@ function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number,
 function paintHold(g: CanvasRenderingContext2D, p: Point, h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }>): void {
   const w = 12;
   const hgt = 64;
-  const x = h.side === 'left' ? p.x - 30 - w : p.x + 30;
+  // Flip to the other side when the bar would leave the stage (review 7162930 #4).
+  const stageW = g.canvas.width / (g.getTransform().a || 1);
+  const leftSide = h.side === 'left' ? p.x - 30 - w >= 0 : p.x + 30 + w > stageW;
+  const x = leftSide ? p.x - 30 - w : p.x + 30;
   const y = p.y - hgt / 2;
   const f = h.done ? 1 : Math.max(0, Math.min(1, h.progress));
   g.setLineDash([]);
@@ -121,7 +124,7 @@ function paintHold(g: CanvasRenderingContext2D, p: Point, h: Readonly<{ side: 'l
   g.fillStyle = h.done ? C.open : C.text;
   const label = h.done ? 'Chốt ✓' : 'Giữ…';
   const tw = g.measureText(label).width;
-  g.fillText(label, h.side === 'left' ? x + w / 2 - tw / 2 : x + w / 2 - tw / 2, y + hgt + 14);
+  g.fillText(label, Math.max(2, Math.min(stageW - tw - 2, x + w / 2 - tw / 2)), y + hgt + 14);
 }
 
 function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void {

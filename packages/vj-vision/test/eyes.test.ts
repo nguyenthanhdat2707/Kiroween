@@ -1,18 +1,20 @@
 // v4-T7 [test] - @vj/vision eye gestures (stepEyes, normaliseEyes).
-// Validates: debate v4 (docs/spec-debate/v4/TOM-TAT.md, verdict 4) a ONE-eye wink = confirm, and debate v5
+// Validates: docs/INTERACTION-FROZEN.md (owner 2026-12-01, supersedes the v4 quick wink): ONE eye held closed for
+//            winkHoldMs = 500 ms = click ("chot"), fired WHILE the eye is still closed, once per closure, with a
+//            progress bar (winkProgress); quick one-eye closures (< 500 ms) fire nothing; and debate v5
 //            (docs/spec-debate/v5/DECISION.md item 5, owner 2026-12-01) a LONG both-eye closure 600-1500 ms = lock
 //            toggle (replaces the triple blink; > 1500 ms = resting, nothing); natural blinks never fire,
 //            expression / head-pose / head-speed guards, 600 ms refractory,
 //            per-user range normalisation with channel swap.
-// Interface source: packages/vj-vision/src/eyes.ts (DEFAULT_EYE_PARAMS, stepEyes, normaliseEyes, INITIAL_EYE_STATE).
+// Interface source: packages/vj-vision/src/eyes.ts (DEFAULT_EYE_PARAMS, stepEyes, winkProgress, normaliseEyes, INITIAL_EYE_STATE).
 // Seeds: fast-check seed 42 everywhere.
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { MonoMs } from '@vj/contracts';
 import {
-  CLOSE_STAGGER_MS, DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes,
-  type EyeGesture, type EyeProfile,
+  CLOSE_STAGGER_MS, DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, winkProgress,
+  type EyeGesture, type EyeGestureState, type EyeProfile,
 } from '../src/eyes.ts';
 import type { HeadSample } from '../src/types.ts';
 
@@ -68,6 +70,35 @@ function run(
   return out;
 }
 
+/** Gestures with the index of the sample that produced them. */
+function runAt(samples: readonly HeadSample[]): { i: number; g: EyeGesture }[] {
+  let state = INITIAL_EYE_STATE;
+  const out: { i: number; g: EyeGesture }[] = [];
+  samples.forEach((s, i) => {
+    const r = stepEyes(state, s, DEFAULT_EYE_PARAMS);
+    state = r.state;
+    if (r.gesture !== null) out.push({ i, g: r.gesture });
+  });
+  return out;
+}
+
+/** The detector state after each sample (for winkProgress). */
+function statesOf(samples: readonly HeadSample[]): EyeGestureState[] {
+  let state = INITIAL_EYE_STATE;
+  return samples.map((s) => {
+    state = stepEyes(state, s, DEFAULT_EYE_PARAMS).state;
+    return state;
+  });
+}
+
+/**
+ * Frame arithmetic for the hold click (33 ms per frame, winkHoldMs 500): the closure starts at the first closed frame
+ * (index 0); the first frame with t - start >= 500 is index 16 (528 ms), so 16 closed frames (495 ms) fire nothing
+ * and 17 fire at index 16.
+ */
+const HOLD_FIRE_IDX = 16;
+const HOLD_N = HOLD_FIRE_IDX + 1;
+
 describe('natural blinks (debate v4 verdict 4: never fire by accident)', () => {
   // Validates: debate v4 verdict 4 / eyes.ts header "natural blinks come every ~3-4 s"
   it('P-eye-natural: both-eye blinks of 80-300 ms every 2-5 s fire nothing, with or without right-eye lag', () => {
@@ -93,68 +124,204 @@ describe('natural blinks (debate v4 verdict 4: never fire by accident)', () => {
   });
 });
 
-describe('wink (one eye closed, other eye clearly more open)', () => {
-  // Validates: debate v4 owner decision: a one-eye wink = "chot" (confirm)
-  it('P-eye-wink: a clean wink of 130-790 ms fires once with the closed side, onset and end times', () => {
+describe('wink hold (frozen interaction: one eye held closed 500 ms = click, fired while still closed)', () => {
+  it('winkHoldMs replaces winkMinMs / winkMaxMs and is 500 ms', () => {
+    expect(DEFAULT_EYE_PARAMS.winkHoldMs).toBe(500);
+    expect('winkMinMs' in DEFAULT_EYE_PARAMS).toBe(false);
+    expect('winkMaxMs' in DEFAULT_EYE_PARAMS).toBe(false);
+  });
+
+  // Validates: INTERACTION-FROZEN.md "Click": hold ONE eye closed 0.5 s; fires while held, onsetMs = closure start
+  it('P-eye-wink-hold: a one-eye hold of >= 500 ms fires once WHILE closed, with side, onset and the 500 ms frame', () => {
     fc.assert(fc.property(
       fc.constantFrom('left' as const, 'right' as const),
-      fc.integer({ min: 4, max: 24 }),
-      fc.double({ min: 0, max: 0.25, noNaN: true }),
+      fc.integer({ min: HOLD_N, max: 80 }),
+      fc.double({ min: 0, max: 0.34, noNaN: true }),
       fc.double({ min: 0.8, max: 1, noNaN: true }),
       (side, n, other, peak) => {
         const lead = 6;
-        const frames = [...open(lead), ...wink(side, n, other, peak), ...open(8)];
-        const g = run(samplesOf(frames));
-        expect(g).toHaveLength(1);
-        const w = g[0]!;
+        const hits = runAt(samplesOf([...open(lead), ...wink(side, n, other, peak), ...open(8)]));
+        expect(hits).toHaveLength(1); // one click per closure, and the opening fires nothing more
+        const { i, g: w } = hits[0]!;
         expect(w.kind).toBe('wink');
         if (w.kind !== 'wink') return;
         expect(w.side).toBe(side);
         expect(w.onsetMs).toBe(timeAt(lead));
-        expect(w.tMs).toBe(timeAt(lead + n)); // first open sample after the closure
+        expect(w.tMs).toBe(timeAt(lead + HOLD_FIRE_IDX)); // first frame with t - start >= 500 ms
+        expect(i).toBe(lead + HOLD_FIRE_IDX);
+        expect(i).toBeLessThan(lead + n); // fired before the eye opened
+        expect(w.tMs - w.onsetMs).toBeGreaterThanOrEqual(DEFAULT_EYE_PARAMS.winkHoldMs);
       },
     ), FC);
   });
 
-  it('P-eye-wink-squint: a ramped wink with the other eye up to 0.25 (co-squint) still fires once', () => {
+  it('unit: a hold fires at 500 ms while closed: 495 ms (16 frames) fires nothing, 528 ms (17 frames) fires', () => {
+    expect(run(samplesOf([...open(6), ...wink('left', HOLD_N - 1), ...open(8)]))).toEqual([]);
+    const hits = runAt(samplesOf([...open(6), ...wink('left', HOLD_N), ...open(8)]));
+    expect(hits).toHaveLength(1);
+    expect(hits[0]!.i).toBe(6 + HOLD_N - 1); // the last closed frame, before any opening frame
+  });
+
+  it('unit: a 300 ms one-eye closure (10 frames) fires nothing', () => {
+    for (const side of ['left', 'right'] as const) {
+      expect(run(samplesOf([...open(6), ...wink(side, 10), ...open(8)]))).toEqual([]);
+    }
+  });
+
+  // Validates: frozen interaction "Quick winks no longer click"
+  it('P-eye-quick-wink: any clean one-eye closure under 500 ms (1-16 frames) fires nothing, whatever the side or depth', () => {
     fc.assert(fc.property(
       fc.constantFrom('left' as const, 'right' as const),
-      fc.integer({ min: 3, max: 20 }),
+      fc.integer({ min: 1, max: HOLD_N - 1 }),
+      fc.double({ min: 0, max: 0.34, noNaN: true }),
+      fc.double({ min: 0.8, max: 1, noNaN: true }),
+      fc.boolean(),
+      (side, n, other, peak, ramped) => {
+        // a ramped closure adds two 0.6 frames to the closed span, so keep the whole span under 500 ms
+        const len = ramped ? Math.min(n, HOLD_N - 3) : n;
+        expect(run(samplesOf([...open(6), ...wink(side, len, other, peak, ramped), ...open(8)]))).toEqual([]);
+      },
+    ), FC);
+  });
+
+  it('P-eye-wink-once: a hold of any length gives exactly one click, and the closure ending fires nothing (not a long-close)', () => {
+    fc.assert(fc.property(fc.integer({ min: HOLD_N, max: 120 }), (n) => {
+      const g = run(samplesOf([...open(6), ...wink('right', n), ...open(8)]));
+      expect(g.map((e) => e.kind)).toEqual(['wink']);
+    }), FC);
+  });
+
+  it('after the click fired, the other eye closing too and then opening fires nothing more (no long-close)', () => {
+    const frames = [...open(6), ...wink('left', HOLD_N), ...rep(25, [0.9, 0.9] as Frame), ...open(8)];
+    expect(run(samplesOf(frames)).map((e) => e.kind)).toEqual(['wink']);
+  });
+
+  it('P-eye-wink-squint: a ramped hold with the other eye up to 0.25 (co-squint) still fires once, while closed', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('left' as const, 'right' as const),
+      fc.integer({ min: HOLD_N, max: 40 }),
       fc.double({ min: 0, max: 0.25, noNaN: true }),
       (side, n, other) => {
         const frames = [...open(6), ...wink(side, n, other, 0.95, true), ...rep(1, [0.3, 0.3] as Frame), ...open(8)];
-        const g = run(samplesOf(frames));
-        expect(g).toHaveLength(1);
-        expect(g[0]!.kind === 'wink' && g[0]!.side === side).toBe(true);
+        const hits = runAt(samplesOf(frames));
+        expect(hits).toHaveLength(1);
+        const w = hits[0]!.g;
+        expect(w.kind === 'wink' && w.side === side).toBe(true);
+        expect(hits[0]!.i).toBeLessThan(6 + n + 2); // before the eye reopened
       },
     ), FC);
   });
 
-  it('a wink whose other eye stays at 0.5 (margin 0.4 >= 0.3) fires; at 0.7 the other eye is closed too and nothing fires', () => {
-    expect(run(samplesOf([...open(6), ...wink('left', 8, 0.5), ...open(8)]))).toHaveLength(1);
-    expect(run(samplesOf([...open(6), ...wink('left', 8, 0.7), ...open(8)]))).toEqual([]);
+  it('"clean" hold: the other eye must be open (< 0.35): 0.34 fires, 0.5 (squinting) and 0.7 (closed) do not', () => {
+    expect(run(samplesOf([...open(6), ...wink('left', 20, 0.34), ...open(8)]))).toHaveLength(1);
+    expect(run(samplesOf([...open(6), ...wink('left', 20, 0.5), ...open(8)]))).toEqual([]);
+    // other eye closed too: it is a both-eye closure (here a long-close after 660 ms), never a click
+    expect(run(samplesOf([...open(6), ...wink('left', 20, 0.7), ...open(8)])).filter((e) => e.kind === 'wink')).toEqual([]);
   });
 
-  it('a wink shorter than 120 ms (3 frames = 99 ms) does not fire; 4 frames (132 ms) does', () => {
-    expect(run(samplesOf([...open(6), ...wink('right', 3), ...open(8)]))).toEqual([]);
-    expect(run(samplesOf([...open(6), ...wink('right', 4), ...open(8)]))).toHaveLength(1);
+  it('margin: the closed eye must exceed the other by 0.3 (0.65 vs 0.34 fires; 0.6 vs 0.34 does not)', () => {
+    expect(run(samplesOf([...open(6), ...wink('right', 20, 0.34, 0.65), ...open(8)]))).toHaveLength(1);
+    expect(run(samplesOf([...open(6), ...wink('right', 20, 0.34, 0.6), ...open(8)]))).toEqual([]);
   });
 
-  it('a one-eye closure longer than 800 ms fires nothing (792 ms fires, 891 ms does not)', () => {
-    expect(run(samplesOf([...open(6), ...wink('left', 24), ...open(8)]))).toHaveLength(1);
-    expect(run(samplesOf([...open(6), ...wink('left', 27), ...open(8)]))).toEqual([]);
-    expect(run(samplesOf([...open(6), ...wink('left', 60), ...open(8)]))).toEqual([]);
+  // Validates: "a hold that turns into both eyes before 500 ms fires no click"
+  it('P-eye-hold-turns-both: a hold that becomes both eyes before 500 ms fires no click, however long both stay closed', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 1, max: HOLD_N - 1 }), // one-eye frames (33-528 ms from closure start)
+      fc.integer({ min: 1, max: 80 }),
+      fc.constantFrom('left' as const, 'right' as const),
+      (oneN, bothN, side) => {
+        // the second eye closes at frame oneN (< 500 ms after the first eye): the hold is no longer clean
+        const g = run(samplesOf([...open(6), ...wink(side, oneN), ...rep(bothN, [0.9, 0.9] as Frame), ...open(8)]));
+        expect(g.filter((e) => e.kind === 'wink')).toEqual([]);
+      },
+    ), FC);
   });
 
-  it('a wink that turns into a both-eye closure is not a wink', () => {
+  it('a wink that turns into a both-eye closure is not a wink (3 one-eye frames, 4 both-eye frames)', () => {
     const frames = [...open(6), ...wink('left', 3), ...rep(4, [0.9, 0.9] as Frame), ...open(8)];
-    expect(run(samplesOf(frames)).filter((g) => g.kind === 'wink')).toEqual([]);
+    expect(run(samplesOf(frames))).toEqual([]);
+  });
+
+  it('a hold interrupted by an unusable frame (face lost) before 500 ms fires no click for the rest of that closure', () => {
+    const samples = samplesOf([...open(6), ...wink('left', 40), ...open(8)]).map((x, i) => (i === 6 + 8 ? { ...x, faceFound: false } : x));
+    expect(run(samples)).toEqual([]);
   });
 
   it('samples without eyes or without a face never fire and do not throw', () => {
-    const base = samplesOf([...open(6), ...wink('left', 8), ...open(8)]);
+    const base = samplesOf([...open(6), ...wink('left', 24), ...open(8)]);
     expect(run(base.map((s) => ({ ...s, eyes: undefined })))).toEqual([]);
     expect(run(base.map((s) => ({ ...s, faceFound: false })))).toEqual([]);
+  });
+});
+
+describe('winkProgress (bar beside the cursor)', () => {
+  // Validates: eyes.ts winkProgress: {side, progress 0..1} during a clean one-eye hold, null otherwise or after firing.
+  it('is null before any closure, with eyes open, and for the initial state', () => {
+    expect(winkProgress(INITIAL_EYE_STATE)).toBeNull();
+    expect(statesOf(samplesOf(open(10))).map((st) => winkProgress(st))).toEqual(Array(10).fill(null));
+  });
+
+  it('P-eye-wink-progress: during a hold, progress = (t - start) / 500 on the closed side, never outside [0, 1]', () => {
+    fc.assert(fc.property(
+      fc.constantFrom('left' as const, 'right' as const),
+      fc.integer({ min: 1, max: HOLD_N - 1 }),
+      (side, n) => {
+        const lead = 5;
+        const states = statesOf(samplesOf([...open(lead), ...wink(side, n), ...open(4)]));
+        states.slice(0, lead).forEach((st) => expect(winkProgress(st)).toBeNull());
+        for (let j = 0; j < n; j++) {
+          const p = winkProgress(states[lead + j]!);
+          expect(p).not.toBeNull();
+          expect(p!.side).toBe(side);
+          expect(p!.progress).toBeCloseTo((STEP * j) / DEFAULT_EYE_PARAMS.winkHoldMs, 12);
+          expect(p!.progress).toBeGreaterThanOrEqual(0);
+          expect(p!.progress).toBeLessThanOrEqual(1);
+        }
+        // the closure ended without a click: nothing to show
+        expect(winkProgress(states[lead + n]!)).toBeNull();
+      },
+    ), FC);
+  });
+
+  it('progress is monotonic non-decreasing during a hold and reaches the last value below 1 just before the click', () => {
+    const states = statesOf(samplesOf([...open(5), ...wink('left', 30), ...open(4)]));
+    const vals = states.slice(5, 5 + HOLD_FIRE_IDX).map((st) => winkProgress(st)!.progress);
+    for (let k = 1; k < vals.length; k++) expect(vals[k]!).toBeGreaterThan(vals[k - 1]!);
+    expect(vals[0]).toBe(0);
+    expect(vals[vals.length - 1]!).toBeCloseTo((STEP * (HOLD_FIRE_IDX - 1)) / 500, 12); // 495 ms -> 0.99
+    expect(vals[vals.length - 1]!).toBeLessThan(1);
+  });
+
+  it('is null from the frame that fires the click until the eye opens (a fired closure shows no bar), and after it', () => {
+    const lead = 5;
+    const n = 30;
+    const states = statesOf(samplesOf([...open(lead), ...wink('right', n), ...open(4)]));
+    for (let j = HOLD_FIRE_IDX; j <= n + 3; j++) expect(winkProgress(states[lead + j]!)).toBeNull();
+  });
+
+  it('is null when both eyes are closed (also when the hold turns into both eyes)', () => {
+    const lead = 5;
+    const states = statesOf(samplesOf([...open(lead), ...wink('left', 6), ...rep(10, [0.9, 0.9] as Frame), ...open(4)]));
+    for (let j = 0; j < 6; j++) expect(winkProgress(states[lead + j]!)).not.toBeNull();
+    for (let j = 6; j < 16; j++) expect(winkProgress(states[lead + j]!)).toBeNull();
+    const bothFirst = statesOf(samplesOf([...open(lead), ...rep(8, [0.9, 0.9] as Frame), ...open(4)]));
+    bothFirst.forEach((st) => expect(winkProgress(st)).toBeNull());
+  });
+
+  it('is null once the eye opens, and when an unusable frame drops the closure', () => {
+    const lead = 5;
+    const samples = samplesOf([...open(lead), ...wink('left', 12), ...open(4)]).map((x, i) => (i === lead + 6 ? { ...x, faceFound: false } : x));
+    const states = statesOf(samples);
+    expect(winkProgress(states[lead + 5]!)).not.toBeNull();
+    for (let j = 6; j < 16; j++) expect(winkProgress(states[lead + j]!)).toBeNull();
+  });
+
+  it('honours custom params: with winkHoldMs 330 the bar is full at 10 frames of a hold', () => {
+    const p = { ...DEFAULT_EYE_PARAMS, winkHoldMs: 330 };
+    const states = statesOf(samplesOf([...open(3), ...wink('left', 6), ...open(3)]));
+    expect(winkProgress(states[3 + 5]!, p)!.progress).toBeCloseTo(Math.min(1, (STEP * 5) / 330), 12);
+    expect(winkProgress(states[3 + 5]!, p)!.progress).toBe(0.5);
   });
 });
 
@@ -229,8 +396,8 @@ describe('long close (debate v5: both eyes closed 600-1500 ms = lock toggle; rep
     expect(g.map((e) => e.kind)).toEqual(['long-close']);
   });
 
-  it('a one-eye closure of 627-1485 ms is not a long-close (and is too long for a wink)', () => {
-    expect(run(samplesOf([...open(8), ...wink('left', 30), ...open(8)]))).toEqual([]);
+  it('a one-eye closure of 627-1485 ms is not a long-close: it is one hold click, nothing more', () => {
+    expect(run(samplesOf([...open(8), ...wink('left', 30), ...open(8)])).map((e) => e.kind)).toEqual(['wink']);
   });
 
   it('a wink that turns into a both-eye closure of 600-1500 ms counts as a long-close from the first closed frame', () => {
@@ -241,15 +408,34 @@ describe('long close (debate v5: both eyes closed 600-1500 ms = lock toggle; rep
     expect(g[0]!.onsetMs).toBe(timeAt(8));
   });
 
-  it('refractory: a wink ending less than 600 ms after a long-close is swallowed; later it fires', () => {
-    const mk = (gap: number) => run(samplesOf([...open(8), ...blink(22), ...open(gap), ...wink('left', 5), ...open(8)]));
-    expect(mk(3).map((e) => e.kind)).toEqual(['long-close']); // wink ends 264 ms after the long-close
-    expect(mk(25).map((e) => e.kind)).toEqual(['long-close', 'wink']);
+  it('refractory: a clean hold right after a long-close fires at its own 500 ms (the refractory period does not block it)', () => {
+    // The long-close fires on the first open frame (index 30). The hold starts at index 31, 33 ms later, and its eye is
+    // still closed at its 500 ms frame (index 47, 561 ms after the long-close), which is inside the old refractory period.
+    const base = [...open(8), ...blink(22), ...open(1)];
+    const hits = runAt(samplesOf([...base, ...wink('left', HOLD_N), ...open(8)]));
+    expect(hits.map((h) => h.g.kind)).toEqual(['long-close', 'wink']);
+    expect(hits[1]!.i).toBe(31 + HOLD_FIRE_IDX);
+    expect(hits[1]!.g.onsetMs).toBe(timeAt(31));
+    expect(hits[1]!.g.tMs - hits[1]!.g.onsetMs).toBe(STEP * HOLD_FIRE_IDX);
+    // A hold 3 frames longer fires at the same 500 ms frame, not at the end of the refractory period.
+    const longer = runAt(samplesOf([...base, ...wink('left', HOLD_N + 3), ...open(8)]));
+    expect(longer.map((h) => h.g.kind)).toEqual(['long-close', 'wink']);
+    expect(longer[1]!.i).toBe(31 + HOLD_FIRE_IDX);
   });
 
-  it('refractory: a wink does not swallow a following long-close (it ends 33 * (1 + 19) = 660 ms later, >= 600)', () => {
-    const frames = [...open(8), ...wink('left', 5), ...open(1), ...blink(MIN_N), ...open(8)];
+  it('refractory: a hold click does not swallow a following long-close (the click fires 528 ms into the hold)', () => {
+    const frames = [...open(8), ...wink('left', HOLD_N), ...open(1), ...blink(MIN_N), ...open(8)];
     expect(run(samplesOf(frames)).map((e) => e.kind)).toEqual(['wink', 'long-close']);
+  });
+});
+
+describe('winkProgress: the other eye must be clearly open', () => {
+  // Validates: eyes.ts winkProgress returns null while closure.otherOpen === false (other eye not below openBelow 0.35).
+  it('winkProgress is null while the other eye reads 0.40, and a bar shows once it reads open', () => {
+    const states = statesOf(samplesOf([...open(3), ...wink('left', 10, 0.40)]));
+    states.slice(3).forEach((st) => expect(winkProgress(st)).toBeNull());
+    const clear = statesOf(samplesOf([...open(3), ...wink('left', 10, OPEN)]));
+    expect(winkProgress(clear[3 + 5]!)).not.toBeNull();
   });
 });
 
@@ -278,8 +464,10 @@ describe('long close: timing from both eyes closed, stagger, and closures cut by
       fc.integer({ min: 4, max: 20 }), // one-eye lead 132-660 ms: beyond the stagger
       fc.integer({ min: 1, max: 17 }), // both-eye time 33-561 ms (under 600)
       (lead, bothN) => {
-        // total closure stays under the 1500 ms max, so only the both-eye time can decide
-        expect(run(samplesOf([...open(8), ...rep(lead, L), ...rep(bothN, BOTH), ...open(8)]))).toEqual([]);
+        // total closure stays under the 1500 ms max, so only the both-eye time can decide: never a long-close. A lead of
+        // 17+ frames (>= 500 ms) is a hold click while still one-eye; shorter leads fire nothing.
+        const kinds = run(samplesOf([...open(8), ...rep(lead, L), ...rep(bothN, BOTH), ...open(8)])).map((e) => e.kind);
+        expect(kinds).toEqual(lead >= HOLD_N ? ['wink'] : []);
       },
     ), FC);
   });
@@ -312,8 +500,9 @@ describe('long close: timing from both eyes closed, stagger, and closures cut by
     expect(run(samplesOf([...open(8), ...rep(4, L), ...rep(17, BOTH), ...open(8)]))).toEqual([]);
   });
 
-  it('a one-eye closure that stays one-eye is still not a long-close however long (wink window over)', () => {
-    expect(run(samplesOf([...open(8), ...rep(25, L), ...open(8)]))).toEqual([]);
+  it('a one-eye closure that stays one-eye is still not a long-close however long (it is one hold click)', () => {
+    expect(run(samplesOf([...open(8), ...rep(25, L), ...open(8)])).map((e) => e.kind)).toEqual(['wink']);
+    expect(run(samplesOf([...open(8), ...rep(10, L), ...open(8)]))).toEqual([]); // 330 ms: neither
   });
 
   // Validates: review v5 Codex #10 (needOpen)
@@ -373,7 +562,7 @@ describe('long close: timing from both eyes closed, stagger, and closures cut by
 
 describe('guards (head pose, expression, head speed)', () => {
   // Validates: DEFAULT_EYE_PARAMS maxYawDeg 25, maxPitchDeg 25, maxSmile 0.6, maxJawOpen 0.35, maxHeadSpeedDps 40
-  const winkFrames: Frame[] = [...open(6), ...wink('left', 8), ...open(8)];
+  const winkFrames: Frame[] = [...open(6), ...wink('left', 24), ...open(8)];
   const longCloseFrames: Frame[] = [...open(8), ...blink(25), ...open(8)];
   const patterns = [['wink', winkFrames], ['long-close', longCloseFrames]] as const;
 
@@ -427,30 +616,45 @@ describe('guards (head pose, expression, head speed)', () => {
 });
 
 describe('refractory period (600 ms after a gesture)', () => {
-  // Validates: DEFAULT_EYE_PARAMS.refractoryMs = 600
-  it('P-eye-refractory: a second wink fires iff its end is at least 600 ms after the first gesture', () => {
+  // Validates: DEFAULT_EYE_PARAMS.refractoryMs = 600 applies to the long-close only. A clean one-eye hold fires at its own
+  //            winkHoldMs (500 ms) of a closed eye while the other eye is clearly open, even right after a click (no
+  //            refractory check; a hold already needs its eye to reopen first, review 7162930 #2).
+  it('P-eye-refractory: a second clean hold fires iff its eye is still closed at its own 500 ms, regardless of the first click', () => {
     fc.assert(fc.property(
       fc.integer({ min: 1, max: 30 }),
+      fc.integer({ min: 1, max: 40 }),
       fc.constantFrom('left' as const, 'right' as const),
       fc.constantFrom('left' as const, 'right' as const),
-      (gap, a, b) => {
+      (gap, n2, a, b) => {
         const lead = 6;
-        const n = 5;
-        const frames = [...open(lead), ...wink(a, n), ...open(gap), ...wink(b, n), ...open(8)];
-        const g = run(samplesOf(frames));
-        const end1 = timeAt(lead + n);
-        const end2 = timeAt(lead + n + gap + n);
-        expect(g.length).toBe(end2 >= end1 + DEFAULT_EYE_PARAMS.refractoryMs ? 2 : 1);
-        expect(g[0]!.tMs).toBe(end1);
-        if (g.length === 2) expect(g[1]!.tMs).toBe(end2);
+        const n1 = HOLD_N;
+        const frames = [...open(lead), ...wink(a, n1), ...open(gap), ...wink(b, n2), ...open(8)];
+        const hits = runAt(samplesOf(frames));
+        const click1 = timeAt(lead + HOLD_FIRE_IDX);
+        const start2 = timeAt(lead + n1 + gap);
+        const lastClosed2 = timeAt(lead + n1 + gap + n2 - 1);
+        const earliest2 = start2 + DEFAULT_EYE_PARAMS.winkHoldMs;
+        expect(hits[0]!.g.tMs).toBe(click1);
+        expect(hits.length).toBe(lastClosed2 >= earliest2 ? 2 : 1);
+        if (hits.length === 2) {
+          const second = hits[1]!.g;
+          expect(second.kind).toBe('wink');
+          expect(second.onsetMs).toBe(start2);
+          expect(second.tMs).toBeGreaterThanOrEqual(earliest2);
+          expect(second.tMs).toBeLessThan(earliest2 + STEP); // the first frame at or after its 500 ms
+        }
       },
     ), FC);
   });
 
-  it('unit: gap of 3 frames is swallowed (264 ms), gap of 25 frames fires twice', () => {
-    const mk = (gap: number) => run(samplesOf([...open(6), ...wink('left', 5), ...open(gap), ...wink('right', 5), ...open(8)]));
-    expect(mk(3)).toHaveLength(1);
-    expect(mk(25)).toHaveLength(2);
+  it('unit: a second clean hold fires at its own 500 ms right after a click (1 open frame between); 15 closed frames (495 ms) fire nothing', () => {
+    // first click at frame 22 (528 ms into hold 1); the eye reopens 1 frame later; hold 2 starts at frame 24.
+    const mk = (n2: number) => runAt(samplesOf([...open(6), ...wink('left', HOLD_N), ...open(1), ...wink('right', n2), ...open(8)]));
+    const full = mk(HOLD_N);
+    expect(full.map((h) => h.g.kind)).toEqual(['wink', 'wink']);
+    expect(full[1]!.g.onsetMs).toBe(timeAt(24));
+    expect(full[1]!.g.tMs).toBe(timeAt(24 + HOLD_FIRE_IDX));
+    expect(mk(HOLD_N - 1).map((h) => h.g.kind)).toEqual(['wink']);
   });
 });
 

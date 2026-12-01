@@ -1,11 +1,14 @@
 // Test task v3-T5 [test]: words-card pure functions (apps/web/src/ui/wordsCard.ts).
 // Validates: v3 decided behaviour (PR #13): describeIntent for every shape with and without sizes, colour, undo and
 // confirm ("xong — chốt hình"); outcomeOf maps parse results to the card's cls and text. No DOM is used.
+// v5-T7 update (frozen interaction, docs/INTERACTION-FROZEN.md; commit 7162930): freehand reads "bút chì (hạ bút)", preset
+// shapes / curve / "Hình mẫu" panel descriptions, and the card is titled "Hướng dẫn" with a "Cách dùng" table plus a closed
+// "Lệnh nói mẫu" section (checked against a minimal fake Document: the unit config runs in node, no DOM library).
 // Implementation is not edited here. Cases that fail because the implementation looks wrong carry `// IMPLEMENTATION?`.
 
 import { describe, expect, it } from 'vitest';
-import { describeIntent, outcomeOf } from '../../src/ui/wordsCard.ts';
-import type { WordsHeard } from '../../src/ui/wordsCard.ts';
+import { describeIntent, mountWordsCard, outcomeOf } from '../../src/ui/wordsCard.ts';
+import type { WordsCardView, WordsHeard } from '../../src/ui/wordsCard.ts';
 import { parseVoiceCommand } from '../../src/model/voiceIntent.ts';
 
 const cm = (value: number) => ({ value, unit: 'cm' as const });
@@ -74,9 +77,131 @@ describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
     expect(outcomeOf(heard('tắt hướng dẫn'))).toEqual({ text: 'tắt hướng dẫn', cls: 'ok' });
   });
 
-  it('freehand says "vẽ tự do (hạ bút)" and eye-check says "kiểm tra mắt"', () => {
-    expect(describeIntent({ kind: 'freehand' })).toBe('vẽ tự do (hạ bút)');
+  // Validates: frozen interaction, Tools row: the pencil is "Bút chì" (was "Tự do" / "vẽ tự do")
+  it('freehand says "bút chì (hạ bút)" and eye-check says "kiểm tra mắt"', () => {
+    expect(describeIntent({ kind: 'freehand' })).toBe('bút chì (hạ bút)');
     expect(describeIntent({ kind: 'eye-check' })).toBe('kiểm tra mắt');
+  });
+
+  it('the old "vẽ tự do" wording is gone from every simple intent text', () => {
+    const kinds = ['undo', 'redo', 'cancel', 'clear-all', 'confirm', 'place', 'hold', 'release', 'fine-on', 'fine-off',
+      'recentre', 'rest', 'resume', 'voice-rest', 'shapes', 'width-thick', 'width-thin', 'width-medium', 'width-extra',
+      'freehand', 'eye-check', 'guide-on', 'guide-off'] as const;
+    for (const kind of kinds) expect(describeIntent({ kind })).not.toContain('vẽ tự do');
+  });
+
+  // Validates: frozen interaction, "Hình mẫu" tool (preset shapes panel)
+  it('"hình mẫu" opens the preset-shape panel and a curve needs three points', () => {
+    expect(describeIntent({ kind: 'shapes' })).toBe('mở bảng hình mẫu');
+    expect(describeIntent({ kind: 'shape', shape: 'curve' })).toBe('đường cong (điểm đầu · điểm cuối · điểm uốn)');
+  });
+
+  const NAMES = {
+    triangle: 'tam giác', ellipse: 'elip', star: 'ngôi sao', heart: 'trái tim', diamond: 'hình thoi',
+    hexagon: 'lục giác', arrow: 'mũi tên', crescent: 'mặt trăng', cloud: 'đám mây', pumpkin: 'bí ngô',
+    ghost: 'con ma', apple: 'quả táo', orange: 'quả cam',
+  } as const;
+
+  it('every preset shape has its Vietnamese name, with a size, with width and height, or asking for the size', () => {
+    for (const [shape, name] of Object.entries(NAMES) as [keyof typeof NAMES, string][]) {
+      expect(describeIntent({ kind: 'shape', shape, size: cm(3) })).toBe(`${name} cao 3 cm`);
+      expect(describeIntent({ kind: 'shape', shape, width: cm(4), height: cm(2) })).toBe(`${name} rộng 4 cm cao 2 cm`);
+      expect(describeIntent({ kind: 'shape', shape })).toBe(`${name} (chọn kích thước)`);
+    }
+  });
+
+  it('the heard preset-shape phrases parse and show their description as an ok outcome', () => {
+    expect(outcomeOf(heard('ngôi sao ba phân'))).toEqual({ text: 'ngôi sao cao 3 cm', cls: 'ok' });
+    expect(outcomeOf(heard('trái tim'))).toEqual({ text: 'trái tim (chọn kích thước)', cls: 'ok' });
+    expect(outcomeOf(heard('đường cong'))).toEqual({ text: 'đường cong (điểm đầu · điểm cuối · điểm uốn)', cls: 'ok' });
+    expect(outcomeOf(heard('hình mẫu'))).toEqual({ text: 'mở bảng hình mẫu', cls: 'ok' });
+    expect(outcomeOf(heard('bút chì'))).toEqual({ text: 'bút chì (hạ bút)', cls: 'ok' });
+  });
+});
+
+describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn", "Cách dùng", "Lệnh nói mẫu")', () => {
+  // A minimal fake Document: just what mountWordsCard touches (createElement, append, replaceChildren, setAttribute...).
+  class FakeEl {
+    className = ''; id = ''; textContent = ''; hidden = false; open = false;
+    readonly attrs: Record<string, string> = {};
+    readonly children: FakeEl[] = [];
+    readonly style: Record<string, string> = {};
+    constructor(readonly tagName: string) {}
+    append(...kids: FakeEl[]): void { this.children.push(...kids); }
+    replaceChildren(...kids: FakeEl[]): void { this.children.length = 0; this.children.push(...kids); }
+    setAttribute(k: string, v: string): void { this.attrs[k] = v; }
+    remove(): void { /* detached */ }
+    /** Own text of the element and everything below it. */
+    text(): string { return this.textContent + this.children.map((c) => c.text()).join(' '); }
+  }
+  const fakeDoc = { createElement: (tag: string) => new FakeEl(tag) } as unknown as Document;
+  const mount = (): { card: ReturnType<typeof mountWordsCard>; root: FakeEl } => {
+    const card = mountWordsCard(fakeDoc);
+    return { card, root: card.el as unknown as FakeEl };
+  };
+  const view = (guide?: boolean): WordsCardView => ({
+    done: new Set(), centreProgress: null, blocked: null, pending: null, listening: null, last: null, history: [],
+    ...(guide === undefined ? {} : { guide }),
+  });
+
+  // Validates: commit 7162930: the card title and aria-label are "Hướng dẫn" (was "Lệnh bằng lời")
+  it('the card is titled "Hướng dẫn" (heading and aria-label)', () => {
+    const { root } = mount();
+    expect(root.id).toBe('gb-words');
+    expect(root.attrs['aria-label']).toBe('Hướng dẫn');
+    const h2 = root.children.find((c) => c.tagName === 'h2');
+    expect(h2?.textContent).toBe('Hướng dẫn');
+  });
+
+  it('the first section is the "Cách dùng" table, open, placed right after the title', () => {
+    const { root } = mount();
+    expect(root.children[0]!.tagName).toBe('h2');
+    const help = root.children[1]!;
+    expect(help.tagName).toBe('details');
+    expect(help.open).toBe(true);
+    expect(help.children[0]!.tagName).toBe('summary');
+    expect(help.children[0]!.textContent).toBe('Cách dùng');
+    const table = help.children[1]!;
+    expect(table.tagName).toBe('dl');
+    expect(table.className).toBe('gb-wtable');
+    expect(table.children.length).toBeGreaterThan(0);
+    expect(table.children.length % 2).toBe(0);
+    table.children.forEach((c, i) => expect(c.tagName).toBe(i % 2 === 0 ? 'dt' : 'dd'));
+  });
+
+  it('the table teaches the frozen gestures: hold one eye = click, both eyes = lock, dwell fallback, pencil, preset shapes', () => {
+    const table = mount().root.children[1]!.children[1]!;
+    const rows = new Map<string, string>();
+    for (let i = 0; i < table.children.length; i += 2) rows.set(table.children[i]!.textContent, table.children[i + 1]!.textContent);
+    expect(rows.get('Chốt')).toContain('Nhắm giữ MỘT mắt');
+    expect(rows.get('Khoá con trỏ')).toContain('CẢ HAI mắt');
+    expect(rows.get('Không nhắm được 1 mắt')).toContain('Để yên con trỏ');
+    expect(rows.get('Bút chì')).toContain('hạ bút');
+    expect(rows.has('Hình mẫu')).toBe(true);
+    expect(rows.has('Bỏ nét dở')).toBe(true);
+    expect([...rows.values()].join(' ')).not.toMatch(/nháy|Nháy|Tự do/);
+  });
+
+  it('the spoken examples are a second, closed section "Lệnh nói mẫu" at the end of the card', () => {
+    const { root } = mount();
+    const voice = root.children[root.children.length - 1]!;
+    expect(voice.tagName).toBe('details');
+    expect(voice.open).toBe(false);
+    expect(voice.children[0]!.textContent).toContain('Lệnh nói mẫu');
+    expect(voice.text()).toContain('bút chì');
+    expect(voice.text()).toContain('hình mẫu');
+    expect(voice.text()).not.toMatch(/nháy|Nháy/);
+  });
+
+  it('update({guide}) opens and closes only the "Cách dùng" section, not the voice examples', () => {
+    const { card, root } = mount();
+    const help = root.children[1]!;
+    const voice = root.children[root.children.length - 1]!;
+    card.update(view(false));
+    expect(help.open).toBe(false);
+    card.update(view(true));
+    expect(help.open).toBe(true);
+    expect(voice.open).toBe(false);
   });
 });
 

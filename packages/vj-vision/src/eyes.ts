@@ -87,6 +87,8 @@ type Closure = Readonly<{
   cleanWink: boolean;
   /** The hold already fired its click: nothing more from this closure. */
   fired?: boolean;
+  /** The other eye was clearly open (below openBelow) at the last sample: the hold can count (review 7162930 #3). */
+  otherOpen?: boolean;
 }>;
 
 export interface EyeGestureState {
@@ -144,7 +146,7 @@ export function stepEyes(
     const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
     const closure: Closure = which === 'both'
       ? { which, startMs: t, bothMs: t, cleanWink: false }
-      : { which, startMs: t, cleanWink: margin };
+      : { which, startMs: t, cleanWink: margin, otherOpen: (which === 'left' ? eyes.right : eyes.left) < params.openBelow };
     return { state: { ...state, closure }, gesture: null };
   }
 
@@ -161,11 +163,11 @@ export function stepEyes(
   const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
   const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
   if (stillClosed) {
-    const next: Closure = { which, startMs: c.startMs, bothMs, cleanWink, fired: c.fired };
-    // One eye held long enough, the other clearly open: click now, while the eye is still closed.
     const otherOpen = otherEye < params.openBelow;
-    if (which !== 'both' && cleanWink && otherOpen && c.fired !== true && t - c.startMs >= params.winkHoldMs
-      && t >= state.quietUntilMs) {
+    const next: Closure = { which, startMs: c.startMs, bothMs, cleanWink, fired: c.fired, otherOpen };
+    // One eye held long enough, the other clearly open: click now, while the eye is still closed. No refractory
+    // check here: a hold already needs the eye to reopen first (review 7162930 #2).
+    if (which !== 'both' && cleanWink && otherOpen && c.fired !== true && t - c.startMs >= params.winkHoldMs) {
       return {
         state: { ...state, closure: { ...next, fired: true }, quietUntilMs: t + params.refractoryMs },
         gesture: { kind: 'wink', side: c.which as 'left' | 'right', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
@@ -202,6 +204,6 @@ export function winkProgress(
 ): Readonly<{ side: 'left' | 'right'; progress: number }> | null {
   const c = state.closure;
   const t = state.last?.tMs;
-  if (c === null || t === undefined || c.which === 'both' || !c.cleanWink || c.fired === true) return null;
+  if (c === null || t === undefined || c.which === 'both' || !c.cleanWink || c.fired === true || c.otherOpen === false) return null;
   return { side: c.which, progress: Math.max(0, Math.min(1, (t - c.startMs) / params.winkHoldMs)) };
 }

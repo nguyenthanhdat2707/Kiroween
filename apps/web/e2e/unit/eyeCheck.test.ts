@@ -5,8 +5,11 @@
 //            'both' step, timed by the sample tMs) works (profile.longClose, replaces the v4 `triple`), and whether
 //            MediaPipe's left/right naming is mirrored; an unusable camera reading reports "camera" and enables
 //            nothing; a user with no wink is advised to dwell.
-//            Review v5 fixes (d9b1e86; docs/build/v5/out-agy.md #3): winks must be held >= WINK_CHECK_MS (120 ms by tMs,
-//            three frames without tMs) with mine >= 0.65 and other <= 0.35; longClose needs one closure of
+//            v5-T7 (frozen interaction, docs/INTERACTION-FROZEN.md; commit 7162930): the 'right' / 'left' steps ask to HOLD one
+//            eye ~1 s; a hold counts at >= WINK_CHECK_MS = 400 ms (12 frames without tMs), with no upper limit
+//            (WINK_CHECK_MAX_MS = Infinity: the detector fires during the hold); summary "Nhắm giữ mắt phải ... mắt trái ...".
+//            Review v5 fixes (d9b1e86; docs/build/v5/out-agy.md #3): holds must last >= WINK_CHECK_MS with mine >= 0.65
+//            and other <= 0.35; longClose needs one closure of
 //            LONG_CLOSE_CHECK_MS..LONG_CLOSE_CHECK_MAX_MS = 600..1500 ms (resting the eyes longer does not count).
 //            Codex verify N3 (docs/build/v5/out-verify.md): a wink and longClose need BOTH eyes readable; glare on one eye
 //            gives the camera message and dwell.
@@ -15,7 +18,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  createEyeCheck, EYE_CHECK_STEPS, LONG_CLOSE_CHECK_MAX_MS, LONG_CLOSE_CHECK_MS, summarise, WINK_CHECK_MS,
+  createEyeCheck, EYE_CHECK_STEPS, LONG_CLOSE_CHECK_MAX_MS, LONG_CLOSE_CHECK_MS, summarise, WINK_CHECK_MAX_MS, WINK_CHECK_MS,
   type EyeCheckPhase,
 } from '../../src/calibration/eyeCheck.ts';
 
@@ -32,11 +35,12 @@ const rep = (n: number, s: Sample): Sample[] => Array.from({ length: n }, () => 
 const s = (phase: EyeCheckPhase, l: number, r: number): Sample => ({ phase, l, r });
 
 /**
- * Two closures of one channel (a wink attempt) of `len` samples each. `ch` = the MediaPipe channel that closes.
- * The default 5 samples last 4 * 33 = 132 ms from the first to the last closed sample, over WINK_CHECK_MS (120 ms);
- * 4 samples would last 99 ms and no longer count (review v5).
+ * Two closures of one channel (a one-eye hold attempt) of `len` samples each. `ch` = the MediaPipe channel that closes.
+ * The default 14 samples last 13 * 33 = 429 ms from the first to the last closed sample, over WINK_CHECK_MS (400 ms);
+ * 13 samples would last 396 ms and do not count.
  */
-function winkPhase(phase: EyeCheckPhase, ch: 'l' | 'r' | 'both' | 'none', len = 5): Sample[] {
+const HOLD_LEN = 14;
+function winkPhase(phase: EyeCheckPhase, ch: 'l' | 'r' | 'both' | 'none', len = HOLD_LEN): Sample[] {
   const closed = ch === 'l' ? s(phase, HI, LO) : ch === 'r' ? s(phase, LO, HI) : ch === 'both' ? s(phase, HI, HI) : s(phase, LO, LO);
   const rest = s(phase, LO, LO);
   return [...rep(4, rest), ...rep(len, closed), ...rep(4, rest), ...rep(len, closed), ...rep(4, rest)];
@@ -76,9 +80,9 @@ describe('summarise (eyeCheck.ts)', () => {
     expect(p.longClose).toBe(true);
     expect(p.left.open).toBeCloseTo(LO, 12);
     expect(p.left.closed).toBeCloseTo(HI, 12);
-    expect(r!.text).toContain('háy mắt phải ✓');
-    expect(r!.text).toContain('nháy mắt trái ✗');
-    expect(r!.text).toContain('nhắm 1 giây để khoá ✓');
+    expect(r!.text).toContain('Nhắm giữ mắt phải ✓');
+    expect(r!.text).toContain('mắt trái ✗');
+    expect(r!.text).toContain('nhắm 2 mắt 1 giây để khoá ✓');
   });
 
   it('debate v5: non-mirrored full winker: no swap, both winks, longClose, and no `triple` field any more', () => {
@@ -129,10 +133,18 @@ describe('summarise (eyeCheck.ts)', () => {
     ), FC);
   });
 
-  it('debate v5: a user who cannot wink either eye is advised to dwell ("dừng con trỏ trên nút")', () => {
+  it('frozen interaction: a user who cannot hold either eye is advised to dwell ("để yên con trỏ trên nút ~1 giây")', () => {
     const r = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'both'), ...winkPhase('left', 'both'), ...bothPhase(2)]))!;
     expect([r.profile.winkLeft, r.profile.winkRight]).toEqual([false, false]);
-    expect(r.text).toContain('dừng con trỏ trên nút');
+    expect(r.text).toContain('chưa nhắm giữ được một mắt');
+    expect(r.text).toContain('để yên con trỏ trên nút ~1 giây');
+  });
+
+  it('the summary text names the held eyes, not winks ("Nhắm giữ mắt phải … mắt trái …"), and a user who can hold gets no dwell advice', () => {
+    const r = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothPhase(2)]))!;
+    expect(r.text.startsWith('Nhắm giữ mắt phải ✓ · mắt trái ✓')).toBe(true);
+    expect(r.text).not.toMatch(/[Nn]háy/);
+    expect(r.text).not.toContain('để yên con trỏ');
   });
 
   it('P-eye-check-unusable: a closed-minus-open range below 0.15 reports the camera and enables nothing', () => {
@@ -172,8 +184,9 @@ describe('summarise: review v5 fixes (both-eye usability, held winks, long-closu
   const glare = (ch: 'l' | 'r') => (x: Sample): Sample =>
     ({ ...x, [ch]: x[ch] >= 0.5 ? 0.6 : 0.5 });
 
-  it('WINK_CHECK_MS is 120 ms and the long-closure window is 600..1500 ms', () => {
-    expect(WINK_CHECK_MS).toBe(120);
+  it('WINK_CHECK_MS is 400 ms with no upper limit, and the long-closure window is 600..1500 ms', () => {
+    expect(WINK_CHECK_MS).toBe(400);
+    expect(WINK_CHECK_MAX_MS).toBe(Number.POSITIVE_INFINITY);
     expect(LONG_CLOSE_CHECK_MS).toBe(600);
     expect(LONG_CLOSE_CHECK_MAX_MS).toBe(1500);
   });
@@ -204,28 +217,37 @@ describe('summarise: review v5 fixes (both-eye usability, held winks, long-closu
     expect(r.text).toContain('Camera');
   });
 
-  // Validates: agy v5 #3 (one asymmetric blink frame must not count as a wink)
-  it('a wink needs WINK_CHECK_MS: closures of 1-4 samples (0-99 ms at 33 ms) do not count, 5 samples (132 ms) do (property)', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 4 }), (len) => {
+  // Validates: agy v5 #3 (a brief asymmetric blink must not count) with the frozen 400 ms hold
+  it('a hold needs WINK_CHECK_MS: closures of 1-13 samples (0-396 ms at 33 ms) do not count, 14 samples (429 ms) do (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: HOLD_LEN - 1 }), (len) => {
       const p = summarise(timed(FULL(len)))!.profile;
       expect([p.winkLeft, p.winkRight]).toEqual([false, false]);
       expect(p.longClose).toBe(true); // the both-eye step is unaffected
     }), FC);
-    const ok = summarise(timed(FULL(5)))!.profile;
+    const ok = summarise(timed(FULL(HOLD_LEN)))!.profile;
     expect([ok.winkLeft, ok.winkRight]).toEqual([true, true]);
   });
 
-  it('a wink is timed by tMs, not by sample count: 5 samples 10 ms apart (40 ms) fail, 4 samples 40 ms apart (120 ms) pass', () => {
-    const slow = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r', 4), ...winkPhase('left', 'l', 4), ...bothPhase(2)], 40))!.profile;
-    expect([slow.winkLeft, slow.winkRight]).toEqual([true, true]);
-    const fast = summarise(timed(FULL(5), 10))!.profile;
+  it('P-eye-check-no-upper-limit: a hold of any length >= 400 ms counts (WINK_CHECK_MAX_MS = Infinity), even 4 s', () => {
+    fc.assert(fc.property(fc.integer({ min: HOLD_LEN, max: 130 }), (len) => {
+      const p = summarise(timed(FULL(len)))!.profile;
+      expect([p.winkLeft, p.winkRight]).toEqual([true, true]);
+    }), FC);
+  });
+
+  it('a hold is timed by tMs, not by sample count: 14 samples 10 ms apart (130 ms) fail, 11 samples 40 ms apart (400 ms) pass', () => {
+    const slow = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r', 11), ...winkPhase('left', 'l', 11), ...bothPhase(2)], 40))!.profile;
+    expect([slow.winkLeft, slow.winkRight]).toEqual([true, true]); // 10 * 40 = 400 ms
+    const justShort = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r', 10), ...winkPhase('left', 'l', 10), ...bothPhase(2)], 40))!.profile;
+    expect([justShort.winkLeft, justShort.winkRight]).toEqual([false, false]); // 9 * 40 = 360 ms
+    const fast = summarise(timed(FULL(HOLD_LEN), 10))!.profile;
     expect([fast.winkLeft, fast.winkRight]).toEqual([false, false]);
   });
 
-  it('without tMs a wink needs three consecutive frames: 2 do not count, 3 do', () => {
+  it('without tMs a hold needs twelve consecutive frames: 11 do not count, 12 do', () => {
     const run = (len: number) => summarise([...OPEN_PHASE, ...winkPhase('right', 'r', len), ...winkPhase('left', 'l', len), ...bothPhase(2)])!.profile;
-    expect([run(2).winkLeft, run(2).winkRight]).toEqual([false, false]);
-    expect([run(3).winkLeft, run(3).winkRight]).toEqual([true, true]);
+    expect([run(11).winkLeft, run(11).winkRight]).toEqual([false, false]);
+    expect([run(12).winkLeft, run(12).winkRight]).toEqual([true, true]);
   });
 
   it('a single closed frame in a stream of other frames never counts as a wink, but the one-frame blinks do not reset a later real wink', () => {
@@ -243,7 +265,7 @@ describe('summarise: review v5 fixes (both-eye usability, held winks, long-closu
     const leftPhase = (mine: number, other: number): Sample[] => {
       const closed = s('left', raw(mine), raw(other));
       const rest = s('left', LO, LO);
-      return [...rep(4, rest), ...rep(6, closed), ...rep(4, rest), ...rep(6, closed), ...rep(4, rest)];
+      return [...rep(4, rest), ...rep(HOLD_LEN, closed), ...rep(4, rest), ...rep(HOLD_LEN, closed), ...rep(4, rest)];
     };
     const winkLeft = (mine: number, other: number): boolean =>
       summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...leftPhase(mine, other), ...bothPhase(2)]))!.profile.winkLeft;
@@ -283,6 +305,12 @@ describe('summarise: review v5 fixes (both-eye usability, held winks, long-closu
 describe('createEyeCheck', () => {
   const TOTAL = EYE_CHECK_STEPS.reduce((a, st) => a + st[1], 0);
   const BOUNDS = EYE_CHECK_STEPS.reduce<number[]>((acc, st) => [...acc, (acc[acc.length - 1] ?? 0) + st[1]], []);
+
+  it('frozen interaction: the right / left steps ask to hold one eye ~1 s (other eye open), not to blink', () => {
+    expect(EYE_CHECK_STEPS[1]![2]).toBe('Nhắm giữ mắt PHẢI khoảng 1 giây (mắt trái vẫn mở)');
+    expect(EYE_CHECK_STEPS[2]![2]).toBe('Nhắm giữ mắt TRÁI khoảng 1 giây (mắt phải vẫn mở)');
+    for (const st of EYE_CHECK_STEPS) expect(st[2]).not.toMatch(/[Nn]háy/);
+  });
 
   it('debate v5: the guided steps run open, right, left, both; "both" lasts 5000 ms and the total is 15 s', () => {
     expect(EYE_CHECK_STEPS.map((st) => st[0])).toEqual(['open', 'right', 'left', 'both']);
@@ -331,12 +359,12 @@ describe('createEyeCheck', () => {
     }), FC);
   });
 
-  it('debate v5: a full scripted run (right-only winker, correct naming, two 700 ms closures) yields the expected profile and resets', () => {
+  it('debate v5: a full scripted run (right-eye holder, correct naming, two 700 ms closures) yields the expected profile and resets', () => {
     const c = createEyeCheck();
     c.start(0);
     const eyesAt = (phase: EyeCheckPhase, tIn: number): { left: number; right: number } => {
-      const cycle = tIn % 1000; // one wink per second, 400 ms long
-      const closed = cycle < 400;
+      const cycle = tIn % 2000; // one hold of the right eye every 2 s, 1000 ms long ("hold one eye ~1 s")
+      const closed = cycle < 1000;
       if (phase === 'right') return { left: LO, right: closed ? HI : LO };
       // two long both-eye closures of 700 ms ("close both eyes for about 1 second, twice"), at 500 and 3000 ms
       const longClosed = (tIn >= 500 && tIn < 1200) || (tIn >= 3000 && tIn < 3700);

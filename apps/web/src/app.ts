@@ -392,6 +392,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let eyeCheckOffered = false;
   let eyeCheckFailed = false;
   let holdDone: { side: 'left' | 'right'; untilMs: number } | null = null;
+  let holdLayoutRev: number | null = null;
   /** The one-eye hold bar (owner 2026-12-01): progress of a hold this user can make, or the click just done. */
   const holdBar = (t: number): ScreenView['hold'] => {
     const m = session.state();
@@ -433,8 +434,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     }
     const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eyeProfile);
     eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
+    const wasClosed = eyeState.closure !== null;
     const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
     eyeState = r.state;
+    // The layout a hold began on (review 7162930 #1): if the panel opened/closed meanwhile, the latched point means
+    // something else now, so that click is dropped.
+    if (!wasClosed && eyeState.closure !== null) holdLayoutRev = session.state().layout.revision;
     const g = r.gesture;
     const m = session.state();
     // In Rest only a wink on the Resume target acts (debate v5); everything else needs the studio live.
@@ -445,6 +450,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : eyeProfile.longClose === false)) return;
     // Both gestures latch at the closure onset: the head may drift while the eyes are closed.
     const onsetMs = g.onsetMs;
+    if (holdLayoutRev !== null && holdLayoutRev !== m.layout.revision) {
+      noteEyes('Màn hình vừa đổi — nhắm giữ lại một lần nữa.');
+      return;
+    }
     const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
     if (g.kind === 'wink') {
       holdDone = { side: g.side, untilMs: now() + 400 };

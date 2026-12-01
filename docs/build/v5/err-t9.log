@@ -1,0 +1,41 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read eyes diff and current eyes test file
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Locate relevant tests and symbols in eyes test
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read the current eyes implementation
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run eyes test file (run 1 of 2)
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run eyes test file (run 2 of 2)
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Confirm only the eyes test file changed in this step
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed

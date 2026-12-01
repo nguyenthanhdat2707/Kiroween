@@ -7,7 +7,8 @@
 //   A.4 the 300 ms off-canvas pen lift is gone: the session never lifts the pen by itself,
 //   A.5 escape hatch: left-eye Hủy ('back'), voice and the mouse still work,
 //   B.2 the first Hủy / Hoàn tác after an auto-correction restores the raw stroke (one step), the next removes it;
-//       a note says "Đã chỉnh thành <hình> — Hủy để giữ nét tay".
+//       a note says "Đã chỉnh thành <hình> — Hủy để giữ nét tay". Voice "hủy" only does the first step (6e0134c):
+//       a repeated voice "hủy" never removes the finished stroke, the Hoàn tác / Undo control does.
 // Interface source: apps/web/src/layout/index.ts (confineToCanvas, hitTest), core/session.ts (back, undo, redo,
 //   lift-pen, strokePoint, cancel by voice), core/history.ts (correctionUndoPending), docs/build/v5/out-cxassist.md.
 // Scope limit: the confinement STATE (a `confined` flag) lives in the closure of src/app.ts, which needs a DOM, so the
@@ -372,18 +373,29 @@ describe('assisted stroke: correction, note and undo (B.1, B.2)', () => {
     }
   });
 
-  it('B.2: "hủy" by voice restores the raw stroke, a second "hủy" removes it, a third finds nothing to cancel', () => {
+  // Since 6e0134c (out-cxfix.md rule 2): voice "hủy" only restores the raw stroke; the finished stroke is removed
+  // by the explicit Hoàn tác / Undo control, never by a repeated voice word (chatter must not delete drawings).
+  it('B.2: "hủy" by voice restores the raw stroke once; a second and a third "hủy" leave the finished stroke in place', () => {
     const r = live();
     drawStroke(r, loop(r));
     say(r, 'hủy');
     expect(opsOf(r).map((o) => o.tool)).toEqual(['Free']);
     expect(notes(r).at(-1)).toContain('đã giữ nét tay');
+    for (let i = 0; i < 2; i++) {
+      say(r, 'hủy');
+      expect(opsOf(r).map((o) => o.tool), `hủy #${i + 2}`).toEqual(['Free']);
+      expect(notes(r).at(-1)).toContain('không có gì để hủy');
+    }
+  });
+
+  it('B.2: after the voice "hủy" restored the raw stroke, the Hoàn tác control removes it', () => {
+    const r = live();
+    drawStroke(r, loop(r));
     say(r, 'hủy');
-    expect(opsOf(r)).toEqual([]);
-    expect(notes(r).at(-1)).toContain('đã xóa nét tay');
     say(r, 'hủy');
+    expect(opsOf(r).map((o) => o.tool)).toEqual(['Free']);
+    tap(r, CONTROL.undo);
     expect(opsOf(r)).toEqual([]);
-    expect(notes(r).at(-1)).toContain('không có gì để hủy');
   });
 
   it('B.2: "hủy" by voice never deletes a shape that was not auto-corrected', () => {

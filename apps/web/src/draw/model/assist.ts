@@ -91,7 +91,7 @@ const segmentDistance = (p: Point, a: Point, b: Point): number => {
 const pathLength = (pts: readonly Point[]): number => pts.slice(1).reduce((s, p, i) => s + dist(pts[i]!, p), 0);
 
 /** Arc-length resampling prevents slow corners / camera frame rate from dominating the fit. */
-export function resampleStroke(points: readonly Point[], count = ASSIST.samples): readonly Point[] {
+export function resampleStroke(points: readonly Point[], count: number = ASSIST.samples): readonly Point[] {
   const length = pathLength(points);
   if (points.length < 2 || length === 0 || count < 2) return points;
   const out: Point[] = [points[0]!];

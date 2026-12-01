@@ -105,12 +105,29 @@ describe('recognizeStroke: lines (B.1)', () => {
     expect(r.points).toBeUndefined();
   });
 
-  it('a hand-wobbled diagonal (1.5 px noise) is still a Line between the first and last raw points', () => {
-    const raw = lineStroke({ x: 100, y: 100 }, { x: 400, y: 300 }, 1.5);
+  // Since 6e0134c: lineError .012 (RMS / size) and a stroke whose deviation from the chord changes sign twice
+  // (ignoring |deviation| <= 0.5 px) is a wave, so it stays freehand. Only sub-pixel jitter still qualifies.
+  it('a diagonal with sub-pixel jitter (0.15 px, inside the 0.5 px dead band) is still a Line between its first and last raw points', () => {
+    const raw = lineStroke({ x: 100, y: 100 }, { x: 400, y: 300 }, 0.15);
     const r = recognized(raw);
     expect(r.tool).toBe('Line');
     expect(r.a).toEqual(raw.a);
     expect(r.b).toEqual(raw.b);
+  });
+
+  it('a hand-wobbled diagonal (1.5 px noise) crosses its chord more than once and stays freehand (sign-change rule)', () => {
+    expect(toolOf(lineStroke({ x: 100, y: 100 }, { x: 400, y: 300 }, 1.5))).toBeNull();
+  });
+
+  it('boundary sign changes: crossing the chord once (+ then -) is a Line, twice (+ - +) stays freehand, with the same 3 px amplitude', () => {
+    const once = free(walk([{ x: 100, y: 100 }, { x: 200, y: 103 }, { x: 300, y: 97 }, { x: 400, y: 100 }]));
+    const twice = free(walk([{ x: 100, y: 100 }, { x: 150, y: 103 }, { x: 250, y: 97 }, { x: 330, y: 103 }, { x: 400, y: 100 }]));
+    expect(toolOf(once)).toBe('Line');
+    expect(toolOf(twice)).toBeNull();
+  });
+
+  it('a stroke that stays on one side of its chord (a gentle bow, no sign change) is not rejected by the sign rule', () => {
+    expect(toolOf(free(walk([{ x: 100, y: 100 }, { x: 250, y: 104 }, { x: 400, y: 100 }])))).toBe('Line');
   });
 
   it('keeps the raw stroke inside the result (same object), for the first undo', () => {
@@ -118,13 +135,13 @@ describe('recognizeStroke: lines (B.1)', () => {
     expect(recognized(raw).rawStroke).toBe(raw);
   });
 
-  it('property: any near-straight stroke of >= 40 px becomes a Line with its own endpoints (seed 42)', () => {
+  it('property: any near-straight stroke of >= 40 px (jitter <= 0.15 px) becomes a Line with its own endpoints (seed 42)', () => {
     fc.assert(fc.property(
       fc.integer({ min: 300, max: 900 }), fc.integer({ min: 250, max: 500 }), fc.integer({ min: 0, max: 359 }),
-      fc.integer({ min: 40, max: 600 }), fc.integer({ min: 0, max: 8 }),
-      (x, y, deg, len, noisePerMille) => {
+      fc.integer({ min: 40, max: 600 }), fc.integer({ min: 0, max: 15 }),
+      (x, y, deg, len, noiseHundredthsPx) => {
         const e = { x: x + len * Math.cos(deg * Math.PI / 180), y: y + len * Math.sin(deg * Math.PI / 180) };
-        const raw = lineStroke({ x, y }, e, len * noisePerMille / 1000);
+        const raw = lineStroke({ x, y }, e, noiseHundredthsPx / 100);
         const r = recognizeStroke(raw);
         expect(r?.tool).toBe('Line');
         expect(r?.a).toEqual(raw.a);
@@ -132,12 +149,16 @@ describe('recognizeStroke: lines (B.1)', () => {
       }), { ...FC, numRuns: 60 });
   });
 
-  it('boundary lineError (2.5 % RMS): a bow of 4 % of the length is a Line, 5 % stays freehand', () => {
+  it('boundary lineError (1.2 % RMS of the size): a bow of 1.8 % of the length is a Line, 2.4 % stays freehand', () => {
+    // A one-sided triangular bow of height h over a chord c has RMS error h / sqrt(3), so the limit
+    // .012 * size falls at h = .012 * sqrt(3) * c = 2.08 % of the length. Pinned at 1.8 % and 2.4 %.
     const bowed = (bow: number): DrawOperation =>
       free(walk([{ x: 100, y: 100 }, { x: 250, y: 100 + bow * 300 }, { x: 400, y: 100 }]));
-    expect(toolOf(bowed(0.02))).toBe('Line');
-    expect(toolOf(bowed(0.04))).toBe('Line');
-    expect(toolOf(bowed(0.05))).toBeNull();
+    expect(ASSIST.lineError).toBe(0.012);
+    expect(toolOf(bowed(0.01))).toBe('Line');
+    expect(toolOf(bowed(0.018))).toBe('Line');
+    expect(toolOf(bowed(0.024))).toBeNull();
+    expect(toolOf(bowed(0.04))).toBeNull();
     expect(toolOf(bowed(0.08))).toBeNull();
   });
 });

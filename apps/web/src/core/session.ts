@@ -241,7 +241,8 @@ function undoOrCancel(mode: AppMode, tMs: MonoMs, onsetMs?: MonoMs): Transition 
 /** Left-eye Back: routed like the Undo/Hủy control, ordered by onset, never in Rest or stopped. */
 function back(mode: AppMode, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
-  if (mode.pointer.kind === 'SafetyHold' || mode.pointer.kind === 'Reanchor') return same(mode);
+  // Not while the cursor is held either (review v6 #3): the head moves freely then and nothing should change the ink.
+  if (mode.pointer.kind === 'SafetyHold' || mode.pointer.kind === 'Reanchor' || mode.pointer.kind === 'Held') return same(mode);
   if (onsetMs !== undefined && mode.lastCommandOnsetMs !== undefined && onsetMs < mode.lastCommandOnsetMs) return same(mode);
   const t = undoOrCancel(mode, tMs, onsetMs);
   return onsetMs !== undefined && t.mode !== mode ? { ...t, mode: { ...t.mode, lastCommandOnsetMs: onsetMs } } : t;

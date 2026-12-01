@@ -12,7 +12,7 @@ Ghostbrush là phần mềm vẽ trên trình duyệt dành cho người không 
 
 ### Dành cho người cài đặt
 
-Chạy hai lệnh sau trong thư mục dự án (lệnh đầu chỉ cần chạy một lần để tải bộ nhận giọng nói tiếng Việt ~34 MB về máy):
+Chạy hai lệnh sau trong thư mục dự án (lệnh đầu chỉ cần chạy một lần để tải bộ nhận giọng nói tiếng Việt ~34 MB và tiếng Anh ~40 MB về máy):
 
 ```bash
 scripts/fetch-vosk.sh
@@ -56,7 +56,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Nghỉ / Tiếp tục:** Tạm dừng mọi lệnh / vẽ tiếp.
   - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn và phần Cách dùng.
   - **Stop** (tách riêng ở góc phải): Tắt camera và micro — **chỉ bấm được bằng chuột**.
-- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và nút **Đảo chiều** (bấm bằng chuột/bàn phím để đảo chiều quay trái/phải của con trỏ khi cần).
+- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, và **Đảo chiều** (bấm bằng chuột/bàn phím để đảo chiều quay trái/phải của con trỏ khi cần).
 - **Hàng nút dưới:** Chọn màu, độ dày và tẩy cho nét vẽ:
   - **8 màu:** Cam · Tím · Xanh lá · Đen · Đỏ · Xanh dương · Vàng · Hồng.
   - **4 độ dày:** Mảnh (3 px) · Vừa (8 px) · Đậm (16 px) · Rất đậm (32 px).
@@ -100,6 +100,37 @@ Nói rõ từng cụm từ, ngắt nhẹ giữa các lệnh (có thể thêm “
 | **Độ dày nét** | “nét mảnh” (hoặc “nét nhỏ”), “nét vừa”, “nét đậm” (hoặc “nét to”), “nét rất đậm” (hoặc “nét rất to”) |
 | **Con trỏ & hệ thống** | “giữ”, “thả”, “căn giữa”, “tạm nghỉ”, “tiếp tục”, “kiểm tra mắt”, “bật hướng dẫn”, “tắt hướng dẫn” |
 
+### Đổi ngôn ngữ lệnh nói (Tiếng Việt / English)
+
+Trên thanh trạng thái có nút chuyển **Tiếng Việt / English**. Lựa chọn được lưu trên trình duyệt; khi chuyển ngôn ngữ, máy tự nạp lại bộ nhận giọng nói tương ứng và cập nhật mục **Lệnh nói mẫu**.
+
+| Nhóm lệnh | Câu lệnh tiếng Anh (English mode) |
+|---|---|
+| **Vẽ hình (chọn kích thước bằng đầu)** | “circle”, “square”, “rectangle”, “line”, “curve”, “triangle”, “ellipse” / “oval”, “star”, “heart”, “diamond”, “hexagon”, “arrow”, “crescent” / “moon”, “cloud”, “pumpkin”, “ghost”, “apple”, “orange” |
+| **Vẽ hình có sẵn kích thước** | “square four centimeters”, “circle radius two centimeters”, “rectangle width four centimeters height two centimeters”, “line five millimeters” *(hỗ trợ số chữ `one`..`twenty`, đơn vị `centimeters` / `millimeters` / `pixels`)* |
+| **Vẽ tay, tẩy & bảng hình** | “pencil” … “done”; “erase shape”; “erase stroke” … “done”; “shapes” |
+| **Chỉnh & sửa** | “click”, “done”, “cancel”, “undo”, “redo” |
+| **Màu sắc & độ dày** | “color red / orange / yellow / green / blue / purple / black / pink” · “thin / medium / thick / extra thick line” |
+| **Con trỏ & hệ thống** | “hold”, “release”, “recenter”, “rest”, “resume”, “eye check”, “guide on”, “guide off” |
+
+### Dạy giọng (nhận 9 lệnh cốt lõi từ chính giọng của bạn)
+
+Nếu bộ nhận giọng nói mặc định hay nghe nhầm giọng của bạn ở một số từ ngắn, bấm nút **Dạy giọng** trên thanh trạng thái để mở bảng hướng dẫn:
+
+1. Bấm **Bắt đầu dạy (9 lệnh)** hoặc bấm **Dạy** ở từng lệnh cốt lõi (**chốt, xong, hủy, hoàn tác, làm lại, giữ, thả, tạm nghỉ, tiếp tục** — hoặc **click, done, cancel, undo, redo, hold, release, rest, resume** khi đang ở chế độ English).
+2. Nói rõ từ đó **3 lần** theo hướng dẫn. Máy chỉ trích xuất đặc trưng số học (MFCC) và lưu cục bộ trong trình duyệt — không ghi âm hay gửi âm thanh ra ngoài.
+3. Khi dùng app, nếu mẫu DTW khớp tự tin với từ bạn đã dạy, lệnh vẫn được thực thi ngay cả khi bộ nhận giọng nói trả về rỗng hoặc nghe sai; nếu hai bên khác nhau trên một từ đã dạy, mẫu DTW chỉ thắng khi vượt đủ biên độ tin cậy.
+4. Bạn có thể bấm **Dạy lại** từng lệnh hoặc bấm **Xoá tất cả mẫu giọng** bất cứ lúc nào.
+
+### Chỉ nghe giọng tôi (lọc giọng người khác)
+
+Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ giọng nói đơn giản (trung bình và phương sai các hệ số MFCC c1..c12 trên các khung hữu thanh) cùng ngưỡng lấy từ độ phân tán các lần nói của chính bạn:
+
+- Bật/tắt bằng nút **Chỉ nghe giọng tôi** trên thanh trạng thái hoặc trong bảng **Dạy giọng** (mặc định tắt cho tới khi bạn dạy giọng xong và tự bật).
+- Khi đang bật, mọi lệnh nói từ giọng có độ lệch vượt ngưỡng sẽ bị chặn và thẻ **Hướng dẫn** hiển thị **“Bỏ qua: giọng khác”**.
+- Bạn có thể chỉnh thanh **Ngưỡng nhận giọng** trong bảng **Dạy giọng** để siết chặt hoặc nới lỏng hơn tuỳ độ ồn xung quanh.
+- **Giới hạn trung thực:** Đây chỉ là bộ kiểm tra đơn giản theo màu âm giọng để giảm nhiễu từ người nói xung quanh, **không phải hệ thống sinh trắc học bảo mật**.
+
 ## 8. Mẹo và xử lý sự cố
 
 - **Không thấy mặt:** Ngồi thẳng trước camera, bật đèn chiếu từ phía trước, tránh để ánh sáng mạnh ở sau lưng.
@@ -112,4 +143,4 @@ Nói rõ từng cụm từ, ngắt nhẹ giữa các lệnh (có thể thêm “
 
 ## 9. Quyền riêng tư
 
-Hình ảnh từ camera và âm thanh từ micro được xử lý hoàn toàn trên máy tính của bạn trong trình duyệt, không bao giờ rời khỏi máy hay gửi lên mạng. Trình duyệt chỉ lưu các con số hiệu chỉnh cục bộ (hồ sơ mắt, chiều quay đầu ngang và trạng thái bật/tắt hướng dẫn).
+Hình ảnh từ camera và âm thanh từ micro được xử lý hoàn toàn trên máy tính của bạn trong trình duyệt, không bao giờ rời khỏi máy hay gửi lên mạng. Trình duyệt chỉ lưu các con số hiệu chỉnh cục bộ (hồ sơ mắt, chiều quay đầu ngang, trạng thái bật/tắt hướng dẫn, ngôn ngữ lệnh nói, và các mẫu số MFCC / hồ sơ giọng nếu bạn dùng mục **Dạy giọng** — có thể xoá bất kỳ lúc nào bằng nút **Xoá tất cả mẫu giọng**).

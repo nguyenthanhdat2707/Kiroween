@@ -234,7 +234,11 @@ export function topmostOperationAt(
   for (let i = operations.length - 1; i >= 0; i--) {
     const op = operations[i]!;
     if (op.tool === 'ErasePen' || op.tool === 'EraseShape') continue;
-    if (distanceToOperation(op, point) <= tolerancePx + op.widthPx / 2) return i;
+    if (distanceToOperation(op, point) > tolerancePx + op.widthPx / 2) continue;
+    // A later eraser stroke that covers this point already removed the shape here (review v6 #1): look below it.
+    const erased = operations.slice(i + 1).some((e) => e.tool === 'ErasePen'
+      && minDistPolyline(point, smoothPath(e.points ?? [e.a, e.b])) <= e.widthPx / 2);
+    if (!erased) return i;
   }
   return null;
 }

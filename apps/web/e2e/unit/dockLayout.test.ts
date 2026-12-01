@@ -24,7 +24,10 @@ const studio = (stage: Bounds, palette = true): readonly TargetRect[] =>
   layoutTargets('Voice Studio', stage, MIN, palette ? PALETTE : undefined);
 
 const TOP_IDS: readonly TargetId[] = [...STUDIO_TOOLBAR, CONTROL.stop];
-const BOTTOM_IDS: readonly TargetId[] = [...PALETTE.colours.map(colourTarget), ...PALETTE.widths.map(widthTarget)];
+// v6 (owner 2026-12-01, docs/INTERACTION-FROZEN.md "Colour / width / erasers"): the bottom row ends with the two erasers.
+const BOTTOM_IDS: readonly TargetId[] = [
+  ...PALETTE.colours.map(colourTarget), ...PALETTE.widths.map(widthTarget), CONTROL.eraseShape, CONTROL.erasePen,
+];
 const byX = (ts: readonly TargetRect[]): TargetRect[] => [...ts].sort((a, b) => a.rect.x - b.rect.x);
 const pick = (ts: readonly TargetRect[], ids: readonly TargetId[]): TargetRect[] => ts.filter((t) => ids.includes(t.id));
 const get = (ts: readonly TargetRect[], id: TargetId): TargetRect => {
@@ -108,18 +111,32 @@ describe('top row', () => {
 });
 
 describe('bottom row (with PALETTE)', () => {
-  // Validates: debate v5 §1 (bottom row: 8 colours + 4 widths)
-  it('is 8 colours then 4 widths left to right on one line below the canvas (1366x768)', () => {
+  // Validates: debate v5 §1 (bottom row: 8 colours + 4 widths) as extended by v6 (INTERACTION-FROZEN.md: + Tẩy hình, Tẩy nét)
+  it('is 8 colours, 4 widths, Tẩy hình, Tẩy nét left to right on one line below the canvas (1366x768)', () => {
     const ts = studio(STAGE);
     const bottom = byX(pick(ts, BOTTOM_IDS));
     expect(PALETTE.colours).toHaveLength(8);
     expect(PALETTE.widths).toEqual([3, 8, 16, 32]);
     expect(bottom.map((t) => t.id)).toEqual(BOTTOM_IDS);
+    expect(bottom.slice(-2).map((t) => t.id)).toEqual(['control:tool:EraseShape', 'control:tool:ErasePen']);
     expect(new Set(bottom.map((t) => t.rect.y)).size).toBe(1);
     const canvas = get(ts, 'canvas').rect;
     for (const t of bottom) expect(t.rect.y, t.id).toBeGreaterThanOrEqual(bottomOf(canvas));
     // Every target of the studio is in exactly one of: top row, bottom row, canvas.
     expect(ts).toHaveLength(TOP_IDS.length + BOTTOM_IDS.length + 1);
+  });
+
+  // Validates: R7.3 (every target >= Min_Target_Px) with the 14-cell bottom row at the smallest supported stage
+  it('has 14 cells, each at least Min_Target_Px wide and tall, all inside the stage at 1366 px', () => {
+    const bottom = byX(pick(studio(STAGE), BOTTOM_IDS));
+    expect(BOTTOM_IDS).toHaveLength(14);
+    expect(bottom).toHaveLength(14);
+    for (const t of bottom) {
+      expect(t.rect.width, t.id).toBeGreaterThanOrEqual(MIN);
+      expect(t.rect.height, t.id).toBeGreaterThanOrEqual(MIN);
+    }
+    expect(bottom.at(-1)!.rect.x + bottom.at(-1)!.rect.width).toBeLessThanOrEqual(STAGE.width);
+    expect(hitRect(bottom.at(-1)!).x + hitRect(bottom.at(-1)!).width).toBe(STAGE.width + 1);
   });
 
   it('holds for every stage >= 1366x768 (property)', () => {

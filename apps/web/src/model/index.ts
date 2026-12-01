@@ -167,6 +167,10 @@ export type SpokenCommand = Readonly<{
   unclear?: boolean;
   /** Per-word confidences of the final result (local log only). */
   words?: readonly Readonly<{ word: string; conf: number }>[];
+  /** Gated by "Chỉ nghe giọng tôi" speaker check. */
+  gated?: 'other-speaker';
+  /** Matched by taught DTW template rather than ASR text. */
+  matchedBy?: 'asr' | 'dtw';
 }>;
 
 export type AppEvent = Readonly<{ tMs: MonoMs }> & (

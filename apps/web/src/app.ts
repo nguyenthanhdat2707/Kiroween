@@ -3,7 +3,7 @@
 // R1.2–R1.12, R1.14, R7.1, R12.2–R12.8. No getUserMedia before the start gesture; Stop and page close end every
 // track and the audio context. Only the Profile and settings reach browser storage.
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
-import { CONSTANTS } from '@vj/dsp';
+import { buildTaughtWordTemplate, CONSTANTS, type Mfcc12, type SpeakerScore } from '@vj/dsp';
 import {
   DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
 } from '@vj/vision';
@@ -24,11 +24,18 @@ import {
 import { createCalibrationController, DEFAULT_LABELS, type CalibrationProgress } from './calibration/controller.ts';
 import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
+import { createVoiceTeachStore, EMPTY_VOICE_TEACH, rebuildSpeakerProfile } from './storage/voiceTeachStore.ts';
 import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
+import type { TeachPanelView, TeachRecordingView } from './ui/teachPanel.ts';
 import type { AppMode } from './model/index.ts';
 import { createSpokenController, positionAt, type PositionSample, type SpokenController } from './audio/spoken.ts';
-import { createVoskEngine } from './audio/asrVosk.ts';
-import { VOICE_GRAMMAR } from './core/voiceIntent.ts';
+import { createVoskEngine, voskModelUrl } from './audio/asrVosk.ts';
+import { createVoiceSegmenter } from './audio/voiceSegmenter.ts';
+import { voiceGrammarFor, type VoiceLanguage } from './core/voiceIntent.ts';
+import {
+  CORE_VOICE_COMMANDS, TEACH_TAKES_REQUIRED, coreCommandPhrase,
+  type CoreVoiceCommand, type StoredTaughtTemplate, type VoiceTeachData,
+} from './model/voiceTeach.ts';
 import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
@@ -83,6 +90,8 @@ const CONTROL_HELP: Readonly<Record<string, string>> = {
 };
 
 const RIGHT_MIN_MOVE_PX = 20;
+/** A real turn to the right, not head drift or tracker noise (review v6 #4): below this the direction is not changed. */
+const RIGHT_MIN_TURN_DEG = 6;
 
 /** Role of a one-eye hold: left-eye-only users click with left eye (no eye Back); otherwise right clicks and left goes back. */
 function eyeRole(side: 'left' | 'right', profile: EyeProfile | null): 'click' | 'back' | null {
@@ -102,18 +111,18 @@ function shouldFlipInvertX(
   const sorted = [...top].sort((a, b) => a - b);
   const peakDyaw = sorted[Math.floor(sorted.length / 2)]!;
   const dxPx = (invertX ? -1 : 1) * peakDyaw * (stageWidth / (2 * yawRangeDeg));
-  return dxPx <= -RIGHT_MIN_MOVE_PX;
+  return Math.abs(peakDyaw) >= RIGHT_MIN_TURN_DEG && dxPx <= -RIGHT_MIN_MOVE_PX;
 }
 
 /**
  * Face of every head-pointer target for the current mode (labels mirror the shared native operation). Debate v5:
  * every tool, action, colour and width is a target, so the whole studio works by head + wink (or dwell) alone.
  */
-export function controlFaces(mode: AppMode, words = false, guide = true): ReadonlyMap<TargetId, ControlFace> {
+export function controlFaces(mode: AppMode, words = false, guide = true, lang: VoiceLanguage = 'vi'): ReadonlyMap<TargetId, ControlFace> {
   const stopped = mode.availability === 'stopped';
   const rest = mode.availability === 'Rest';
   // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
-  const h = (sound: string, word: string): string => (words ? word : sound);
+  const h = (sound: string, wordVi: string, wordEn?: string): string => (words ? (lang === 'en' && wordEn ? wordEn : wordVi) : sound);
   const ph = mode.draw.phase;
   const tool = ph.kind === 'Move' ? 'Move' : ph.tool;
   const draft = ph.kind !== 'Move' || mode.overlay.kind === 'Shapes';
@@ -122,27 +131,27 @@ export function controlFaces(mode: AppMode, words = false, guide = true): Readon
     [CONTROL.start, stopped
       ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
       : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
-    [CONTROL.recentre, { label: 'Căn giữa', hint: h('look ahead', '“căn giữa”'), icon: 'target', disabled: stopped }],
+    [CONTROL.recentre, { label: 'Căn giữa', hint: h('look ahead', '“căn giữa”', '“recenter”'), icon: 'target', disabled: stopped }],
     [CONTROL.move, { label: 'Di chuyển', hint: 'không vẽ', icon: 'move', pressed: tool === 'Move' }],
-    [CONTROL.line, { label: 'Đường', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: tool === 'Line' }],
-    [CONTROL.circle, { label: 'Tròn', hint: h('2 điểm', '“hình tròn”'), icon: 'circle', pressed: tool === 'Circle' }],
-    [CONTROL.rect, { label: 'Chữ nhật', hint: h('2 điểm', '“chữ nhật”'), icon: 'rect', pressed: tool === 'Rect' || tool === 'Square' }],
-    [CONTROL.free, { label: 'Bút chì', hint: h('hạ / nhấc', '“bút chì”'), icon: 'free', pressed: tool === 'Free' }],
+    [CONTROL.line, { label: 'Đường', hint: h('ah → arm', '“đường thẳng”', '“line”'), icon: 'line', pressed: tool === 'Line' }],
+    [CONTROL.circle, { label: 'Tròn', hint: h('2 điểm', '“hình tròn”', '“circle”'), icon: 'circle', pressed: tool === 'Circle' }],
+    [CONTROL.rect, { label: 'Chữ nhật', hint: h('2 điểm', '“chữ nhật”', '“rectangle”'), icon: 'rect', pressed: tool === 'Rect' || tool === 'Square' }],
+    [CONTROL.free, { label: 'Bút chì', hint: h('hạ / nhấc', '“bút chì”', '“pencil”'), icon: 'free', pressed: tool === 'Free' }],
     [CONTROL.shapes, { label: stampOf(tool)?.name ?? (tool === 'Curve' ? 'Đường cong' : 'Hình mẫu'),
-      hint: h('chọn hình', '“hình mẫu”'), icon: 'shapes',
+      hint: h('chọn hình', '“hình mẫu”', '“shapes”'), icon: 'shapes',
       pressed: stampOf(tool) !== undefined || tool === 'Curve' || mode.overlay.kind === 'Shapes' }],
     // The Undo control drops a draft first (it reads Hủy then), so it never deletes a finished shape by surprise.
     [CONTROL.undo, draft
-      ? { label: 'Hủy', hint: h('bỏ nét dở', '“hủy”'), icon: 'undo', cls: 'pri' }
-      : { label: `Hoàn tác (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
-    [CONTROL.redo, { label: 'Làm lại', hint: h('redo', '“làm lại”'), icon: 'redo' }],
+      ? { label: 'Hủy', hint: h('bỏ nét dở', '“hủy”', '“cancel”'), icon: 'undo', cls: 'pri' }
+      : { label: `Hoàn tác (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”', '“undo”'), icon: 'undo' }],
+    [CONTROL.redo, { label: 'Làm lại', hint: h('redo', '“làm lại”', '“redo”'), icon: 'redo' }],
     [CONTROL.lock, held
       ? { label: 'Thả trỏ', hint: h('ee', 'nhắm 2 mắt'), icon: 'unlock', pressed: true, disabled: stopped || rest }
       : { label: 'Giữ trỏ', hint: h('ee', 'nhắm 2 mắt'), icon: 'lock', disabled: stopped || rest }],
     [CONTROL.export, { label: 'Xuất PNG', hint: 'lưu ảnh', icon: 'image' }],
     [CONTROL.pause, rest
-      ? { label: 'Tiếp tục', hint: h('ah → resume', '“tiếp tục”'), icon: 'play', cls: 'pri' }
-      : { label: 'Nghỉ', hint: h('ah → rest', '“tạm nghỉ”'), icon: 'pause', disabled: stopped }],
+      ? { label: 'Tiếp tục', hint: h('ah → resume', '“tiếp tục”', '“resume”'), icon: 'play', cls: 'pri' }
+      : { label: 'Nghỉ', hint: h('ah → rest', '“tạm nghỉ”', '“rest”'), icon: 'pause', disabled: stopped }],
     [CONTROL.help, { label: 'Hướng dẫn', hint: guide ? 'đang bật' : 'đang tắt', icon: 'help', pressed: guide }],
     // Short labels: the 13-cell top row is 80 px wide at 1366 px (R8.8 name kept in the hint and the guide line).
     [CONTROL.stop, { label: 'Stop', hint: 'camera + mic', icon: 'stop', cls: 'stop' }],
@@ -152,13 +161,13 @@ export function controlFaces(mode: AppMode, words = false, guide = true): Readon
       label: stamp.name, hint: stamp.aspect === 'free' ? 'co giãn hai chiều' : 'giữ tỉ lệ', icon: 'shapes', thumbnail: stamp.id,
     });
     faces.set(shapeTarget('Curve'), { label: 'Đường cong', hint: 'đầu · cuối · uốn', icon: 'curve', thumbnail: 'Curve' });
-    faces.set(SHAPES_CLOSE, { label: 'Đóng', hint: 'hoặc nói “hủy”', icon: 'undo' });
+    faces.set(SHAPES_CLOSE, { label: 'Đóng', hint: lang === 'en' ? 'or say “cancel”' : 'hoặc nói “hủy”', icon: 'undo' });
   }
   faces.set(CONTROL.eraseShape, {
-    label: 'Tẩy hình', hint: h('xoá 1 hình', '“tẩy hình”'), icon: 'eraseShape', pressed: tool === 'EraseShape',
+    label: 'Tẩy hình', hint: h('xoá 1 hình', '“tẩy hình”', '“erase shape”'), icon: 'eraseShape', pressed: tool === 'EraseShape',
   });
   faces.set(CONTROL.erasePen, {
-    label: 'Tẩy nét', hint: h('hạ / nhấc', '“tẩy nét”'), icon: 'erasePen', pressed: tool === 'ErasePen',
+    label: 'Tẩy nét', hint: h('hạ / nhấc', '“tẩy nét”', '“erase stroke”'), icon: 'erasePen', pressed: tool === 'ErasePen',
   });
   // Guide off (owner 2026-12-01): labels only on the top row, a calmer screen for a user who knows the tools.
   if (!guide) {
@@ -213,6 +222,148 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
   const INVERT_X_KEY = 'vj-invert-x';
   let invertX = (() => { try { return prefs?.getItem(INVERT_X_KEY) === '1'; } catch { return false; } })();
+  const VOICE_LANG_KEY = 'vj-voice-lang';
+  let voiceLang: VoiceLanguage = (() => { try { return prefs?.getItem(VOICE_LANG_KEY) === 'en' ? 'en' : 'vi'; } catch { return 'vi'; } })();
+  const voiceTeachStore = createVoiceTeachStore(prefs);
+  let voiceTeach: VoiceTeachData = voiceTeachStore.load();
+  let teachOpen = false;
+  let lastSpeakerScore: SpeakerScore | null = null;
+  let teachQueue: CoreVoiceCommand[] = [];
+  let teachCmd: CoreVoiceCommand | null = null;
+  let teachTakes: { activeMfccs: readonly Mfcc12[]; voicedMfccs: readonly Mfcc12[] }[] = [];
+  let teachCooldownUntil = 0;
+  let teachLevel = 0;
+  let teachSpeaking = false;
+  let teachStatus = '';
+
+  const syncSpokenVoiceConfig = (): void => {
+    spoken?.setVoiceConfig?.({
+      templates: voiceTeach.templates[voiceLang],
+      speakerProfile: voiceTeach.speakerProfile,
+      speakerOnly: voiceTeach.speakerOnly,
+      speakerMargin: voiceTeach.speakerMargin,
+    });
+  };
+  const cancelTeachRecording = (): void => {
+    teachQueue = [];
+    teachCmd = null;
+    teachTakes = [];
+    teachCooldownUntil = 0;
+    teachSpeaking = false;
+    teachLevel = 0;
+    teachStatus = '';
+    teachSegmenter.reset();
+  };
+  const startTeachCommand = (cmd: CoreVoiceCommand): void => {
+    teachCmd = cmd;
+    teachTakes = [];
+    teachCooldownUntil = now() + 200;
+    teachSegmenter.reset();
+    teachStatus = 'Đang chờ bạn nói…';
+  };
+  const teachSegmenter = createVoiceSegmenter({
+    endSilenceMs: 300,
+    maxDurationMs: 1600,
+    minActiveFrames: 8,
+    onState(info) {
+      teachSpeaking = info.speaking;
+      const rel = Math.max(0, Math.min(1, (info.levelDb - info.floorDb) / 30));
+      teachLevel = rel;
+      if (teachCmd !== null && info.speaking) teachStatus = 'Đang ghi âm…';
+    },
+    onSegment(seg) {
+      if (teachCmd === null || now() < teachCooldownUntil) return;
+      if (seg.activeMfccs.length < 8) {
+        teachStatus = 'Ngắn quá — hãy nói rõ lại';
+        return;
+      }
+      teachTakes.push({ activeMfccs: seg.activeMfccs, voicedMfccs: seg.voicedMfccs });
+      if (teachTakes.length < TEACH_TAKES_REQUIRED) {
+        teachCooldownUntil = now() + 350;
+        teachStatus = `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Nói tiếp…`;
+        return;
+      }
+      const tpl = buildTaughtWordTemplate(teachCmd, teachTakes.map((t) => t.activeMfccs));
+      if (tpl === null) {
+        teachTakes = [];
+        teachCooldownUntil = now() + 300;
+        teachStatus = 'Mẫu chưa rõ — vui lòng nói lại';
+        return;
+      }
+      const stored: StoredTaughtTemplate = {
+        ...tpl,
+        voicedTakes: teachTakes.map((t) => t.voicedMfccs),
+      };
+      const prevList = voiceTeach.templates[voiceLang].filter((x) => x.command !== teachCmd);
+      const nextTemplates = { ...voiceTeach.templates, [voiceLang]: [...prevList, stored] };
+      const speakerProfile = rebuildSpeakerProfile(nextTemplates);
+      voiceTeach = {
+        ...voiceTeach,
+        templates: nextTemplates,
+        speakerProfile,
+        speakerOnly: speakerProfile !== null && voiceTeach.speakerOnly,
+      };
+      voiceTeachStore.save(voiceTeach);
+      syncSpokenVoiceConfig();
+      const finishedPhrase = coreCommandPhrase(teachCmd, voiceLang);
+      const nextCmd = teachQueue.shift() ?? null;
+      if (nextCmd !== null) {
+        startTeachCommand(nextCmd);
+        teachCooldownUntil = now() + 450;
+        teachStatus = `✓ Xong “${finishedPhrase}”! Tiếp theo: nói “${coreCommandPhrase(nextCmd, voiceLang)}”`;
+      } else {
+        cancelTeachRecording();
+        say(`Đã dạy xong “${finishedPhrase}”.`, 'ok');
+      }
+    },
+  });
+
+  const setLanguage = (next: VoiceLanguage): void => {
+    if (next === voiceLang) return;
+    cancelTeachRecording();
+    voiceLang = next;
+    try { prefs?.setItem(VOICE_LANG_KEY, next); } catch { /* storage unavailable */ }
+    spokenLoadSeq += 1;
+    spokenLoading = false;
+    spoken?.dispose();
+    spoken = null;
+    listening = null;
+    latchMarker = null;
+    if (micLive && (wordsMode || initial === null)) {
+      void ensureSpoken();
+    } else {
+      say(next === 'en' ? 'Speech language: English.' : 'Ngôn ngữ nói: Tiếng Việt.', 'info');
+    }
+  };
+
+  const toggleSpeakerOnly = (): void => {
+    if (voiceTeach.speakerProfile === null) {
+      say('Hãy dạy ít nhất 1 lệnh trong “Dạy giọng” trước.', 'warn');
+      return;
+    }
+    const next = !voiceTeach.speakerOnly;
+    voiceTeach = { ...voiceTeach, speakerOnly: next };
+    voiceTeachStore.save(voiceTeach);
+    syncSpokenVoiceConfig();
+    say(next ? 'Đã bật “Chỉ nghe giọng tôi”.' : 'Đã tắt “Chỉ nghe giọng tôi”.', 'info');
+  };
+
+  const setSpeakerMargin = (margin: number): void => {
+    const clamped = Math.max(0.6, Math.min(1.8, margin));
+    voiceTeach = { ...voiceTeach, speakerMargin: clamped };
+    voiceTeachStore.save(voiceTeach);
+    syncSpokenVoiceConfig();
+  };
+
+  const deleteAllVoiceTeach = (): void => {
+    cancelTeachRecording();
+    if (win !== null && !win.confirm('Xoá toàn bộ mẫu giọng đã dạy và hồ sơ “Chỉ nghe giọng tôi”?')) return;
+    voiceTeachStore.delete();
+    voiceTeach = EMPTY_VOICE_TEACH;
+    lastSpeakerScore = null;
+    syncSpokenVoiceConfig();
+    say('Đã xoá toàn bộ dữ liệu giọng nói.', 'info');
+  };
 
   const screens = mountScreens(root, {
     onControl: (id, gesture) => onControl(id, gesture),
@@ -224,6 +375,32 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     },
     onDeleteProfile: () => deleteProfile(),
     onToggleInvertX: () => setInvertX(!invertX),
+    onLanguage: (lang) => setLanguage(lang),
+    onOpenTeach: () => {
+      teachOpen = !teachOpen;
+      if (!teachOpen) cancelTeachRecording();
+    },
+    onToggleSpeakerOnly: () => toggleSpeakerOnly(),
+    teach: {
+      onClose: () => { teachOpen = false; cancelTeachRecording(); },
+      onStartAll: () => {
+        if (!micLive) return;
+        const missing = CORE_VOICE_COMMANDS.map((c) => c.id)
+          .filter((id) => !voiceTeach.templates[voiceLang].some((t) => t.command === id));
+        const list = missing.length > 0 ? missing : CORE_VOICE_COMMANDS.map((c) => c.id);
+        teachQueue = list.slice(1);
+        startTeachCommand(list[0]!);
+      },
+      onTeachOne: (cmd) => {
+        if (!micLive) return;
+        teachQueue = [];
+        startTeachCommand(cmd);
+      },
+      onCancelRecord: () => cancelTeachRecording(),
+      onToggleSpeakerOnly: () => toggleSpeakerOnly(),
+      onSpeakerMargin: (m) => setSpeakerMargin(m),
+      onDeleteAll: () => deleteAllVoiceTeach(),
+    },
     onLabel: (i, label) => { draftLabels[i] = label; },
     paint: {
       ink: (g, w, h, dpr) => renderOperations(g, session.state().draw.ink, w, h, dpr),
@@ -401,7 +578,25 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       setInvertX(!invertX, false);
     }
     centred = true;
+    say('Đã căn giữa.', 'ok');
     dispatch({ type: 'centre-result', tag, result: { ok: true, value: pose }, tMs: mono() });
+  };
+
+  /**
+   * A centring that ran over (no face frames arrived, or its deadline timer was cancelled by a context change,
+   * review v6 #5) is finished here so the target never stays on screen and Căn giữa is not blocked.
+   */
+  const finishCentreIfOverdue = (t: number): void => {
+    if (centre === null || t < centre.untilMs + 1500) return;
+    const c = centre;
+    centre = null;
+    if (c.phase === 'right') {
+      centred = true;
+      say('Đã căn giữa.', 'ok');
+      dispatch({ type: 'centre-result', tag: c.tag, result: { ok: true, value: c.pose }, tMs: mono() });
+    } else {
+      dispatch({ type: 'centre-result', tag: c.tag, result: { ok: false, error: 'timeout' }, tMs: mono() });
+    }
   };
 
   // ---- devices ----
@@ -471,7 +666,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const p = winkProgress(eyeState, DEFAULT_EYE_PARAMS);
     if (p === null || p.progress < 0.1) return null;
     const role = eyeRole(p.side, eyeProfile);
-    if (role === null || (role === 'back' && m.availability === 'Rest')) return null;
+    if (role === null || (role === 'back' && (m.availability === 'Rest' || m.pointer.kind === 'Held'))) return null;
     return { side: p.side, progress: p.progress, done: false, action: role };
   };
   let eyeNote: { text: string; untilMs: number } | null = null;
@@ -496,7 +691,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     noteEyes(summary.text, 8000);
   };
   const onEyes = (s: HeadSample): void => {
-    if (!eyesWanted) return;
+    if (!eyesWanted || teachOpen) return;
     if (eyeCheck.running) {
       // During the check the meter shows raw scores so the user sees each closure being picked up.
       eyeLive = s.eyes === undefined || !s.faceFound ? null : { left: s.eyes.left, right: s.eyes.right };
@@ -607,7 +802,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     && (eyeCheckFailed || (eyeProfile !== null && !eyeProfile.winkLeft && !eyeProfile.winkRight)));
   const stepDwell = (t: number): ScreenView['dwell'] => {
     const m = session.state();
-    if (!dwellOn() || m.screen !== 'Voice Studio') { dwell = null; return null; }
+    if (!dwellOn() || m.screen !== 'Voice Studio' || teachOpen) { dwell = null; return null; }
     // A face flicker, the eye check or a re-anchor pauses dwell but keeps a fired latch: it re-arms only when the
     // cursor leaves the target (Codex v5 #3).
     const ok = cursor !== null && !eyeCheck.running && (m.availability === 'live' || m.availability === 'Rest')
@@ -685,18 +880,46 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     say(`ASR log saved (${asrLog.length} entries).`, 'ok');
   });
   let spokenLoading = false;
+  let spokenLoadSeq = 0;
   async function ensureSpoken(): Promise<void> {
     if (!wordsWanted || spoken !== null || spokenLoading) return;
     spokenLoading = true;
-    say('Loading the Vietnamese speech model (first time ~30 MB, then cached)…', 'info');
+    const loadSeq = ++spokenLoadSeq;
+    const targetLang = voiceLang;
+    say(
+      targetLang === 'en'
+        ? 'Loading the English speech model (first time ~40 MB, then cached)…'
+        : 'Loading the Vietnamese speech model (first time ~34 MB, then cached)…',
+      'info',
+    );
     try {
-      const engine = await createVoskEngine(doc, VOICE_GRAMMAR, 16000);
+      const engine = await createVoskEngine(doc, voiceGrammarFor(targetLang), 16000, voskModelUrl(targetLang));
+      if (!alive || loadSeq !== spokenLoadSeq) {
+        engine.dispose();
+        return;
+      }
       spoken = createSpokenController({
         engine,
         sampleRate: 16000,
+        language: targetLang,
+        templates: voiceTeach.templates[targetLang],
+        speakerProfile: voiceTeach.speakerProfile,
+        speakerOnly: voiceTeach.speakerOnly,
+        speakerMargin: voiceTeach.speakerMargin,
+        onSpeakerScore: (s) => { lastSpeakerScore = s; },
         emit: (value) => {
           listening = null;
-          heardList = [{ text: value.text, parse: value.parse, unclear: value.unclear ?? false }, ...heardList].slice(0, 5);
+          if (value.gated === 'other-speaker') {
+            heardList = [{ text: value.text, parse: value.parse, gated: value.gated }, ...heardList].slice(0, 5);
+            asrLog.push({ atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text, gated: 'other-speaker' });
+            return;
+          }
+          heardList = [{
+            text: value.text,
+            parse: value.parse,
+            unclear: value.unclear ?? false,
+            matchedBy: value.matchedBy,
+          }, ...heardList].slice(0, 5);
           if (value.parse.ok && (value.parse.intent.kind === 'guide-on' || value.parse.intent.kind === 'guide-off')) {
             const on = value.parse.intent.kind === 'guide-on';
             heardList[0] = { ...heardList[0]!, outcome: { text: on ? 'đã bật hướng dẫn' : 'đã tắt hướng dẫn', tone: 'ok' } };
@@ -710,7 +933,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           }
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
-            unclear: value.unclear ?? false, words: value.words ?? [],
+            unclear: value.unclear ?? false, matchedBy: value.matchedBy, words: value.words ?? [],
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
           });
           dispatch({ type: 'spoken', value, tMs: mono() });
@@ -722,15 +945,22 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         },
         marker: (p) => { latchMarker = p; },
       });
-      spoken.setEnabled(session.state().inputMode === 'Voice');
+      spoken.setEnabled(session.state().inputMode === 'Voice' && !teachOpen);
       if (wordsMode) { try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: this page only */ } }
-      say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
+      say(
+        targetLang === 'en'
+          ? 'English voice commands on: say “square four centimeters”, “color red”, “undo”…'
+          : 'Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…',
+        'ok',
+      );
     } catch {
-      // Not remembered, so a reload does not reopen Words mode on a model that cannot load.
-      try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
-      say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
+      if (loadSeq === spokenLoadSeq) {
+        // Not remembered, so a reload does not reopen Words mode on a model that cannot load.
+        try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
+        say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
+      }
     } finally {
-      spokenLoading = false;
+      if (loadSeq === spokenLoadSeq) spokenLoading = false;
     }
   }
 
@@ -746,12 +976,15 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       (b) => {
         pipeline.pushAudio(b);
         controller.pushAudio(b);
+        if (teachOpen && teachCmd !== null && now() >= teachCooldownUntil) {
+          teachSegmenter.push(b.pcm, now());
+        }
         if (spoken !== null) {
-          // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
+          // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold, Voice-Rest, or Voice Teaching.
           const m = session.state();
           // A face flicker ('locked', ~120 ms) keeps the recogniser running so a sentence is not cut (agy v4 flows #8).
           // In Rest it keeps listening for "tiếp tục" only (the session ignores everything else then, debate v5).
-          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio'
+          const wantOn = !teachOpen && m.inputMode === 'Voice' && m.screen === 'Voice Studio'
             && (m.availability === 'live' || m.availability === 'locked' || (m.availability === 'Rest' && (face === 'ok' || face === 'locked')));
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
@@ -1126,11 +1359,36 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     else if (p.kind === 'Held' || p.kind === 'Reanchor') pipeline.setLock({ kind: want, position: p.position });
   };
 
+  const teachView = (): TeachPanelView => {
+    const taughtList = voiceTeach.templates[voiceLang];
+    const recording: TeachRecordingView | null = teachCmd === null ? null : {
+      command: teachCmd,
+      takeIndex: teachTakes.length,
+      takesTotal: TEACH_TAKES_REQUIRED,
+      speaking: teachSpeaking,
+      levelFraction: teachLevel,
+      statusText: teachStatus,
+    };
+    return {
+      open: teachOpen,
+      language: voiceLang,
+      micLive,
+      taughtCommands: new Set(taughtList.map((t) => t.command)),
+      recording,
+      speakerOnly: voiceTeach.speakerOnly,
+      hasSpeakerProfile: voiceTeach.speakerProfile !== null,
+      baseThreshold: voiceTeach.speakerProfile?.threshold ?? null,
+      speakerMargin: voiceTeach.speakerMargin,
+      lastSpeakerScore,
+    };
+  };
+
   let alive = true;
   const frame = (): void => {
     if (!alive) return;
     const t = now();
     controller.tick(t);
+    finishCentreIfOverdue(t);
     syncLock();
     if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
     // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
@@ -1148,10 +1406,17 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       const idx = topmostOperationAt(m.draw.ink.operations, local, ERASE_HIT_TOLERANCE_PX);
       if (idx !== null) eraseHover = { index: idx, op: m.draw.ink.operations[idx]! };
     }
+    const taughtCount = voiceTeach.templates[voiceLang].length;
     screens.render({
       mode: m, cursor, hovered, operationBounds, micLive, cameraLive, face, calibration,
-      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(m, wordsHints(), guideOn), words: wordsHints(),
+      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]],
+      controls: controlFaces(m, wordsHints(), guideOn, voiceLang), words: wordsHints(),
       ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX,
+      language: voiceLang,
+      speakerOnly: voiceTeach.speakerOnly,
+      hasSpeakerProfile: voiceTeach.speakerProfile !== null,
+      taughtCount,
+      teach: teachView(),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };

@@ -8,8 +8,10 @@
 import type { Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
 import type { AppMode, DrawTool, DrawOperation, Rect, UiAction } from '../model/index.ts';
+import type { VoiceLanguage } from '../model/voiceIntent.ts';
 import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
 import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
+import { TEACH_CSS, mountTeachPanel, type TeachPanelCallbacks, type TeachPanelView } from './teachPanel.ts';
 import { WORDS_CSS, mountWordsCard, type WordsCardView } from './wordsCard.ts';
 import { paintOverlay } from './overlay.ts';
 import { isUserGesture } from './start.ts';
@@ -97,6 +99,13 @@ export interface ScreenView {
   readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
   /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
   readonly invertX?: boolean;
+  /** Spoken command language ('vi' | 'en'). */
+  readonly language?: VoiceLanguage;
+  /** Only-my-voice speaker gate switch state and availability. */
+  readonly speakerOnly?: boolean;
+  readonly hasSpeakerProfile?: boolean;
+  readonly taughtCount?: number;
+  readonly teach?: TeachPanelView | null;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
 }
@@ -110,6 +119,10 @@ export interface ScreenCallbacks {
   onDeleteProfile(): void;
   /** Flip horizontal head-to-cursor direction from the status band. */
   onToggleInvertX?(): void;
+  onLanguage?(lang: VoiceLanguage): void;
+  onOpenTeach?(): void;
+  onToggleSpeakerOnly?(): void;
+  teach?: TeachPanelCallbacks;
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
   readonly paint: Painters;
@@ -183,7 +196,7 @@ background:rgb(255 255 255/.94);border-left:5px solid var(--vj-focus);max-width:
 #gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border-radius:var(--r);box-shadow:var(--vj-shadow)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
 #gb-band{display:flex;align-items:center;gap:8px;padding:6px 10px;overflow:hidden;white-space:nowrap}
-.gb-chips{display:flex;gap:6px;flex-wrap:nowrap}
+.gb-chips{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0}
 .gb-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
 background:var(--vj-bg);font-size:13px;line-height:1}
 .gb-chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--vj-state-open);flex:none}
@@ -192,9 +205,11 @@ background:var(--vj-bg);font-size:13px;line-height:1}
 .gb-chip.warn::before{background:var(--vj-state-warn);border-radius:2px}
 .gb-chip.bad::before{background:var(--vj-state-error);border-radius:2px;transform:rotate(45deg)}
 .gb-spacer{flex:1;min-width:8px}
-.gb-notice-med{font-size:12px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis}
-#gb-band button{min-height:28px;padding:2px 10px;font-size:13px}
+.gb-notice-med{font-size:12px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1}
+#gb-band button{min-height:28px;padding:2px 10px;font-size:13px;flex-shrink:0}
 #gb-band button[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
+.gb-lang{display:inline-flex;border:1px solid var(--vj-border);border-radius:var(--r-sm);overflow:hidden;flex-shrink:0}
+#gb-band .gb-lang button{border:0;border-radius:0;min-height:26px;padding:2px 8px}
 .gb-msg{font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
 .gb-msg.ok{color:var(--vj-state-open)}.gb-msg.warn{color:var(--vj-state-warn)}.gb-msg.bad{color:var(--vj-state-error)}.gb-msg.info{color:var(--vj-text-muted)}
 #gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:18px 22px;display:grid;gap:12px;overflow:auto}
@@ -224,12 +239,12 @@ display:flex;align-items:center;gap:12px;justify-content:space-between}
 function installStyles(doc: Document): () => void {
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS);
+    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS);
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
   } catch {
     const el = doc.createElement('style');
-    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS;
+    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS;
     doc.head.append(el);
     return () => el.remove();
   }
@@ -329,6 +344,20 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   msg.setAttribute('role', 'status');
   const spacer = el('span', { className: 'gb-spacer' });
   const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
+  const langGroup = el('span', { className: 'gb-lang' });
+  langGroup.setAttribute('role', 'group');
+  langGroup.setAttribute('aria-label', 'Tiếng Việt / English');
+  const btnLangVi = el('button', { text: 'Tiếng Việt' });
+  const btnLangEn = el('button', { text: 'English' });
+  btnLangVi.addEventListener('click', () => cb.onLanguage?.('vi'));
+  btnLangEn.addEventListener('click', () => cb.onLanguage?.('en'));
+  langGroup.append(btnLangVi, btnLangEn);
+  const btnTeach = el('button', { text: 'Dạy giọng' });
+  btnTeach.title = 'Dạy 9 lệnh cốt lõi bằng chính giọng của bạn';
+  btnTeach.addEventListener('click', () => cb.onOpenTeach?.());
+  const btnSpeakerOnly = el('button', { text: 'Chỉ nghe giọng tôi' });
+  btnSpeakerOnly.title = 'Bỏ qua giọng nói của người khác (yêu cầu đã dạy giọng)';
+  btnSpeakerOnly.addEventListener('click', () => cb.onToggleSpeakerOnly?.());
   const btnInvert = el('button', { text: 'Đảo chiều' });
   btnInvert.title = 'Đảo chiều ngang con trỏ theo đầu (chuột / bàn phím)';
   btnInvert.addEventListener('click', () => cb.onToggleInvertX?.());
@@ -336,7 +365,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnDelete = el('button', { text: 'Delete profile' });
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
   btnDelete.addEventListener('click', () => cb.onDeleteProfile());
-  band.append(chips, msg, spacer, medical, btnInvert, btnRecal, btnDelete);
+  band.append(chips, msg, spacer, medical, langGroup, btnTeach, btnSpeakerOnly, btnInvert, btnRecal, btnDelete);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -395,6 +424,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   // Day-2 panels: listen card (top right) and status dock (bottom left), both floating over the canvas.
   const listen = mountListenCard(doc);
   const words = mountWordsCard(doc);
+  const teach = cb.teach ? mountTeachPanel(doc, cb.teach) : null;
   // Voice Studio opened without live devices (e.g. Words mode remembered on reload): browsers only allow the camera
   // after a click, so show one big, obvious button instead of relying on the small toolbar Start.
   // Guide line (owner 2026-12-01): the next step in big text at the top of the canvas; never a pointer target.
@@ -415,7 +445,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
   const shapesBg = el('div', { className: 'gb-shapes-bg' });
   shapesBg.hidden = true;
-  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta);
+  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta, ...(teach ? [teach.el] : []));
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -576,6 +606,18 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     msg.className = `gb-msg ${note?.tone ?? 'info'}`;
     btnInvert.setAttribute('aria-pressed', String(v.invertX ?? false));
     btnInvert.disabled = cb.onToggleInvertX === undefined;
+    const activeLang = v.language ?? 'vi';
+    btnLangVi.setAttribute('aria-pressed', String(activeLang === 'vi'));
+    btnLangEn.setAttribute('aria-pressed', String(activeLang === 'en'));
+    btnLangVi.disabled = cb.onLanguage === undefined;
+    btnLangEn.disabled = cb.onLanguage === undefined;
+    const teachOpen = v.teach?.open ?? false;
+    btnTeach.setAttribute('aria-pressed', String(teachOpen));
+    btnTeach.disabled = cb.onOpenTeach === undefined;
+    btnTeach.textContent = (v.taughtCount ?? 0) > 0 ? `Dạy giọng (${v.taughtCount}/9)` : 'Dạy giọng';
+    btnSpeakerOnly.setAttribute('aria-pressed', String(v.speakerOnly ?? false));
+    btnSpeakerOnly.disabled = cb.onToggleSpeakerOnly === undefined || !(v.hasSpeakerProfile ?? false);
+    if (teach && v.teach) teach.update(v.teach);
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;
     btnRecal.disabled = mode.availability === 'starting';
@@ -591,7 +633,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       // Never over the bottom row (debate v5): scroll inside the card instead.
       words.el.style.maxHeight = `${Math.max(120, layout.canvas.y + layout.canvas.height - (bandTop + bandH + gap))}px`;
       words.el.style.overflowY = 'auto';
-      words.update(wordsView);
+      words.update({ ...wordsView, language: activeLang });
     }
     const heard = wordsView === null && !shapesOpen ? v.heard ?? null : null;
     listen.el.hidden = heard === null;
@@ -743,7 +785,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,
       previewHint: !v.words ? null
         : mode.draw.phase.kind === 'Preview' && (mode.draw.phase.tool === 'Free' || mode.draw.phase.tool === 'ErasePen')
-          ? 'nhắm mắt / “xong”' : 'nhắm mắt / “chốt”',
+          ? (v.language === 'en' ? 'wink / “done”' : 'nhắm mắt / “xong”')
+          : (v.language === 'en' ? 'wink / “click”' : 'nhắm mắt / “chốt”'),
     });
     g.restore();
   }
@@ -755,6 +798,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       doc.removeEventListener('keydown', onKey);
       listen.destroy();
       words.destroy();
+      teach?.destroy();
       dock.destroy();
       root.replaceChildren();
       uninstall();

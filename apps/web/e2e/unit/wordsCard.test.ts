@@ -169,16 +169,20 @@ describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn",
     table.children.forEach((c, i) => expect(c.tagName).toBe(i % 2 === 0 ? 'dt' : 'dd'));
   });
 
-  it('the table teaches the frozen gestures: hold one eye = click, both eyes = lock, dwell fallback, pencil, preset shapes', () => {
+  // Validates: docs/INTERACTION-FROZEN.md (v6, owner 2026-12-01): RIGHT eye = Chốt, LEFT eye = Hủy / Hoàn tác, "Giữ con trỏ"
+  it('the table teaches the frozen gestures: right eye = click, left eye = Hủy / Hoàn tác, both eyes = lock, dwell fallback, pencil, preset shapes', () => {
     const table = mount().root.children[1]!.children[1]!;
     const rows = new Map<string, string>();
     for (let i = 0; i < table.children.length; i += 2) rows.set(table.children[i]!.textContent, table.children[i + 1]!.textContent);
-    expect(rows.get('Chốt')).toContain('Nhắm giữ MỘT mắt');
-    expect(rows.get('Khoá con trỏ')).toContain('CẢ HAI mắt');
+    expect(rows.get('Chốt')).toContain('mắt PHẢI');
+    expect(rows.get('Hủy / Hoàn tác')).toContain('mắt TRÁI');
+    expect(rows.get('Giữ con trỏ')).toContain('CẢ HAI mắt');
+    expect(rows.has('Khoá con trỏ')).toBe(false);
     expect(rows.get('Không nhắm được 1 mắt')).toContain('Để yên con trỏ');
     expect(rows.get('Bút chì')).toContain('hạ bút');
     expect(rows.has('Hình mẫu')).toBe(true);
-    expect(rows.has('Bỏ nét dở')).toBe(true);
+    expect(rows.has('Tẩy hình')).toBe(true);
+    expect(rows.has('Tẩy nét')).toBe(true);
     expect([...rows.values()].join(' ')).not.toMatch(/nháy|Nháy|Tự do/);
   });
 

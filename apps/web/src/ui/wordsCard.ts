@@ -1,7 +1,7 @@
 // Words-mode guide card (interaction v3, owner request 2026-12-01): step-by-step setup with ticks, what the recogniser
 // hears right now, the last utterance with its outcome (so the user knows whether it was understood), a short
 // history and example commands. Vietnamese, because the commands are Vietnamese. Pure DOM; paints only on change.
-import type { ParseResult, VoiceIntent } from '../model/voiceIntent.ts';
+import type { ParseResult, VoiceIntent, VoiceLanguage } from '../model/voiceIntent.ts';
 
 export type WordsStep = 'devices' | 'centre' | 'model' | 'ready';
 
@@ -12,9 +12,14 @@ export interface WordsHeard {
   readonly outcome?: Readonly<{ text: string; tone: 'ok' | 'info' | 'bad' }>;
   /** Some words were dropped for low recogniser confidence. */
   readonly unclear?: boolean;
+  /** Gated by "Chỉ nghe giọng tôi". */
+  readonly gated?: 'other-speaker';
+  readonly matchedBy?: 'asr' | 'dtw';
 }
 
 export interface WordsCardView {
+  /** Active spoken command language ('vi' | 'en'). */
+  readonly language?: VoiceLanguage;
   /** Steps already done (in order devices → centre → model → ready). */
   readonly done: ReadonlySet<WordsStep>;
   /** Recentre progress in [0, 1] while the centre is measured. */
@@ -91,8 +96,46 @@ const COLOUR_VI: Record<string, string> = {
 
 const len = (l: { value: number; unit: string } | undefined): string => (l === undefined ? '' : `${l.value} ${l.unit}`);
 
-/** Vietnamese description of what a recognised command will do. */
-export function describeIntent(i: VoiceIntent): string {
+/** Description of what a recognised command will do, in the active spoken language. */
+export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): string {
+  if (lang === 'en') {
+    switch (i.kind) {
+      case 'shape':
+        switch (i.shape) {
+          case 'square': return i.side ? `square side ${len(i.side)}` : 'square (choose second point)';
+          case 'circle': return i.radius ? `circle radius ${len(i.radius)}` : 'circle (choose second point)';
+          case 'rect': return i.width && i.height ? `rectangle ${len(i.width)} × ${len(i.height)}` : 'rectangle (choose second point)';
+          case 'curve': return 'curve (start · end · bend point)';
+          case 'line': return i.length ? `line ${len(i.length)}` : 'line (choose second point)';
+          default:
+            return i.width && i.height ? `${i.shape} width ${len(i.width)} height ${len(i.height)}`
+              : i.size ? `${i.shape} height ${len(i.size)}` : `${i.shape} (choose size)`;
+        }
+      case 'colour': return `color ${i.colour}`;
+      case 'undo': return 'undo';
+      case 'redo': return 'redo';
+      case 'cancel': return 'cancel';
+      case 'place': return 'click';
+      case 'confirm': return 'done — finish shape';
+      case 'width-thin': return 'thin line (3 px)';
+      case 'width-medium': return 'medium line (8 px)';
+      case 'width-thick': return 'thick line (16 px)';
+      case 'width-extra': return 'extra thick line (32 px)';
+      case 'freehand': return 'pencil (pen down)';
+      case 'erase-shape': return 'erase shape (point and click)';
+      case 'erase-pen': return 'erase stroke (eraser down)';
+      case 'shapes': return 'open shapes panel';
+      case 'eye-check': return 'eye check';
+      case 'hold': return 'hold cursor';
+      case 'release': return 'release cursor';
+      case 'recentre': return 'recenter cursor';
+      case 'rest': return 'rest';
+      case 'guide-on': return 'guide on';
+      case 'guide-off': return 'guide off';
+      case 'resume': return 'resume';
+      default: return i.kind;
+    }
+  }
   switch (i.kind) {
     case 'shape':
       switch (i.shape) {
@@ -145,15 +188,34 @@ const REFUSAL_VI: Record<string, string> = {
   'bad-number': 'Số chưa rõ, nói lại số',
 };
 
+const REFUSAL_EN: Record<string, string> = {
+  empty: 'Did not hear clearly',
+  unknown: 'Not a command — ignored',
+  ambiguous: 'Ambiguous command, please repeat',
+  'missing-dimension': 'Missing dimension',
+  'bad-number': 'Unclear number, please repeat',
+};
+
 /** Outcome line and tone for one utterance. */
-export function outcomeOf(h: WordsHeard): Readonly<{ text: string; cls: 'ok' | 'bad' | 'skip' }> {
+export function outcomeOf(h: WordsHeard, lang: VoiceLanguage = 'vi'): Readonly<{ text: string; cls: 'ok' | 'bad' | 'skip' }> {
+  if (h.gated === 'other-speaker') {
+    return { text: lang === 'en' ? 'Bỏ qua: giọng khác (other voice)' : 'Bỏ qua: giọng khác', cls: 'skip' };
+  }
   if (h.outcome?.tone === 'bad') return { text: h.outcome.text, cls: 'bad' };
   if (h.parse.ok) {
-    const what = describeIntent(h.parse.intent);
-    return { text: h.outcome ? `${what} — ${h.outcome.text}` : what, cls: 'ok' };
+    const what = describeIntent(h.parse.intent, lang);
+    const tag = h.matchedBy === 'dtw' ? (lang === 'en' ? ' [voice]' : ' [mẫu giọng]') : '';
+    return { text: h.outcome ? `${what}${tag} — ${h.outcome.text}` : `${what}${tag}`, cls: 'ok' };
   }
   if (h.unclear && (h.parse.reason === 'unknown' || h.parse.reason === 'empty')) {
-    return { text: 'Nghe không rõ — nói chậm, rõ từng chữ, gần micro hơn', cls: 'skip' };
+    return {
+      text: lang === 'en' ? 'Unclear — speak slowly, clearly, closer to the mic' : 'Nghe không rõ — nói chậm, rõ từng chữ, gần micro hơn',
+      cls: 'skip',
+    };
+  }
+  if (lang === 'en') {
+    const text = REFUSAL_EN[h.parse.reason] ?? 'Not understood';
+    return { text, cls: h.parse.reason === 'unknown' || h.parse.reason === 'empty' ? 'skip' : 'bad' };
   }
   const missing = h.parse.reason === 'missing-dimension' && h.parse.detail?.startsWith('thiếu');
   const text = missing ? h.parse.detail!.replace(/^t/, 'T') : REFUSAL_VI[h.parse.reason] ?? 'Không hiểu';
@@ -215,21 +277,35 @@ export function mountWordsCard(doc: Document): WordsCard {
   for (const [k, v] of HOW) table.append(mk('dt', '', k), mk('dd', '', v));
   help.append(mk('summary', '', 'Cách dùng'), table);
   const voice = mk('details');
-  voice.append(
-    mk('summary', '', 'Lệnh nói mẫu (không bắt buộc)'),
-    mk('p', '', 'Có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, “ngôi sao ba phân”, '
-      + '“bí ngô bốn phân”, “elip rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
-    mk('p', '', 'Không kích thước: “hình tròn”, “tam giác”, “trái tim”, “quả táo”, “đường cong”… → quay đầu → “chốt” (hoặc “xong”).'),
-    mk('p', '', 'Công cụ: “bút chì” … “xong”, “tẩy hình”, “tẩy nét” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.'),
-    mk('p', '', 'Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục” · “kiểm tra mắt” · “bật / tắt hướng dẫn”.'),
-  );
+  const voiceSummary = mk('summary', '', 'Lệnh nói mẫu (không bắt buộc)');
+  const voiceLines = [mk('p'), mk('p'), mk('p'), mk('p')] as const;
+  const setVoiceExamples = (lang: VoiceLanguage): void => {
+    if (lang === 'en') {
+      voiceSummary.textContent = 'Example voice commands (English, optional)';
+      voiceLines[0].textContent = 'With size (draws at cursor): “square four centimeters”, “circle radius two centimeters”, “star three centimeters”, “pumpkin four centimeters”, “ellipse width four centimeters height two centimeters”, “line five centimeters”.';
+      voiceLines[1].textContent = 'Without size: “circle”, “triangle”, “heart”, “apple”, “orange”, “curve”… → move head → “click” (or “done”).';
+      voiceLines[2].textContent = 'Tools: “pencil” … “done”, “erase shape”, “erase stroke” … “done”, “shapes”, “cancel”, “undo”, “redo” · Color: “color red”… · Width: “thin / medium / thick / extra thick line”.';
+      voiceLines[3].textContent = 'Cursor: “hold”, “release”, “recenter” · “rest”, “resume” · “eye check” · “guide on / guide off”.';
+      return;
+    }
+    voiceSummary.textContent = 'Lệnh nói mẫu (không bắt buộc)';
+    voiceLines[0].textContent = 'Có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, “ngôi sao ba phân”, “bí ngô bốn phân”, “elip rộng bốn phân cao hai phân”, “đường thẳng năm phân”.';
+    voiceLines[1].textContent = 'Không kích thước: “hình tròn”, “tam giác”, “trái tim”, “quả táo”, “đường cong”… → quay đầu → “chốt” (hoặc “xong”).';
+    voiceLines[2].textContent = 'Công cụ: “bút chì” … “xong”, “tẩy hình”, “tẩy nét” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.';
+    voiceLines[3].textContent = 'Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục” · “kiểm tra mắt” · “bật / tắt hướng dẫn”.';
+  };
+  setVoiceExamples('vi');
+  voice.append(voiceSummary, ...voiceLines);
   el.append(title, help, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, voice);
 
   let lastKey = '';
   let lastGuide: boolean | undefined;
+  let lastLang: VoiceLanguage = 'vi';
   return {
     el,
     update(v) {
+      const lang: VoiceLanguage = v.language ?? 'vi';
+      if (lang !== lastLang) { lastLang = lang; setVoiceExamples(lang); }
       if (v.guide !== undefined && v.guide !== lastGuide) { lastGuide = v.guide; help.open = v.guide; }
       // Eye bars update every frame (cheap style writes), the rest only when its text changes.
       eyeBox.hidden = !v.eyes;
@@ -242,7 +318,7 @@ export function mountWordsCard(doc: Document): WordsCard {
       }
       eyeNote.hidden = !v.eyeNote;
       eyeNote.textContent = v.eyeNote ?? '';
-      const key = JSON.stringify([[...v.done], v.centreProgress, v.blocked, v.pending, v.listening, v.last, v.history]);
+      const key = JSON.stringify([lang, [...v.done], v.centreProgress, v.blocked, v.pending, v.listening, v.last, v.history]);
       if (key === lastKey) return;
       lastKey = key;
       const firstOpen = STEPS.findIndex(([s]) => !v.done.has(s));
@@ -259,19 +335,21 @@ export function mountWordsCard(doc: Document): WordsCard {
       if (v.listening) {
         box.className = 'gb-wbox live';
         main.textContent = `“${v.listening}…”`;
-        sub.textContent = 'Đang nghe…';
+        sub.textContent = lang === 'en' ? 'Listening…' : 'Đang nghe…';
       } else if (v.last) {
-        const o = outcomeOf(v.last);
+        const o = outcomeOf(v.last, lang);
         box.className = `gb-wbox ${o.cls}`;
         main.textContent = `“${v.last.text}”`;
         sub.textContent = (o.cls === 'ok' ? '✓ ' : o.cls === 'bad' ? '✗ ' : '') + o.text;
       } else {
         box.className = 'gb-wbox';
         main.textContent = '—';
-        sub.textContent = firstOpen === -1 || firstOpen === 3 ? 'Hãy nói một lệnh, ví dụ “hình vuông bốn phân”.' : 'Chưa nghe gì.';
+        sub.textContent = firstOpen === -1 || firstOpen === 3
+          ? (lang === 'en' ? 'Say a command, e.g. “square four centimeters”.' : 'Hãy nói một lệnh, ví dụ “hình vuông bốn phân”.')
+          : (lang === 'en' ? 'Nothing heard yet.' : 'Chưa nghe gì.');
       }
       hist.replaceChildren(...v.history.slice(0, 3).map((h) => {
-        const o = outcomeOf(h);
+        const o = outcomeOf(h, lang);
         const li = mk('li', o.cls, `“${h.text}” — ${o.text}`);
         return li;
       }));

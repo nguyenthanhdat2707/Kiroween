@@ -80,6 +80,10 @@ export type DrawOperation = Readonly<{
   /** Original pencil operation, consumed by the first undo of an assisted shape. */
   rawStroke?: DrawOperation;
   assistName?: string;
+  /** Horizontally flipped unit-box outline (used by mirrored asymmetric stamps). */
+  flipX?: boolean;
+  /** Symmetry group id linking an operation and its mirrored twin for paired undo/redo. */
+  pairId?: number;
   colour: string;
   widthPx: number;
 }>;
@@ -87,6 +91,8 @@ export type DrawOperation = Readonly<{
 export interface VoiceDrawState {
   /** Owner decision A/B: enabled unless explicitly disabled; persisted by the shell. */
   readonly shapeAssist?: boolean;
+  /** Vertical mirror symmetry across the canvas centre; default false, persisted by the shell. */
+  readonly symmetry?: boolean;
   readonly operations: readonly DrawOperation[];
   readonly colour: string;
   readonly widthPx: number;
@@ -105,6 +111,7 @@ export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked
 
 export type UiAction =
   | Readonly<{ kind: 'set-shape-assist'; enabled: boolean }>
+  | Readonly<{ kind: 'set-symmetry'; enabled: boolean }>
   | Readonly<{
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
         | 'undo' | 'redo' | 'history' | 'export' | 'cancel' | 'shapes'

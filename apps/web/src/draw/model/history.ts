@@ -79,15 +79,34 @@ export function undoBatch(h: HistoryState, n: number, revision: number, tMs: Mon
   return { ...h, entries, operations: opsOf(entries), redo: [...h.redo, batch], revision: h.revision + 1, chainUntilMs };
 }
 
-/** One step: undo the newest shape against the current revision. */
+/** One step: undo the newest shape (or symmetry pair) against the current revision. */
 export function undoOne(h: HistoryState, tMs: MonoMs | null = null): HistoryState {
-  const last = h.entries[h.entries.length - 1];
-  if (last?.op.rawStroke) {
+  const len = h.entries.length;
+  const last = h.entries[len - 1];
+  if (last === undefined) return h;
+  const prev = len >= 2 ? h.entries[len - 2] : undefined;
+  const paired = last.op.pairId !== undefined && prev?.op.pairId === last.op.pairId;
+  if (paired && (last.op.rawStroke !== undefined || prev.op.rawStroke !== undefined)) {
+    const entries = [
+      ...h.entries.slice(0, -2),
+      { id: prev.id, op: prev.op.rawStroke ?? prev.op },
+      { id: last.id, op: last.op.rawStroke ?? last.op },
+    ];
+    return {
+      ...h,
+      entries,
+      operations: opsOf(entries),
+      redo: [...h.redo, [{ ...prev, replaceId: prev.id }, { ...last, replaceId: last.id }]],
+      revision: h.revision + 1,
+      chainUntilMs: null,
+    };
+  }
+  if (last.op.rawStroke) {
     const entries = [...h.entries.slice(0, -1), { id: last.id, op: last.op.rawStroke }];
     return { ...h, entries, operations: opsOf(entries),
       redo: [...h.redo, [{ ...last, replaceId: last.id }]], revision: h.revision + 1, chainUntilMs: null };
   }
-  return undoBatch(h, 1, h.revision, tMs);
+  return undoBatch(h, paired ? 2 : 1, h.revision, tMs);
 }
 
 /** Remove the shape at `index` (Tẩy hình) and push it onto `redo` as one step so Redo restores it. */
@@ -102,14 +121,18 @@ export function removeAt(h: HistoryState, index: number): HistoryState {
 export function redo(h: HistoryState): HistoryState {
   const batch = h.redo[h.redo.length - 1];
   if (batch === undefined) return h;
-  // A shape erased by Tẩy hình goes back to its own place in the z-order, not on top of newer shapes or erasers.
-  const one = batch.length === 1 ? batch[0]! : null;
-  if (one?.replaceId !== undefined) {
-    const index = h.entries.findIndex((e) => e.id === one.replaceId);
-    if (index < 0) return h;
-    const entries = h.entries.map((e, i) => i === index ? { id: one.id, op: one.op } : e);
+  // Restore assisted shapes (single or symmetry pair) in place when undoing restored their raw strokes.
+  if (batch.length > 0 && batch.every((item) => item.replaceId !== undefined)) {
+    const byId = new Map(batch.map((item) => [item.replaceId!, item]));
+    if ([...byId.keys()].some((id) => !h.entries.some((e) => e.id === id))) return h;
+    const entries = h.entries.map((e) => {
+      const rep = byId.get(e.id);
+      return rep ? { id: rep.id, op: rep.op } : e;
+    });
     return { ...h, entries, operations: opsOf(entries), redo: h.redo.slice(0, -1), revision: h.revision + 1, chainUntilMs: null };
   }
+  // A shape erased by Tẩy hình goes back to its own place in the z-order, not on top of newer shapes or erasers.
+  const one = batch.length === 1 ? batch[0]! : null;
   const entries = one !== null && one.restoreAt !== undefined
     ? [...h.entries.slice(0, Math.min(one.restoreAt, h.entries.length)), { id: one.id, op: one.op },
       ...h.entries.slice(Math.min(one.restoreAt, h.entries.length))]

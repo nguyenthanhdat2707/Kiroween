@@ -17,6 +17,7 @@ import { createAudioClock, createMicFrameSource, type AudioSource } from './audi
 import { createCameraSource, type CameraSource } from './camera/index.ts';
 import { renderOperations, renderPreview, renderThumbnail, exportCanvasPng } from './draw/render/index.ts';
 import { STAMPS, stampOf } from './draw/model/stamps.ts';
+import { mirrorPreview } from './draw/model/symmetry.ts';
 import { parseOverlayTarget } from './core/commandTable.ts';
 import {
   ERASE_HIT_TOLERANCE_PX, isPathPen, operationBounds, previewGeometry, topmostOperationAt,
@@ -252,6 +253,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let invertX = (() => { try { return prefs?.getItem(INVERT_X_KEY) === '1'; } catch { return false; } })();
   const ASSIST_KEY = 'vj-shape-assist';
   const assistOn = (() => { try { return prefs?.getItem(ASSIST_KEY) !== '0'; } catch { return true; } })();
+  const SYMMETRY_KEY = 'vj-symmetry';
+  const symmetryOn = (() => { try { return prefs?.getItem(SYMMETRY_KEY) === '1'; } catch { return false; } })();
   const VOICE_LANG_KEY = 'vj-voice-lang';
   let voiceLang: VoiceLanguage = (() => { try { return prefs?.getItem(VOICE_LANG_KEY) === 'en' ? 'en' : 'vi'; } catch { return 'vi'; } })();
   const voiceTeachStore = createVoiceTeachStore(prefs);
@@ -458,6 +461,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       try { prefs?.setItem(ASSIST_KEY, enabled ? '1' : '0'); } catch { /* this page only */ }
       say(enabled ? 'Đã bật Tự chỉnh hình' : 'Đã tắt Tự chỉnh hình');
     },
+    onToggleSymmetry: () => setSymmetry(!(session.state().draw.ink.symmetry ?? false)),
     onToggleEyeSwap: () => {
       eyeSwapFlip = !eyeSwapFlip;
       try { prefs?.setItem(EYE_SWAP_FLIP_KEY, eyeSwapFlip ? '1' : '0'); } catch { /* this page only */ }
@@ -498,7 +502,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       preview: (g, cursorLocal, w, h, dpr) => {
         if (session.state().overlay.kind === 'Shapes') return;
         const d = session.state().draw;
-        renderPreview(g, previewGeometry(d, cursorLocal), d.ink, w, h, dpr);
+        const shape = previewGeometry(d, cursorLocal);
+        const shapes = shape === null ? null : d.ink.symmetry ? [shape, mirrorPreview(shape, w / 2)] : shape;
+        renderPreview(g, shapes, d.ink, w, h, dpr);
       },
     },
   });
@@ -510,6 +516,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const wordsChosen = wordsWanted && (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
   const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
   session.dispatch({ type: 'native-action', action: { kind: 'set-shape-assist', enabled: assistOn }, tMs: mono() });
+  session.dispatch({ type: 'native-action', action: { kind: 'set-symmetry', enabled: symmetryOn }, tMs: mono() });
+  const setSymmetry = (enabled: boolean): void => {
+    dispatch({ type: 'native-action', action: { kind: 'set-symmetry', enabled }, tMs: mono() });
+    try { prefs?.setItem(SYMMETRY_KEY, enabled ? '1' : '0'); } catch { /* this page only */ }
+    say(enabled ? 'Đã bật Vẽ đối xứng' : 'Đã tắt Vẽ đối xứng');
+  };
   let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
 
   // ---- pipeline over the audio clock ----
@@ -1104,6 +1116,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
             setGuide(on);
             return;
           }
+          if (value.parse.ok && (value.parse.intent.kind === 'symmetry-on' || value.parse.intent.kind === 'symmetry-off')) {
+            const on = value.parse.intent.kind === 'symmetry-on';
+            heardList[0] = { ...heardList[0]!, outcome: { text: on ? 'đã bật đối xứng' : 'đã tắt đối xứng', tone: 'ok' } };
+            setSymmetry(on);
+            return;
+          }
           if (value.parse.ok && value.parse.intent.kind === 'eye-check' && session.state().availability !== 'Rest') {
             heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
             startEyeCheck();
@@ -1626,6 +1644,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       controls: controlFaces(m, wordsHints(), guideOn, voiceLang), words: wordsHints(),
       ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX, eyeSwapFlip,
       shapeAssist: m.draw.ink.shapeAssist !== false,
+      symmetry: m.draw.ink.symmetry === true,
       language: voiceLang,
       speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,

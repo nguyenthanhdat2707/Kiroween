@@ -56,16 +56,18 @@ export function withHistory<M extends StudioMode>(mode: M, history: HistoryState
 }
 
 /**
- * Record a drawing change made by a draw operation: exactly one appended Operation is a committed shape
- * (clears redo); anything else that changed the list is adopted as a fresh history.
+ * Record a drawing change made by a draw operation: appended Operations (one, or a symmetry pair) are committed in
+ * order (clears redo); anything else that changed the list is adopted as a fresh history.
  */
 export function recordDraw(before: StudioMode, draw: DrawState): StudioExtras {
   const s = studioOf(before);
   const ops = draw.ink.operations;
   if (ops === before.draw.ink.operations) return s;
   const n = s.history.entries.length;
-  if (ops.length === n + 1 && inSync(s.history, ops.slice(0, n))) {
-    return { ...s, history: commit(s.history, ops[n]!), panel: null };
+  if (ops.length > n && inSync(s.history, ops.slice(0, n))) {
+    let next = s.history;
+    for (let i = n; i < ops.length; i++) next = commit(next, ops[i]!);
+    return { ...s, history: next, panel: null };
   }
   return { ...s, history: historyFromOperations(ops), panel: null };
 }

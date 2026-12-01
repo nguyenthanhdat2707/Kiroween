@@ -7,6 +7,7 @@ import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
 import type { Operation, Phase, Tool } from './state.ts';
 import { recognizeStroke, snapDrawPoint } from './assist.ts';
+import { commitWithSymmetry } from './symmetry.ts';
 
 export const ERASE_HIT_TOLERANCE_PX = 12;
 export const ERASE_PEN_MIN_WIDTH_PX = 16;
@@ -33,7 +34,7 @@ const copyPoint = (p: Point): Point => ({ x: p.x, y: p.y });
  * iff |pA| ≥ shapeMinPx, else nothing changes (R9.5). `tool` defaults to the Phase's tool.
  */
 export function placeOnCanvas(
-  s: VoiceDrawState, phase: Phase, p: Point, shapeMinPx: number, tool?: Tool,
+  s: VoiceDrawState, phase: Phase, p: Point, shapeMinPx: number, tool?: Tool, axisX?: number,
 ): PlaceResult {
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
@@ -42,6 +43,10 @@ export function placeOnCanvas(
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
   }
+  const commit = (op: Operation): PlaceResult => ({
+    state: { ...s, operations: commitWithSymmetry(s.operations, op, s.symmetry === true, axisX) },
+    nextPhase: MOVE_PHASE,
+  });
   if (isPathPen(t)) {
     // Freehand / eraser pen: the stroke is the recorded path plus the final point; a single dot is not a stroke.
     const path = phase.points ?? [phase.a];
@@ -52,16 +57,14 @@ export function placeOnCanvas(
     const widthPx = t === 'ErasePen' ? Math.max(ERASE_PEN_MIN_WIDTH_PX, s.widthPx) : s.widthPx;
     const raw: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
     const op = s.shapeAssist !== false ? recognizeStroke(raw) ?? raw : raw;
-    return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+    return commit(op);
   }
   if (t === 'Curve' && phase.b !== undefined) {
-    const op: Operation = { tool: t, a: phase.a, b: phase.b, control: copyPoint(p), colour: s.colour, widthPx: s.widthPx };
-    return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+    return commit({ tool: t, a: phase.a, b: phase.b, control: copyPoint(p), colour: s.colour, widthPx: s.widthPx });
   }
   if (distance(phase.a, p) < shapeMinPx) return { state: s, nextPhase: phase };
   if (t === 'Curve') return { state: s, nextPhase: { ...phase, tool: t, b: copyPoint(p) } };
-  const op: Operation = { tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, p, shapeMinPx) : copyPoint(p), colour: s.colour, widthPx: s.widthPx };
-  return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+  return commit({ tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, p, shapeMinPx) : copyPoint(p), colour: s.colour, widthPx: s.widthPx });
 }
 
 /** The preview segment (Line) or circle (centre A, radius |A cursor|): a pure function of A and the cursor (R9.4). */
@@ -86,11 +89,18 @@ export function selectStyle(s: VoiceDrawState, colour?: string, widthPx?: number
   return c === s.colour && w === s.widthPx ? s : { ...s, colour: c, widthPx: w };
 }
 
-/** Remove the most recent Operation; no-op on a blank canvas (R9.8). */
+/** Remove the most recent Operation (or symmetry pair); no-op on a blank canvas (R9.8). */
 export function undo(s: VoiceDrawState): VoiceDrawState {
-  const last = s.operations[s.operations.length - 1];
-  return last === undefined ? s : { ...s, operations: last.rawStroke
-    ? [...s.operations.slice(0, -1), last.rawStroke] : s.operations.slice(0, -1) };
+  const len = s.operations.length;
+  const last = s.operations[len - 1];
+  if (last === undefined) return s;
+  const prev = len >= 2 ? s.operations[len - 2] : undefined;
+  const paired = last.pairId !== undefined && prev?.pairId === last.pairId;
+  if (paired && (last.rawStroke !== undefined || prev.rawStroke !== undefined)) {
+    return { ...s, operations: [...s.operations.slice(0, -2), prev.rawStroke ?? prev, last.rawStroke ?? last] };
+  }
+  if (last.rawStroke) return { ...s, operations: [...s.operations.slice(0, -1), last.rawStroke] };
+  return { ...s, operations: s.operations.slice(0, paired ? -2 : -1) };
 }
 
 // ---- DrawState-level helpers used by the session (share one implementation with native controls) ----
@@ -106,8 +116,8 @@ export function selectDrawStyle(d: DrawState, colour?: string, widthPx?: number)
   return ink === d.ink ? d : { ink, phase: d.phase };
 }
 
-export function placeDraw(d: DrawState, p: Point, shapeMinPx: number): DrawState {
-  const r = placeOnCanvas(d.ink, d.phase, p, shapeMinPx);
+export function placeDraw(d: DrawState, p: Point, shapeMinPx: number, axisX?: number): DrawState {
+  const r = placeOnCanvas(d.ink, d.phase, p, shapeMinPx, undefined, axisX);
   return r.state === d.ink && r.nextPhase === d.phase ? d : { ink: r.state, phase: r.nextPhase };
 }
 
@@ -200,7 +210,7 @@ export function distanceToOperation(op: Operation, point: Point): number {
     const box = stampBounds(stamp.id, op.a, op.b);
     let best = Infinity;
     for (const path of outlinePaths(stamp.outline)) {
-      const scaled = path.map((q) => ({ x: box.x + q.x * box.width, y: box.y + q.y * box.height }));
+      const scaled = path.map((q) => ({ x: box.x + (op.flipX ? 1 - q.x : q.x) * box.width, y: box.y + q.y * box.height }));
       const d = minDistPolyline(point, scaled);
       if (d < best) best = d;
     }

@@ -68,7 +68,8 @@ function row(
     const left = i === 0 && leftEdge ? 0 : r.x - gap / 2;
     const right = i === ids.length - 1 && rightEdgeX !== null ? rightEdgeX : r.x + r.width + gap / 2;
     const top = edge === 'top' ? 0 : r.y - gap / 2;
-    const bottom = edge === 'bottom' ? stage.height : r.y + r.height + gap / 2;
+    // +1: the head pointer clamps to exactly stage.height / stage.width, and containment is half-open (Codex v5 #12).
+    const bottom = edge === 'bottom' ? stage.height + 1 : r.y + r.height + gap / 2;
     return { id, rect: r, hit: rect(left, top, right - left, bottom - top) };
   });
 }
@@ -100,7 +101,7 @@ export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number
     if (cells.length > 0) {
       const y = stage.height - pad - size;
       const w = Math.max(size, Math.floor((stage.width - 2 * pad - (cells.length - 1) * pad) / cells.length));
-      targets.push(...row(cells, pad, y, w, size, pad, 'bottom', stage, true, stage.width));
+      targets.push(...row(cells, pad, y, w, size, pad, 'bottom', stage, true, stage.width + 1));
       bottom = y - 2 * pad;
     }
     targets.push({ id: 'canvas', rect: rect(pad, top, stage.width - 2 * pad, Math.max(size, bottom - top)) });

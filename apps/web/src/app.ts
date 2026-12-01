@@ -189,6 +189,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let lastAvailability: string | null = null;
   let offCanvasSince: number | null = null;
   const PEN_OFF_CANVAS_MS = 300;
+  const HOVER_EXIT_PX = 12;
   let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
@@ -198,7 +199,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       dispatch({ type: 'command', value: d.event, tMs: mono() });
     },
     pointer: (p) => {
-      if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
+      // Hover uses the same hysteresis as dwell, so the highlighted target is the one that will act (agy v5 #6).
+      if (p.position !== null) { cursor = p.position; hovered = stickyHit(p.position, session.state().layout, hovered, HOVER_EXIT_PX); }
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
       cursorHistory.push({ tMs: p.tMs, position: p.position });
       // Pruned by time, not count (agy v4 #5): at 60 fps 60 samples were only 1 s of history.
@@ -206,15 +208,17 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy" / a wink.
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
-        dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
         // Debate v5: leaving the canvas for PEN_OFF_CANVAS_MS lifts the pen and keeps the stroke, so the way to a
-        // button never draws and the stroke is not lost.
-        if (hitTest(p.position, session.state().layout) === 'canvas') offCanvasSince = null;
-        else if (offCanvasSince === null) offCanvasSince = now();
-        else if (now() - offCanvasSince >= PEN_OFF_CANVAS_MS) {
+        // button never draws and the stroke is not lost. Checked before the point is added, so a late sample back on
+        // the canvas cannot join the old stroke to the return point (Codex v5 #7).
+        if (offCanvasSince !== null && now() - offCanvasSince >= PEN_OFF_CANVAS_MS) {
           offCanvasSince = null;
           dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
+          return;
         }
+        if (hitTest(p.position, session.state().layout) === 'canvas') offCanvasSince = null;
+        else if (offCanvasSince === null) offCanvasSince = now();
+        dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
       } else offCanvasSince = null;
     },
     faceState: (state) => {
@@ -317,7 +321,17 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // Per-user eye range and abilities from the eye check (stored locally; no audio/video data, only 6 numbers).
   const EYE_KEY = 'vj-eye-profile';
   let eyeProfile: EyeProfile | null = (() => {
-    try { const raw = prefs?.getItem(EYE_KEY); return raw ? JSON.parse(raw) as EyeProfile : null; } catch { return null; }
+    try {
+      const raw = prefs?.getItem(EYE_KEY);
+      const p: unknown = raw ? JSON.parse(raw) : null;
+      // Only a well-formed profile is used (agy v5 #7); anything else means "not checked yet".
+      const range = (r: unknown): boolean => typeof r === 'object' && r !== null
+        && typeof (r as { open?: unknown }).open === 'number' && typeof (r as { closed?: unknown }).closed === 'number';
+      if (typeof p !== 'object' || p === null) return null;
+      const q = p as Record<string, unknown>;
+      return range(q['left']) && range(q['right']) && typeof q['winkLeft'] === 'boolean' && typeof q['winkRight'] === 'boolean'
+        ? p as EyeProfile : null;
+    } catch { return null; }
   })();
   const eyeCheck = createEyeCheck();
   let eyeCheckOffered = false;
@@ -332,8 +346,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const finishEyeCheck = (): void => {
     const summary = eyeCheck.finish();
     if (summary === null) {
-      // No usable result: dwell selection stays available so the user can still act without a wink.
-      eyeCheckFailed = true;
+      // No usable result: dwell selection turns on so the user can still act without a wink, unless an earlier
+      // check already confirmed a wink (a failed re-check must not override it, agy v5 #7).
+      eyeCheckFailed = eyeProfile === null || (!eyeProfile.winkLeft && !eyeProfile.winkRight);
       noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — dừng con trỏ trên nút để chọn; nói “kiểm tra mắt” để thử lại.', 6000);
       return;
     }
@@ -390,7 +405,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (m.availability === 'Rest' && target !== CONTROL.pause) return;
     if (latched !== null && target !== null && target !== 'canvas') {
       noteEyes(`${note} → ${controlName(target)}`);
-      dispatch({ type: 'native-action', action: { kind: 'place', position: latched }, tMs: mono() });
+      dispatch({ type: 'native-action', action: { kind: 'place', position: latched, onsetMs }, tMs: mono() });
       return;
     }
     noteEyes(`${note} → chốt`);
@@ -419,20 +434,28 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const DWELL_EXIT_PX = 12;
   const DWELL_GRACE_MS = 200;
   const SLOW: ReadonlySet<TargetId> = new Set([CONTROL.undo, CONTROL.export, CONTROL.pause, CONTROL.lock]);
-  let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean } | null = null;
+  let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean; avail: string } | null = null;
   const dwellOn = (): boolean => dwellParam === '1' || (dwellParam !== '0'
     && (eyeCheckFailed || (eyeProfile !== null && !eyeProfile.winkLeft && !eyeProfile.winkRight)));
   const stepDwell = (t: number): ScreenView['dwell'] => {
     const m = session.state();
-    const ok = dwellOn() && cursor !== null && m.screen === 'Voice Studio' && !eyeCheck.running
-      && (m.availability === 'live' || m.availability === 'Rest') && m.pointer.kind !== 'Reanchor';
-    if (!ok || cursor === null) { dwell = null; return null; }
+    if (!dwellOn() || m.screen !== 'Voice Studio') { dwell = null; return null; }
+    // A face flicker, the eye check or a re-anchor pauses dwell but keeps a fired latch: it re-arms only when the
+    // cursor leaves the target (Codex v5 #3).
+    const ok = cursor !== null && !eyeCheck.running && (m.availability === 'live' || m.availability === 'Rest')
+      && m.pointer.kind !== 'Reanchor';
+    if (!ok || cursor === null) { if (dwell !== null && !dwell.fired) dwell = null; return null; }
     let target = stickyHit(cursor, m.layout, dwell?.target ?? null, DWELL_EXIT_PX);
     if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause)) target = null;
     if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
+    // While locked only Mở khoá can be dwelt on (agy v5 #2): the parked cursor must not place points by itself.
+    if (m.pointer.kind === 'Held' && target !== CONTROL.lock) target = null;
     if (target === null) { dwell = null; return null; }
     const moved = target === 'canvas' && dwell !== null && Math.hypot(cursor.x - dwell.anchor.x, cursor.y - dwell.anchor.y) > DWELL_CANVAS_PX;
-    if (dwell === null || dwell.target !== target || moved) dwell = { target, startMs: t, anchor: { ...cursor }, fired: false };
+    // A new availability (Nghỉ → Tiếp tục on the same target) arms a new dwell (agy v5 #6).
+    if (dwell === null || dwell.target !== target || moved || dwell.avail !== m.availability) {
+      dwell = { target, startMs: t, anchor: { ...cursor }, fired: false, avail: m.availability };
+    }
     if (dwell.fired) return null;
     const need = target === 'canvas' ? DWELL_CANVAS_MS : SLOW.has(target) ? DWELL_SLOW_MS : DWELL_MS;
     const elapsed = t - dwell.startMs;
@@ -468,7 +491,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let listening: { text: string; atMs: number } | null = null;
   const LISTEN_SHOW_MS = 1500;
   // Hints follow the mode the user is in (Words mode chosen or loaded), not whether the ASR is listening this instant.
-  const wordsHints = (): boolean => session.state().inputMode === 'Voice' && (spoken !== null || spokenLoading || wordsChosen);
+  // Includes a Words-only start whose speech model failed or has no mic (agy v5 #5): the guide and eye feedback stay.
+  const wordsHints = (): boolean => session.state().inputMode === 'Voice' && (spoken !== null || spokenLoading || wordsChosen || wordsMode);
   // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
   const asrLog: unknown[] = [];
   doc.addEventListener('keydown', (e) => {
@@ -498,7 +522,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         emit: (value) => {
           listening = null;
           heardList = [{ text: value.text, parse: value.parse, unclear: value.unclear ?? false }, ...heardList].slice(0, 5);
-          if (value.parse.ok && value.parse.intent.kind === 'eye-check') {
+          if (value.parse.ok && value.parse.intent.kind === 'eye-check' && session.state().availability !== 'Rest') {
             heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
             startEyeCheck();
             return;
@@ -547,7 +571,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           // A face flicker ('locked', ~120 ms) keeps the recogniser running so a sentence is not cut (agy v4 flows #8).
           // In Rest it keeps listening for "tiếp tục" only (the session ignores everything else then, debate v5).
           const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio'
-            && (m.availability === 'live' || m.availability === 'locked' || (m.availability === 'Rest' && face === 'ok'));
+            && (m.availability === 'live' || m.availability === 'locked' || (m.availability === 'Rest' && (face === 'ok' || face === 'locked')));
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
         }
@@ -714,6 +738,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   function onControl(id: TargetId, gesture: boolean): void {
     const m = session.state();
     let action: UiAction | null = null;
+    // Like a wink (session activate): a control clicked while the freehand pen is down lifts the pen and keeps the
+    // stroke first, except Hủy and Stop (Codex v5 #8).
+    const pen = m.draw.phase;
+    if (pen.kind === 'Preview' && pen.tool === 'Free' && id !== CONTROL.undo && id !== CONTROL.stop) {
+      dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
+      if (session.state().draw.phase !== pen) { onControl(id, gesture); return; }
+    }
     const dock = parseDockTarget(id);
     if (dock !== null) {
       action = 'colour' in dock ? { kind: 'select-colour', colour: dock.colour } : { kind: 'select-width', widthPx: dock.widthPx };
@@ -825,7 +856,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
     // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
     // A profile stored before debate v5 has no long-closure result: offer the check once more.
-    if (eyesWanted && !eyeCheckOffered && (eyeProfile === null || eyeProfile.longClose === undefined) && face === 'ok' && centred && wordsHints()
+    if (eyesWanted && !eyeCheckOffered && (eyeProfile === null || eyeProfile.longClose === undefined) && face === 'ok'
+      && (centred || session.state().profile !== null) && session.state().screen === 'Voice Studio'
       && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({

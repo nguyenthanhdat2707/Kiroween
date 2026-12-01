@@ -1,0 +1,207 @@
+// v5-T2 [test] - controlFaces: what each head-pointer target shows (pure function of the session mode).
+// Validates: debate v5 (docs/spec-debate/v5/DECISION.md) §1 (selected tool, colour and width are drawn as selected,
+//            "outline + text, not colour alone": `pressed` plus a label), §3 (Undo reads "Hủy" while a draft exists),
+//            §5 (Lock button shows its unlock state), §6 (the Pause target becomes Resume in Rest), R7.3 (every
+//            target of the layout that the shell draws has a face).
+// Interface source: apps/web/src/app.ts (controlFaces, exported), layout/index.ts, core/session.ts (PALETTE).
+// Seeds: fast-check seed 42.
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import type { Bounds, MonoMs, TargetId } from '@vj/contracts';
+import type { AppMode, UiAction } from '../../src/model/index.ts';
+import { controlFaces } from '../../src/app.ts';
+import { createSession, PALETTE } from '../../src/core/session.ts';
+import type { Session } from '../../src/core/session.ts';
+import { CONTROL, STUDIO_TOOLBAR, colourTarget, widthTarget } from '../../src/layout/index.ts';
+
+const FC = { numRuns: 100, seed: 42 } as const;
+const STAGE: Bounds = { width: 1366, height: 768 };
+const ms = (n: number): MonoMs => n as MonoMs;
+
+const COLOUR_IDS: readonly TargetId[] = PALETTE.colours.map(colourTarget);
+const WIDTH_IDS: readonly TargetId[] = PALETTE.widths.map(widthTarget);
+const TOOL_IDS = {
+  Move: CONTROL.move, Line: CONTROL.line, Circle: CONTROL.circle, Rect: CONTROL.rect, Free: CONTROL.free,
+} as const;
+type ToolName = keyof typeof TOOL_IDS;
+
+interface Rig { readonly s: Session; act(a: UiAction): void; mode(): AppMode }
+
+function rig(): Rig {
+  const s = createSession(STAGE, true);
+  let t = 1000;
+  let tag: { generation: number; context: number; request: number } | null = null;
+  s.effects((e) => { if (e.type === 'start-media') tag = e.tag; });
+  const act = (action: UiAction): void => { s.dispatch({ type: 'native-action', tMs: ms((t += 10)), action }); };
+  act({ kind: 'start' });
+  if (tag === null) throw new Error('no start-media effect');
+  s.dispatch({ type: 'media-result', tMs: ms((t += 10)), tag, result: { ok: true, value: 'started' } });
+  return { s, act, mode: () => s.state() };
+}
+
+const faceOf = (m: AppMode, id: TargetId, words = false) => {
+  const f = controlFaces(m, words).get(id);
+  if (f === undefined) throw new Error(`no face for ${id}`);
+  return f;
+};
+const pressedIds = (m: AppMode, ids: readonly TargetId[]): TargetId[] =>
+  ids.filter((id) => faceOf(m, id).pressed === true);
+
+describe('coverage', () => {
+  // Validates: debate v5 §1 (every tool, action, colour and width is a target the shell must draw)
+  it('every STUDIO_TOOLBAR id, Stop and every palette cell has a face (property over mode and Words)', () => {
+    fc.assert(fc.property(fc.boolean(), fc.constantFrom('stopped', 'live', 'rest'), (words, where) => {
+      const r = rig();
+      if (where === 'stopped') r.act({ kind: 'stop' });
+      if (where === 'rest') r.act({ kind: 'pause' });
+      const faces = controlFaces(r.mode(), words);
+      for (const id of [...STUDIO_TOOLBAR, CONTROL.stop, ...COLOUR_IDS, ...WIDTH_IDS]) {
+        const f = faces.get(id);
+        expect(f, id).toBeDefined();
+        expect(f!.label.length, id).toBeGreaterThan(0);
+      }
+    }), FC);
+  });
+
+  it('every target of the Voice Studio layout except the canvas has a face', () => {
+    const r = rig();
+    const faces = controlFaces(r.mode());
+    for (const t of r.mode().layout.targets) {
+      if (t.id === 'canvas') continue;
+      expect(faces.has(t.id), t.id).toBe(true);
+    }
+  });
+
+  it('colour cells carry a swatch and width cells a stroke sample, so colour is not the only cue', () => {
+    const m = rig().mode();
+    PALETTE.colours.forEach((c, i) => expect(faceOf(m, COLOUR_IDS[i]!).swatch).toBe(c));
+    PALETTE.widths.forEach((w, i) => expect(faceOf(m, WIDTH_IDS[i]!).stroke).toBe(w));
+  });
+});
+
+describe('selected ink', () => {
+  // Validates: debate v5 §1 (selected colour and width drawn as selected)
+  it('exactly one colour cell and one width cell are pressed: the current ink (property)', () => {
+    fc.assert(fc.property(
+      fc.nat().map((n) => n % PALETTE.colours.length), fc.nat().map((n) => n % PALETTE.widths.length),
+      (ci, wi) => {
+        const r = rig();
+        r.act({ kind: 'select-colour', colour: PALETTE.colours[ci]! });
+        r.act({ kind: 'select-width', widthPx: PALETTE.widths[wi]! });
+        expect(pressedIds(r.mode(), COLOUR_IDS)).toEqual([COLOUR_IDS[ci]]);
+        expect(pressedIds(r.mode(), WIDTH_IDS)).toEqual([WIDTH_IDS[wi]]);
+        expect(r.mode().draw.ink.colour).toBe(PALETTE.colours[ci]);
+        expect(r.mode().draw.ink.widthPx).toBe(PALETTE.widths[wi]);
+      },
+    ), FC);
+  });
+
+  it('exactly one of each is pressed in the initial mode too', () => {
+    const m = rig().mode();
+    expect(pressedIds(m, COLOUR_IDS)).toEqual([colourTarget(m.draw.ink.colour)]);
+    expect(pressedIds(m, WIDTH_IDS)).toEqual([widthTarget(m.draw.ink.widthPx)]);
+  });
+});
+
+describe('selected tool', () => {
+  // Validates: debate v5 §1 (selected tool drawn as selected)
+  it('only the active tool is pressed in Move, Armed and Preview (property)', () => {
+    const tools: readonly ToolName[] = ['Move', 'Line', 'Circle', 'Rect', 'Free'];
+    fc.assert(fc.property(fc.constantFrom(...tools), fc.constantFrom('select', 'armed', 'point'), (tool, step) => {
+      const r = rig();
+      r.act({ kind: 'select-tool', tool });
+      const canvas = r.mode().layout.canvas;
+      if (step === 'point' && tool !== 'Move') r.act({ kind: 'place', position: { x: canvas.x + 200, y: canvas.y + 150 } });
+      expect(pressedIds(r.mode(), Object.values(TOOL_IDS))).toEqual([TOOL_IDS[tool]]);
+    }), FC);
+  });
+
+  it('a fresh studio has Move pressed', () => {
+    expect(pressedIds(rig().mode(), Object.values(TOOL_IDS))).toEqual([CONTROL.move]);
+  });
+});
+
+describe('Undo face', () => {
+  const canvasPoint = (r: Rig, dx: number, dy: number) => ({ x: r.mode().layout.canvas.x + dx, y: r.mode().layout.canvas.y + dy });
+
+  // Validates: debate v5 §3 (Hủy iff a draft exists)
+  it('reads "Hủy" iff a draft exists: Armed and Preview yes, Move and a committed shape no (property)', () => {
+    fc.assert(fc.property(fc.constantFrom<'Line' | 'Circle' | 'Rect' | 'Free'>('Line', 'Circle', 'Rect', 'Free'), (tool) => {
+      const r = rig();
+      const label = () => faceOf(r.mode(), CONTROL.undo).label;
+      expect(label()).not.toBe('Hủy');
+      r.act({ kind: 'select-tool', tool });
+      expect(r.mode().draw.phase.kind).toBe('Armed');
+      expect(label()).toBe('Hủy');
+      r.act({ kind: 'place', position: canvasPoint(r, 100, 100) });
+      expect(r.mode().draw.phase.kind).toBe('Preview');
+      expect(label()).toBe('Hủy');
+      if (tool !== 'Free') {
+        r.act({ kind: 'place', position: canvasPoint(r, 420, 280) });
+        expect(r.mode().draw.ink.operations).toHaveLength(1);
+        expect(r.mode().draw.phase.kind).toBe('Move');
+        expect(label()).not.toBe('Hủy');
+      } else {
+        r.act({ kind: 'select-tool', tool: 'Move' });
+        expect(label()).not.toBe('Hủy');
+      }
+    }), FC);
+  });
+
+  it('the Hoàn tác face shows how many operations an undo would remove', () => {
+    const r = rig();
+    expect(faceOf(r.mode(), CONTROL.undo).label).toContain('0');
+    r.act({ kind: 'select-tool', tool: 'Line' });
+    r.act({ kind: 'place', position: canvasPoint(r, 100, 100) });
+    r.act({ kind: 'place', position: canvasPoint(r, 420, 280) });
+    expect(faceOf(r.mode(), CONTROL.undo).label).toContain('1');
+  });
+});
+
+describe('Lock face', () => {
+  // Validates: debate v5 §5 (Lock button; "Mở khoá" while the cursor is Held)
+  it('shows "Mở khoá" (pressed) while Held and a lock label otherwise', () => {
+    const r = rig();
+    const before = faceOf(r.mode(), CONTROL.lock);
+    expect(before.label).not.toBe('Mở khoá');
+    r.act({ kind: 'clutch' });
+    expect(r.mode().pointer.kind).toBe('Held');
+    const held = faceOf(r.mode(), CONTROL.lock);
+    expect(held.label).toBe('Mở khoá');
+    expect(held.pressed).toBe(true);
+    expect(held.label).not.toBe(before.label);
+  });
+
+  it('shows "Mở khoá" in Held for both Words and sound hints', () => {
+    for (const words of [false, true]) {
+      const r = rig();
+      r.act({ kind: 'clutch' });
+      expect(faceOf(r.mode(), CONTROL.lock, words).label).toBe('Mở khoá');
+    }
+  });
+});
+
+describe('Pause face', () => {
+  // Validates: debate v5 §6 (the Pause target becomes Resume and accepts a wink in Rest)
+  it('is "Tiếp tục" in Rest and not in any other state', () => {
+    const r = rig();
+    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Tiếp tục');
+    r.act({ kind: 'pause' });
+    expect(r.mode().availability).toBe('Rest');
+    expect(faceOf(r.mode(), CONTROL.pause).label).toBe('Tiếp tục');
+    expect(faceOf(r.mode(), CONTROL.pause).disabled).not.toBe(true);
+    r.act({ kind: 'resume' });
+    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Tiếp tục');
+  });
+
+  it('Resume stays enabled for Words and sound hints alike (property)', () => {
+    fc.assert(fc.property(fc.boolean(), (words) => {
+      const r = rig();
+      r.act({ kind: 'pause' });
+      const f = faceOf(r.mode(), CONTROL.pause, words);
+      expect(f.label).toBe('Tiếp tục');
+      expect(f.disabled).not.toBe(true);
+    }), FC);
+  });
+});

@@ -92,7 +92,9 @@ export type UiAction =
         /** Debate v5: lift the freehand pen where it is and keep the stroke (cursor left the canvas). */
         | 'lift-pen';
     }>
-  | Readonly<{ kind: 'menu' | 'place'; position: Point }>
+  | Readonly<{ kind: 'menu'; position: Point }>
+  /** `onsetMs` (eye click or dwell, debate v5): orders it against slower spoken results like a spoken command. */
+  | Readonly<{ kind: 'place'; position: Point; onsetMs?: MonoMs }>
   | Readonly<{ kind: 'select-tool'; tool: DrawTool | 'Move' }>
   | Readonly<{ kind: 'select-colour'; colour: string }>
   | Readonly<{ kind: 'select-width'; widthPx: number }>
@@ -133,6 +135,11 @@ export interface AppMode {
    * 'face' (face lost or out of the work zone) ends when the face is back.
    */
   readonly restKind?: 'manual' | 'face';
+  /**
+   * When a draft ended without the user asking (pen lifted off the canvas, face Rest): an eye click on the Undo/Hủy
+   * control that started before this only dropped the draft, so it must not undo a finished shape (Codex v5 #2).
+   */
+  readonly draftEndedMs?: MonoMs;
 }
 
 /** One finalised utterance in Words mode (interaction v3 §2): parsed text + the position latched at speech onset. */

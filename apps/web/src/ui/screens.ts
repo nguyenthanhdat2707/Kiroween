@@ -641,6 +641,10 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
       g.save();
       g.translate(c.x * dpr, c.y * dpr);
+      // The preview never draws outside the canvas (agy v5 #9): not over the rows on the way to a button.
+      g.beginPath();
+      g.rect(0, 0, c.width * dpr, c.height * dpr);
+      g.clip();
       cb.paint.preview(g, local, c.width, c.height, dpr);
       g.restore();
     }

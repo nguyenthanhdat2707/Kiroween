@@ -16,6 +16,10 @@ type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number; tMs?: numbe
 
 /** A both-eye closure in the check counts as the lock gesture from this long (a little under the detector's 600 ms). */
 export const LONG_CLOSE_CHECK_MS = 500;
+/** …and up to this long (a little over the detector's 1500 ms): longer is resting, which the detector ignores. */
+export const LONG_CLOSE_CHECK_MAX_MS = 1700;
+/** A wink in the check must last this long (the detector needs 120 ms), so one asymmetric blink frame does not count. */
+export const WINK_CHECK_MS = 100;
 
 export interface EyeCheckStatus {
   readonly phase: EyeCheckPhase;
@@ -37,19 +41,19 @@ const quantile = (xs: readonly number[], q: number): number => {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
 };
 
-/** Longest closure (above `on` until below `off`) in timed values, in ms; 0 without timestamps. */
-function longestClosureMs(xs: readonly Readonly<{ v: number; tMs?: number }>[], on: number, off: number): number {
-  let best = 0;
+/** Durations of the closures (above `on` until below `off`) in timed values, in ms; none without timestamps. */
+function closureDurations(xs: readonly Readonly<{ v: number; tMs?: number }>[], on: number, off: number): number[] {
+  const out: number[] = [];
   let from: number | null = null;
   for (const { v, tMs } of xs) {
-    if (tMs === undefined) return 0;
+    if (tMs === undefined) return [];
     if (from === null && v >= on) from = tMs;
-    else if (from !== null && v <= off) { best = Math.max(best, tMs - from); from = null; }
+    else if (from !== null && v <= off) { out.push(tMs - from); from = null; }
   }
   // A closure still open when the step ended counts as long as it has lasted.
   const last = xs[xs.length - 1]?.tMs;
-  if (from !== null && last !== undefined) best = Math.max(best, last - from);
-  return best;
+  if (from !== null && last !== undefined) out.push(last - from);
+  return out;
 }
 
 /** Builds the profile from recorded samples (exported for tests). */
@@ -64,22 +68,39 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   const peak = (p: EyeCheckPhase, ch: 'l' | 'r') => quantile(of(p).map((s) => s[ch]), 0.9);
   const closedA = Math.max(peak('both', 'l'), peak('right', 'l'), peak('left', 'l'));
   const closedB = Math.max(peak('both', 'r'), peak('right', 'r'), peak('left', 'r'));
-  const usable = closedA - openA > 0.15 && closedB - openB > 0.15;
+  // Each eye on its own (agy v5 #3): glare on one lens must not disable the other eye's wink.
+  const usableA = closedA - openA > 0.15;
+  const usableB = closedB - openB > 0.15;
+  const usable = usableA || usableB;
   const nA = (v: number) => (closedA - openA > 0.05 ? (v - openA) / (closedA - openA) : 0);
   const nB = (v: number) => (closedB - openB > 0.05 ? (v - openB) / (closedB - openB) : 0);
-  // A clean one-eye closure in a phase: that channel high while the other stays low, in some frame.
-  const wink = (p: EyeCheckPhase, ch: 'l' | 'r') => of(p).some((s) => {
-    const mine = ch === 'l' ? nA(s.l) : nB(s.r);
-    const other = ch === 'l' ? nB(s.r) : nA(s.l);
-    return mine >= 0.6 && other <= 0.4;
-  });
+  // A clean one-eye closure in a phase: that channel high while the other stays low, held for WINK_CHECK_MS (three
+  // frames without timestamps), with the detector's margin (agy v5 #3).
+  const wink = (p: EyeCheckPhase, ch: 'l' | 'r'): boolean => {
+    if (!(ch === 'l' ? usableA : usableB)) return false;
+    let from: number | null = null;
+    let frames = 0;
+    for (const s of of(p)) {
+      const mine = ch === 'l' ? nA(s.l) : nB(s.r);
+      const other = ch === 'l' ? nB(s.r) : nA(s.l);
+      if (mine >= 0.65 && other <= 0.35) {
+        frames += 1;
+        if (from === null) from = s.tMs ?? null;
+        const held = s.tMs !== undefined && from !== null ? s.tMs - from >= WINK_CHECK_MS : frames >= 3;
+        if (held) return true;
+      } else { from = null; frames = 0; }
+    }
+    return false;
+  };
   // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
   const rightAsA = wink('right', 'l') && !wink('right', 'r');
   const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));
-  const winkRight = usable && (swap ? wink('right', 'l') : wink('right', 'r'));
-  const winkLeft = usable && (swap ? wink('left', 'r') : wink('left', 'l'));
+  const winkRight = swap ? wink('right', 'l') : wink('right', 'r');
+  const winkLeft = swap ? wink('left', 'r') : wink('left', 'l');
   const bothN = both.map((s) => ({ v: Math.min(nA(s.l), nB(s.r)), tMs: s.tMs }));
-  const longClose = usable && longestClosureMs(bothN, 0.6, 0.35) >= LONG_CLOSE_CHECK_MS;
+  // At least one closure as long as the lock gesture; resting the eyes longer does not count (agy v5 #3).
+  const longClose = usableA && usableB
+    && closureDurations(bothN, 0.6, 0.35).some((d) => d >= LONG_CLOSE_CHECK_MS && d <= LONG_CLOSE_CHECK_MAX_MS);
   const user = swap
     ? { left: { open: openB, closed: closedB }, right: { open: openA, closed: closedA } }
     : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };

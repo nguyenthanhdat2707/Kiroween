@@ -1,7 +1,8 @@
 // v4-T7 [test] - @vj/vision eye gestures (stepEyes, normaliseEyes).
-// Validates: debate v4 (docs/spec-debate/v4/TOM-TAT.md, verdict 4 and the owner decision of 2026-12-01 recorded in
-//            packages/vj-vision/src/eyes.ts): a ONE-eye wink = confirm, THREE both-eye closures within 2 s = lock toggle,
-//            natural blinks never fire, expression / head-pose / head-speed guards, 600 ms refractory,
+// Validates: debate v4 (docs/spec-debate/v4/TOM-TAT.md, verdict 4) a ONE-eye wink = confirm, and debate v5
+//            (docs/spec-debate/v5/DECISION.md item 5, owner 2026-12-01) a LONG both-eye closure 600-1500 ms = lock
+//            toggle (replaces the triple blink; > 1500 ms = resting, nothing); natural blinks never fire,
+//            expression / head-pose / head-speed guards, 600 ms refractory,
 //            per-user range normalisation with channel swap.
 // Interface source: packages/vj-vision/src/eyes.ts (DEFAULT_EYE_PARAMS, stepEyes, normaliseEyes, INITIAL_EYE_STATE).
 // Seeds: fast-check seed 42 everywhere.
@@ -157,80 +158,110 @@ describe('wink (one eye closed, other eye clearly more open)', () => {
   });
 });
 
-describe('triple blink (three both-eye closures within 2 s = lock toggle)', () => {
-  // Validates: debate v4 owner decision: THREE both-eye closures within EYE_TRIPLE_WINDOW_MS (2000 ms)
-  it('P-eye-triple: three closures of 66-297 ms with 99-396 ms gaps fire exactly one triple-blink', () => {
+describe('long close (debate v5: both eyes closed 600-1500 ms = lock toggle; replaces the triple blink)', () => {
+  // Validates: debate v5 DECISION.md item 5: long both-eye closure 600-1500 ms, latched at closure onset;
+  //            closures > 1500 ms do nothing (resting the eyes); a natural blink never fires.
+  // Frame arithmetic: a closure of n frames lasts 33 * n ms (the first open sample ends it): 18 -> 594, 19 -> 627,
+  // 45 -> 1485, 46 -> 1518.
+  const MIN_N = 19;
+  const MAX_N = 45;
+  /** A both-eye closure of exactly n frames (blink(n, true) has n + 1 frames: one lead frame and one lag frame). */
+  const closure = (n: number, lag = false): Frame[] => (lag ? blink(n - 1, true) : blink(n));
+
+  it('debate v5: the thresholds are 600 ms and 1500 ms with a 600 ms refractory', () => {
+    expect(DEFAULT_EYE_PARAMS.longCloseMinMs).toBe(600);
+    expect(DEFAULT_EYE_PARAMS.longCloseMaxMs).toBe(1500);
+    expect(DEFAULT_EYE_PARAMS.refractoryMs).toBe(600);
+  });
+
+  it('P-eye-long-close: a both-eye closure of 627-1485 ms fires exactly one long-close with onsetMs = closure start', () => {
     fc.assert(fc.property(
-      fc.array(fc.record({ n: fc.integer({ min: 2, max: 9 }), gap: fc.integer({ min: 3, max: 12 }), lag: fc.boolean() }),
-        { minLength: 3, maxLength: 3 }),
-      (bs) => {
-        const lead = 8;
-        const frames: Frame[] = open(lead);
-        const starts: number[] = [];
-        let end = 0;
-        for (const b of bs) {
-          starts.push(frames.length);
-          const f = blink(b.n, b.lag);
-          frames.push(...f);
-          end = frames.length;
-          frames.push(...open(b.gap));
-        }
-        frames.push(...open(8));
+      fc.integer({ min: MIN_N, max: MAX_N }),
+      fc.boolean(),
+      fc.integer({ min: 4, max: 12 }),
+      (n, lag, lead) => {
+        const frames = [...open(lead), ...closure(n, lag), ...open(8)];
         const g = run(samplesOf(frames));
         expect(g).toHaveLength(1);
         const t = g[0]!;
-        expect(t.kind).toBe('triple-blink');
-        expect(t.onsetMs).toBe(timeAt(starts[0]!));
-        expect(t.tMs).toBe(timeAt(end)); // first open sample after the third closure
+        expect(t.kind).toBe('long-close');
+        expect(t.onsetMs).toBe(timeAt(lead)); // latched at the closure start, not at its end
+        expect(t.tMs).toBe(timeAt(lead + n)); // first open sample after the closure
       },
     ), FC);
   });
 
-  it('P-eye-triple-two: two closures (any spacing inside the window) fire nothing', () => {
+  it('P-eye-long-close-short: closures under 600 ms (natural blinks, 66-594 ms) fire nothing', () => {
     fc.assert(fc.property(
-      fc.array(fc.record({ n: fc.integer({ min: 2, max: 9 }), gap: fc.integer({ min: 3, max: 12 }) }),
-        { minLength: 2, maxLength: 2 }),
-      (bs) => {
-        const frames: Frame[] = open(8);
-        for (const b of bs) frames.push(...blink(b.n), ...open(b.gap));
-        frames.push(...open(30));
-        expect(run(samplesOf(frames))).toEqual([]);
+      fc.integer({ min: 2, max: MIN_N - 1 }),
+      fc.boolean(),
+      (n, lag) => {
+        expect(run(samplesOf([...open(8), ...closure(n, lag), ...open(8)]))).toEqual([]);
       },
     ), FC);
   });
 
-  it('three closures spread over more than 2 s fire nothing (1 s gaps)', () => {
-    const frames = [...open(8), ...blink(4), ...open(30), ...blink(4), ...open(30), ...blink(4), ...open(10)];
+  it('P-eye-long-close-rest: closures over 1500 ms (resting the eyes, 1518 ms and more) fire nothing', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: MAX_N + 1, max: 120 }),
+      fc.boolean(),
+      (n, lag) => {
+        expect(run(samplesOf([...open(8), ...closure(n, lag), ...open(8)]))).toEqual([]);
+      },
+    ), FC);
+  });
+
+  it('boundaries: 594 ms fires nothing, 627 ms fires; 1485 ms fires, 1518 ms fires nothing', () => {
+    const count = (n: number): number => run(samplesOf([...open(8), ...blink(n), ...open(8)])).length;
+    expect(count(MIN_N - 1)).toBe(0);
+    expect(count(MIN_N)).toBe(1);
+    expect(count(MAX_N)).toBe(1);
+    expect(count(MAX_N + 1)).toBe(0);
+  });
+
+  it('three quick blinks (the old triple-blink pattern) fire nothing', () => {
+    const frames = [...open(8), ...blink(4), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(8)];
     expect(run(samplesOf(frames))).toEqual([]);
   });
 
-  it('a both-eye closure longer than 800 ms fires nothing and breaks a triple in progress', () => {
-    const long = [...open(8), ...blink(40), ...open(8)];
-    expect(run(samplesOf(long))).toEqual([]);
-    // control: blink, blink, blink fires; blink, LONG, blink, blink does not (the long closure resets the count)
-    const three = [...open(8), ...blink(4), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(8)];
-    expect(run(samplesOf(three))).toHaveLength(1);
-    const broken = [...open(8), ...blink(4), ...open(5), ...blink(30), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(8)];
-    expect(run(samplesOf(broken))).toEqual([]);
+  it('a long closure is not a wink: its kind is long-close, never wink', () => {
+    const g = run(samplesOf([...open(8), ...blink(25), ...open(8)]));
+    expect(g.map((e) => e.kind)).toEqual(['long-close']);
   });
 
-  it('a fourth quick closure right after a triple is swallowed by the refractory period', () => {
-    const frames = [...open(8), ...blink(4), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(8)];
+  it('a one-eye closure of 627-1485 ms is not a long-close (and is too long for a wink)', () => {
+    expect(run(samplesOf([...open(8), ...wink('left', 30), ...open(8)]))).toEqual([]);
+  });
+
+  it('a wink that turns into a both-eye closure of 600-1500 ms counts as a long-close from the first closed frame', () => {
+    const frames: Frame[] = [...open(8), ...rep(3, [0.9, OPEN] as Frame), ...rep(20, [0.9, 0.9] as Frame), ...open(8)];
     const g = run(samplesOf(frames));
     expect(g).toHaveLength(1);
-    expect(g[0]!.kind).toBe('triple-blink');
+    expect(g[0]!.kind).toBe('long-close');
+    expect(g[0]!.onsetMs).toBe(timeAt(8));
+  });
+
+  it('refractory: a wink ending less than 600 ms after a long-close is swallowed; later it fires', () => {
+    const mk = (gap: number) => run(samplesOf([...open(8), ...blink(22), ...open(gap), ...wink('left', 5), ...open(8)]));
+    expect(mk(3).map((e) => e.kind)).toEqual(['long-close']); // wink ends 264 ms after the long-close
+    expect(mk(25).map((e) => e.kind)).toEqual(['long-close', 'wink']);
+  });
+
+  it('refractory: a wink does not swallow a following long-close (it ends 33 * (1 + 19) = 660 ms later, >= 600)', () => {
+    const frames = [...open(8), ...wink('left', 5), ...open(1), ...blink(MIN_N), ...open(8)];
+    expect(run(samplesOf(frames)).map((e) => e.kind)).toEqual(['wink', 'long-close']);
   });
 });
 
 describe('guards (head pose, expression, head speed)', () => {
   // Validates: DEFAULT_EYE_PARAMS maxYawDeg 25, maxPitchDeg 25, maxSmile 0.6, maxJawOpen 0.35, maxHeadSpeedDps 40
   const winkFrames: Frame[] = [...open(6), ...wink('left', 8), ...open(8)];
-  const tripleFrames: Frame[] = [...open(8), ...blink(4), ...open(5), ...blink(4), ...open(5), ...blink(4), ...open(8)];
-  const patterns = [['wink', winkFrames], ['triple', tripleFrames]] as const;
+  const longCloseFrames: Frame[] = [...open(8), ...blink(25), ...open(8)];
+  const patterns = [['wink', winkFrames], ['long-close', longCloseFrames]] as const;
 
   it('controls: both patterns fire when undisturbed', () => {
     expect(run(samplesOf(winkFrames))).toHaveLength(1);
-    expect(run(samplesOf(tripleFrames))).toHaveLength(1);
+    expect(run(samplesOf(longCloseFrames))).toHaveLength(1);
   });
 
   for (const [name, frames] of patterns) {
@@ -309,7 +340,7 @@ describe('normaliseEyes (per-user range)', () => {
   // Validates: EyeProfile contract: open -> 0, closed -> 1 per eye; swap exchanges the MediaPipe channels.
   const profile: EyeProfile = {
     left: { open: 0.1, closed: 0.9 }, right: { open: 0.2, closed: 0.6 },
-    winkLeft: true, winkRight: true, triple: true,
+    winkLeft: true, winkRight: true, longClose: true,
   };
 
   it('identity (same object) without a profile', () => {

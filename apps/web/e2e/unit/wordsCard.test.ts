@@ -50,9 +50,17 @@ describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
   });
 
   // Debate v4 decision 4: stroke width, freehand brush and eye check.
-  it('width-thick says "nét to", width-thin says "nét nhỏ"', () => {
-    expect(describeIntent({ kind: 'width-thick' })).toBe('nét to');
-    expect(describeIntent({ kind: 'width-thin' })).toBe('nét nhỏ');
+  // Validates: debate v5 (ui/wordsCard.ts describeIntent): four width intents with their pixel size, plus rest / resume
+  it('debate v5: the four widths say name and pixel size', () => {
+    expect(describeIntent({ kind: 'width-thin' })).toBe('nét mảnh (3 px)');
+    expect(describeIntent({ kind: 'width-medium' })).toBe('nét vừa (8 px)');
+    expect(describeIntent({ kind: 'width-thick' })).toBe('nét đậm (16 px)');
+    expect(describeIntent({ kind: 'width-extra' })).toBe('nét rất đậm (32 px)');
+  });
+
+  it('debate v5: rest says "tạm nghỉ" and resume says "tiếp tục"', () => {
+    expect(describeIntent({ kind: 'rest' })).toBe('tạm nghỉ');
+    expect(describeIntent({ kind: 'resume' })).toBe('tiếp tục');
   });
 
   it('freehand says "vẽ tự do (hạ bút)" and eye-check says "kiểm tra mắt"', () => {

@@ -19,7 +19,7 @@ import {
   selectDrawStyle, selectStyle, selectTool, undo, undoDraw,
 } from '../../src/draw/model/operations.ts';
 import {
-  INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE, currentTool, initialDrawState, initialVoiceDrawState,
+  INK_COLOURS, INK_WIDTHS_PX, INK_WIDTH_NAMES, MOVE_PHASE, currentTool, initialDrawState, initialVoiceDrawState,
 } from '../../src/draw/model/state.ts';
 import type { Operation, Phase, Tool } from '../../src/draw/model/state.ts';
 import { exportCanvasPng, renderOperations, renderPreview } from '../../src/draw/render/index.ts';
@@ -389,13 +389,15 @@ describe('Property 22: Undo', () => {
 // ---- Property 23: style timing and PNG round trip (R9.9, R9.10) -------------------------------------
 
 describe('Property 23: style timing', () => {
-  it('R9.9: the presets are exactly eight colours and two widths, each with a text name', () => {
+  it('R9.9 (debate v5): the presets are exactly eight colours and four widths [3, 8, 16, 32] px, each with a text name', () => {
     expect(INK_COLOURS).toHaveLength(8);
     expect(INK_COLOURS.map((c) => c.name)).toEqual([
       'Pumpkin', 'Violet', 'Green', 'Ink', 'Red', 'Blue', 'Yellow', 'Pink',
     ]);
     expect(new Set(INK_COLOURS.map((c) => c.value)).size).toBe(8);
-    expect(INK_WIDTHS_PX).toHaveLength(2);
+    expect(INK_WIDTHS_PX).toEqual([3, 8, 16, 32]);
+    expect(INK_WIDTH_NAMES).toEqual(['Mảnh', 'Vừa', 'Đậm', 'Rất đậm']);
+    expect(INK_WIDTH_NAMES).toHaveLength(INK_WIDTHS_PX.length);
   });
 
   it('R9.9: a colour or width outside the presets is ignored', () => {

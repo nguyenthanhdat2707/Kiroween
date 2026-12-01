@@ -359,27 +359,38 @@ describe('freehand: "vẽ tự do", stroke-point, "xong", "hủy"', () => {
 });
 
 describe('stroke width words', () => {
-  // Validates: debate v4 drawing tools: "nét to" = 8 px, "nét nhỏ" = 3 px (INK_WIDTHS_PX presets)
-  it('"nét to" sets 8 px and "nét nhỏ" sets 3 px, also through the synonyms', () => {
-    expect(INK_WIDTHS_PX).toEqual([3, 8]);
+  // Validates: debate v5 DECISION.md item 1 + R9.9: four widths [3, 8, 16, 32] px by voice:
+  //   "nét mảnh"/"nét nhỏ" 3, "nét vừa" 8, "nét to"/"nét dày"/"nét đậm" 16, "nét rất to"/"nét rất đậm" 32
+  it('debate v5: the four width words set 3, 8, 16 and 32 px, also through the synonyms', () => {
+    expect(INK_WIDTHS_PX).toEqual([3, 8, 16, 32]);
     const r = live();
-    say(r, 'nét to', null);
-    expect(r.s.state().draw.ink.widthPx).toBe(8);
-    say(r, 'nét nhỏ', null);
-    expect(r.s.state().draw.ink.widthPx).toBe(3);
-    say(r, 'nét dày', null);
-    expect(r.s.state().draw.ink.widthPx).toBe(8);
-    say(r, 'nét mảnh', null);
-    expect(r.s.state().draw.ink.widthPx).toBe(3);
+    const cases: ReadonlyArray<readonly [string, number]> = [
+      ['nét rất to', 32], ['nét mảnh', 3], ['nét to', 16], ['nét nhỏ', 3], ['nét vừa', 8], ['nét dày', 16],
+      ['nét rất đậm', 32], ['nét vừa', 8], ['nét đậm', 16],
+    ];
+    for (const [text, px] of cases) {
+      say(r, text, null);
+      expect(r.s.state().draw.ink.widthPx, text).toBe(px);
+    }
   });
 
   it('the chosen width applies to the next freehand stroke', () => {
     const r = live();
-    say(r, 'nét to', null);
+    say(r, 'nét vừa', null);
     const p = inCanvas(r, 300, 200);
     say(r, 'vẽ tự do', p);
     for (const d of [10, 20, 30]) stroke(r, { x: p.x + d, y: p.y });
     say(r, 'xong', null);
     expect(opsOf(r)[0]!.widthPx).toBe(8);
+  });
+
+  it('debate v5: a width word also applies to the next freehand stroke at 32 px ("nét rất đậm")', () => {
+    const r = live();
+    say(r, 'nét rất đậm', null);
+    const p = inCanvas(r, 300, 200);
+    say(r, 'vẽ tự do', p);
+    for (const d of [10, 20, 30]) stroke(r, { x: p.x + d, y: p.y });
+    say(r, 'xong', null);
+    expect(opsOf(r)[0]!.widthPx).toBe(32);
   });
 });

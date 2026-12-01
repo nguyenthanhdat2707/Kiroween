@@ -80,6 +80,8 @@ type Closure = Readonly<{
   /** 'left' | 'right' while only that eye is closed so far; 'both' once both were closed together. */
   which: 'left' | 'right' | 'both';
   startMs: number;
+  /** When both eyes first closed together; a long closure is timed from here, not from a one-eye start (Codex v5 #9). */
+  bothMs?: number;
   /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
   cleanWink: boolean;
 }>;
@@ -89,7 +91,15 @@ export interface EyeGestureState {
   /** Previous sample (for head speed). */
   readonly last?: Readonly<{ tMs: number; yawDeg: number; pitchDeg: number }>;
   readonly quietUntilMs: number;
+  /**
+   * A closure was cut by an unusable frame (face lost, turned, moving): no new closure may start until both eyes are
+   * seen open, so the tail of a long rest cannot become a lock gesture (Codex v5 #10).
+   */
+  readonly needOpen?: boolean;
 }
+
+/** The two eyes of one long closure may close this far apart and still count as one closure from the first. */
+export const CLOSE_STAGGER_MS = 100;
 
 export const INITIAL_EYE_STATE: EyeGestureState = Object.freeze({ closure: null, quietUntilMs: -Infinity });
 
@@ -111,7 +121,9 @@ export function stepEyes(
     && Math.abs(s.pitchDeg - neutral.pitchDeg) <= params.maxPitchDeg;
   const calm = (eyes?.smile ?? 0) <= params.maxSmile && s.jawOpen <= params.maxJawOpen && speed <= params.maxHeadSpeedDps;
   // Not frontal, laughing, mouth wide open or head moving fast: drop any closure in progress (no gesture).
-  if (!frontal || !calm || eyes === undefined) return { state: { ...state, closure: null, last: here }, gesture: null };
+  if (!frontal || !calm || eyes === undefined) {
+    return { state: { ...state, closure: null, last: here, needOpen: state.needOpen === true || state.closure !== null }, gesture: null };
+  }
   state = { ...state, last: here };
   const t = s.tMs;
   const leftClosed = eyes.left > params.closedAbove;
@@ -121,10 +133,16 @@ export function stepEyes(
   const c = state.closure;
 
   if (c === null) {
+    if (state.needOpen === true) {
+      return { state: leftOpen && rightOpen ? { ...state, needOpen: false } : state, gesture: null };
+    }
     if (!leftClosed && !rightClosed) return { state, gesture: null };
     const which = leftClosed && rightClosed ? 'both' : leftClosed ? 'left' : 'right';
     const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
-    return { state: { ...state, closure: { which, startMs: t, cleanWink: which !== 'both' && margin } }, gesture: null };
+    const closure: Closure = which === 'both'
+      ? { which, startMs: t, bothMs: t, cleanWink: false }
+      : { which, startMs: t, cleanWink: margin };
+    return { state: { ...state, closure }, gesture: null };
   }
 
   // Closure in progress: track whether it is still a clean wink, end it when both eyes are open again.
@@ -138,7 +156,8 @@ export function stepEyes(
   const marginOk = closedEye - otherEye >= params.winkMargin || closedEye <= params.closedAbove;
   // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
   const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
-  if (stillClosed) return { state: { ...state, closure: { which, startMs: c.startMs, cleanWink } }, gesture: null };
+  const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
+  if (stillClosed) return { state: { ...state, closure: { which, startMs: c.startMs, bothMs, cleanWink } }, gesture: null };
 
   // The closure ended at t.
   const dur = t - c.startMs;
@@ -152,7 +171,11 @@ export function stepEyes(
       gesture: { kind: 'wink', side, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
     };
   }
-  if (which === 'both' && dur >= params.longCloseMinMs && dur <= params.longCloseMaxMs) {
+  // A long closure is timed from when BOTH eyes were closed (Codex v5 #9); a natural stagger of up to
+  // CLOSE_STAGGER_MS between the two eyes still counts from the first one. The latch is the first closing eye.
+  const from = bothMs === undefined ? undefined : bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
+  const bothDur = from === undefined ? 0 : t - from;
+  if (which === 'both' && bothDur >= params.longCloseMinMs && dur <= params.longCloseMaxMs) {
     return {
       state: { closure: null, quietUntilMs: t + params.refractoryMs, last: here },
       gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },

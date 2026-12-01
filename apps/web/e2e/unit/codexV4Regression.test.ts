@@ -130,8 +130,10 @@ describe('Codex v4 #1 (behaviour changed in 2e63783): Held, face lost (Rest), fa
     expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
   });
 
-  // Validates: codex-v4-review #1 (explicit Pause still parks a lock in Rest; resuming restores Tracking).
-  it('explicit Pause with a Held pointer still resumes to Tracking when the face returns', () => {
+  // Validates: codex-v4-review #1 (explicit Pause still parks a lock in Rest; resuming restores Tracking) as changed
+  // by debate v5 DECISION.md item 6 / Q8: a manual Pause is ended only by Resume, or by the face leaving (availability
+  // 'Rest') and coming back (availability 'live'). A bare 'live' (a flicker or a still head) does not end it.
+  it('debate v5: explicit Pause with a Held pointer is ended by face Rest then live, not by a bare live', () => {
     const r = live();
     const held = inCanvas(r, 220, 140);
     say(r, 'giữ', held);
@@ -139,10 +141,29 @@ describe('Codex v4 #1 (behaviour changed in 2e63783): Held, face lost (Rest), fa
     expect(r.s.state().availability).toBe('Rest');
     expect(r.s.state().pointer.kind).toBe('Rest');
 
-    availability(r, 'live');
+    availability(r, 'live'); // bare live: the Pause stays
+    expect(r.s.state().availability).toBe('Rest');
+    expect(r.s.state().pointer.kind).toBe('Rest');
+    availability(r, 'waiting');
+    expect(r.s.state().availability).toBe('Rest');
+
+    availability(r, 'Rest'); // turning away turns the Pause into a face rest ...
+    expect(r.s.state().availability).toBe('Rest');
+    availability(r, 'live'); // ... and turning back resumes
+    expect(r.s.state().availability).toBe('live');
     expect(r.s.state().pointer.kind).toBe('Tracking');
     say(r, 'hình vuông bốn phân', inCanvas(r, 300, 200));
     expect(opsOf(r)).toHaveLength(1);
+  });
+
+  // Validates: debate v5 item 6 (voice "tiếp tục" resumes a Pause; the recogniser stays on in Rest)
+  it('debate v5: "tiếp tục" resumes an explicit Pause without any face event', () => {
+    const r = live();
+    act(r, { kind: 'pause' });
+    expect(r.s.state().availability).toBe('Rest');
+    say(r, 'tiếp tục', null);
+    expect(r.s.state().availability).not.toBe('Rest');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
   });
 });
 

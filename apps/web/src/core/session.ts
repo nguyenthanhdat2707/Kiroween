@@ -147,7 +147,9 @@ function stop(mode: AppMode, tMs: MonoMs): Transition {
 function pause(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
   const p = mode.pointer;
-  const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor' ? { kind: 'Rest', position: p.position } : p;
+  // A manual Pause releases a lock (agy v5 #4): the live cursor must be visible to aim at Tiếp tục.
+  const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor'
+    ? { kind: 'Tracking', position: p.position, offset: { x: 0, y: 0 } } : p;
   const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'manual', pointer }), { reanchorFrom: null });
   // A freehand stroke in progress is lifted and kept (like faceRest); a two-point draft drops A.
   const t = withDraw(rested, liftOrDiscard(mode.draw), tMs);
@@ -182,7 +184,7 @@ function faceRest(mode: AppMode, tMs: MonoMs): Transition {
   const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'face', pointer }), { reanchorFrom: null });
   const ph = mode.draw.phase;
   if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
-  const t = withDraw(rested, liftPen(mode.draw), tMs);
+  const t = withDraw({ ...rested, draftEndedMs: tMs }, liftPen(mode.draw), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
 
@@ -228,8 +230,11 @@ function undoOne(mode: AppMode, tMs: MonoMs): Transition {
  * The Undo control (debate v5): it reads "Hủy" while a draft exists (Armed tool, point A, open stroke) and then drops
  * the draft instead of deleting the last finished shape; otherwise it undoes one shape.
  */
-function undoOrCancel(mode: AppMode, tMs: MonoMs): Transition {
-  return mode.draw.phase.kind === 'Move' ? undoOne(mode, tMs) : withDraw(mode, { ink: mode.draw.ink, phase: MOVE_PHASE }, tMs);
+function undoOrCancel(mode: AppMode, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (mode.draw.phase.kind !== 'Move') return withDraw(mode, { ink: mode.draw.ink, phase: MOVE_PHASE }, tMs);
+  // The draft this click was aimed at ended on its own meanwhile: nothing left to cancel, never undo a shape.
+  if (onsetMs !== undefined && mode.draftEndedMs !== undefined && onsetMs <= mode.draftEndedMs) return same(mode);
+  return undoOne(mode, tMs);
 }
 
 /** The position a native CLUTCH locks at: the last displayed point. */
@@ -318,14 +323,14 @@ function toCanvas(mode: AppMode, p: Point): Point {
   return { x: p.x - mode.layout.canvas.x, y: p.y - mode.layout.canvas.y };
 }
 
-function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs): Transition {
+function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
   if (target === 'canvas') return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
   // Debate v5: a control reached while the freehand pen is down lifts the pen first and keeps the stroke; only
   // Hủy (the Undo control during a draft) drops it.
   const ph = mode.draw.phase;
   if (target !== CONTROL.undo && ph.kind === 'Preview' && ph.tool === 'Free') {
-    return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => activate(m, target, p, tMs));
+    return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => activate(m, target, p, tMs, onsetMs));
   }
   const dock = parseDockTarget(target);
   if (dock !== null) {
@@ -340,17 +345,39 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs): Trans
     case CONTROL.circle: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Circle'), tMs);
     case CONTROL.rect: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Rect'), tMs);
     case CONTROL.free: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Free'), tMs);
-    case CONTROL.undo: return undoOrCancel(mode, tMs);
+    case CONTROL.undo: return undoOrCancel(mode, tMs, onsetMs);
     case CONTROL.export: return exportInk(mode, tMs);
     case CONTROL.pause: return pause(mode, tMs);
     case CONTROL.recentre: return recentre(mode, tMs);
     case CONTROL.stop: return stop(mode, tMs);
-    case DAY2_CONTROL.clutch: return route(mode, 'CLUTCH', 'native', null, displayedPoint(mode), tMs);
+    // Lock at the activation point (Codex v5 #5): the session's Tracking position is not updated every frame.
+    case DAY2_CONTROL.clutch: return route(mode, 'CLUTCH', 'native', null, p, tMs);
     case DAY2_CONTROL.menu: return openMenu(mode, p);
     case DAY2_CONTROL.redo: return redoAction(mode);
     case DAY2_CONTROL.history: return same(openHistoryOp(mode));
     default: return same(mode); // unknown control: leave drawing unchanged (R9.11)
   }
+}
+
+/**
+ * An eye click or dwell on a point (debate v5). Rest: only the Resume target acts. Held: the Lock target unlocks and
+ * another control under the parked cursor is activated (Codex/agy v5 #1); a control is otherwise routed as PLACE.
+ * With `onsetMs` it is ordered against spoken commands: an older one arriving later is dropped (Codex v5 #4).
+ */
+function placeByAction(mode: AppMode, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (onsetMs !== undefined && mode.lastCommandOnsetMs !== undefined && onsetMs < mode.lastCommandOnsetMs) return same(mode);
+  const target = hitTest(p, mode.layout);
+  let t: Transition;
+  if (mode.availability === 'Rest') t = target === CONTROL.pause ? resume(mode, tMs) : same(mode);
+  else if (mode.pointer.kind === 'Held' || mode.pointer.kind === 'Reanchor') {
+    if (target === DAY2_CONTROL.clutch) t = route(mode, 'CLUTCH', 'native', null, p, tMs);
+    else if (target !== null && target !== 'canvas' && target !== CONTROL.stop && mode.pointer.kind === 'Held') t = activate(mode, target, p, tMs, onsetMs);
+    else t = same(mode);
+  } else {
+    const r = resolve(tableState(mode), 'PLACE', 'native', target);
+    t = r.kind === 'activate' ? activate(mode, r.target, p, tMs, onsetMs) : applyResolution(mode, r, p, tMs);
+  }
+  return onsetMs !== undefined && t.mode !== mode ? { ...t, mode: { ...t.mode, lastCommandOnsetMs: onsetMs } } : t;
 }
 
 /** PLACE acts only on the target containing the position in the current layout (R8.1), through the table. */
@@ -369,10 +396,7 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'undo': return undoOne(mode, tMs);
     case 'export': return exportInk(mode, tMs);
     case 'cancel': return cancel(mode, tMs);
-    case 'place':
-      // Debate v5: in Rest the Resume target (the Pause control) is the only thing a wink or dwell can activate.
-      if (mode.availability === 'Rest') return hitTest(a.position, mode.layout) === CONTROL.pause ? resume(mode, tMs) : same(mode);
-      return place(mode, a.position, tMs);
+    case 'place': return placeByAction(mode, a.position, tMs, a.onsetMs);
     case 'menu': return openMenu(mode, a.position);
     case 'select-tool': return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, a.tool), tMs);
     case 'select-colour': return withDraw(mode, selectDrawStyle(mode.draw, a.colour), tMs);
@@ -383,7 +407,10 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'redo': return redoAction(mode);
     case 'history': return same(openHistoryOp(mode));
     case 'back-to-mark': return same(backToMarkOp(mode, a.index, tMs).mode);
-    case 'lift-pen': return withDraw(mode, liftPen(mode.draw), tMs);
+    case 'lift-pen': {
+      const d = liftPen(mode.draw);
+      return d === mode.draw ? same(mode) : withDraw({ ...mode, draftEndedMs: tMs }, d, tMs);
+    }
     case 'words-only': {
       // Words mode needs no sound profile: open Voice Studio and start the devices; the shell requests Recentre
       // once the face is live (app.ts, autoCentre), so the session's media flow is unchanged.
@@ -599,11 +626,9 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
     case 'native-action': return nativeAction(mode, e.action, tMs);
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);
-      // A manual Pause is ended only by Resume, or by turning away (face Rest) and back (debate v5 Q8): a face
-      // flicker or a still head must not end it by itself.
-      if (mode.availability === 'Rest' && mode.restKind === 'manual') {
-        return e.state === 'Rest' ? same({ ...mode, restKind: 'face' }) : same(mode);
-      }
+      // A manual Pause is ended only by Resume (wink or dwell on Tiếp tục, "tiếp tục", the button): face events never
+      // end it, so a flicker, a still head or a turned head that the tracker still reports cannot (Codex v5 #6).
+      if (mode.availability === 'Rest' && mode.restKind === 'manual') return same(mode);
       if (e.state === mode.availability) return same(mode);
       if (e.state === 'Rest') return faceRest(mode, tMs);
       // Face back after Rest (Codex v4 #1): a pointer parked in Rest (e.g. it was Held when the face was lost) would

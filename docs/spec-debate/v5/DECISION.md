@@ -13,7 +13,9 @@ for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
    - Bottom row: 8 colours + **4 widths `[3, 8, 16, 32]` px [owner]** (Mảnh / Vừa / Đậm / Rất đậm).
    - Selected tool, colour and width are drawn as selected (outline + text, not colour alone).
 2. **Click = wink of either verified eye**, latched at onset. A wink whose latched point is on a row target activates
-   that target in every phase (Armed, Preview, Held), instead of confirming the draft.
+   that target in every drawing phase (Armed, Preview), instead of confirming the draft. While the cursor is locked
+   (Held), a wink or dwell on Mở khoá unlocks and a wink on another control under the parked cursor activates it; dwell
+   acts only on Mở khoá then. Eye clicks are ordered against spoken commands by onset (an older one is dropped).
 3. **Undo button reads "Hủy"** while a draft exists (Armed or Preview) and cancels the draft; otherwise it undoes.
 4. **Freehand:** Free → wink on canvas = pen down → wink = pen up. Cursor off the canvas for 300 ms lifts the pen
    and keeps the ink so far. Activating a row target while the pen is down lifts the pen first (keeps ink), except
@@ -21,8 +23,11 @@ for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
 5. **Lock = long both-eye closure 600–1500 ms [owner, seats 1–3]**, latched at closure onset, replaces triple blink.
    Closures > 1500 ms do nothing (resting the eyes). Eye check step "close both eyes for one second, twice" sets
    `longClose`. Lock button, F9 and "giữ"/"thả" remain.
-6. **Rest:** Pause button → the same target becomes Resume and accepts a wink in Rest (only that target).
-   Turning away and back still resumes. Hint text corrected. **Voice "nghỉ" / "tiếp tục" added [owner]**.
+6. **Rest:** Pause button → the same target becomes Resume and accepts a wink or dwell in Rest (only that target).
+   A manual Pause releases a lock and is ended only by Resume (wink, dwell, "tiếp tục", mouse); face events never end
+   it (review v5: turning away and back flapped while the tracker still saw a turned face). A face Rest (face lost)
+   still ends when the face returns. Hint text corrected. **Voice "tạm nghỉ" / "tiếp tục" added [owner]** (a lone
+   "nghỉ" is too common in conversation).
 7. **Dwell fallback** when the eye check shows no wink (or the check failed): 1000 ms on row targets (1500 ms on
    Undo, Export, Pause), 1200 ms within 20 px on the canvas only while a tool is armed or a draft exists, never in Move,
    never on Stop; progress ring; re-arm only after leaving the target. Long closure, if available, still locks.

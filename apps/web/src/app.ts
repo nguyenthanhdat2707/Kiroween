@@ -5,7 +5,7 @@
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { buildTaughtWordTemplate, CONSTANTS, type Mfcc12, type SpeakerScore } from '@vj/dsp';
 import {
-  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
+  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, lockProgress, normaliseEyes, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
@@ -97,8 +97,9 @@ const RIGHT_MIN_TURN_DEG = 6;
 function eyeRole(side: 'left' | 'right', profile: EyeProfile | null): 'click' | 'back' | null {
   if (profile === null) return side === 'right' ? 'click' : 'back';
   if (profile.winkLeft && !profile.winkRight) return side === 'left' ? 'click' : null;
-  if (side === 'right') return profile.winkRight ? 'click' : null;
-  return profile.winkLeft ? 'back' : null;
+  // Owner 2026-12-01 (after use): the eye check no longer silently disables an eye; only a left-eye-only user changes
+  // the roles. Back is undoable, so a mis-measured check must not hide it.
+  return side === 'right' ? 'click' : 'back';
 }
 
 /** True when turning right during centring moved the cursor left under the current horizontal direction. */
@@ -235,12 +236,19 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let teachLevel = 0;
   let teachSpeaking = false;
   let teachStatus = '';
+  let teachRetryReason = '';
+
+  const speakerGateReady = (): boolean => (
+    voiceTeach.speakerProfile !== null
+    && voiceTeach.templates[voiceLang].length >= SPEAKER_GATE_MIN_COMMANDS
+  );
+  const effectiveSpeakerOnly = (): boolean => voiceTeach.speakerOnly && speakerGateReady();
 
   const syncSpokenVoiceConfig = (): void => {
     spoken?.setVoiceConfig?.({
       templates: voiceTeach.templates[voiceLang],
       speakerProfile: voiceTeach.speakerProfile,
-      speakerOnly: voiceTeach.speakerOnly,
+      speakerOnly: effectiveSpeakerOnly(),
       speakerMargin: voiceTeach.speakerMargin,
     });
   };
@@ -252,14 +260,16 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     teachSpeaking = false;
     teachLevel = 0;
     teachStatus = '';
+    teachRetryReason = '';
     teachSegmenter.reset();
   };
-  const startTeachCommand = (cmd: CoreVoiceCommand): void => {
+  const startTeachCommand = (cmd: CoreVoiceCommand, prefix = ''): void => {
     teachCmd = cmd;
     teachTakes = [];
     teachMeasuring = true;
+    teachRetryReason = '';
     teachSegmenter.reset();
-    teachStatus = 'Đang đo tiếng ồn phòng (0,5 giây)…';
+    teachStatus = prefix ? `${prefix} Chờ đo tiếng ồn phòng (0,5 giây)…` : 'Chờ đo tiếng ồn phòng (0,5 giây)…';
   };
   const teachSegmenter = createVoiceSegmenter({
     endSilenceMs: 300,
@@ -277,10 +287,15 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         teachMeasuring = true;
       } else if (teachMeasuring) {
         teachMeasuring = false;
-        if (!info.speaking && (teachStatus.startsWith('Đang đo') || teachStatus.includes('Chờ đo phòng'))) {
-          teachStatus = teachTakes.length > 0
-            ? `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Nói tiếp…`
-            : 'Đang chờ bạn nói…';
+        if (!info.speaking) {
+          if (teachRetryReason !== '') {
+            teachStatus = teachRetryReason;
+            teachRetryReason = '';
+          } else {
+            teachStatus = teachTakes.length > 0
+              ? `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Nói tiếp…`
+              : 'Đang chờ bạn nói…';
+          }
         }
       } else if (info.speaking) {
         teachStatus = 'Đang ghi âm…';
@@ -290,29 +305,33 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       if (teachCmd === null) return;
       if (seg.timedOut || seg.frameCount > 160) {
         teachMeasuring = true;
+        teachRetryReason = 'Dài quá 1,6 giây — nói ngắn gọn lại';
         teachSegmenter.reset();
-        teachStatus = 'Dài quá 1,6 giây — nói ngắn gọn lại';
+        teachStatus = 'Dài quá 1,6 giây — chờ…';
         return;
       }
       if (seg.activeMfccs.length < 8 || seg.voicedMfccs.length < 4) {
         teachMeasuring = true;
+        teachRetryReason = 'Chưa nghe rõ — đọc lại';
         teachSegmenter.reset();
-        teachStatus = 'Chưa nghe rõ — đọc lại';
+        teachStatus = 'Chưa nghe rõ — chờ…';
         return;
       }
       teachTakes.push({ activeMfccs: seg.activeMfccs, voicedMfccs: seg.voicedMfccs });
       if (teachTakes.length < TEACH_TAKES_REQUIRED) {
         teachMeasuring = true;
+        teachRetryReason = '';
         teachSegmenter.reset();
-        teachStatus = `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Chờ đo phòng…`;
+        teachStatus = `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Chờ…`;
         return;
       }
       const tpl = buildTaughtWordTemplate(teachCmd, teachTakes.map((t) => t.activeMfccs));
       if (tpl === null) {
         teachTakes = [];
         teachMeasuring = true;
+        teachRetryReason = 'Chưa nghe rõ — đọc lại';
         teachSegmenter.reset();
-        teachStatus = 'Chưa nghe rõ — đọc lại';
+        teachStatus = 'Chưa nghe rõ — chờ…';
         return;
       }
       const stored: StoredTaughtTemplate = {
@@ -333,8 +352,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       const finishedPhrase = coreCommandPhrase(teachCmd, voiceLang);
       const nextCmd = teachQueue.shift() ?? null;
       if (nextCmd !== null) {
-        startTeachCommand(nextCmd);
-        teachStatus = `✓ Xong “${finishedPhrase}”! Tiếp theo: nói “${coreCommandPhrase(nextCmd, voiceLang)}”`;
+        startTeachCommand(nextCmd, `✓ Xong “${finishedPhrase}”!`);
       } else {
         cancelTeachRecording();
         say(`Đã dạy xong “${finishedPhrase}”.`, 'ok');
@@ -361,9 +379,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   const toggleSpeakerOnly = (): void => {
-    const ready = voiceTeach.speakerProfile !== null
-      && voiceTeach.templates[voiceLang].length >= SPEAKER_GATE_MIN_COMMANDS;
-    if (!voiceTeach.speakerOnly && !ready) {
+    if (!speakerGateReady()) {
       say(`Cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh trong “Dạy giọng” trước (hồ sơ cần nhiều nguyên âm).`, 'warn');
       return;
     }
@@ -683,7 +699,26 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const eyeCheck = createEyeCheck();
   let eyeCheckOffered = false;
   let eyeCheckFailed = false;
-  let holdDone: { side: 'left' | 'right'; untilMs: number; action: 'click' | 'back' } | null = null;
+  let holdDone: { side: 'left' | 'right'; untilMs: number; action: 'click' | 'back' | 'lock' | 'unlock' } | null = null;
+  /** A short, quiet local tone (Web Audio, nothing recorded or sent): feedback while the eyes are closed. */
+  let beepCtx: AudioContext | null = null;
+  const beep = (hz: number): void => {
+    try {
+      const AC = win?.AudioContext;
+      if (AC === undefined) return;
+      beepCtx = beepCtx ?? new AC();
+      const t0 = beepCtx.currentTime;
+      const osc = beepCtx.createOscillator();
+      const gain = beepCtx.createGain();
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      osc.connect(gain).connect(beepCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.2);
+    } catch { /* audio output unavailable: the on-screen note still shows */ }
+  };
   let holdLayoutRev: number | null = null;
   /** The one-eye hold bar (owner 2026-12-01): progress of a hold this user can make, or the click/back just done. */
   const holdBar = (t: number): ScreenView['hold'] => {
@@ -692,6 +727,11 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (holdDone !== null && t < holdDone.untilMs) {
       if (holdDone.action === 'back' && m.availability === 'Rest') return null;
       return { side: holdDone.side, progress: 1, done: true, action: holdDone.action };
+    }
+    // Both eyes closing: the lock bar (visible if the user peeks; the tone confirms it).
+    const lp = lockProgress(eyeState, DEFAULT_EYE_PARAMS);
+    if (lp !== null && lp >= 0.15 && m.availability === 'live') {
+      return { side: 'right', progress: lp, done: false, action: m.pointer.kind === 'Held' ? 'unlock' : 'lock' };
     }
     const p = winkProgress(eyeState, DEFAULT_EYE_PARAMS);
     if (p === null || p.progress < 0.1) return null;
@@ -743,7 +783,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (m.availability === 'Rest' && g.kind !== 'wink') return;
     // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink). A profile from
     // before debate v5 has no `longClose` yet: allowed until the check runs again.
-    if (eyeProfile !== null && (g.kind === 'wink' ? eyeRole(g.side, eyeProfile) === null : eyeProfile.longClose === false)) return;
+    if (g.kind === 'wink' && eyeRole(g.side, eyeProfile) === null) return;
     // Both gestures latch at the closure onset: the head may drift while the eyes are closed.
     const onsetMs = g.onsetMs;
     if (holdLayoutRev !== null && holdLayoutRev !== m.layout.revision) {
@@ -771,9 +811,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       actAt(latched, onsetMs, `(nhắm giữ mắt ${side})`, `✓ Nhắm giữ mắt ${side}`);
       return;
     }
+    holdDone = { side: 'right', untilMs: now() + 900, action: m.pointer.kind === 'Held' ? 'unlock' : 'lock' };
+    // The eyes are closed: a short tone tells the user the hold is done (owner 2026-12-01).
+    beep(m.pointer.kind === 'Held' ? 520 : 780);
     noteEyes(m.pointer.kind === 'Held' ? '✓ Nhắm 2 mắt → thả con trỏ' : '✓ Nhắm 2 mắt → giữ con trỏ');
     const kind = m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const;
-    const text = '(nhắm hai mắt 1 giây)';
+    const text = '(nhắm hai mắt)';
     const parse = { ok: true as const, intent: { kind }, text };
     heardList = [{ text, parse }, ...heardList].slice(0, 5);
     dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
@@ -934,7 +977,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         language: targetLang,
         templates: voiceTeach.templates[targetLang],
         speakerProfile: voiceTeach.speakerProfile,
-        speakerOnly: voiceTeach.speakerOnly,
+        speakerOnly: voiceTeach.speakerOnly && voiceTeach.speakerProfile !== null
+          && voiceTeach.templates[targetLang].length >= SPEAKER_GATE_MIN_COMMANDS,
         speakerMargin: voiceTeach.speakerMargin,
         onSpeakerScore: (s) => { lastSpeakerScore = s; },
         emit: (value) => {
@@ -1406,6 +1450,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       takeIndex: teachTakes.length,
       takesTotal: TEACH_TAKES_REQUIRED,
       speaking: teachSpeaking,
+      measuring: teachMeasuring,
       levelFraction: teachLevel,
       statusText: teachStatus,
     };
@@ -1415,7 +1460,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       micLive,
       taughtCommands: new Set(taughtList.map((t) => t.command)),
       recording,
-      speakerOnly: voiceTeach.speakerOnly,
+      speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,
       baseThreshold: voiceTeach.speakerProfile?.threshold ?? null,
       speakerMargin: voiceTeach.speakerMargin,
@@ -1453,7 +1498,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       controls: controlFaces(m, wordsHints(), guideOn, voiceLang), words: wordsHints(),
       ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX,
       language: voiceLang,
-      speakerOnly: voiceTeach.speakerOnly,
+      speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,
       taughtCount,
       teach: teachView(),

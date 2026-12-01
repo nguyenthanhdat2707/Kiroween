@@ -13,6 +13,7 @@ const PRE_ROLL_FRAMES = 5;
 const ONSET_CONSECUTIVE_FRAMES = 2;
 
 export interface SegmentedUtterance {
+  readonly id?: number;
   readonly activeMfccs: readonly Mfcc12[];
   readonly voicedMfccs: readonly Mfcc12[];
   readonly onsetMs: number;
@@ -32,6 +33,7 @@ export interface VoiceSegmenterOptions {
   /** Minimum consecutive voiced frames above onset level to start a segment (default 0). */
   readonly onsetMinVoicedFrames?: number;
   readonly onSegment?: (seg: SegmentedUtterance) => void;
+  readonly onSegmentSuppressed?: (id: number) => void;
   readonly onState?: (info: { speaking: boolean; measuring: boolean; levelDb: number; floorDb: number }) => void;
 }
 
@@ -39,6 +41,7 @@ export interface VoiceSegmenter {
   push(pcm: Float32Array, streamNowMs: number): void;
   /** Snapshot of the currently open utterance (or null if idle), for fast-path speaker/DTW checks. */
   snapshotOpen(): SegmentedUtterance | null;
+  openSegmentId(): number | null;
   reset(): void;
 }
 
@@ -105,6 +108,8 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
   let preRoll: RawFrame[] = [];
   let loudStreak = 0;
   let speaking = false;
+  let nextSegmentId = 1;
+  let openSegmentId: number | null = null;
   let activeFrames: RawFrame[] = [];
   let quietMs = 0;
   let segmentOnsetMs = 0;
@@ -114,12 +119,16 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
   const closeSegment = (timedOut: boolean): void => {
     if (!speaking) return;
     speaking = false;
+    const segId = openSegmentId;
+    openSegmentId = null;
     const seg = buildSegment(activeFrames, segmentFloorDb, segmentOnsetMs, currentStreamMs, timedOut);
     activeFrames = [];
     quietMs = 0;
     loudStreak = 0;
     if (seg !== null && (seg.frameCount >= minActiveFrames || timedOut)) {
-      options.onSegment?.(seg);
+      options.onSegment?.(segId !== null ? { ...seg, id: segId } : seg);
+    } else if (segId !== null) {
+      options.onSegmentSuppressed?.(segId);
     }
   };
 
@@ -138,8 +147,9 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
     }
 
     const warm = totalFrames * HOP_MS < 1500;
-    if (!speaking && roomMeasureMs <= 0) {
-      floorDb = db < floorDb ? db : floorDb + (warm ? 0.05 : 0.002) * (db - floorDb);
+    if (!speaking) {
+      if (db < floorDb) floorDb = db;
+      else if (roomMeasureMs <= 0) floorDb += (warm ? 0.05 : 0.002) * (db - floorDb);
     }
     const onsetLoud = db > floorDb + speechAboveFloorDb;
     const sustainLoud = db > floorDb + SPEECH_ABOVE_FLOOR_DB;
@@ -151,6 +161,7 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
       loudStreak = onsetOk ? loudStreak + 1 : 0;
       if (loudStreak >= onsetNeeded) {
         speaking = true;
+        openSegmentId = nextSegmentId++;
         activeFrames = preRoll.slice();
         preRoll = [];
         quietMs = 0;
@@ -181,7 +192,11 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
     },
     snapshotOpen() {
       if (!speaking || activeFrames.length === 0) return null;
-      return buildSegment(activeFrames, segmentFloorDb, segmentOnsetMs, currentStreamMs);
+      const seg = buildSegment(activeFrames, segmentFloorDb, segmentOnsetMs, currentStreamMs);
+      return seg === null ? null : (openSegmentId !== null ? { ...seg, id: openSegmentId } : seg);
+    },
+    openSegmentId() {
+      return openSegmentId;
     },
     reset() {
       floorDb = FLOOR_START_DB;
@@ -191,6 +206,7 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
       preRoll = [];
       loudStreak = 0;
       speaking = false;
+      openSegmentId = null;
       activeFrames = [];
       quietMs = 0;
       segmentOnsetMs = 0;

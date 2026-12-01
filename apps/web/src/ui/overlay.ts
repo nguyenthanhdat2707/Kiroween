@@ -63,7 +63,7 @@ export interface OverlayView {
    * One eye held closed toward a click (owner 2026-12-01, docs/INTERACTION-FROZEN.md): a bar beside the cursor on the
    * closed eye's side fills up; `done` shows it full and green for a moment after the click.
    */
-  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }> | null;
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
 }
 
 type TagOptions = Readonly<{
@@ -138,7 +138,7 @@ function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number,
 /** The one-eye hold bar: 14 × 64 px rounded capsule beside the cursor on the closed eye's side, filling bottom-up. */
 function paintHold(
   g: CanvasRenderingContext2D, p: Point,
-  h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }>,
+  h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }>,
 ): void {
   const w = 14;
   const hgt = 64;
@@ -171,8 +171,10 @@ function paintHold(
     g.fill();
   }
   // Readable pill label below the hold bar.
-  const back = h.action === 'back';
-  const label = h.done ? (back ? 'Hủy ✓' : 'Chốt ✓') : (back ? 'Hủy…' : 'Giữ…');
+  const label = h.action === 'back' ? (h.done ? 'Hủy ✓' : 'Hủy…')
+    : h.action === 'lock' ? (h.done ? 'Đã giữ ✓' : 'Giữ trỏ…')
+      : h.action === 'unlock' ? (h.done ? 'Đã thả ✓' : 'Thả trỏ…')
+        : (h.done ? 'Chốt ✓' : 'Chốt…');
   g.font = '700 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const pillW = Math.ceil(g.measureText(label).width) + 12;
   const pillH = 20;

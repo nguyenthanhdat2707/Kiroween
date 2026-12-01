@@ -8,6 +8,7 @@ export interface TeachRecordingView {
   readonly takeIndex: number; // 0..2
   readonly takesTotal: number;
   readonly speaking: boolean;
+  readonly measuring?: boolean;
   readonly levelFraction: number; // 0..1
   readonly statusText: string;
 }
@@ -162,7 +163,9 @@ export function mountTeachPanel(doc: Document, cb: TeachPanelCallbacks): TeachPa
       recBox.hidden = rec === null;
       if (rec !== null) {
         const phrase = coreCommandPhrase(rec.command, v.language);
-        recPrompt.textContent = `Hãy nói rõ: “${phrase}” (lần ${rec.takeIndex + 1} / ${rec.takesTotal})`;
+        recPrompt.textContent = rec.measuring
+          ? `Chờ… (lần ${rec.takeIndex + 1} / ${rec.takesTotal})`
+          : `Hãy nói rõ: “${phrase}” (lần ${rec.takeIndex + 1} / ${rec.takesTotal})`;
         recDotEls.forEach((d, i) => d.classList.toggle('on', i < rec.takeIndex));
         recCount.textContent = `${rec.takeIndex} / ${rec.takesTotal}`;
         recBarFill.style.width = `${Math.round(Math.max(0, Math.min(1, rec.levelFraction)) * 100)}%`;
@@ -182,12 +185,15 @@ export function mountTeachPanel(doc: Document, cb: TeachPanelCallbacks): TeachPa
       }
 
       const canEnableSpeaker = v.hasSpeakerProfile && v.taughtCommands.size >= SPEAKER_GATE_MIN_COMMANDS;
-      btnSpeaker.setAttribute('aria-pressed', String(v.speakerOnly));
-      btnSpeaker.disabled = !v.speakerOnly && !canEnableSpeaker;
-      btnSpeaker.textContent = v.speakerOnly ? 'Chỉ nghe giọng tôi: BẬT' : 'Chỉ nghe giọng tôi: TẮT';
+      const effectiveSpeakerOnly = v.speakerOnly && canEnableSpeaker;
+      btnSpeaker.setAttribute('aria-pressed', String(effectiveSpeakerOnly));
+      btnSpeaker.disabled = !canEnableSpeaker;
+      btnSpeaker.textContent = effectiveSpeakerOnly ? 'Chỉ nghe giọng tôi: BẬT' : 'Chỉ nghe giọng tôi: TẮT';
       speakerState.textContent = !canEnableSpeaker
         ? `Cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh để bật (đã dạy ${v.taughtCommands.size}/${SPEAKER_GATE_MIN_COMMANDS} — hồ sơ cần nhiều nguyên âm)`
-        : 'Sẵn sàng lọc theo giọng của bạn';
+        : effectiveSpeakerOnly
+          ? 'Đang lọc theo giọng của bạn'
+          : 'Sẵn sàng lọc theo giọng của bạn';
 
       const margin = Number.isFinite(v.speakerMargin) ? v.speakerMargin : 1;
       threshInput.disabled = !v.hasSpeakerProfile;

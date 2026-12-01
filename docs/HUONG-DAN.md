@@ -39,7 +39,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 | **Trỏ** | Quay đầu, con trỏ đi theo (quay phải → sang phải; nếu bị ngược, bấm **Đảo chiều** trên thanh trạng thái hoặc chốt **Căn giữa**) | — |
 | **Chốt** (= bấm chuột: chọn nút, đặt điểm, xong hình, hạ/nhấc bút) | **Nhắm giữ mắt PHẢI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây), rồi mở mắt trước lần chốt tiếp theo. *(Nếu kiểm tra mắt chỉ nhận mắt trái thì dùng mắt trái)* | “chốt” (xong hình/nét: “xong”) |
 | **Hủy / Hoàn tác** | **Nhắm giữ mắt TRÁI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây): bỏ nét đang vẽ dở, hoặc xoá hình vừa vẽ xong *(không có nếu chỉ dùng mắt trái)* | “hủy” / “hoàn tác” |
-| **Giữ con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1 giây**; làm lại để thả (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Giữ trỏ**) |
+| **Giữ con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1 giây** — nghe tiếng “tít” là đã giữ, mở mắt ra; làm lại để thả (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Giữ trỏ**) |
 
 **Chế độ dừng con trỏ (cho người không nhắm được một mắt):** Chỉ cần đưa con trỏ tới nút và **giữ yên khoảng 1 giây** (khoảng 1,5 giây với nút Hoàn tác/Hủy, Xuất PNG, Nghỉ; hoặc 1,2 giây trên vùng vẽ khi đang chọn công cụ). Khi vòng tròn quanh con trỏ chạy đầy là chốt. Lưu ý: chế độ này không tự bấm nút **Giữ trỏ** hoặc **Stop**.
 

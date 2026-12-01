@@ -20,6 +20,14 @@ export interface EyeGestureParams {
   /** Both-eye closure that toggles the lock: at least min (longer than a blink), at most max (not resting the eyes). */
   readonly longCloseMinMs: number;
   readonly longCloseMaxMs: number;
+  /**
+   * Owner 2026-12-01 (after use): both eyes closed this long toggles the lock WHILE STILL CLOSED (the user cannot see a
+   * bar with closed eyes, so the shell also plays a short tone). Replaces the fire-on-reopen 600–1500 ms window, which
+   * silently did nothing when the eyes stayed closed longer.
+   */
+  readonly longCloseHoldMs: number;
+  /** During a one-eye hold the other eye counts as open below this (owner: the other eye often squints a little). */
+  readonly otherOpenBelow: number;
   /** After a gesture fires, ignore new gestures for this long. */
   readonly refractoryMs: number;
   /** Gestures are ignored when the head is turned or pitched further than this (blendshapes get unreliable). */
@@ -65,6 +73,8 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
   winkHoldMs: 500,
   longCloseMinMs: 600,
   longCloseMaxMs: 1500,
+  longCloseHoldMs: 800,
+  otherOpenBelow: 0.5,
   refractoryMs: 600,
   maxYawDeg: 25,
   maxPitchDeg: 25,
@@ -146,7 +156,7 @@ export function stepEyes(
     const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
     const closure: Closure = which === 'both'
       ? { which, startMs: t, bothMs: t, cleanWink: false }
-      : { which, startMs: t, cleanWink: margin, otherOpen: (which === 'left' ? eyes.right : eyes.left) < params.openBelow };
+      : { which, startMs: t, cleanWink: margin, otherOpen: (which === 'left' ? eyes.right : eyes.left) < params.otherOpenBelow };
     return { state: { ...state, closure }, gesture: null };
   }
 
@@ -163,7 +173,17 @@ export function stepEyes(
   const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
   const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
   if (stillClosed) {
-    const otherOpen = otherEye < params.openBelow;
+    const otherOpen = otherEye < params.otherOpenBelow;
+    // Both eyes held closed long enough: toggle the lock now, while still closed (once per closure).
+    if (which === 'both' && bothMs !== undefined && c.fired !== true) {
+      const from = bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
+      if (t - from >= params.longCloseHoldMs) {
+        return {
+          state: { ...state, closure: { which, startMs: c.startMs, bothMs, cleanWink: false, fired: true }, quietUntilMs: t + params.refractoryMs },
+          gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+        };
+      }
+    }
     const next: Closure = { which, startMs: c.startMs, bothMs, cleanWink, fired: c.fired, otherOpen };
     // One eye held long enough, the other clearly open: click now, while the eye is still closed. No refractory
     // check here: a hold already needs the eye to reopen first (review 7162930 #2).
@@ -181,17 +201,8 @@ export function stepEyes(
   const base: EyeGestureState = { closure: null, quietUntilMs: state.quietUntilMs, last: here };
   // A held click already fired (a short one-eye closure does nothing: no quick winks any more).
   if (c.fired === true || t < state.quietUntilMs) return { state: base, gesture: null };
-  // A long closure is timed from when BOTH eyes were closed (Codex v5 #9); a natural stagger of up to
-  // CLOSE_STAGGER_MS between the two eyes still counts from the first one. The latch is the first closing eye.
-  const from = bothMs === undefined ? undefined : bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
-  const bothDur = from === undefined ? 0 : t - from;
-  if (which === 'both' && bothDur >= params.longCloseMinMs && dur <= params.longCloseMaxMs) {
-    return {
-      state: { closure: null, quietUntilMs: t + params.refractoryMs, last: here },
-      gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
-    };
-  }
-  // A natural blink (too short) or resting the eyes (too long): nothing.
+  // A closure that ended before any hold fired (a natural blink, a short squint): nothing.
+  void dur;
   return { state: base, gesture: null };
 }
 
@@ -206,4 +217,16 @@ export function winkProgress(
   const t = state.last?.tMs;
   if (c === null || t === undefined || c.which === 'both' || !c.cleanWink || c.fired === true || c.otherOpen === false) return null;
   return { side: c.which, progress: Math.max(0, Math.min(1, (t - c.startMs) / params.winkHoldMs)) };
+}
+
+/**
+ * Progress of a both-eye hold toward the lock toggle (owner 2026-12-01), in [0, 1]; null when both eyes are not closed
+ * together or it already fired.
+ */
+export function lockProgress(state: EyeGestureState, params: EyeGestureParams = DEFAULT_EYE_PARAMS): number | null {
+  const c = state.closure;
+  const t = state.last?.tMs;
+  if (c === null || t === undefined || c.which !== 'both' || c.bothMs === undefined || c.fired === true) return null;
+  const from = c.bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : c.bothMs;
+  return Math.max(0, Math.min(1, (t - from) / params.longCloseHoldMs));
 }

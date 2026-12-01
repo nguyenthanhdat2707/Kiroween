@@ -95,7 +95,7 @@ export interface ScreenView {
   /** Dwell selection in progress (debate v5): where and how far, in [0, 1]. */
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
   /** One-eye hold bar beside the cursor (see OverlayView.hold). */
-  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }> | null;
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
   /** Shape under cursor while Tẩy hình is armed; highlighted on overlay. */
   readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
   /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
@@ -699,8 +699,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnTeach.disabled = cb.onOpenTeach === undefined;
     btnTeach.textContent = (v.taughtCount ?? 0) > 0 ? `Dạy giọng (${v.taughtCount}/9)` : 'Dạy giọng';
     const canEnableSpeaker = (v.hasSpeakerProfile ?? false) && (v.taughtCount ?? 0) >= SPEAKER_GATE_MIN_COMMANDS;
-    btnSpeakerOnly.setAttribute('aria-pressed', String(v.speakerOnly ?? false));
-    btnSpeakerOnly.disabled = cb.onToggleSpeakerOnly === undefined || (!v.speakerOnly && !canEnableSpeaker);
+    const effectiveSpeakerOnly = (v.speakerOnly ?? false) && canEnableSpeaker;
+    btnSpeakerOnly.setAttribute('aria-pressed', String(effectiveSpeakerOnly));
+    btnSpeakerOnly.disabled = cb.onToggleSpeakerOnly === undefined || !canEnableSpeaker;
     if (teach && v.teach) teach.update(v.teach);
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;

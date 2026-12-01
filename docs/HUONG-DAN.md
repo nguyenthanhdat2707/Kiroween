@@ -36,7 +36,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 
 | Muốn | Làm bằng mắt / đầu | Hoặc nói (tuỳ chọn) |
 |---|---|---|
-| **Trỏ** | Quay đầu, con trỏ đi theo (quay phải → sang phải; nếu bị ngược, bấm **Đảo chiều** trên thanh trạng thái hoặc chốt **Căn giữa**) | — |
+| **Trỏ** | Quay đầu, con trỏ đi theo (quay phải → sang phải; nếu bị ngược, bấm **Cài đặt ▾ → Đảo chiều** trên thanh trạng thái hoặc chốt **Căn giữa**) | — |
 | **Chốt** (= bấm chuột: chọn nút, đặt điểm, xong hình, hạ/nhấc bút) | **Nhắm giữ mắt PHẢI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây), rồi mở mắt trước lần chốt tiếp theo. *(Nếu kiểm tra mắt chỉ nhận mắt trái thì dùng mắt trái)* | “chốt” (xong hình/nét: “xong”) |
 | **Hủy / Hoàn tác** | **Nhắm giữ mắt TRÁI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây): bỏ nét đang vẽ dở, hoặc xoá hình vừa vẽ xong *(không có nếu chỉ dùng mắt trái)* | “hủy” / “hoàn tác” |
 | **Giữ con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1,5 giây** — nghe tiếng “tít” là đã giữ, mở mắt ra; làm lại để thả (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Giữ trỏ**) |
@@ -56,7 +56,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Nghỉ / Tiếp tục:** Tạm dừng mọi lệnh / vẽ tiếp.
   - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn; sau giai đoạn làm quen, dùng nút này để mở lại thẻ trợ giúp theo ngữ cảnh.
   - **Stop** (tách riêng ở góc phải): Tắt camera và micro — **chỉ bấm được bằng chuột**.
-- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, **Đảo chiều** (đảo chiều quay trái/phải của con trỏ), **Xem lại hướng dẫn** (người giúp bấm để bắt đầu lại phần làm quen), và **Tự chỉnh hình** ngay bên cạnh (bật/tắt bằng chuột hoặc bàn phím, mặc định bật và được nhớ trên trình duyệt).
+- **Thanh trạng thái** (ngay dưới hàng nút trên): Luôn hiển thị trạng thái micro, camera, khuôn mặt, hiệu chỉnh âm, nút **Tiếng Việt / English** và thông báo. Nút **Cài đặt ▾** gom các mục dành cho người giúp: **Xem lại hướng dẫn**, **Dạy giọng**, **Chỉ nghe giọng tôi**, **Đảo chiều**, **Tự chỉnh hình**, **Đổi mắt T/P**, **Recalibrate** và **Delete profile** (hai mục cuối chỉ hiện khi có hồ sơ phù hợp). Các nút bật/tắt vẫn hiện dấu ✓ khi đang bật; **Tự chỉnh hình** mặc định bật và được nhớ trên trình duyệt. Dùng chuột hoặc **Tab** rồi **Enter / Space** để mở và chọn; **↑ / ↓**, **Home / End** di chuyển trong danh sách, **Escape** đóng và trả tiêu điểm về **Cài đặt ▾**. Bấm ngoài hoặc Tab ra ngoài cũng đóng danh sách.
 - **Hàng nút dưới:** Chọn màu, độ dày và tẩy cho nét vẽ:
   - **8 màu:** Cam · Tím · Xanh lá · Đen · Đỏ · Xanh dương · Vàng · Hồng.
   - **4 độ dày:** Mảnh (3 px) · Vừa (8 px) · Đậm (16 px) · Rất đậm (32 px).
@@ -68,7 +68,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Khi mới dùng:** Thẻ nhỏ (tối đa khoảng 300 × 260 px) nhắc Chốt, Hủy, Giữ và bước hiện tại. Nếu bạn chỉ dùng được mắt trái hoặc dùng dừng con trỏ, lời nhắc đổi theo khả năng đã kiểm tra.
   - **Sau khi quen:** Khi đã chốt thành công **8 lần bằng mắt hoặc dừng con trỏ** và vẽ được **ít nhất một hình**, thẻ thu gọn còn khoảng 300 × 110 px: khuôn mặt, hai thanh đo mắt theo bên trái/phải của bạn, lệnh vừa nghe (hoặc “Bỏ qua: giọng khác”), ngôn ngữ và bước hiện tại. Tiến độ được lưu cục bộ trên trình duyệt; chốt bằng chuột/lệnh nói không tăng bộ đếm 8 lần.
   - **Mở trợ giúp:** Chốt **Hướng dẫn**, nói “bật hướng dẫn” hoặc bấm **H** để mở hàng trợ giúp hiện tại và lệnh nói mẫu tương ứng. Thẻ tự thu gọn sau **20 giây** không có thay đổi liên quan (nút đang trỏ, bước vẽ, trạng thái khuôn mặt, lệnh vừa nghe…). Dòng hướng dẫn lớn vẫn giữ lựa chọn bật/tắt riêng qua cùng nút/phím/lệnh; việc thẻ tự thu gọn không tắt dòng này.
-  - **Xem lại:** Nhờ người giúp bấm **Xem lại hướng dẫn** trên thanh trạng thái để đặt lại bộ đếm và mở phần làm quen.
+  - **Xem lại:** Nhờ người giúp mở **Cài đặt ▾ → Xem lại hướng dẫn** trên thanh trạng thái để đặt lại bộ đếm và mở phần làm quen.
 - **Thanh chạy cạnh con trỏ:** Hiện bên cạnh con trỏ khi bạn nhắm giữ một mắt; thanh đầy màu xanh kèm chữ “Chốt ✓” (mắt phải) hoặc “Hủy ✓” (mắt trái).
 
 ## 6. Vẽ từng loại
@@ -94,9 +94,9 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 
 **Giữ con trỏ trong vùng vẽ (A):** Khi chọn công cụ vẽ, con trỏ vẫn tự do cho tới lần đầu đi vào giấy. Từ đó, con trỏ dừng cách mép giấy 2 px, không trôi lên/xuống hàng nút. Chốt để kết thúc hình/nét rồi mới đi tới hàng nút. Muốn bỏ bản nháp: nhắm giữ mắt trái, nói “hủy”, hoặc nhờ người giúp bấm **Hủy** / **Di chuyển** bằng chuột. Không còn tự nhấc bút khi quay đầu vượt mép. Giữ trỏ và Nghỉ vẫn hoạt động như trước. Tẩy hình vẫn di chuyển tự do.
 
-**Tự chỉnh hình (B):** Khi bật, nét Bút chì đủ giống đường thẳng, tròn/elip, chữ nhật/vuông (kể cả nghiêng tối đa 15°) hoặc tam giác sẽ thành hình sạch khi nhấc bút; nét chưa rõ giữ nguyên. Hình kín cần kết thúc gần điểm đầu (trong 20% kích thước nét). Vuông/tròn được nhận khi hai chiều lệch dưới 12%. Máy báo **“Đã chỉnh thành <hình> — Hủy để giữ nét tay”**. Nhắm mắt trái, bấm **Hoàn tác**, nói “hủy” hoặc “hoàn tác” để lấy lại nét tay; hoàn tác lần nữa sẽ xoá nét. **Làm lại** có thể khôi phục hình đã chỉnh.
+**Tự chỉnh hình (B):** Bật/tắt trong **Cài đặt ▾ → Tự chỉnh hình**. Khi bật, nét Bút chì đủ giống đường thẳng, tròn/elip, chữ nhật/vuông (kể cả nghiêng tối đa 15°) hoặc tam giác sẽ thành hình sạch khi nhấc bút; nét chưa rõ và nét lượn sóng giữ nguyên. Hình kín cần kết thúc gần điểm đầu (trong 20% kích thước nét). Vuông/tròn được nhận khi hai chiều lệch dưới 12%. Máy báo **“Đã chỉnh thành <hình> — Hủy để giữ nét tay”**. Nhắm mắt trái, bấm **Hoàn tác**, nói “hủy” hoặc “hoàn tác” để lấy lại nét tay; bước xác nhận một nét trong lịch sử cũng lấy lại nét tay trước. Hoàn tác lần nữa bằng mắt trái, nút **Hoàn tác** hoặc lệnh “hoàn tác” sẽ xoá nét. Nói “hủy” lần nữa không xoá nét đã vẽ xong. **Làm lại** có thể khôi phục hình đã chỉnh.
 
-Trong lúc đặt hình hai điểm, đường thẳng gần hướng ngang/dọc/chéo 45° (trong 7°) tự thẳng lại; đầu mút bắt dính đầu mút/góc/tâm hình có sẵn trong 18 px. Chữ nhật gần vuông (lệch dưới 10%) tự thành vuông; tâm tròn/hình mẫu bắt dính tâm có sẵn trong 18 px. Nét xem trước hiển thị đúng kết quả sẽ chốt. Tắt **Tự chỉnh hình** để giữ hình học theo vị trí bạn đặt; việc giữ con trỏ trong giấy vẫn có hiệu lực. Nhận hình chỉ là hỗ trợ hình học, chưa được đo độ chính xác trên nét vẽ thực của chủ dự án.
+Trong lúc đặt hình hai điểm, đường thẳng gần hướng ngang/dọc/chéo 45° (trong 7°) tự thẳng lại; đầu mút bắt dính đầu mút/góc/tâm hình có sẵn trong 18 px. Bút chì và Đường cong chỉ cung cấp hai đầu mút để bắt dính, không có tâm vô hình giữa hai đầu. Chữ nhật gần vuông (lệch dưới 10%) tự thành vuông; tâm tròn/hình mẫu bắt dính tâm có sẵn trong 18 px. Nét xem trước hiển thị đúng kết quả sẽ chốt. Tắt **Tự chỉnh hình** để giữ hình học theo vị trí bạn đặt; việc giữ con trỏ trong giấy vẫn có hiệu lực. Nhận hình chỉ là hỗ trợ hình học, chưa được đo độ chính xác trên nét vẽ thực của chủ dự án.
 
 Nói rõ từng cụm từ, ngắt nhẹ giữa các lệnh (có thể thêm “vẽ”, “chọn”, “đổi sang” ở đầu hoặc “nhé”, “ạ” ở cuối). Lời nói chuyện bình thường sẽ được bỏ qua.
 
@@ -125,7 +125,7 @@ Trên thanh trạng thái có nút chuyển **Tiếng Việt / English**. Lựa 
 
 ### Dạy giọng (nhận 9 lệnh cốt lõi từ chính giọng của bạn)
 
-Nếu bộ nhận giọng nói mặc định hay nghe nhầm giọng của bạn ở một số từ ngắn, bấm nút **Dạy giọng** trên thanh trạng thái để mở bảng hướng dẫn:
+Nếu bộ nhận giọng nói mặc định hay nghe nhầm giọng của bạn ở một số từ ngắn, mở **Cài đặt ▾ → Dạy giọng** trên thanh trạng thái để mở bảng hướng dẫn:
 
 1. Bấm **Bắt đầu dạy (9 lệnh)** hoặc bấm **Dạy** ở từng lệnh cốt lõi (**chốt, xong, hủy, hoàn tác, làm lại, giữ, thả, tạm nghỉ, tiếp tục** — hoặc **click, done, cancel, undo, redo, hold, release, rest, resume** khi đang ở chế độ English).
 2. Nói rõ từ đó **3 lần** theo hướng dẫn. Máy chỉ trích xuất đặc trưng số học (MFCC) và lưu cục bộ trong trình duyệt — không ghi âm hay gửi âm thanh ra ngoài.
@@ -136,7 +136,7 @@ Nếu bộ nhận giọng nói mặc định hay nghe nhầm giọng của bạn
 
 Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ giọng nói đơn giản (trung bình và phương sai các hệ số MFCC c1..c12 trên các khung hữu thanh) cùng ngưỡng lấy từ độ phân tán các lần nói của chính bạn:
 
-- Bật/tắt bằng nút **Chỉ nghe giọng tôi** trên thanh trạng thái hoặc trong bảng **Dạy giọng** (cần dạy ít nhất 4 lệnh để hồ sơ đủ nguyên âm; mặc định tắt cho tới khi bạn tự bật).
+- Bật/tắt bằng **Cài đặt ▾ → Chỉ nghe giọng tôi** trên thanh trạng thái hoặc trong bảng **Dạy giọng** (cần dạy ít nhất 4 lệnh để hồ sơ đủ nguyên âm; mặc định tắt cho tới khi bạn tự bật).
 - Khi đang bật, mọi lệnh nói từ giọng có độ lệch vượt ngưỡng sẽ bị chặn và thẻ **Hướng dẫn** hiển thị **“Bỏ qua: giọng khác”**; lời nói quá nhỏ hoặc không rõ nguyên âm sẽ bị bỏ qua với thông báo **“Không đủ tiếng để nhận giọng — nói rõ hơn”**.
 - Bạn có thể chỉnh thanh **Ngưỡng nhận giọng** trong bảng **Dạy giọng** để siết chặt hoặc nới lỏng hơn tuỳ độ ồn xung quanh.
 - **Giới hạn trung thực:** Đây chỉ là bộ kiểm tra đơn giản theo màu âm giọng để giảm nhiễu từ người nói xung quanh, **không phải hệ thống sinh trắc học bảo mật**.
@@ -144,8 +144,8 @@ Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ gi
 ## 8. Mẹo và xử lý sự cố
 
 - **Không thấy mặt:** Ngồi thẳng trước camera, bật đèn chiếu từ phía trước, tránh để ánh sáng mạnh ở sau lưng.
-- **Mắt trái / phải bị ngược** (nhắm mắt trái mà app làm việc của mắt phải): bấm nút **Đổi mắt T/P** trên thanh trạng thái (người giúp bấm bằng chuột); app nhớ lựa chọn này.
-- **Con trỏ bị lệch hoặc ngược chiều trái/phải:** Nhìn thẳng vào giữa màn hình rồi chốt **Căn giữa** (hoặc nói “căn giữa”), giữ yên 1 giây rồi quay đầu sang PHẢI ~1,5 giây; hoặc bấm nút **Đảo chiều** trên thanh trạng thái.
+- **Mắt trái / phải bị ngược** (nhắm mắt trái mà app làm việc của mắt phải): mở **Cài đặt ▾ → Đổi mắt T/P** trên thanh trạng thái (người giúp dùng chuột hoặc bàn phím); app nhớ lựa chọn này.
+- **Con trỏ bị lệch hoặc ngược chiều trái/phải:** Nhìn thẳng vào giữa màn hình rồi chốt **Căn giữa** (hoặc nói “căn giữa”), giữ yên 1 giây rồi quay đầu sang PHẢI ~1,5 giây; hoặc mở **Cài đặt ▾ → Đảo chiều** trên thanh trạng thái.
 - **Thanh chạy không đầy khi nhắm mắt:** Mở hẳn con mắt kia và nhìn thẳng màn hình. Nếu kính bị chói đèn, đổi nhẹ góc đèn hoặc nói “kiểm tra mắt” để đo lại. Nếu vẫn khó, dùng chế độ **dừng con trỏ**.
 - **Ở mép màn hình lệnh mắt có thể không ăn:** Khi quay đầu ra sát mép màn hình, camera khó thấy rõ mắt. Hãy quay đầu vào giữa hơn, hoặc dùng nút **Giữ trỏ** / nói “giữ” để khoá con trỏ.
 - **Khó bấm hàng nút dưới:** Khi liếc mắt xuống hàng dưới, mí mắt tự nhiên sụp xuống dễ bị nhầm. Hãy mở to mắt hơn một chút hoặc hơi cúi nhẹ đầu thay vì chỉ liếc mắt.

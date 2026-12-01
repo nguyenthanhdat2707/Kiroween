@@ -537,8 +537,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     case 'cancel':
       if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking'
         && correctionUndoPending(mode)) {
-        const restoring = mode.draw.ink.operations[mode.draw.ink.operations.length - 1]?.rawStroke !== undefined;
-        return withFeedback(undoOne(mode, tMs), `${heard}: ${restoring ? 'đã giữ nét tay' : 'đã xóa nét tay'}`, 'ok');
+        return withFeedback(undoOne(mode, tMs), `${heard}: đã giữ nét tay`, 'ok');
       }
       // A short word that chatter can produce (agy v4 flows #7): by voice it only drops a draft, closes an overlay
       // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.

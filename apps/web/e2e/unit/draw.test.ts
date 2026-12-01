@@ -38,7 +38,11 @@ const widthArb = fc.constantFrom(...INK_WIDTHS_PX);
 const opArb: fc.Arbitrary<Operation> = fc.record({
   tool: toolArb, a: pointArb, b: pointArb, colour: colourArb, widthPx: widthArb,
 });
+// v6: shape assist (snapping to existing anchors, angle/square snap) is on by default and would move B or refuse a
+// commit; these properties are about the plain geometry (R9.x), so the generated states switch the assist off.
+// assist.test.ts covers the snapping itself.
 const stateArb: fc.Arbitrary<VoiceDrawState> = fc.record({
+  shapeAssist: fc.constant(false),
   operations: fc.array(opArb, { maxLength: 8 }),
   colour: colourArb,
   widthPx: widthArb,
@@ -50,7 +54,8 @@ const foreignWidthArb = fc.double({ min: -50, max: 50, noNaN: true }).filter((w)
 
 const preview = (tool: Tool, a: Point): Phase => ({ kind: 'Preview', tool, a });
 const armed = (tool: Tool): Phase => ({ kind: 'Armed', tool });
-const blank = (): VoiceDrawState => initialVoiceDrawState();
+/** A blank canvas with the shape assist off (see stateArb). */
+const blank = (): VoiceDrawState => ({ ...initialVoiceDrawState(), shapeAssist: false });
 /** A point at exactly `d` px from `a` along +x, so the distance is exact in floating point. */
 const at = (a: Point, d: number): Point => ({ x: a.x + d, y: a.y });
 
@@ -211,10 +216,14 @@ describe('Property 20: place, preview, commit', () => {
     fc.assert(
       fc.property(toolArb, pointArb, pointArb, (tool, a, c) => {
         const ph = preview(tool, a);
-        const first = previewGeometry(ph, c);
+        // v6: the preview is the snapped result; with the assist off it is the raw cursor.
+        const first = previewGeometry({ ink: blank(), phase: ph }, c);
         expect(first).toEqual({ tool, a, b: c });
-        expect(previewGeometry(ph, c)).toEqual(first); // same inputs, same output
-        expect(previewGeometry({ ink: blank(), phase: ph }, c)).toEqual(first); // DrawState and Phase agree
+        expect(previewGeometry({ ink: blank(), phase: ph }, c)).toEqual(first); // same inputs, same output
+        // A bare Phase carries no ink, so it previews with the default (assist on, no operations): it must equal the
+        // DrawState of a fresh ink. (IMPLEMENTATION? previewGeometry(Phase) cannot know the assist is off; callers
+        // that need the toggle must pass the DrawState. Not a bug while the session always passes DrawState.)
+        expect(previewGeometry(ph, c)).toEqual(previewGeometry({ ink: initialVoiceDrawState(), phase: ph }, c));
         expect(ph).toEqual(preview(tool, a)); // the Phase is not mutated
       }),
       RUNS,

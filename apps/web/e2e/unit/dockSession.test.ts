@@ -48,6 +48,10 @@ function live(): Rig {
   const r = rig();
   act(r, { kind: 'start' });
   r.s.dispatch({ type: 'media-result', tMs: r.now(), tag: mediaTag(r), result: { ok: true, value: 'started' } });
+  // v6 shape assist (DECISION-assist.md B) is on by default and would turn these straight test strokes into Lines.
+  // This file tests raw freehand and plain two-point behaviour, so the assist is off here; assist.test.ts and
+  // confine.test.ts cover it switched on.
+  act(r, { kind: 'set-shape-assist', enabled: false });
   return r;
 }
 

@@ -237,7 +237,7 @@ stroke-linecap:round;stroke-linejoin:round;background:var(--vj-focus-soft);margi
 #gb-guide .gs{font-size:13px;color:var(--vj-text-muted);line-height:1.4}
 #gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r);box-shadow:0 2px 10px rgb(24 24 28/.06)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
-#gb-band{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:hidden;white-space:nowrap}
+#gb-band{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:visible;white-space:nowrap;z-index:26}
 .gb-chips{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0;align-items:center}
 .gb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
 background:var(--vj-bg);font-size:12.5px;font-weight:500;line-height:1;color:var(--vj-text)}
@@ -248,7 +248,7 @@ background:var(--vj-bg);font-size:12.5px;font-weight:500;line-height:1;color:var
 .gb-chip.bad::before{background:var(--vj-state-error);border-radius:2px;transform:rotate(45deg)}
 .gb-sep{width:1px;height:20px;background:var(--vj-edge);flex:none}
 .gb-spacer{flex:1;min-width:6px}
-.gb-notice-med{font-size:11.5px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1}
+.gb-notice-med{font-size:11.5px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 2 28ch}
 #gb-band button{height:28px;min-height:28px;padding:0 10px;font-size:12.5px;font-weight:500;border-radius:var(--r-xs);
 background:var(--vj-bg);border:1px solid var(--vj-border);flex-shrink:0}
 #gb-band button:hover:not(:disabled):not([aria-pressed="true"]){background:var(--vj-hover)}
@@ -258,12 +258,17 @@ background:var(--vj-bg);border:1px solid var(--vj-border);flex-shrink:0}
 #gb-band .gb-lang button{border:0;border-radius:0;height:26px;min-height:26px;padding:0 9px;background:transparent}
 #gb-band .gb-lang button+button{border-left:1px solid var(--vj-edge)}
 #gb-band .gb-lang button[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);font-weight:700}
-.gb-msg{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:38ch;min-width:0;flex-shrink:1;
+.gb-msg{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:18ch;flex:1 1 30ch;
 padding:2px 8px;border-radius:var(--r-xs)}
 .gb-msg.ok{color:var(--vj-state-open);background:var(--vj-state-open-soft)}
 .gb-msg.warn{color:var(--vj-state-warn);background:var(--vj-state-warn-soft)}
 .gb-msg.bad{color:var(--vj-state-error);background:var(--vj-state-error-soft)}
 .gb-msg.info{color:var(--vj-text-muted)}
+.gb-settings{position:relative;flex:none}
+#gb-settings-list{position:absolute;right:0;top:calc(100% + 8px);width:244px;max-width:calc(100vw - 32px);
+max-height:min(400px,calc(100vh - 160px));overflow:auto;display:grid;gap:5px;padding:8px;margin:0;list-style:none;
+background:var(--vj-surface);border:1px solid var(--vj-edge);border-radius:var(--r-sm);box-shadow:var(--vj-shadow)}
+#gb-settings-list button{width:100%;height:auto;min-height:32px;justify-content:flex-start;white-space:normal;text-align:left}
 #gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:20px 24px;display:grid;gap:12px;overflow:auto}
 #gb-card h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;line-height:1.2}
 .gb-banner{padding:10px 14px;border:1px solid #E7C88B;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:var(--r-sm);
@@ -428,6 +433,63 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnDelete = el('button', { text: 'Delete profile' });
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
   btnDelete.addEventListener('click', () => cb.onDeleteProfile());
+  // Helper-only disclosure: native buttons retain their callbacks, availability and pressed states.
+  const settings = el('div', { className: 'gb-settings' });
+  const btnSettings = el('button', { text: 'Cài đặt ▾' });
+  const settingsList = el('ul', { id: 'gb-settings-list' });
+  settingsList.setAttribute('aria-label', 'Cài đặt');
+  settingsList.hidden = true;
+  btnSettings.setAttribute('aria-controls', settingsList.id);
+  btnSettings.setAttribute('aria-expanded', 'false');
+  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete];
+  for (const button of settingsButtons) {
+    const item = el('li');
+    item.append(button);
+    settingsList.append(item);
+  }
+  const closeSettings = (restoreFocus = false): void => {
+    settingsList.hidden = true;
+    btnSettings.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) btnSettings.focus();
+  };
+  const openSettings = (): void => {
+    settingsList.hidden = false;
+    btnSettings.setAttribute('aria-expanded', 'true');
+  };
+  const availableSettings = (): HTMLButtonElement[] => settingsButtons.filter((b) => !b.disabled && !b.hidden);
+  btnSettings.addEventListener('click', () => {
+    if (settingsList.hidden) openSettings();
+    else closeSettings();
+  });
+  settings.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !settingsList.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSettings(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (!settingsList.hidden && (e.key === 'Home' || e.key === 'End'))) {
+      e.preventDefault();
+      e.stopPropagation();
+      openSettings();
+      const buttons = availableSettings();
+      const index = buttons.findIndex((b) => b === doc.activeElement);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
+        : index < 0 ? (e.key === 'ArrowUp' ? buttons.length - 1 : 0)
+          : (index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next]?.focus();
+    }
+  });
+  // Close before an action opens another panel, so its own focus handling takes precedence.
+  settingsList.addEventListener('click', (e) => {
+    if ([btnResetGuide, btnTeach, btnRecal, btnDelete].some((b) => b === e.target)) closeSettings(true);
+  }, true);
+  const onSettingsOutside = (e: PointerEvent): void => {
+    if (!settings.contains(e.target as Node | null)) closeSettings();
+  };
+  settings.addEventListener('focusout', (e) => {
+    if (!settings.contains(e.relatedTarget as Node | null)) closeSettings();
+  });
+  doc.addEventListener('pointerdown', onSettingsOutside);
+  settings.append(btnSettings, settingsList);
   const sepMsg = sep();
   sepMsg.hidden = true;
   const msg = el('span', { className: 'gb-msg info' });
@@ -435,7 +497,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   msg.hidden = true;
   const spacer = el('span', { className: 'gb-spacer' });
   const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
-  band.append(chips, sep(), langGroup, btnResetGuide, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
+  band.append(chips, sep(), langGroup, sepMsg, msg, spacer, medical, settings);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -591,6 +653,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const shapesOpen = mode.overlay.kind === 'Shapes';
     shapesBg.hidden = !shapesOpen;
     band.inert = shapesOpen;
+    if (shapesOpen || (v.teach?.open ?? false)) closeSettings();
 
     // Targets.
     const live = new Set<TargetId>();
@@ -700,6 +763,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const note = v.notice;
     const noteText = note?.text ?? '';
     msg.textContent = noteText;
+    msg.title = noteText;
     msg.className = `gb-msg ${note?.tone ?? 'info'}`;
     msg.hidden = noteText === '';
     sepMsg.hidden = noteText === '';
@@ -921,6 +985,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     destroy() {
       if (guideSwapRaf !== 0) win?.cancelAnimationFrame(guideSwapRaf);
       doc.removeEventListener('keydown', onKey);
+      doc.removeEventListener('pointerdown', onSettingsOutside);
       listen.destroy();
       words.destroy();
       teach?.destroy();

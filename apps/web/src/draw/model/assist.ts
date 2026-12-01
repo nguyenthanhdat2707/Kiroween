@@ -5,7 +5,7 @@ import { stampBounds, stampOf } from './stamps.ts';
 
 export const ASSIST = Object.freeze({
   anchorPx: 18, angleDeg: 7, squareSnap: .10, equalAxes: .12, closure: .20,
-  minSizePx: 16, lineError: .025, closedError: .035, maxError: .09,
+  minSizePx: 16, lineError: .012, closedError: .035, maxError: .09,
   rectangleRotationDeg: 15, samples: 96,
 });
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -48,7 +48,7 @@ export function operationAnchors(op: DrawOperation, centresOnly = false): readon
   if (centresOnly) return op.tool === 'Rect' ? [centre] : [];
   return op.tool === 'Rect'
     ? [op.a, op.b, { x: op.a.x, y: op.b.y }, { x: op.b.x, y: op.a.y }, centre]
-    : [op.a, op.b, centre];
+    : op.tool === 'Line' ? [op.a, op.b, centre] : [op.a, op.b];
 }
 
 /** Same input/output geometry is used by placement and the live preview. */
@@ -163,6 +163,18 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
   if (!closed) {
     const error = fitError(pts.map((p) => segmentDistance(p, first, last)), size);
     if (error > ASSIST.lineError || length > dist(first, last) * 1.12) return null;
+    // A repeated wave is intentional freehand, even when its average error looks nearly straight.
+    // Ignore sub-pixel jitter around the chord so a noisy straight stroke can still qualify.
+    const dx = last.x - first.x; const dy = last.y - first.y;
+    const chord = dist(first, last);
+    let side = 0; let crossings = 0;
+    for (const p of pts) {
+      const deviation = (dx * (p.y - first.y) - dy * (p.x - first.x)) / chord;
+      if (Math.abs(deviation) <= .5) continue;
+      const nextSide = Math.sign(deviation);
+      if (side !== 0 && side !== nextSide && ++crossings >= 2) return null;
+      side = nextSide;
+    }
     return { tool: 'Line', a: first, b: last, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw, assistName: 'đường thẳng' };
   }
   if (Math.min(width, height) < 8) return null;

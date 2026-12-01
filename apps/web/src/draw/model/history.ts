@@ -175,7 +175,7 @@ export function confirmPanel(h: HistoryState, p: HistoryPanel): PanelConfirm {
   if (p.revision !== h.revision) {
     return { kind: 'stale', panel: { n: clampInt(p.n, 1, Math.max(1, h.entries.length)), revision: h.revision } };
   }
-  const state = undoBatch(h, p.n, p.revision);
+  const state = p.n === 1 ? undoOne(h) : undoBatch(h, p.n, p.revision);
   return state === h ? { kind: 'nothing' } : { kind: 'undone', state };
 }
 

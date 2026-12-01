@@ -80,6 +80,13 @@ export function fastEligible(text: string): boolean {
 }
 /** A partial word is first reported roughly this long after the word starts (estimate, tune with T-asr). */
 export const PARTIAL_LAG_MS = 250;
+/**
+ * Debate v4 (owner test: saying "chốt" shifted the shape): the latch is taken at the moment SOUND starts (block
+ * energy above the noise floor after ≥ ONSET_QUIET_MS of quiet) minus SPEECH_LATCH_LEAD_MS, so the head movement that
+ * comes with speaking is excluded. PARTIAL_LAG_MS is only a fallback when no onset was seen.
+ */
+export const SPEECH_LATCH_LEAD_MS = 200;
+export const ONSET_QUIET_MS = 150;
 const QUIET_ABOVE_FLOOR_DB = 8;
 
 function blockDb(pcm: Float32Array): number {
@@ -97,7 +104,7 @@ export function gateWords(r: AsrResult, minConf: number): string {
 export function createSpokenController(o: SpokenOptions): SpokenController {
   const minConf = o.minWordConf ?? DEFAULT_MIN_CONF;
   const historyMs = o.historyMs ?? DEFAULT_HISTORY_MS;
-  const lead = CONSTANTS.fusion.LATCH_LEAD_MS;
+  const lead = Math.max(CONSTANTS.fusion.LATCH_LEAD_MS, SPEECH_LATCH_LEAD_MS);
   let enabled = false;
   let streamStartMs: number | null = null; // mono time of the first sample fed since enabling
   let fedSamples = 0;
@@ -105,6 +112,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   // Fast path state: a one-word command seen in the partial result, waiting for quiet.
   let fast: { text: string; quietNeededMs: number } | null = null;
   let utteranceSeenMs: number | null = null; // stream time of the first non-empty partial of this utterance
+  let soundOnsetMs: number | null = null; // stream time the latest sound started (energy onset)
+  let utteranceOnsetMs: number | null = null; // onset of the utterance being recognised
   let firedText: string | null = null;
   // Noise floor starts low (not at the first block's level, which may already be speech) and follows a quieter
   // room at once but a louder one only slowly (time constant ~5 s at 100 blocks/s).
@@ -122,15 +131,18 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     if (!enabled || streamStartMs === null) return;
     const text = gateWords(r, minConf).trim();
     const already = firedText;
+    const energyOnset = utteranceOnsetMs;
     fast = null;
     firedText = null;
     utteranceSeenMs = null;
+    utteranceOnsetMs = null;
     o.marker?.(null);
     if (text === '' || text === '[unk]') return;
     if (already !== null && text === already) return; // the fast path already acted on this word
     const first = r.words[0];
-    const onsetMs = streamStartMs + (first ? first.start * 1000 : (fedSamples / o.sampleRate) * 1000);
-    emitAt(r.text, text, onsetMs);
+    const wordOnset = streamStartMs + (first ? first.start * 1000 : (fedSamples / o.sampleRate) * 1000);
+    // The earlier of the energy onset and the first word's start: speech begins before the decoder's word boundary.
+    emitAt(r.text, text, energyOnset !== null ? Math.min(energyOnset, wordOnset) : wordOnset);
   });
   o.engine.onPartial?.((t) => {
     if (!enabled) return;
@@ -139,7 +151,9 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     if (text === '') return;
     if (utteranceSeenMs === null) {
       utteranceSeenMs = streamNow();
-      o.marker?.(positionAt(history, utteranceSeenMs - PARTIAL_LAG_MS - lead));
+      utteranceOnsetMs = soundOnsetMs !== null && soundOnsetMs <= utteranceSeenMs
+        ? soundOnsetMs : utteranceSeenMs - PARTIAL_LAG_MS;
+      o.marker?.(positionAt(history, utteranceOnsetMs - lead));
     }
     if (firedText !== null) return;
     if (fastEligible(text)) {
@@ -158,10 +172,14 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       o.engine.feed(b.pcm, o.sampleRate);
       const db = blockDb(b.pcm);
       floorDb = db < floorDb ? db : floorDb + 0.002 * (db - floorDb);
-      quietMs = db < floorDb + QUIET_ABOVE_FLOOR_DB ? quietMs + (b.pcm.length / o.sampleRate) * 1000 : 0;
+      const blockMs = (b.pcm.length / o.sampleRate) * 1000;
+      const quiet = db < floorDb + QUIET_ABOVE_FLOOR_DB;
+      // Energy onset: the first loud block after enough quiet marks where this utterance's sound began.
+      if (!quiet && quietMs >= ONSET_QUIET_MS) soundOnsetMs = streamNow() - blockMs;
+      quietMs = quiet ? quietMs + blockMs : 0;
       if (fast !== null && firedText === null && quietMs >= fast.quietNeededMs) {
         firedText = fast.text;
-        emitAt(fast.text, fast.text, (utteranceSeenMs ?? streamNow()) - PARTIAL_LAG_MS);
+        emitAt(fast.text, fast.text, utteranceOnsetMs ?? (utteranceSeenMs ?? streamNow()) - PARTIAL_LAG_MS);
         fast = null;
         o.marker?.(null);
       }
@@ -179,6 +197,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       fast = null;
       firedText = null;
       utteranceSeenMs = null;
+      utteranceOnsetMs = null;
+      soundOnsetMs = null;
       quietMs = 0;
       floorDb = FLOOR_START_DB;
       if (on) o.engine.reset();

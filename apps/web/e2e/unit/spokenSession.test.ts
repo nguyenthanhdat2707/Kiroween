@@ -246,3 +246,53 @@ describe('spoken session: size boundary (R22.6)', () => {
     expect(feedbackOf(r).map((e) => e.tone)).toEqual(['bad']);
   });
 });
+
+// ---- v3: Square tool and "xong" confirm (PR #13) ----------------------------------------------------
+
+describe('spoken session: square two-point tool and confirm (v3)', () => {
+  // Validates: v3 decided behaviour: "hình vuông" without size arms Square with A at the latched point;
+  // "chốt" then commits one Square with a = first point and b = second point, both in canvas coords.
+  it('"hình vuông" then "chốt" commits one Square op: a = first latched point, b = second (canvas coords)', () => {
+    const r = live();
+    say(r, 'hình vuông', inCanvas(r, 200, 150));
+    expect(r.s.state().draw.phase).toMatchObject({ kind: 'Preview', tool: 'Square', a: { x: 200, y: 150 } });
+    expect(opsOf(r)).toHaveLength(0);
+
+    say(r, 'chốt', inCanvas(r, 260, 230));
+    const ops = opsOf(r);
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.tool).toBe('Square');
+    expect(ops[0]!.a.x).toBeCloseTo(200, 6);
+    expect(ops[0]!.a.y).toBeCloseTo(150, 6);
+    expect(ops[0]!.b.x).toBeCloseTo(260, 6);
+    expect(ops[0]!.b.y).toBeCloseTo(230, 6);
+    expect(r.s.state().draw.phase.kind).toBe('Move');
+  });
+
+  // Validates: v3 decided behaviour: "xong" finishes a pending two-point shape exactly like "chốt".
+  it('"hình vuông" then "xong" commits one Square op with the same a and b as "chốt"', () => {
+    const r = live();
+    say(r, 'hình vuông', inCanvas(r, 200, 150));
+    say(r, 'xong', inCanvas(r, 260, 230));
+    const ops = opsOf(r);
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.tool).toBe('Square');
+    expect(ops[0]!.a.x).toBeCloseTo(200, 6);
+    expect(ops[0]!.a.y).toBeCloseTo(150, 6);
+    expect(ops[0]!.b.x).toBeCloseTo(260, 6);
+    expect(ops[0]!.b.y).toBeCloseTo(230, 6);
+    expect(r.s.state().draw.phase.kind).toBe('Move');
+  });
+
+  // Validates: v3 decided behaviour: "xong" outside Preview does nothing (no mode change, no effects).
+  it('"xong" in Move leaves mode unchanged with no effects', () => {
+    const r = live();
+    const before = r.s.state();
+    expect(before.draw.phase.kind).toBe('Move');
+    r.fx.length = 0;
+    say(r, 'xong', inCanvas(r, 200, 150));
+    expect(r.s.state()).toEqual(before);
+    expect(opsOf(r)).toHaveLength(0);
+    expect(r.fx).toHaveLength(0);
+  });
+});

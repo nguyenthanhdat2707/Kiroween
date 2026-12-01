@@ -2,7 +2,7 @@
 // R14.5–R14.7, R17.1). Pure orchestration: audio blocks → framer → noise floor / voice gate → classify →
 // burst tracker → fuseCandidate; face frames → stepHeadPointer → PointerSample (layout projection) → rings.
 // Exactly one Decision per candidate; with no Profile there is no burst tracker and therefore no candidate.
-import type { CandidateId, MonoMs, Pose, Rejection } from '@vj/contracts';
+import type { CandidateId, MonoMs, Point, Pose, Rejection } from '@vj/contracts';
 import {
   CONSTANTS, classify, createBurstTracker, createStreamingFramer, stepNoiseFloor, stepVoiceGate,
   type BurstFrame, type BurstTracker, type CommandCandidate, type RawFrame, type StreamingFramer, type TuningValues,
@@ -73,6 +73,48 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let silenceBeforeOnsetMs = 0;
 
   let headState: HeadPointerState = INITIAL_HEAD_STATE;
+  // Cursor lock (debate v4). `offset` (stage px) is added to the head aim after a reanchor so the cursor continues
+  // from where it was locked instead of jumping back under the head; Recentre clears it.
+  type Lock =
+    | Readonly<{ kind: 'tracking' }>
+    | Readonly<{ kind: 'held'; position: Point }>
+    | Readonly<{ kind: 'reanchor'; position: Point; sinceMs: number | null; stillSinceMs: number | null }>;
+  let lock: Lock = { kind: 'tracking' };
+  let offset: Point = { x: 0, y: 0 };
+  const REANCHOR_STILL_MS = H.REANCHOR_STABLE_MS;
+  const REANCHOR_TIMEOUT_MS = H.REANCHOR_TIMEOUT_MS;
+  /** Applies the lock to one head step: the aim the rest of the pipeline sees. */
+  const lockAim = (aim: Point | null, settled: boolean, tMs: number): Point | null => {
+    if (lock.kind === 'held') return lock.position;
+    if (lock.kind === 'reanchor') {
+      const since = lock.sinceMs ?? tMs;
+      if (aim !== null && settled) {
+        const still = lock.stillSinceMs ?? tMs;
+        if (tMs - still >= REANCHOR_STILL_MS) {
+          offset = { x: lock.position.x - aim.x, y: lock.position.y - aim.y };
+          const at = lock.position;
+          lock = { kind: 'tracking' };
+          sinks.lock?.('reanchored', at, mono(tMs));
+          return at;
+        }
+        lock = { ...lock, sinceMs: since, stillSinceMs: still };
+      } else {
+        lock = { ...lock, sinceMs: since, stillSinceMs: null };
+      }
+      if (tMs - since >= REANCHOR_TIMEOUT_MS) {
+        const at = lock.position;
+        lock = { kind: 'held', position: at };
+        sinks.lock?.('reanchor-timeout', at, mono(tMs));
+      }
+      return lock.position;
+    }
+    if (aim === null) return null;
+    const { width, height } = layout.bounds;
+    return {
+      x: Math.max(0, Math.min(width, aim.x + offset.x)),
+      y: Math.max(0, Math.min(height, aim.y + offset.y)),
+    };
+  };
   let lastFaceMs: number | null = null;
   let streamMs: number | null = null;
 
@@ -295,9 +337,10 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
         const step = stepHeadPointer(headState, s, neutral, layout.bounds, headParams(tuning));
         headState = step.state;
         faceState = step.faceState;
-        const projected = step.aim === null ? null : project(step.aim, layout);
+        const aim = lockAim(step.aim, step.settled === true, s.tMs);
+        const projected = aim === null ? null : project(aim, layout);
         pointer = {
-          context, layoutRevision: layout.revision, tMs: s.tMs, raw: step.raw, aim: step.aim,
+          context, layoutRevision: layout.revision, tMs: s.tMs, raw: step.raw, aim,
           position: projected?.position ?? null, targetId: projected?.targetId ?? null, eligible: step.eligible,
         };
       }
@@ -325,6 +368,13 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     setNeutral(pose: Pose) {
       neutral = pose;
       headState = INITIAL_HEAD_STATE;
+      offset = { x: 0, y: 0 }; // Recentre: the head maps absolutely again
+    },
+
+    setLock(next) {
+      if (next.kind === 'tracking') { lock = { kind: 'tracking' }; return; }
+      if (next.kind === 'held') { lock = { kind: 'held', position: { ...next.position } }; return; }
+      if (lock.kind !== 'reanchor') lock = { kind: 'reanchor', position: { ...next.position }, sinceMs: null, stillSinceMs: null };
     },
 
     setContext(nextContext: number, cutoff: MonoMs, nextLayout: LayoutSnapshot) {

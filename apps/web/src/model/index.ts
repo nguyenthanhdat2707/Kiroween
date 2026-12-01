@@ -43,16 +43,20 @@ export interface Profile extends AudioProfile {
 }
 
 /** Rect (a and b are opposite corners) is created only by spoken sized commands (interaction v3). */
-export type DrawTool = 'Line' | 'Circle' | 'Rect';
+/** Square: A is the centre, B any point; half side = max(|dx|, |dy|) (spoken "hình vuông" without size). */
+/** Free: a freehand stroke (spoken "vẽ tự do"); its path is `points`, A/B are the first/last points. */
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free';
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>
-  | Readonly<{ kind: 'Preview'; tool: DrawTool; a: Point }>;
+  | Readonly<{ kind: 'Preview'; tool: DrawTool; a: Point; points?: readonly Point[] }>;
 
 export type DrawOperation = Readonly<{
   tool: DrawTool;
   a: Point;
   b: Point;
+  /** Freehand path (canvas-local), only for tool Free. */
+  points?: readonly Point[];
   colour: string;
   widthPx: number;
 }>;
@@ -127,6 +131,10 @@ export type SpokenCommand = Readonly<{
 export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'command'; value: CommandEvent }>
   | Readonly<{ type: 'spoken'; value: SpokenCommand }>
+  /** Head pointer position while a freehand stroke is drawn (stage coordinates). */
+  | Readonly<{ type: 'stroke-point'; point: Point }>
+  /** The pipeline finished (or abandoned) a reanchor after "thả" (debate v4 cursor lock). */
+  | Readonly<{ type: 'lock-event'; event: 'reanchored' | 'reanchor-timeout'; position: Point }>
   | Readonly<{ type: 'native-action'; action: UiAction }>
   | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>
   | Readonly<{ type: 'layout-changed'; layout: LayoutSnapshot }>

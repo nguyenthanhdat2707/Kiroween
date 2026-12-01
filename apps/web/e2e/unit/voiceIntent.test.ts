@@ -66,6 +66,15 @@ describe('voiceIntent: owner examples (§2.4)', () => {
   it('"hoàn tác" parses to undo', () => {
     expect(parseVoiceCommand('hoàn tác')).toMatchObject({ ok: true, intent: { kind: 'undo' } });
   });
+
+  // v3 decided behaviour (PR #13): "xong" finishes a pending two-point shape, same as "chốt".
+  it('"xong" parses to confirm', () => {
+    expect(parseVoiceCommand('xong')).toMatchObject({ ok: true, intent: { kind: 'confirm' } });
+  });
+
+  it('"xong" is in the closed VOICE_VOCABULARY', () => {
+    expect(VOICE_VOCABULARY).toContain('xong');
+  });
 });
 
 describe('voiceIntent: synonyms and digits (§2.4, §2.5)', () => {

@@ -19,6 +19,8 @@ export interface WordsCardView {
   readonly centreProgress: number | null;
   /** Why commands are blocked right now, if they are (face lost, paused, rest). */
   readonly blocked: string | null;
+  /** What the user must do next to finish the current action (e.g. point B pending), shown prominently. */
+  readonly pending: string | null;
   /** Partial text being heard now. */
   readonly listening: string | null;
   readonly last: WordsHeard | null;
@@ -49,6 +51,7 @@ export const WORDS_CSS = `
 .gb-wbox b{display:block;font-size:20px;line-height:1.2}
 .gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted)}
 .gb-wblock{font-weight:700;color:var(--vj-state-warn)}
+.gb-wnext{font-weight:700;font-size:15px;color:var(--vj-focus);border:2px solid var(--vj-focus);border-radius:var(--r-sm);padding:6px 8px}
 #gb-words ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:12px}
 #gb-words ul li.ok::before{content:"✓ ";color:var(--vj-state-open);font-weight:700}
 #gb-words ul li.bad::before{content:"✗ ";color:var(--vj-state-error);font-weight:700}
@@ -87,6 +90,10 @@ export function describeIntent(i: VoiceIntent): string {
     case 'redo': return 'làm lại';
     case 'cancel': return 'hủy';
     case 'place': return 'chốt điểm';
+    case 'confirm': return 'xong — chốt hình';
+    case 'width-thick': return 'nét to';
+    case 'width-thin': return 'nét nhỏ';
+    case 'freehand': return 'vẽ tự do (hạ bút)';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
     default: return i.kind;
@@ -128,6 +135,8 @@ export function mountWordsCard(doc: Document): WordsCard {
   const steps = mk('ol');
   const stepEls = STEPS.map(([, text]) => { const li = mk('li', '', text); steps.append(li); return li; });
   const blocked = mk('div', 'gb-wblock');
+  const next = mk('div', 'gb-wnext');
+  next.setAttribute('aria-live', 'assertive');
   const box = mk('div', 'gb-wbox');
   box.setAttribute('aria-live', 'polite');
   const main = mk('b');
@@ -141,16 +150,18 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('summary', '', 'Lệnh mẫu'),
     mk('p', '', 'Hình có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, '
       + '“hình chữ nhật rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
-    mk('p', '', 'Không nói kích thước: “hình tròn” → quay đầu tới điểm thứ hai → “chốt”.'),
+    mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
+    mk('p', '', 'Mắt: nháy MỘT mắt = chốt (điểm, nhấc bút, bấm nút đang trỏ) · nhắm HAI mắt 3 lần liền = khoá / mở con trỏ.'),
+    mk('p', '', 'Cọ: “vẽ tự do” → quay đầu để vẽ → nháy mắt hoặc “xong”. Độ dày: “nét to”, “nét nhỏ”.'),
     mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”.'),
   );
-  el.append(title, steps, blocked, box, histTitle, hist, help);
+  el.append(title, steps, blocked, next, box, histTitle, hist, help);
 
   let lastKey = '';
   return {
     el,
     update(v) {
-      const key = JSON.stringify([[...v.done], v.centreProgress, v.blocked, v.listening, v.last, v.history]);
+      const key = JSON.stringify([[...v.done], v.centreProgress, v.blocked, v.pending, v.listening, v.last, v.history]);
       if (key === lastKey) return;
       lastKey = key;
       const firstOpen = STEPS.findIndex(([s]) => !v.done.has(s));
@@ -162,6 +173,8 @@ export function mountWordsCard(doc: Document): WordsCard {
       });
       blocked.hidden = v.blocked === null;
       blocked.textContent = v.blocked ?? '';
+      next.hidden = v.pending === null;
+      next.textContent = v.pending ?? '';
       if (v.listening) {
         box.className = 'gb-wbox live';
         main.textContent = `“${v.listening}…”`;

@@ -1,0 +1,75 @@
+// Test task v3-T5 [test]: words-card pure functions (apps/web/src/ui/wordsCard.ts).
+// Validates: v3 decided behaviour (PR #13): describeIntent for every shape with and without sizes, colour, undo and
+// confirm ("xong — chốt hình"); outcomeOf maps parse results to the card's cls and text. No DOM is used.
+// Implementation is not edited here. Cases that fail because the implementation looks wrong carry `// IMPLEMENTATION?`.
+
+import { describe, expect, it } from 'vitest';
+import { describeIntent, outcomeOf } from '../../src/ui/wordsCard.ts';
+import type { WordsHeard } from '../../src/ui/wordsCard.ts';
+import { parseVoiceCommand } from '../../src/model/voiceIntent.ts';
+
+const cm = (value: number) => ({ value, unit: 'cm' as const });
+
+const heard = (text: string, extra: Partial<WordsHeard> = {}): WordsHeard => ({
+  text, parse: parseVoiceCommand(text), ...extra,
+});
+
+describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
+  it('square with a side says the side; without one it asks for the second point', () => {
+    expect(describeIntent({ kind: 'shape', shape: 'square', side: cm(4) })).toBe('hình vuông cạnh 4 cm');
+    expect(describeIntent({ kind: 'shape', shape: 'square' })).toBe('hình vuông (chọn điểm thứ hai)');
+  });
+
+  it('circle with a radius says the radius; without one it asks for the second point', () => {
+    expect(describeIntent({ kind: 'shape', shape: 'circle', radius: cm(2) })).toBe('hình tròn bán kính 2 cm');
+    expect(describeIntent({ kind: 'shape', shape: 'circle' })).toBe('hình tròn (chọn điểm thứ hai)');
+  });
+
+  it('rect with width and height says both; without them it asks for the second point', () => {
+    expect(describeIntent({ kind: 'shape', shape: 'rect', width: cm(4), height: cm(2) }))
+      .toBe('hình chữ nhật 4 cm × 2 cm');
+    expect(describeIntent({ kind: 'shape', shape: 'rect' })).toBe('hình chữ nhật (chọn điểm thứ hai)');
+  });
+
+  it('line with a length says the length; without one it asks for the second point', () => {
+    expect(describeIntent({ kind: 'shape', shape: 'line', length: cm(5) })).toBe('đường thẳng 5 cm');
+    expect(describeIntent({ kind: 'shape', shape: 'line' })).toBe('đường thẳng (chọn điểm thứ hai)');
+  });
+
+  it('colour names are spoken in Vietnamese', () => {
+    expect(describeIntent({ kind: 'colour', colour: 'red' })).toBe('đổi màu đỏ');
+    expect(describeIntent({ kind: 'colour', colour: 'pink' })).toBe('đổi màu hồng');
+  });
+
+  it('undo says "hoàn tác"', () => {
+    expect(describeIntent({ kind: 'undo' })).toBe('hoàn tác');
+  });
+
+  it('confirm says "xong — chốt hình"', () => {
+    expect(describeIntent({ kind: 'confirm' })).toBe('xong — chốt hình');
+  });
+});
+
+describe('wordsCard: outcomeOf', () => {
+  it('a parsed command with no outcome is cls ok and shows its description', () => {
+    expect(outcomeOf(heard('hoàn tác'))).toEqual({ text: 'hoàn tác', cls: 'ok' });
+  });
+
+  it('a parsed command with an info outcome appends the outcome text and stays ok', () => {
+    expect(outcomeOf(heard('hoàn tác', { outcome: { text: 'đã làm', tone: 'info' } })))
+      .toEqual({ text: 'hoàn tác — đã làm', cls: 'ok' });
+  });
+
+  it('an unknown utterance is cls skip with the "bỏ qua" text', () => {
+    expect(outcomeOf(heard('hôm nay trời đẹp'))).toEqual({ text: 'Không phải lệnh — bỏ qua', cls: 'skip' });
+  });
+
+  it('a rectangle missing its height is cls bad with "Thiếu chiều cao"', () => {
+    expect(outcomeOf(heard('hình chữ nhật rộng bốn'))).toEqual({ text: 'Thiếu chiều cao', cls: 'bad' });
+  });
+
+  it('a bad outcome tone overrides a successful parse', () => {
+    expect(outcomeOf(heard('hình vuông bốn phân', { outcome: { text: 'kích thước không hợp lệ', tone: 'bad' } })))
+      .toEqual({ text: 'kích thước không hợp lệ', cls: 'bad' });
+  });
+});

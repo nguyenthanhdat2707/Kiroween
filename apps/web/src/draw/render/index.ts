@@ -24,10 +24,38 @@ export interface Canvas2DLike {
   setLineDash(segments: number[]): void;
 }
 
+/**
+ * Chaikin corner cutting (2 passes): a freehand head stroke is a polyline of jittery samples; this rounds it at render
+ * time only (the stored path is unchanged, so undo/export/tests see the same data). Endpoints are kept.
+ */
+export function smoothPath(points: readonly Point[], passes = 2): readonly Point[] {
+  // Moving average (window 5) first: removes head-tracking jitter; the endpoints stay where the user put them.
+  let pts: readonly Point[] = points.length < 5 ? points : points.map((p, i) => {
+    if (i === 0 || i === points.length - 1) return p;
+    const lo = Math.max(0, i - 2);
+    const hi = Math.min(points.length - 1, i + 2);
+    let x = 0; let y = 0;
+    for (let k = lo; k <= hi; k++) { x += points[k]!.x; y += points[k]!.y; }
+    return { x: x / (hi - lo + 1), y: y / (hi - lo + 1) };
+  });
+  for (let k = 0; k < passes && pts.length > 2; k++) {
+    const out: Point[] = [pts[0]!];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i]!;
+      const q = pts[i + 1]!;
+      out.push({ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y });
+      out.push({ x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y });
+    }
+    out.push(pts[pts.length - 1]!);
+    pts = out;
+  }
+  return pts;
+}
+
 function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[]): void {
   g.beginPath();
   if (tool === 'Free') {
-    const path = points ?? [a, b];
+    const path = smoothPath(points ?? [a, b]);
     g.moveTo(path[0]!.x, path[0]!.y);
     for (const q of path.slice(1)) g.lineTo(q.x, q.y);
   } else if (tool === 'Line') {

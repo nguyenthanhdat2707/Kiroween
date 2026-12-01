@@ -49,7 +49,11 @@ export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free';
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>
-  | Readonly<{ kind: 'Preview'; tool: DrawTool; a: Point; points?: readonly Point[] }>;
+  | Readonly<{
+    kind: 'Preview'; tool: DrawTool; a: Point; points?: readonly Point[];
+    /** Time of each freehand point (same index as `points`), to cut the tail recorded while a command was spoken. */
+    pointTimes?: readonly number[];
+  }>;
 
 export type DrawOperation = Readonly<{
   tool: DrawTool;
@@ -118,6 +122,8 @@ export interface AppMode {
   readonly context: ContextId;
   readonly generation: number;
   readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export', Tag>>>;
+  /** Onset of the last spoken/eye command that acted; an older command arriving later is stale (Codex v4 #4). */
+  readonly lastCommandOnsetMs?: MonoMs;
 }
 
 /** One finalised utterance in Words mode (interaction v3 §2): parsed text + the position latched at speech onset. */
@@ -126,6 +132,10 @@ export type SpokenCommand = Readonly<{
   parse: ParseResult;
   latchedPosition: Point | null;
   onsetMs: MonoMs;
+  /** Words the recogniser dropped for low confidence (shown as "nghe không rõ", logged for tuning). */
+  unclear?: boolean;
+  /** Per-word confidences of the final result (local log only). */
+  words?: readonly Readonly<{ word: string; conf: number }>[];
 }>;
 
 export type AppEvent = Readonly<{ tMs: MonoMs }> & (

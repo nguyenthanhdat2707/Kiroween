@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MonoMs } from '@vj/contracts';
 import type { AudioBlock, SpokenCommand } from '../../src/model/index.ts';
+import { parseVoiceCommand } from '../../src/model/voiceIntent.ts';
 import {
   PARTIAL_LAG_MS, createSpokenController, gateWords, positionAt,
 } from '../../src/audio/spoken.ts';
@@ -16,6 +17,8 @@ const ms = (n: number): MonoMs => n as MonoMs;
 
 interface FakeEngine extends AsrEngine {
   feeds: number;
+  /** PCM handed to the engine, in call order (what the recogniser actually heard). */
+  readonly fed: Float32Array[];
   resets: number;
   disposed: number;
   emitResult(r: AsrResult): void;
@@ -27,9 +30,10 @@ function fakeEngine(): FakeEngine {
   let partialListener: ((text: string) => void) | null = null;
   const e: FakeEngine = {
     feeds: 0,
+    fed: [],
     resets: 0,
     disposed: 0,
-    feed() { e.feeds += 1; },
+    feed(pcm) { e.feeds += 1; e.fed.push(pcm); },
     onResult(l) { listener = l; },
     onPartial(l) { partialListener = l; },
     reset() { e.resets += 1; },
@@ -90,8 +94,9 @@ describe('spoken controller: enable and disable (R22.1)', () => {
 // ---- latch (R22.7) ----------------------------------------------------------------------------------
 
 describe('spoken controller: latch from the first word (R22.7)', () => {
-  // Validates: proposal-v3 R22.7 (Latch_Lead_Ms before the first word start; pointer history)
-  it('latches to the pointer position at (first word start − 100 ms); the stream starts at t=0', () => {
+  // Validates: proposal-v3 R22.7 (latch lead before the first word start; pointer history). Debate v4 raised the
+  // lead to max(LATCH_LEAD_MS, SPEECH_LATCH_LEAD_MS) = 200 ms, so the latch is taken 200 ms before the onset.
+  it('latches to the pointer position at (first word start − 200 ms); the stream starts at t=0', () => {
     const { engine, emitted, ctrl } = harness();
     ctrl.setEnabled(true);
     ctrl.pushPointer({ tMs: 0, position: { x: 100, y: 100 } });
@@ -155,12 +160,34 @@ describe('spoken controller: word confidence gating (R22.8)', () => {
     expect(text).toBe('hình [unk] bốn');
   });
 
-  it('a result that gates to only [unk] emits nothing', () => {
+  // Debate v4 decision 2: a final result whose words are ALL below minWordConf still emits one command, flagged
+  // unclear, whose parse is the refused "[unk]" (the card then says "nghe không rõ").
+  it('a result that gates to only [unk] emits one unclear command whose parse is refused', () => {
     const { engine, emitted, ctrl } = harness();
     ctrl.setEnabled(true);
     ctrl.pushAudio(block(1000, SR));
     engine.emitResult({ text: 'ờ', words: [{ word: 'ờ', start: 0.2, end: 0.4, conf: 0.1 }] });
-    expect(emitted).toHaveLength(0);
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.unclear).toBe(true);
+    expect(emitted[0]!.parse).toEqual(parseVoiceCommand('[unk]'));
+    expect(emitted[0]!.parse.ok).toBe(false);
+  });
+
+  // Debate v4 decision 2: mixed results carry unclear: true and the per-word confidences.
+  it('a partly low-confidence result emits a command marked unclear with its word confidences', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushAudio(block(1000, SR));
+    engine.emitResult({
+      text: 'hình vuông',
+      words: [
+        { word: 'hình', start: 0.2, end: 0.4, conf: 0.9 },
+        { word: 'vuông', start: 0.4, end: 0.7, conf: 0.2 },
+      ],
+    });
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.unclear).toBe(true);
+    expect(emitted[0]!.words).toEqual([{ word: 'hình', conf: 0.9 }, { word: 'vuông', conf: 0.2 }]);
   });
 
   it('a partly low-confidence result emits a command whose parse refuses ([unk] after the command word)', () => {
@@ -203,14 +230,49 @@ describe('spoken controller: pointer history (R22.7)', () => {
   });
 });
 
+// ---- recogniser gain (debate v4 decision 3) ---------------------------------------------------------
+
+describe('spoken controller: recogniser gain (debate v4 decision 3)', () => {
+  // Validates: docs/spec-debate/v4 decision 3 (gain starts once speech is heard, raises speech quieter than about
+  // −22 dBFS RMS, at most ×8, clipped to [-1, 1]).
+  it('after quiet speech, the engine receives the block scaled up and clipped to [-1, 1]', () => {
+    const { engine, ctrl } = harness();
+    ctrl.setEnabled(true);
+    for (let i = 0; i < 5; i++) {
+      ctrl.pushAudio({ generation: 1, firstSample: 0, pcm: new Float32Array(160).fill(0.001), receivedMs: ms(1000 + i * 10) });
+    }
+    // Constant 0.03 (about −30 dBFS RMS): quieter than −22 dBFS, so the gain applies and the values rise above 0.03.
+    const speech = new Float32Array(160).fill(0.03);
+    ctrl.pushAudio({ generation: 1, firstSample: 0, pcm: speech, receivedMs: ms(1060) });
+    expect(engine.fed).toHaveLength(6);
+    const sent = engine.fed[5]!;
+    expect(sent.length).toBe(160);
+    for (const v of sent) {
+      expect(v).toBeGreaterThan(0.03);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+
+  // Validates: docs/spec-debate/v4 decision 3 (gain starts only after speech is heard, so quiet-only input is fed unscaled).
+  it('quiet-only input is fed to the engine unscaled', () => {
+    const { engine, ctrl } = harness();
+    ctrl.setEnabled(true);
+    const quiet = new Float32Array(160).fill(0.001);
+    ctrl.pushAudio({ generation: 1, firstSample: 0, pcm: quiet, receivedMs: ms(1000) });
+    expect(engine.fed).toHaveLength(1);
+    for (const v of engine.fed[0]!) expect(v).toBeCloseTo(0.001, 6);
+  });
+});
+
 // ---- partial fast path (red team B #3; proposal-v3 R22.7) --------------------------------------------
 
 describe('spoken controller: partial fast path (red team B #3)', () => {
   // Validates: proposal-v3 R22.7 (latch from the first word), R22.8 (no act on partial speech that continues).
+  // Debate v4 decision 1, fallback case: no quiet before the loud block, so the onset is firstSeen − PARTIAL_LAG_MS.
   it('partial "chốt" then ≥ 150 ms quiet emits exactly one place command at firstSeen − PARTIAL_LAG_MS', () => {
     const { engine, emitted, ctrl } = harness();
     ctrl.setEnabled(true);
-    ctrl.pushPointer({ tMs: 600, position: { x: 10, y: 20 } });
+    ctrl.pushPointer({ tMs: 500, position: { x: 10, y: 20 } });
     ctrl.pushAudio(loudBlock(1000, 1600)); // stream starts at 900 ms; stream time is 1000 ms at the end of this block
     engine.emitPartial('chốt'); // first seen at stream time 1000 ms
     for (let i = 0; i < 15; i++) ctrl.pushAudio(block(1010 + i * 10, 160)); // 150 ms of zeros
@@ -218,7 +280,26 @@ describe('spoken controller: partial fast path (red team B #3)', () => {
     expect(emitted).toHaveLength(1);
     expect(emitted[0]!.parse).toMatchObject({ ok: true, intent: { kind: 'place' } });
     expect(emitted[0]!.onsetMs).toBe(1000 - PARTIAL_LAG_MS);
-    // Latch time = onset − LATCH_LEAD_MS (100 ms): 650 ms, which the history at 600 ms covers.
+    // Latch time = onset − max(LATCH_LEAD_MS, SPEECH_LATCH_LEAD_MS) = 750 − 200 = 550 ms, which the sample at 500 ms covers.
+    expect(emitted[0]!.latchedPosition).toEqual({ x: 10, y: 20 });
+  });
+
+  // Debate v4 decision 1, onset case: 200 ms of quiet, then a loud block. The onset is that block's start (1200 ms),
+  // not firstSeen − PARTIAL_LAG_MS (960 ms). The latch is taken 200 ms before the onset (1000 ms), so the sample at
+  // 900 ms is used and the later sample at 1100 ms is not.
+  it('partial "chốt" after quiet then loud audio uses the sound onset, not firstSeen − PARTIAL_LAG_MS', () => {
+    const { engine, emitted, ctrl } = harness();
+    ctrl.setEnabled(true);
+    ctrl.pushPointer({ tMs: 900, position: { x: 10, y: 20 } });
+    ctrl.pushPointer({ tMs: 1100, position: { x: 50, y: 60 } });
+    for (let i = 0; i < 20; i++) ctrl.pushAudio(block(1010 + i * 10, 160)); // 200 ms quiet, stream time 1000–1200
+    ctrl.pushAudio(loudBlock(1210, 160)); // sound starts at stream time 1200 ms
+    engine.emitPartial('chốt');
+    for (let i = 0; i < 15; i++) ctrl.pushAudio(block(1220 + i * 10, 160)); // 150 ms of zeros
+
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.parse).toMatchObject({ ok: true, intent: { kind: 'place' } });
+    expect(emitted[0]!.onsetMs).toBe(1200);
     expect(emitted[0]!.latchedPosition).toEqual({ x: 10, y: 20 });
   });
 

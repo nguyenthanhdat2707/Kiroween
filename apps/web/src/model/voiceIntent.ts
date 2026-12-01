@@ -16,7 +16,7 @@ export type ShapeIntent =
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'width-thick' | 'width-thin' | 'freehand';
+  | 'width-thick' | 'width-thin' | 'freehand' | 'eye-check';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -72,7 +72,9 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   // Stroke width (two presets) and the freehand brush.
   'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét nhỏ': 'width-thin', 'nét mảnh': 'width-thin',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
+  'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',
+  'căn giữa': 'recentre',
 };
 const DIMS: Record<string, Dim> = {
   'bán kính': 'radius', 'đường kính': 'diameter', 'cạnh': 'side',
@@ -105,6 +107,16 @@ export const VOICE_VOCABULARY: readonly string[] = Object.freeze([...new Set(
   [SHAPES, COLOURS, SIMPLE, DIMS, UNITS, DIGITS, AFTER_TENS].flatMap((table) => Object.keys(table))
     .concat(['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS])
     .flatMap((phrase) => phrase.split(' ')),
+)].sort());
+
+/**
+ * ASR grammar as phrases (multi-word commands kept whole, plus single number / filler words). Vosk still decodes a
+ * word loop, but whole phrases slightly reduce mixed-up commands (spike 2026-12-01: "làm lại" recognised instead of
+ * "lăm lại"; synthetic audio only).
+ */
+export const VOICE_GRAMMAR: readonly string[] = Object.freeze([...new Set(
+  [SHAPES, COLOURS, SIMPLE, DIMS, UNITS].flatMap((table) => Object.keys(table))
+    .concat(Object.keys(DIGITS), Object.keys(AFTER_TENS), ['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS]),
 )].sort());
 
 const PHRASES: readonly (readonly [readonly string[], Token])[] = [

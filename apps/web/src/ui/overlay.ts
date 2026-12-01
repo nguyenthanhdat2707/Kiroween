@@ -48,6 +48,8 @@ export interface OverlayView {
   readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
   /** Tag shown at the cursor while point B is pending (Words mode: say “chốt”); defaults to "B". */
   readonly previewHint?: string | null;
+  /** Current ink: the cursor centre shows a dot of this colour and width (brush tip). */
+  readonly ink?: Readonly<{ colour: string; widthPx: number }> | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -267,10 +269,15 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     g.fill();
   }
   ring(g, v.cursor, 14, colour, 3, []);
-  g.fillStyle = colour;
+  // Brush tip: the next stroke's colour and width, with a white rim so dark ink stays visible on any background.
+  const tip = v.ink ? Math.max(3, v.ink.widthPx / 2 + 1.5) : 3;
+  g.fillStyle = v.ink ? v.ink.colour : colour;
+  g.strokeStyle = C.bg;
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.arc(v.cursor.x, v.cursor.y, 3, 0, Math.PI * 2);
+  g.arc(v.cursor.x, v.cursor.y, tip, 0, Math.PI * 2);
   g.fill();
+  g.stroke();
   if (v.jawProgress !== null) arc(g, v.cursor, 20, v.jawProgress, C.focus);
   if (v.cursorTag) {
     const tone = v.cursorTag.tone === 'error' ? C.error : v.cursorTag.tone === 'closed' ? C.closed : C.warn;

@@ -4,10 +4,13 @@
 // track and the audio context. Only the Profile and settings reach browser storage.
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import { DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, stepEyes, type EyeGestureState, type HeadSample } from '@vj/vision';
+import {
+  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, type EyeGestureState, type EyeProfile, type HeadSample,
+} from '@vj/vision';
+import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, type Session } from './core/session.ts';
-import { CONTROL, layoutSnapshot } from './layout/index.ts';
+import { CONTROL, hitTest, layoutSnapshot } from './layout/index.ts';
 import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
@@ -20,7 +23,7 @@ import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts
 import type { AppMode } from './model/index.ts';
 import { createSpokenController, positionAt, type PositionSample, type SpokenController } from './audio/spoken.ts';
 import { createVoskEngine } from './audio/asrVosk.ts';
-import { VOICE_VOCABULARY } from './core/voiceIntent.ts';
+import { VOICE_GRAMMAR } from './core/voiceIntent.ts';
 import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
@@ -104,8 +107,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
     onWordsOnly: () => {
-      wordsMode = true;
-      try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: choice lasts for this page */ }
+      wordsMode = true; // remembered (WORDS_KEY) only once the speech model has loaded (agy v4 flows #1)
+      if (micLive) void ensureSpoken();
       dispatch({ type: 'native-action', action: { kind: 'words-only' }, tMs: mono() });
     },
     onDeleteProfile: () => deleteProfile(),
@@ -123,7 +126,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const WORDS_KEY = 'vj-words-mode';
   const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
-  const wordsChosen = (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
+  // `?words=0` overrides a remembered choice so a user is never stuck in Words mode (agy v4 flows #1).
+  const wordsWanted = win?.location?.search.includes('words=0') !== true;
+  const wordsChosen = wordsWanted && (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
   const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
   let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
 
@@ -157,7 +162,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       if (p.position !== null) { cursor = p.position; hovered = p.targetId; }
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
       cursorHistory.push({ tMs: p.tMs, position: p.position });
-      if (cursorHistory.length > 90) cursorHistory = cursorHistory.slice(-60);
+      // Pruned by time, not count (agy v4 #5): at 60 fps 60 samples were only 1 s of history.
+      if (cursorHistory.length > 0 && cursorHistory[0]!.tMs < p.tMs - 3000) cursorHistory = cursorHistory.filter((q) => q.tMs >= p.tMs - 2500);
       // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
@@ -179,7 +185,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       lastAvailability = want;
       dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
     },
-    lock: (event, position) => dispatch({ type: 'lock-event', event, position, tMs: mono() }),
+    lock: (event, position, _t, neutral) => {
+      if (neutral !== undefined) neutralPose = neutral; // eye gestures' frontal gate follows the shifted neutral (agy #9)
+      dispatch({ type: 'lock-event', event, position, tMs: mono() });
+    },
     requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
   }, { layout: session.state().layout, context: session.state().context });
   pipeline.setProfile(initial);
@@ -256,21 +265,61 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let eyeState: EyeGestureState = INITIAL_EYE_STATE;
   let neutralPose: Pose = initial?.neutralPose ?? { yawDeg: 0, pitchDeg: 0 };
   let cursorHistory: PositionSample[] = [];
+  // Per-user eye range and abilities from the eye check (stored locally; no audio/video data, only 6 numbers).
+  const EYE_KEY = 'vj-eye-profile';
+  let eyeProfile: EyeProfile | null = (() => {
+    try { const raw = prefs?.getItem(EYE_KEY); return raw ? JSON.parse(raw) as EyeProfile : null; } catch { return null; }
+  })();
+  const eyeCheck = createEyeCheck();
+  let eyeCheckOffered = false;
+  let eyeNote: { text: string; untilMs: number } | null = null;
+  let eyeLive: { left: number; right: number } | null = null;
+  const noteEyes = (text: string, ms = 1500): void => { eyeNote = { text, untilMs: now() + ms }; };
+  const startEyeCheck = (): void => {
+    eyeCheck.start(now());
+    eyeState = INITIAL_EYE_STATE;
+  };
+  const finishEyeCheck = (): void => {
+    const summary = eyeCheck.finish();
+    if (summary === null) { noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — nói “kiểm tra mắt” để thử lại.', 6000); return; }
+    eyeProfile = summary.profile;
+    try { prefs?.setItem(EYE_KEY, JSON.stringify(eyeProfile)); } catch { /* storage unavailable */ }
+    noteEyes(summary.text, 8000);
+  };
   const onEyes = (s: HeadSample): void => {
     if (!eyesWanted) return;
-    const r = stepEyes(eyeState, s, DEFAULT_EYE_PARAMS, neutralPose);
+    if (eyeCheck.running) {
+      // During the check the meter shows raw scores so the user sees each closure being picked up.
+      eyeLive = s.eyes === undefined || !s.faceFound ? null : { left: s.eyes.left, right: s.eyes.right };
+      eyeCheck.push(now(), s.eyes);
+      return;
+    }
+    const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eyeProfile);
+    eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
+    const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
     eyeState = r.state;
     const g = r.gesture;
     const m = session.state();
     if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
-    const latched = positionAt(cursorHistory, g.onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink).
+    if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : !eyeProfile.triple)) return;
+    // A triple blink's onset is the FIRST of three closures, up to 2 s back (agy v4 #5): latch (and order it against
+    // spoken commands) at the start of the last closure instead, which is at most blinkMaxMs before it ended.
+    const onsetMs = g.kind === 'wink' ? g.onsetMs : Math.max(g.onsetMs, g.tMs - DEFAULT_EYE_PARAMS.blinkMaxMs) as MonoMs;
+    const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    // A wink must never stop the camera: Stop needs a deliberate click or voice.
+    if (g.kind === 'wink' && latched !== null && hitTest(latched, m.layout) === CONTROL.stop) {
+      noteEyes('Nút “Stop” không nhận nháy mắt.');
+      return;
+    }
+    noteEyes(g.kind === 'wink' ? `✓ Nháy mắt ${g.side === 'left' ? 'trái' : 'phải'} → chốt` : (m.pointer.kind === 'Held' ? '✓ Nhắm 3 lần → mở khoá' : '✓ Nhắm 3 lần → khoá con trỏ'));
     const kind = g.kind === 'wink'
       ? (m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const)
       : (m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const);
     const text = g.kind === 'wink' ? `(nháy mắt ${g.side === 'left' ? 'trái' : 'phải'})` : '(nhắm mắt 3 lần)';
     const parse = { ok: true as const, intent: { kind }, text };
     heardList = [{ text, parse }, ...heardList].slice(0, 5);
-    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs: g.onsetMs }, tMs: mono() });
+    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
   };
 
   const onFace = (f: FaceFrame): void => {
@@ -310,21 +359,26 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     say(`ASR log saved (${asrLog.length} entries).`, 'ok');
   });
   let spokenLoading = false;
-  const wordsWanted = win?.location?.search.includes('words=0') !== true;
   async function ensureSpoken(): Promise<void> {
     if (!wordsWanted || spoken !== null || spokenLoading) return;
     spokenLoading = true;
     say('Loading the Vietnamese speech model (first time ~30 MB, then cached)…', 'info');
     try {
-      const engine = await createVoskEngine(doc, VOICE_VOCABULARY, 16000);
+      const engine = await createVoskEngine(doc, VOICE_GRAMMAR, 16000);
       spoken = createSpokenController({
         engine,
         sampleRate: 16000,
         emit: (value) => {
           listening = null;
-          heardList = [{ text: value.text, parse: value.parse }, ...heardList].slice(0, 5);
+          heardList = [{ text: value.text, parse: value.parse, unclear: value.unclear ?? false }, ...heardList].slice(0, 5);
+          if (value.parse.ok && value.parse.intent.kind === 'eye-check') {
+            heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
+            startEyeCheck();
+            return;
+          }
           asrLog.push({
             atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text,
+            unclear: value.unclear ?? false, words: value.words ?? [],
             result: value.parse.ok ? value.parse.intent : { refused: value.parse.reason, detail: value.parse.detail },
           });
           dispatch({ type: 'spoken', value, tMs: mono() });
@@ -337,9 +391,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         marker: (p) => { latchMarker = p; },
       });
       spoken.setEnabled(session.state().inputMode === 'Voice');
+      if (wordsMode) { try { prefs?.setItem(WORDS_KEY, '1'); } catch { /* storage unavailable: this page only */ } }
       say('Words mode on: say “hình vuông bốn phân”, “màu đỏ”, “hoàn tác”…', 'ok');
     } catch {
-      say('Speech model unavailable: sound commands only.', 'warn');
+      // Not remembered, so a reload does not reopen Words mode on a model that cannot load.
+      try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
+      say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
     } finally {
       spokenLoading = false;
     }
@@ -349,7 +406,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     deviceError = null;
     // Without a profile there is no stored head centre: measure it once the face is tracked.
     if (session.state().profile === null) autoCentre = true;
-    void ensureSpoken();
     pipeline.setGeneration(tag.generation);
     const errors: string[] = [];
     let micOk = true;
@@ -361,7 +417,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         if (spoken !== null) {
           // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
           const m = session.state();
-          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio' && m.availability === 'live';
+          // A face flicker ('locked', ~120 ms) keeps the recogniser running so a sentence is not cut (agy v4 flows #8).
+          const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio'
+            && (m.availability === 'live' || m.availability === 'locked');
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
         }
@@ -381,6 +439,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     await Promise.allSettled([micStarted, camStarted]);
     micLive = micOk;
     cameraLive = camOk;
+    // The ~30 MB model loads only with a working mic, and not for a user who calibrated Sounds mode (agy v4 #6, #21).
+    if (micOk && (wordsMode || initial === null)) void ensureSpoken();
     if (errors.length > 0) say(`${errors.join('. ')}. The controls stay usable.`, 'bad'); // R12.6
     deviceError = errors.length > 0 ? errors.join('. ') : null;
     if (!micOk && !camOk) {
@@ -578,11 +638,18 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
           : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
     const ph = m.draw.phase;
-    const pending = ph.kind !== 'Preview' ? null
+    const check = eyeCheck.status(t);
+    const pending = check !== null
+      ? `Kiểm tra mắt ${check.step}/4: ${check.instruction} — còn ${Math.ceil(check.remainingMs / 1000)} s`
+      : m.pointer.kind === 'Held' ? 'ĐANG KHOÁ con trỏ — đầu di chuyển tự do. Nhắm hai mắt 3 lần hoặc nói “thả” để mở.'
+        : m.pointer.kind === 'Reanchor' ? 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.'
+          : ph.kind !== 'Preview' ? null
       : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; “hủy” để bỏ nét.'
         : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nói “hủy” để bỏ.';
     const wordsCard = wordsHints() ? {
       done, centreProgress: centreView?.progress ?? null, blocked, pending,
+      eyes: eyesWanted && eyeLive !== null ? { ...eyeLive, on: DEFAULT_EYE_PARAMS.closedAbove } : null,
+      eyeNote: eyeNote !== null && t < eyeNote.untilMs ? eyeNote.text : null,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
     } : null;
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
@@ -605,6 +672,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const t = now();
     controller.tick(t);
     syncLock();
+    if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
+    // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
+    if (eyesWanted && !eyeCheckOffered && eyeProfile === null && face === 'ok' && centred && wordsHints()
+      && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,

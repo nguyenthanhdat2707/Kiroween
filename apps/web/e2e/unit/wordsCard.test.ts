@@ -48,6 +48,17 @@ describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
   it('confirm says "xong — chốt hình"', () => {
     expect(describeIntent({ kind: 'confirm' })).toBe('xong — chốt hình');
   });
+
+  // Debate v4 decision 4: stroke width, freehand brush and eye check.
+  it('width-thick says "nét to", width-thin says "nét nhỏ"', () => {
+    expect(describeIntent({ kind: 'width-thick' })).toBe('nét to');
+    expect(describeIntent({ kind: 'width-thin' })).toBe('nét nhỏ');
+  });
+
+  it('freehand says "vẽ tự do (hạ bút)" and eye-check says "kiểm tra mắt"', () => {
+    expect(describeIntent({ kind: 'freehand' })).toBe('vẽ tự do (hạ bút)');
+    expect(describeIntent({ kind: 'eye-check' })).toBe('kiểm tra mắt');
+  });
 });
 
 describe('wordsCard: outcomeOf', () => {
@@ -71,5 +82,23 @@ describe('wordsCard: outcomeOf', () => {
   it('a bad outcome tone overrides a successful parse', () => {
     expect(outcomeOf(heard('hình vuông bốn phân', { outcome: { text: 'kích thước không hợp lệ', tone: 'bad' } })))
       .toEqual({ text: 'kích thước không hợp lệ', cls: 'bad' });
+  });
+
+  // Debate v4 decision 4: unclear (some words dropped for low confidence) and no command parsed → "nghe không rõ".
+  it('an unclear unknown utterance is cls skip and starts with "Nghe không rõ"', () => {
+    const o = outcomeOf(heard('hôm nay trời đẹp', { unclear: true }));
+    expect(o.cls).toBe('skip');
+    expect(o.text.startsWith('Nghe không rõ')).toBe(true);
+  });
+
+  it('an unclear refused "[unk]" is cls skip and starts with "Nghe không rõ"', () => {
+    const o = outcomeOf(heard('[unk]', { parse: parseVoiceCommand('[unk]'), unclear: true }));
+    expect(o.cls).toBe('skip');
+    expect(o.text.startsWith('Nghe không rõ')).toBe(true);
+  });
+
+  // Debate v4 decision 4: mixed results keep the command description; "unclear" only changes refusals.
+  it('an unclear result that still parsed shows the command, not "Nghe không rõ"', () => {
+    expect(outcomeOf(heard('hoàn tác', { unclear: true }))).toEqual({ text: 'hoàn tác', cls: 'ok' });
   });
 });

@@ -33,12 +33,16 @@ export function blendshapesToMouth(scores: ReadonlyMap<string, number>): Mouth {
 }
 
 /** Eye closure scores (MediaPipe names are from the subject's point of view). */
-export function blendshapesToEyes(scores: ReadonlyMap<string, number>): Readonly<{ left: number; right: number }> {
+export function blendshapesToEyes(scores: ReadonlyMap<string, number>): Readonly<{ left: number; right: number; smile: number }> {
   const score = (name: string): number => {
     const value = scores.get(name) ?? 0;
     return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
   };
-  return { left: score('eyeBlinkLeft'), right: score('eyeBlinkRight') };
+  return {
+    left: score('eyeBlinkLeft'), right: score('eyeBlinkRight'),
+    // Smiling squints the eyes; used only to ignore eye gestures while laughing.
+    smile: Math.max(score('mouthSmileLeft'), score('mouthSmileRight')),
+  };
 }
 
 export function faceFoundFromIod(iodPx: number, minIodPx: number): boolean {

@@ -71,7 +71,8 @@ export interface PipelineSinks {
   readonly requestTimer?: (timer: TimerKind, dueMs: MonoMs) => void;
   readonly log?: (entry: PipelineLogEntry) => void;
   /** Reanchor finished (head still → tracking resumes from the held point) or timed out (back to held). */
-  readonly lock?: (event: 'reanchored' | 'reanchor-timeout', position: Point, tMs: MonoMs) => void;
+  /** `neutral` is the shifted head neutral after a reanchor, so other pose consumers (eye gestures) follow it. */
+  readonly lock?: (event: 'reanchored' | 'reanchor-timeout', position: Point, tMs: MonoMs, neutral?: Pose) => void;
 }
 
 export interface PipelineOptions {

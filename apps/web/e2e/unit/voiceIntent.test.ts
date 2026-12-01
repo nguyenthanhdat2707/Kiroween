@@ -4,7 +4,7 @@
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { VOICE_VOCABULARY, normaliseText, parseVoiceCommand } from '../../src/core/voiceIntent.ts';
+import { VOICE_GRAMMAR, VOICE_VOCABULARY, normaliseText, parseVoiceCommand } from '../../src/core/voiceIntent.ts';
 
 const SEED = { seed: 42 };
 
@@ -269,6 +269,31 @@ describe('voiceIntent: anti-chatter rules (INTERACTION-V3-DEBATE §2.3)', () => 
   // Validates: §2.3 "hình vuông bốn phân nhé" parses like the bare command.
   it('"hình vuông bốn phân nhé" parses to a 4 cm square', () => {
     expect(parseVoiceCommand('hình vuông bốn phân nhé')).toMatchObject({ ok: true, intent: { side: cm(4) } });
+  });
+});
+
+// Debate v4 decision 5: the v4 command words, and the grammar that the ASR is restricted to.
+describe('voiceIntent: v4 command words (debate v4 decision 5)', () => {
+  // Validates: docs/spec-debate/v4 decision 5 (width, freehand and eye-check synonyms).
+  it.each([
+    ['nét to', 'width-thick'], ['nét dày', 'width-thick'],
+    ['nét nhỏ', 'width-thin'], ['nét mảnh', 'width-thin'],
+    ['vẽ tự do', 'freehand'], ['bút vẽ', 'freehand'],
+    ['kiểm tra mắt', 'eye-check'],
+  ])('"%s" parses to %s', (text, kind) => {
+    expect(parseVoiceCommand(text)).toMatchObject({ ok: true, intent: { kind } });
+  });
+
+  // Validates: docs/spec-debate/v4 decision 5 (the ASR grammar lists whole multi-word commands).
+  it('VOICE_GRAMMAR contains "hình vuông" and "màu đỏ" as whole entries', () => {
+    expect(VOICE_GRAMMAR).toContain('hình vuông');
+    expect(VOICE_GRAMMAR).toContain('màu đỏ');
+  });
+
+  // Validates: docs/spec-debate/v4 decision 5 (every word the parser may need is reachable from the grammar).
+  it('every VOICE_VOCABULARY word appears in some VOICE_GRAMMAR entry', () => {
+    const grammarWords = new Set(VOICE_GRAMMAR.flatMap((entry) => entry.split(' ')));
+    for (const w of VOICE_VOCABULARY) expect(grammarWords.has(w), `missing "${w}"`).toBe(true);
   });
 });
 

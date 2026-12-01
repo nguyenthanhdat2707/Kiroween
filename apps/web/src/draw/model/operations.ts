@@ -29,7 +29,10 @@ export function placeOnCanvas(
   }
   if (t === 'Free') {
     // Freehand: the stroke is the recorded path plus the final point; a single dot is not a stroke.
-    const points = [...(phase.points ?? [phase.a]), copyPoint(p)];
+    const path = phase.points ?? [phase.a];
+    const last = path[path.length - 1]!;
+    // The lift point repeats the last recorded point when the pen is lifted in place: do not count it twice.
+    const points = last.x === p.x && last.y === p.y ? [...path] : [...path, copyPoint(p)];
     if (points.length < 3) return { state: s, nextPhase: phase };
     const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx: s.widthPx };
     return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };

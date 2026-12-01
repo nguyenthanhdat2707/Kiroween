@@ -1,13 +1,13 @@
 # Tóm tắt debate v4 — công cụ vẽ rảnh tay (01/12/2026, 00:30–00:45)
 
 ## Ai tham gia
-| Seat | Góc nhìn | Agent | Kết quả |
-|---|---|---|---|
-| 1 | HCI và Accessibility | agy, Gemini Hydrogen high | `out-seat1.md` |
-| 2 | Thiết kế công cụ vẽ | agy, Gemini Neon high | `out-seat2.md` |
-| 3 | Kiến trúc và chi phí làm | Kiro, Claude Sonnet 5.5 | `out-seat3.md` |
-| 4 | Sàng lọc, chọn bộ tối thiểu | Codex, effort medium | `out-seat4.md` |
-| 5 | Red team và phán quyết (có phản hồi thật của bạn) | Claude Opus 5.5 high | `out-seat5.md` |
+| Seat | Góc nhìn                                          | Agent                     | Kết quả        |
+| ---- | ------------------------------------------------- | ------------------------- | -------------- |
+| 1    | HCI và Accessibility                              | agy, Gemini Hydrogen high | `out-seat1.md` |
+| 2    | Thiết kế công cụ vẽ                               | agy, Gemini Neon high     | `out-seat2.md` |
+| 3    | Kiến trúc và chi phí làm                          | Kiro, Claude Sonnet 5.5   | `out-seat3.md` |
+| 4    | Sàng lọc, chọn bộ tối thiểu                       | Codex, effort medium      | `out-seat4.md` |
+| 5    | Red team và phán quyết (có phản hồi thật của bạn) | Claude Opus 5.5 high      | `out-seat5.md` |
 
 Seat 1–4 mỗi seat viết một lượt độc lập (2–4 phút), không đọc câu trả lời của nhau. Seat 5 đọc cả 4 câu trả lời, đối chiếu với code rồi phân xử.
 

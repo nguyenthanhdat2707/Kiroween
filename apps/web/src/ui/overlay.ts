@@ -36,6 +36,7 @@ export interface OverlayView {
   readonly jawProgress: number | null;
   /** Shapes an undo / back-to-mark would remove (canvas-local); drawn with a dashed outline and a count tag. */
   readonly removal: readonly DrawOperation[];
+  readonly operationBounds?: (op: DrawOperation) => Rect;
   /** First index (1-based) of the removal range for the tag text. */
   readonly removalFrom: number;
   /** Recentre in progress (interaction v3): the point to look at and the hold progress in [0, 1]. */
@@ -52,6 +53,11 @@ export interface OverlayView {
   readonly ink?: Readonly<{ colour: string; widthPx: number }> | null;
   /** Dwell selection in progress (debate v5): a filling ring at `point`. */
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
+  /**
+   * One eye held closed toward a click (owner 2026-12-01, docs/INTERACTION-FROZEN.md): a bar beside the cursor on the
+   * closed eye's side fills up; `done` shows it full and green for a moment after the click.
+   */
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }> | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -90,6 +96,32 @@ function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number,
   g.beginPath();
   g.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
   g.stroke();
+}
+
+/** The one-eye hold bar: 12 × 64 px, 30 px beside the cursor on the closed eye's side, filling bottom-up. */
+function paintHold(g: CanvasRenderingContext2D, p: Point, h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }>): void {
+  const w = 12;
+  const hgt = 64;
+  const x = h.side === 'left' ? p.x - 30 - w : p.x + 30;
+  const y = p.y - hgt / 2;
+  const f = h.done ? 1 : Math.max(0, Math.min(1, h.progress));
+  g.setLineDash([]);
+  g.fillStyle = C.bg;
+  g.strokeStyle = C.text;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.roundRect(x, y, w, hgt, 4);
+  g.fill();
+  g.stroke();
+  g.fillStyle = h.done ? C.open : C.focus;
+  g.beginPath();
+  g.roundRect(x + 2, y + 2 + (hgt - 4) * (1 - f), w - 4, (hgt - 4) * f, 3);
+  g.fill();
+  g.font = '700 12px system-ui, sans-serif';
+  g.fillStyle = h.done ? C.open : C.text;
+  const label = h.done ? 'Chốt ✓' : 'Giữ…';
+  const tw = g.measureText(label).width;
+  g.fillText(label, h.side === 'left' ? x + w / 2 - tw / 2 : x + w / 2 - tw / 2, y + hgt + 14);
 }
 
 function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void {
@@ -174,7 +206,7 @@ function removalPreview(g: CanvasRenderingContext2D, v: OverlayView): void {
   g.lineWidth = 2;
   g.setLineDash([6, 4]);
   for (const op of v.removal) {
-    const b = bbox(op);
+    const b = v.operationBounds?.(op) ?? bbox(op);
     last = b;
     g.strokeRect(v.canvas.x + b.x - pad, v.canvas.y + b.y - pad, b.width + 2 * pad, b.height + 2 * pad);
   }
@@ -209,6 +241,7 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
   removalPreview(g, v);
   if (v.centre) paintCentre(g, v.centre);
   if (v.latch) paintLatch(g, v.latch);
+  if (v.hold && v.cursor) paintHold(g, v.cursor, v.hold);
   if (v.dwell) {
     ring(g, v.dwell.point, 30, C.closed, 2, [3, 3]);
     arc(g, v.dwell.point, 30, v.dwell.progress, C.open);
@@ -274,6 +307,19 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     g.arc(a.x, a.y, 5, 0, Math.PI * 2);
     g.fill();
   }
+  if (phase.kind === 'Preview' && phase.tool === 'Curve' && phase.b !== undefined) {
+    const b = { x: v.canvas.x + phase.b.x, y: v.canvas.y + phase.b.y };
+    ring(g, b, 5, C.accent, 2, []);
+    g.strokeStyle = C.closed;
+    g.lineWidth = 1;
+    g.setLineDash([3, 4]);
+    g.beginPath();
+    g.moveTo(v.canvas.x + phase.a.x, v.canvas.y + phase.a.y);
+    g.lineTo(v.cursor.x, v.cursor.y);
+    g.lineTo(b.x, b.y);
+    g.stroke();
+    g.setLineDash([]);
+  }
   ring(g, v.cursor, 14, colour, 3, []);
   // Brush tip: the next stroke's colour and width, with a white rim so dark ink stays visible on any background.
   const tip = v.ink ? Math.max(3, v.ink.widthPx / 2 + 1.5) : 3;
@@ -291,5 +337,5 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     tag(g, v.cursor, v.cursorTag.text, tone);
   } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus);
   else if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
-  else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? 'B', colour);
+  else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Điểm uốn' : 'B'), colour);
 }

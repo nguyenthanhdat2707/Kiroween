@@ -76,6 +76,8 @@ export function fastEligible(text: string): boolean {
     case 'square': return i.side !== undefined;
     case 'line': return i.length !== undefined;
     case 'rect': return i.width !== undefined && i.height !== undefined;
+    case 'curve': return false;
+    default: return i.size !== undefined || (i.width !== undefined && i.height !== undefined);
   }
 }
 /** A partial word is first reported roughly this long after the word starts (estimate, tune with T-asr). */

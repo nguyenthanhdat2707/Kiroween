@@ -16,6 +16,9 @@ Shared instructions for every coding agent in this repo (Kiro, Claude Code, Code
 - Anything deterministic (typecheck, lint, unit/property tests, build, Playwright smoke) runs as a script or CI job, not through an LLM agent. Use an agent only for work that needs judgement: writing new code or tests, and code review.
 
 ## Hard rules
+- **Interaction is frozen** (owner 2026-12-01): `docs/INTERACTION-FROZEN.md` is final. Do not propose, debate or change a
+  gesture, its meaning or the button layout unless the owner reports, after using the app, that it does not work.
+  Only numbers may be tuned, and only from the owner's real use or recorded traces.
 - No network calls carrying audio-derived data; no new runtime dependency without justification; no AWS services.
 - Do not read credential paths (`~/.ssh`, `~/.aws`, `~/.kiro`, `~/.claude*`, `~/.codex`, `~/.gemini`, `~/.config`, `.env*`) or print environment variables.
 - `git commit`, `git push`, merges and deploys are done by the human owner.

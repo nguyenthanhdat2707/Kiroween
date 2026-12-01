@@ -1,3 +1,5 @@
+import type { StampTool } from './index.ts';
+
 // Spoken command parser (interaction v3, docs/spec-debate/INTERACTION-V3-DEBATE.md §2). Pure: no DOM, no clock.
 // Layer 2 of ASR text → intent → validation → command system. It never executes anything: it only returns a
 // typed intent or a reason it refused. Vocabulary is closed (the ASR grammar uses VOICE_VOCABULARY).
@@ -11,12 +13,14 @@ export type ShapeIntent =
   | Readonly<{ kind: 'shape'; shape: 'circle'; radius?: Length }>
   | Readonly<{ kind: 'shape'; shape: 'square'; side?: Length }>
   | Readonly<{ kind: 'shape'; shape: 'rect'; width?: Length; height?: Length }>
-  | Readonly<{ kind: 'shape'; shape: 'line'; length?: Length }>;
+  | Readonly<{ kind: 'shape'; shape: 'line'; length?: Length }>
+  | Readonly<{ kind: 'shape'; shape: Lowercase<StampTool>; size?: Length; width?: Length; height?: Length }>
+  | Readonly<{ kind: 'shape'; shape: 'curve' }>;
 
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check' | 'guide-on' | 'guide-off';
+  | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check' | 'guide-on' | 'guide-off';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -48,7 +52,16 @@ const SHAPES: Record<string, ShapeIntent['shape']> = {
   'hình vuông': 'square',
   'hình chữ nhật': 'rect',
   'đường thẳng': 'line', 'đoạn thẳng': 'line',
+  'tam giác': 'triangle', 'elip': 'ellipse', 'bầu dục': 'ellipse',
+  'ngôi sao': 'star', 'trái tim': 'heart', 'hình thoi': 'diamond', 'lục giác': 'hexagon',
+  'mũi tên': 'arrow', 'mặt trăng': 'crescent', 'đám mây': 'cloud', 'bí ngô': 'pumpkin',
+  'quả bí ngô': 'pumpkin', 'con ma': 'ghost', 'quả táo': 'apple', 'quả cam': 'orange',
+  'đường cong': 'curve',
 };
+// Prefixed full phrases are included in the recogniser grammar as well as the parser.
+for (const [name, shape] of Object.entries(SHAPES)) {
+  if (!name.startsWith('hình ')) SHAPES[`hình ${name}`] = shape;
+}
 const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
   'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
   'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
@@ -77,7 +90,8 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'tạm nghỉ': 'rest', 'tiếp tục': 'resume',
   // On-screen guide (owner 2026-12-01); handled by the shell, not the session.
   'bật hướng dẫn': 'guide-on', 'tắt hướng dẫn': 'guide-off',
-  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
+  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
+  'hình mẫu': 'shapes',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',
   'căn giữa': 'recentre',
@@ -293,6 +307,21 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
   const fail = (detail: string): ParseResult => ({ ok: false, reason: 'missing-dimension', text, detail });
   const tooMany = (): ParseResult => ({ ok: false, reason: 'ambiguous', text, detail: 'too many sizes' });
   switch (shape) {
+    case 'curve':
+      return m.length === 0 ? { ok: true, intent: { kind: 'shape', shape }, text } : tooMany();
+    case 'triangle': case 'ellipse': case 'star': case 'heart': case 'diamond': case 'hexagon':
+    case 'arrow': case 'crescent': case 'cloud': case 'pumpkin': case 'ghost': case 'apple': case 'orange': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (shape === 'ellipse' && m.length === 2) {
+        const width = m.find((q) => q.dim === 'width');
+        const height = m.find((q) => q.dim === 'height');
+        if (!width || !height) return fail('thiếu chiều rộng hoặc chiều cao');
+        return { ok: true, intent: { kind: 'shape', shape, width: width.length, height: height.length }, text };
+      }
+      if (m.length > 1) return tooMany();
+      if (m[0]!.dim !== null && m[0]!.dim !== 'height') return fail('thiếu chiều cao');
+      return { ok: true, intent: { kind: 'shape', shape, size: m[0]!.length }, text };
+    }
     case 'circle': {
       if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
       if (m.length > 1) return tooMany();

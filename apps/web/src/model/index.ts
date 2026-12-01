@@ -47,12 +47,22 @@ export interface Profile extends AudioProfile {
 /** Rect (a and b are opposite corners) is created only by spoken sized commands (interaction v3). */
 /** Square: A is the centre, B any point; half side = max(|dx|, |dy|) (spoken "hình vuông" without size). */
 /** Free: a freehand stroke (spoken "vẽ tự do"); its path is `points`, A/B are the first/last points. */
-export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free';
+/** Stable stamp ids; geometry and Vietnamese names live in draw/model/stamps.ts. */
+export const STAMP_TOOLS = [
+  'Triangle', 'Ellipse', 'Star', 'Heart', 'Diamond', 'Hexagon', 'Arrow', 'Crescent',
+  'Cloud', 'Pumpkin', 'Ghost', 'Apple', 'Orange',
+] as const;
+export type StampTool = (typeof STAMP_TOOLS)[number];
+export const SHAPE_TOOLS = [...STAMP_TOOLS, 'Curve'] as const;
+export type ShapeTool = (typeof SHAPE_TOOLS)[number];
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | ShapeTool;
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>
   | Readonly<{
-    kind: 'Preview'; tool: DrawTool; a: Point; points?: readonly Point[];
+    kind: 'Preview'; tool: DrawTool; a: Point;
+    /** Curve endpoint after the second click; the next click sets the control point. */
+    b?: Point; points?: readonly Point[];
     /** Time of each freehand point (same index as `points`), to cut the tail recorded while a command was spoken. */
     pointTimes?: readonly number[];
   }>;
@@ -61,6 +71,8 @@ export type DrawOperation = Readonly<{
   tool: DrawTool;
   a: Point;
   b: Point;
+  /** Quadratic control point, for Curve. */
+  control?: Point;
   /** Freehand path (canvas-local), only for tool Free. */
   points?: readonly Point[];
   colour: string;
@@ -78,6 +90,7 @@ export type DrawState = Readonly<{ ink: VoiceDrawState; phase: DrawPhase }>;
 export type Overlay =
   | Readonly<{ kind: 'None' }>
   | Readonly<{ kind: 'Menu'; anchor: Point }>
+  | Readonly<{ kind: 'Shapes' }>
   | Readonly<{ kind: 'History'; selectedIndex: number | null }>;
 
 export type Screen = 'Calibrate & Check' | 'Voice Studio';
@@ -86,7 +99,7 @@ export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked
 export type UiAction =
   | Readonly<{
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
-        | 'undo' | 'redo' | 'history' | 'export' | 'cancel'
+        | 'undo' | 'redo' | 'history' | 'export' | 'cancel' | 'shapes'
         /** Interaction v3: go to Voice Studio in Words mode without the vowel calibration (head centre only). */
         | 'words-only'
         /** Debate v5: lift the freehand pen where it is and keep the stroke (cursor left the canvas). */

@@ -4,6 +4,7 @@ import type { Point } from '@vj/contracts';
 import type { VoiceDrawState } from '../../model/index.ts';
 import { distance } from '../model/operations.ts';
 import type { PreviewShape } from '../model/operations.ts';
+import { outlinePaths, stampBounds, stampOf } from '../model/stamps.ts';
 import type { Operation } from '../model/state.ts';
 
 /** The subset of CanvasRenderingContext2D the renderer uses (also satisfied by OffscreenCanvas contexts). */
@@ -52,9 +53,27 @@ export function smoothPath(points: readonly Point[], passes = 2): readonly Point
   return pts;
 }
 
-function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[]): void {
+function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[], control?: Point): void {
   g.beginPath();
-  if (tool === 'Free') {
+  const stamp = stampOf(tool);
+  if (stamp !== undefined) {
+    const box = stampBounds(stamp.id, a, b);
+    for (const path of outlinePaths(stamp.outline)) {
+      const first = path[0]!;
+      g.moveTo(box.x + first.x * box.width, box.y + first.y * box.height);
+      for (const q of path.slice(1)) g.lineTo(box.x + q.x * box.width, box.y + q.y * box.height);
+    }
+  } else if (tool === 'Curve') {
+    // Sampling keeps Canvas2DLike compatible with every existing test double and export canvas.
+    const q = control ?? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    g.moveTo(a.x, a.y);
+    const steps = Math.max(32, Math.min(512, Math.ceil((distance(a, q) + distance(q, b)) / 4)));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps; const u = 1 - t;
+      g.lineTo(u * u * a.x + 2 * u * t * q.x + t * t * b.x,
+        u * u * a.y + 2 * u * t * q.y + t * t * b.y);
+    }
+  } else if (tool === 'Free') {
     const path = smoothPath(points ?? [a, b]);
     g.moveTo(path[0]!.x, path[0]!.y);
     for (const q of path.slice(1)) g.lineTo(q.x, q.y);
@@ -85,7 +104,7 @@ function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Poin
 function drawOperation(g: Canvas2DLike, op: Operation): void {
   g.strokeStyle = op.colour;
   g.lineWidth = op.widthPx;
-  strokeShape(g, op.tool, op.a, op.b, op.points);
+  strokeShape(g, op.tool, op.a, op.b, op.points, op.control);
 }
 
 /**
@@ -117,8 +136,9 @@ export function renderPreview(
     g.strokeStyle = style.colour;
     g.lineWidth = style.widthPx;
     g.lineCap = 'round';
+    g.lineJoin = 'round';
     g.setLineDash(shape.tool === 'Free' ? [] : [8, 6]); // a live freehand stroke looks like ink
-    strokeShape(g, shape.tool, shape.a, shape.b, shape.points);
+    strokeShape(g, shape.tool, shape.a, shape.b, shape.points, shape.control);
   }
   g.restore();
 }
@@ -133,4 +153,16 @@ export function exportCanvasPng(layer: HTMLCanvasElement | OffscreenCanvas): Pro
   return new Promise<Blob>((resolve, reject) => {
     l.toBlob((b) => (b ? resolve(b) : reject(new Error('png-encode-failed'))), 'image/png');
   });
+}
+
+/** Shared stamp/curve thumbnail painter. UI receives it from the shell, preserving import boundaries. */
+export function renderThumbnail(g: Canvas2DLike, tool: Operation['tool'], w: number, h: number, scale = 1): void {
+  const stamp = stampOf(tool);
+  const ratio = stamp?.ratio ?? 1.5;
+  const half = Math.max(1, Math.min((h - 8) / 2, (w - 8) / (2 * ratio)));
+  const a = tool === 'Curve' ? { x: 4, y: h - 6 } : { x: w / 2, y: h / 2 };
+  const b = tool === 'Curve' ? { x: w - 4, y: h - 6 }
+    : { x: w / 2 + (stamp?.aspect === 'free' ? half * ratio : 0), y: h / 2 + half };
+  const control = tool === 'Curve' ? { x: w / 2, y: -h / 2 + 8 } : undefined;
+  renderOperations(g, { operations: [{ tool, a, b, control, colour: '#1B1B1F', widthPx: 2 }] }, w, h, scale);
 }

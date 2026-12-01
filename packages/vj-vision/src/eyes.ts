@@ -1,4 +1,6 @@
-// Eye gestures: a ONE-eye wink = "chốt" (click / confirm / lift pen) (debate v4); a LONG both-eye closure
+// Eye gestures: ONE eye held closed for winkHoldMs = "chốt" (click / confirm / lift pen; owner 2026-12-01: a quick wink
+// was too hard, holding one eye is easy and the other eye still sees the screen; it fires while the eye is still
+// closed and `winkProgress` drives an on-screen bar); a LONG both-eye closure
 // (longCloseMinMs–longCloseMaxMs) = toggle the cursor lock (debate v5, replaces the triple blink). Natural blinks are
 // short (mostly < ~400 ms) and resting the eyes is longer than longCloseMaxMs, so neither fires by accident.
 // Pure: feed HeadSamples in time order.
@@ -13,8 +15,8 @@ export interface EyeGestureParams {
   readonly openBelow: number;
   /** Wink: the closed eye must exceed the other eye by at least this much for the whole closure. */
   readonly winkMargin: number;
-  readonly winkMinMs: number;
-  readonly winkMaxMs: number;
+  /** One eye held closed this long fires the click (once per closure, while still closed). */
+  readonly winkHoldMs: number;
   /** Both-eye closure that toggles the lock: at least min (longer than a blink), at most max (not resting the eyes). */
   readonly longCloseMinMs: number;
   readonly longCloseMaxMs: number;
@@ -60,8 +62,7 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
   closedAbove: 0.55,
   openBelow: 0.35,
   winkMargin: 0.3,
-  winkMinMs: 120,
-  winkMaxMs: 800,
+  winkHoldMs: 500,
   longCloseMinMs: 600,
   longCloseMaxMs: 1500,
   refractoryMs: 600,
@@ -84,6 +85,8 @@ type Closure = Readonly<{
   bothMs?: number;
   /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
   cleanWink: boolean;
+  /** The hold already fired its click: nothing more from this closure. */
+  fired?: boolean;
 }>;
 
 export interface EyeGestureState {
@@ -157,20 +160,25 @@ export function stepEyes(
   // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
   const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
   const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
-  if (stillClosed) return { state: { ...state, closure: { which, startMs: c.startMs, bothMs, cleanWink } }, gesture: null };
+  if (stillClosed) {
+    const next: Closure = { which, startMs: c.startMs, bothMs, cleanWink, fired: c.fired };
+    // One eye held long enough, the other clearly open: click now, while the eye is still closed.
+    const otherOpen = otherEye < params.openBelow;
+    if (which !== 'both' && cleanWink && otherOpen && c.fired !== true && t - c.startMs >= params.winkHoldMs
+      && t >= state.quietUntilMs) {
+      return {
+        state: { ...state, closure: { ...next, fired: true }, quietUntilMs: t + params.refractoryMs },
+        gesture: { kind: 'wink', side: c.which as 'left' | 'right', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+      };
+    }
+    return { state: { ...state, closure: next }, gesture: null };
+  }
 
   // The closure ended at t.
   const dur = t - c.startMs;
   const base: EyeGestureState = { closure: null, quietUntilMs: state.quietUntilMs, last: here };
-  if (t < state.quietUntilMs) return { state: base, gesture: null };
-  const otherOpenNow = (c.which === 'left' ? rightOpen : leftOpen);
-  if (which !== 'both' && cleanWink && otherOpenNow && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
-    const side = c.which as 'left' | 'right';
-    return {
-      state: { closure: null, quietUntilMs: t + params.refractoryMs, last: here },
-      gesture: { kind: 'wink', side, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
-    };
-  }
+  // A held click already fired (a short one-eye closure does nothing: no quick winks any more).
+  if (c.fired === true || t < state.quietUntilMs) return { state: base, gesture: null };
   // A long closure is timed from when BOTH eyes were closed (Codex v5 #9); a natural stagger of up to
   // CLOSE_STAGGER_MS between the two eyes still counts from the first one. The latch is the first closing eye.
   const from = bothMs === undefined ? undefined : bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
@@ -183,4 +191,17 @@ export function stepEyes(
   }
   // A natural blink (too short) or resting the eyes (too long): nothing.
   return { state: base, gesture: null };
+}
+
+/**
+ * Progress of a one-eye hold toward the click, for the on-screen bar: the closed side and how full, in [0, 1];
+ * null when no clean one-eye hold is in progress (or it already fired).
+ */
+export function winkProgress(
+  state: EyeGestureState, params: EyeGestureParams = DEFAULT_EYE_PARAMS,
+): Readonly<{ side: 'left' | 'right'; progress: number }> | null {
+  const c = state.closure;
+  const t = state.last?.tMs;
+  if (c === null || t === undefined || c.which === 'both' || !c.cleanWink || c.fired === true) return null;
+  return { side: c.which, progress: Math.max(0, Math.min(1, (t - c.startMs) / params.winkHoldMs)) };
 }

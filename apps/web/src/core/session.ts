@@ -137,7 +137,7 @@ function stop(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' && mode.pending.media === undefined) return same(mode);
   const generation = mode.generation + 1;
   const tag = newTag(mode, 'media', tMs, generation);
-  let m: AppMode = withPending({ ...mode, generation, availability: 'stopped', pointer: { kind: 'Inactive' } }, 'media', tag);
+  let m: AppMode = withPending({ ...closeOverlayOp(mode), generation, availability: 'stopped', pointer: { kind: 'Inactive' } }, 'media', tag);
   m = withPending(m, 'centre', null);
   const stopped: Transition = { mode: m, effects: [{ type: 'stop-media', tag }] };
   return chain(chain(stopped, (x) => withDraw(x, discardPreview(x.draw), tMs)), (x) => advanceContext(x, tMs));
@@ -231,6 +231,7 @@ function undoOne(mode: AppMode, tMs: MonoMs): Transition {
  * the draft instead of deleting the last finished shape; otherwise it undoes one shape.
  */
 function undoOrCancel(mode: AppMode, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (mode.overlay.kind === 'Shapes') return same(closeOverlayOp(mode));
   if (mode.draw.phase.kind !== 'Move') return withDraw(mode, { ink: mode.draw.ink, phase: MOVE_PHASE }, tMs);
   // The draft this click was aimed at ended on its own meanwhile: nothing left to cancel, never undo a shape.
   if (onsetMs !== undefined && mode.draftEndedMs !== undefined && onsetMs <= mode.draftEndedMs) return same(mode);
@@ -278,12 +279,18 @@ function route(
 
 /** CANCEL from a native control: the same layers as `oo`. */
 function cancel(mode: AppMode, tMs: MonoMs): Transition {
+  if (mode.overlay.kind === 'Shapes') return same(closeOverlayOp(mode));
   return route(mode, 'CANCEL', 'native', null, displayedPoint(mode), tMs);
 }
 
 function openMenu(mode: AppMode, p: Point): Transition {
   if (mode.overlay.kind !== 'None' || tableState(mode).pointer !== 'Tracking') return same(mode);
   return same({ ...mode, overlay: { kind: 'Menu', anchor: { x: p.x, y: p.y } } });
+}
+
+function openShapes(mode: AppMode, tMs: MonoMs): Transition {
+  if (mode.overlay.kind !== 'None' || mode.pointer.kind !== 'Tracking' || mode.availability === 'Rest' || mode.availability === 'stopped') return same(mode);
+  return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => same({ ...m, overlay: { kind: 'Shapes' } }));
 }
 
 function redoAction(mode: AppMode): Transition {
@@ -296,7 +303,11 @@ function redoAction(mode: AppMode): Transition {
 /** An overlay cell (Menu or History); background targets never reach here while an overlay is open. */
 function activateCell(mode: AppMode, target: TargetId, tMs: MonoMs): Transition {
   const c = parseOverlayTarget(target);
-  if (c === null) return same(mode);
+  if (c === null || c.overlay !== mode.overlay.kind) return same(mode);
+  if (c.overlay === 'Shapes') {
+    return c.cell === 'close' ? same(closeOverlayOp(mode))
+      : withDraw(closeOverlayOp(mode), selectTool(mode.draw, c.tool), tMs);
+  }
   if (c.overlay === 'Menu') {
     switch (c.cell) {
       case 'close': return same(closeOverlayOp(mode));
@@ -324,6 +335,7 @@ function toCanvas(mode: AppMode, p: Point): Point {
 }
 
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (mode.overlay.kind === 'Shapes' && target !== CONTROL.stop && parseOverlayTarget(target)?.overlay !== 'Shapes') return same(mode);
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
   if (target === 'canvas') return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
   // The guide toggle lives in the shell; it never changes the drawing (not even lifting the pen).
@@ -347,6 +359,7 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
     case CONTROL.circle: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Circle'), tMs);
     case CONTROL.rect: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Rect'), tMs);
     case CONTROL.free: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Free'), tMs);
+    case CONTROL.shapes: return openShapes(mode, tMs);
     case CONTROL.undo: return undoOrCancel(mode, tMs, onsetMs);
     case CONTROL.export: return exportInk(mode, tMs);
     case CONTROL.pause: return pause(mode, tMs);
@@ -389,13 +402,15 @@ function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'na
 }
 
 function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
+  if (mode.overlay.kind === 'Shapes' && !['place', 'stop', 'cancel', 'undo'].includes(a.kind)) return same(mode);
   switch (a.kind) {
     case 'start': return start(mode, tMs);
     case 'stop': return stop(mode, tMs);
     case 'pause': return pause(mode, tMs);
     case 'resume': return resume(mode, tMs);
     case 'recentre': return recentre(mode, tMs);
-    case 'undo': return undoOne(mode, tMs);
+    case 'undo': return mode.overlay.kind === 'Shapes' ? same(closeOverlayOp(mode)) : undoOne(mode, tMs);
+    case 'shapes': return openShapes(mode, tMs);
     case 'export': return exportInk(mode, tMs);
     case 'cancel': return cancel(mode, tMs);
     case 'place': return placeByAction(mode, a.position, tMs, a.onsetMs);
@@ -479,12 +494,16 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       : feedback(mode, `${heard}: ${base}${c.parse.detail ? ` (${c.parse.detail})` : ''}`, 'bad');
   }
   const intent = c.parse.intent;
+  if (mode.overlay.kind === 'Shapes' && !['cancel', 'place', 'shapes'].includes(intent.kind)) {
+    return feedback(mode, `${heard}: chọn hình trong bảng hoặc nói “hủy” để đóng`, 'info');
+  }
   // In Rest only "tiếp tục" acts (debate v5): the recogniser stays on so the user can resume by voice.
   if (mode.availability === 'Rest' && intent.kind !== 'resume') return same(mode);
   const pointer = mode.pointer;
   const live = pointer.kind === 'Tracking' || pointer.kind === 'Held';
   const at = pointer.kind === 'Held' ? pointer.position : c.latchedPosition;
   switch (intent.kind) {
+    case 'shapes': return withFeedback(openShapes(mode, tMs), `${heard}: trỏ vào hình rồi nhắm giữ một mắt (hoặc dừng con trỏ)`, 'info');
     case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
     case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
     case 'cancel':
@@ -500,6 +519,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: đổi màu`, 'ok');
     }
     case 'place':
+      if (mode.overlay.kind !== 'None') return at === null ? same(mode) : place(mode, at, tMs, 'voice');
       if (mode.draw.phase.kind === 'Preview') return finishPreview(mode, c, at, live, tMs, heard);
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       return place(mode, at, tMs, 'voice');
@@ -517,7 +537,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     }
     case 'rest':
       if (mode.availability === 'Rest') return same(mode);
-      return withFeedback(pause(mode, tMs), `${heard}: đang nghỉ — nói “tiếp tục” hoặc nháy mắt vào nút Tiếp tục`, 'info');
+      return withFeedback(pause(mode, tMs), `${heard}: đang nghỉ — nói “tiếp tục” hoặc chốt nút Tiếp tục`, 'info');
     case 'resume':
       if (mode.availability !== 'Rest') return same(mode);
       return withFeedback(resume(mode, tMs), `${heard}: tiếp tục`, 'ok');
@@ -558,7 +578,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       if (r.kind === 'arm') {
         // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
         const armed: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: r.tool, a: centre } };
-        return withFeedback(withDraw(mode, armed, tMs), `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
+        return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: chọn điểm cuối rồi chọn điểm uốn` : `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
       }
       const drawn: DrawState = { ink: { ...mode.draw.ink, operations: [...mode.draw.ink.operations, r.op] }, phase: MOVE_PHASE };
       return withFeedback(withDraw(mode, drawn, tMs), `${heard}: đã vẽ`, 'ok');
@@ -584,7 +604,7 @@ function finishPreview(
     const keep = times && times.length === pts.length ? pts.filter((_, i) => i === 0 || times[i]! <= c.onsetMs) : pts;
     const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
     const done = placeDraw(trimmed, keep[keep.length - 1]!, 0);
-    if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nháy mắt hoặc nói “xong”`, 'bad');
+    if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nhắm giữ một mắt hoặc nói “xong”`, 'bad');
     return withFeedback(withDraw(mode, done, tMs), `${heard}: đã vẽ nét`, 'ok');
   }
   if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
@@ -611,7 +631,7 @@ function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
 
 // ---- the closed transition ----------------------------------------------------------------------
 
-export function transition(mode: AppMode, e: AppEvent): Transition {
+function reduceTransition(mode: AppMode, e: AppEvent): Transition {
   const tMs = e.tMs;
   switch (e.type) {
     case 'command': return command(mode, e.value, tMs);
@@ -695,6 +715,19 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
       return { mode: m, effects: [{ type: 'schedule-timer', timer: 'png-status', dueMs: at(tMs, PNG_SAVED_MS), tag }] };
     }
   }
+}
+
+/** Opening/closing the shape panel changes the actual pointing surface and invalidates pending evidence. */
+export function transition(mode: AppMode, e: AppEvent): Transition {
+  const result = reduceTransition(mode, e);
+  const opened = mode.overlay.kind === 'Shapes';
+  const next = result.mode;
+  const isOpen = next.overlay.kind === 'Shapes';
+  if (opened === isOpen && !(isOpen && e.type === 'layout-changed')) return result;
+  const layout = layoutSnapshot(next.screen, next.layout.bounds, MIN_TARGET_PX, next.layout.revision + 1,
+    isOpen ? null : previewPoint(next.draw, next.layout.canvas), PALETTE, next.overlay);
+  if (opened === isOpen && sameGeometry(layout, next.layout)) return result;
+  return chain(result, (m) => advanceContext(m, e.tMs, layout));
 }
 
 // ---- DOM-free session with one FIFO queue for reentrant dispatch ----------------------------------

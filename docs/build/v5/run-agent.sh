@@ -19,6 +19,8 @@ case $NAME in
       timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
   t6) P="$(cat docs/build/prompts/v5-tests-guide2.md)"
       timeout 10m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-haiku-5.5 --trust-tools=read,write,shell "$P" ;;
+  shapes) P="$(cat docs/build/prompts/v5-codex-shapes.md)"
+      timeout 45m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

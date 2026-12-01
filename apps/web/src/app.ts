@@ -5,18 +5,20 @@
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
 import {
-  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, type EyeGestureState, type EyeProfile, type HeadSample,
+  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, normaliseEyes, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, PALETTE, type Session } from './core/session.ts';
-import { CONTROL, centreOf, colourTarget, hitTest, layoutSnapshot, parseDockTarget, stickyHit, widthTarget } from './layout/index.ts';
+import { CONTROL, centreOf, colourTarget, hitTest, layoutSnapshot, parseDockTarget, shapeTarget, SHAPES_CLOSE, stickyHit, widthTarget } from './layout/index.ts';
 import { INK_COLOURS, INK_WIDTH_NAMES, INK_WIDTHS_PX } from './draw/model/state.ts';
 import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
-import { renderOperations, renderPreview, exportCanvasPng } from './draw/render/index.ts';
-import { previewGeometry } from './draw/model/operations.ts';
+import { renderOperations, renderPreview, renderThumbnail, exportCanvasPng } from './draw/render/index.ts';
+import { STAMPS, stampOf } from './draw/model/stamps.ts';
+import { parseOverlayTarget } from './core/commandTable.ts';
+import { operationBounds, previewGeometry } from './draw/model/operations.ts';
 import { createCalibrationController, DEFAULT_LABELS, type CalibrationProgress } from './calibration/controller.ts';
 import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
@@ -65,14 +67,15 @@ const CONTROL_HELP: Readonly<Record<string, string>> = {
   [CONTROL.line]: 'Đường thẳng: chọn nút, {c} ở điểm đầu, quay đầu tới điểm cuối rồi {c} lần nữa',
   [CONTROL.circle]: 'Hình tròn: chọn nút, {c} ở tâm, quay đầu ra xa rồi {c} lần nữa',
   [CONTROL.rect]: 'Chữ nhật: chọn nút, {c} ở một góc, quay đầu tới góc đối diện rồi {c} lần nữa',
-  [CONTROL.free]: 'Vẽ tự do: chọn nút, {c} trong vùng vẽ để hạ bút, quay đầu để vẽ, {c} để nhấc bút',
+  [CONTROL.free]: 'Bút chì: chọn nút, {c} trong vùng vẽ để hạ bút, quay đầu để vẽ, {c} để nhấc bút',
+  [CONTROL.shapes]: 'Hình mẫu: mở bảng hình, chọn một ô rồi đặt tâm và kích thước; đường cong có ba điểm',
   [CONTROL.undo]: 'Hoàn tác: xoá hình vừa vẽ (khi đang vẽ dở, nút thành “Hủy” và chỉ bỏ nét dở)',
   [CONTROL.redo]: 'Làm lại: đưa hình vừa hoàn tác trở lại',
   [CONTROL.lock]: 'Khoá: giữ con trỏ đứng yên để bạn thả lỏng cổ; mở lại bằng nhắm hai mắt ~1 giây',
   [CONTROL.export]: 'Xuất PNG: lưu bức vẽ thành ảnh trên máy',
   [CONTROL.pause]: 'Nghỉ: tạm dừng mọi lệnh; muốn tiếp tục thì chọn lại nút này',
   [CONTROL.help]: 'Hướng dẫn: bật / tắt các dòng chữ hướng dẫn này',
-  [CONTROL.stop]: 'Tắt camera và micro: chỉ bấm bằng chuột (nháy mắt không bấm nút này)',
+  [CONTROL.stop]: 'Tắt camera và micro: chỉ bấm bằng chuột (nhắm mắt không bấm nút này)',
 };
 
 /**
@@ -86,7 +89,7 @@ export function controlFaces(mode: AppMode, words = false, guide = true): Readon
   const h = (sound: string, word: string): string => (words ? word : sound);
   const ph = mode.draw.phase;
   const tool = ph.kind === 'Move' ? 'Move' : ph.tool;
-  const draft = ph.kind !== 'Move';
+  const draft = ph.kind !== 'Move' || mode.overlay.kind === 'Shapes';
   const held = mode.pointer.kind === 'Held' || mode.pointer.kind === 'Reanchor';
   const faces = new Map<TargetId, ControlFace>([
     [CONTROL.start, stopped
@@ -97,10 +100,13 @@ export function controlFaces(mode: AppMode, words = false, guide = true): Readon
     [CONTROL.line, { label: 'Đường', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: tool === 'Line' }],
     [CONTROL.circle, { label: 'Tròn', hint: h('2 điểm', '“hình tròn”'), icon: 'circle', pressed: tool === 'Circle' }],
     [CONTROL.rect, { label: 'Chữ nhật', hint: h('2 điểm', '“chữ nhật”'), icon: 'rect', pressed: tool === 'Rect' || tool === 'Square' }],
-    [CONTROL.free, { label: 'Tự do', hint: h('nháy: hạ/nhấc', '“vẽ tự do”'), icon: 'free', pressed: tool === 'Free' }],
+    [CONTROL.free, { label: 'Bút chì', hint: h('hạ / nhấc', '“bút chì”'), icon: 'free', pressed: tool === 'Free' }],
+    [CONTROL.shapes, { label: stampOf(tool)?.name ?? (tool === 'Curve' ? 'Đường cong' : 'Hình mẫu'),
+      hint: h('chọn hình', '“hình mẫu”'), icon: 'shapes',
+      pressed: stampOf(tool) !== undefined || tool === 'Curve' || mode.overlay.kind === 'Shapes' }],
     // The Undo control drops a draft first (it reads Hủy then), so it never deletes a finished shape by surprise.
     [CONTROL.undo, draft
-      ? { label: 'Hủy', hint: h('bỏ nét đang vẽ', '“hủy”'), icon: 'undo', cls: 'pri' }
+      ? { label: 'Hủy', hint: h('bỏ nét dở', '“hủy”'), icon: 'undo', cls: 'pri' }
       : { label: `Hoàn tác (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
     [CONTROL.redo, { label: 'Làm lại', hint: h('redo', '“làm lại”'), icon: 'redo' }],
     [CONTROL.lock, held
@@ -108,12 +114,19 @@ export function controlFaces(mode: AppMode, words = false, guide = true): Readon
       : { label: 'Khoá', hint: h('ee', 'nhắm 1 giây'), icon: 'lock', disabled: stopped || rest }],
     [CONTROL.export, { label: 'Xuất PNG', hint: 'lưu ảnh', icon: 'image' }],
     [CONTROL.pause, rest
-      ? { label: 'Tiếp tục', hint: h('ah → resume', 'nháy / “tiếp tục”'), icon: 'play', cls: 'pri' }
+      ? { label: 'Tiếp tục', hint: h('ah → resume', '“tiếp tục”'), icon: 'play', cls: 'pri' }
       : { label: 'Nghỉ', hint: h('ah → rest', '“tạm nghỉ”'), icon: 'pause', disabled: stopped }],
     [CONTROL.help, { label: 'Hướng dẫn', hint: guide ? 'đang bật' : 'đang tắt', icon: 'help', pressed: guide }],
-    // Short label: the top row is 86 px wide at 1366 px (R8.8 name kept in the hint and the guide line).
+    // Short labels: the 13-cell top row is 80 px wide at 1366 px (R8.8 name kept in the hint and the guide line).
     [CONTROL.stop, { label: 'Stop', hint: 'camera + mic', icon: 'stop', cls: 'stop' }],
   ]);
+  if (mode.overlay.kind === 'Shapes') {
+    for (const stamp of STAMPS) faces.set(shapeTarget(stamp.id), {
+      label: stamp.name, hint: stamp.aspect === 'free' ? 'co giãn hai chiều' : 'giữ tỉ lệ', icon: 'shapes', thumbnail: stamp.id,
+    });
+    faces.set(shapeTarget('Curve'), { label: 'Đường cong', hint: 'đầu · cuối · uốn', icon: 'curve', thumbnail: 'Curve' });
+    faces.set(SHAPES_CLOSE, { label: 'Đóng', hint: 'hoặc nói “hủy”', icon: 'undo' });
+  }
   // Guide off (owner 2026-12-01): labels only on the top row, a calmer screen for a user who knows the tools.
   if (!guide) {
     for (const [id, f] of faces) if (id !== CONTROL.help && id !== CONTROL.start) faces.set(id, { ...f, hint: '' });
@@ -175,7 +188,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     onLabel: (i, label) => { draftLabels[i] = label; },
     paint: {
       ink: (g, w, h, dpr) => renderOperations(g, session.state().draw.ink, w, h, dpr),
+      thumbnail: renderThumbnail,
       preview: (g, cursorLocal, w, h, dpr) => {
+        if (session.state().overlay.kind === 'Shapes') return;
         const d = session.state().draw;
         renderPreview(g, previewGeometry(d, cursorLocal), d.ink, w, h, dpr);
       },
@@ -376,6 +391,17 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const eyeCheck = createEyeCheck();
   let eyeCheckOffered = false;
   let eyeCheckFailed = false;
+  let holdDone: { side: 'left' | 'right'; untilMs: number } | null = null;
+  /** The one-eye hold bar (owner 2026-12-01): progress of a hold this user can make, or the click just done. */
+  const holdBar = (t: number): ScreenView['hold'] => {
+    const m = session.state();
+    if (!eyesWanted || eyeCheck.running || m.screen !== 'Voice Studio' || (m.availability !== 'live' && m.availability !== 'Rest')) return null;
+    if (holdDone !== null && t < holdDone.untilMs) return { side: holdDone.side, progress: 1, done: true };
+    const p = winkProgress(eyeState, DEFAULT_EYE_PARAMS);
+    if (p === null || p.progress < 0.1) return null;
+    if (eyeProfile !== null && !(p.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight)) return null;
+    return { side: p.side, progress: p.progress, done: false };
+  };
   let eyeNote: { text: string; untilMs: number } | null = null;
   let eyeLive: { left: number; right: number } | null = null;
   const noteEyes = (text: string, ms = 1500): void => { eyeNote = { text, untilMs: now() + ms }; };
@@ -421,8 +447,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const onsetMs = g.onsetMs;
     const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
     if (g.kind === 'wink') {
+      holdDone = { side: g.side, untilMs: now() + 400 };
       const side = g.side === 'left' ? 'trái' : 'phải';
-      actAt(latched, onsetMs, `(nháy mắt ${side})`, `✓ Nháy mắt ${side}`);
+      actAt(latched, onsetMs, `(nhắm giữ mắt ${side})`, `✓ Nhắm giữ mắt ${side}`);
       return;
     }
     noteEyes(m.pointer.kind === 'Held' ? '✓ Nhắm 1 giây → mở khoá' : '✓ Nhắm 1 giây → khoá con trỏ');
@@ -443,7 +470,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const prev = held !== undefined ? held : hoverAt(onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
     const target = latched === null ? null : stickyHit(latched, m.layout, prev, HOVER_EXIT_PX);
     // A wink must never stop the camera: Stop needs a deliberate click or voice.
-    if (target === CONTROL.stop) { noteEyes('Nút “Stop” không nhận nháy mắt.'); return; }
+    if (target === CONTROL.stop) { noteEyes('Nút “Stop” chỉ bấm bằng chuột.'); return; }
     if (m.availability === 'Rest' && target !== CONTROL.pause && target !== CONTROL.help) return;
     if (target === CONTROL.help) { setGuide(!guideOn); return; }
     if (latched !== null && target !== null && target !== 'canvas') {
@@ -456,6 +483,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       return;
     }
     noteEyes(`${note} → chốt`);
+    if (m.overlay.kind === 'Shapes') return;
     const kind = m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const;
     const parse = { ok: true as const, intent: { kind }, text };
     heardList = [{ text, parse }, ...heardList].slice(0, 5);
@@ -492,7 +520,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       && m.pointer.kind !== 'Reanchor';
     if (!ok || cursor === null) { if (dwell !== null && !dwell.fired) dwell = null; return null; }
     // The highlighted target (same hysteresis as hover, agy v5 #6): what is lit is what dwell acts on.
-    let target = hovered;
+    let target = hovered !== null && m.layout.targets.some((x) => x.id === hovered) ? hovered : null;
     if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause && target !== CONTROL.help)) target = null;
     if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
     // Dwell never acts on Lock, and nothing is dwelt on while locked (Codex verify #1, agy v5 #2): a lock by dwell
@@ -797,6 +825,15 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   function onControl(id: TargetId, gesture: boolean): void {
     const m = session.state();
     let action: UiAction | null = null;
+    if (m.overlay.kind === 'Shapes') {
+      if (id === CONTROL.stop) dispatch({ type: 'native-action', action: { kind: 'stop' }, tMs: mono() });
+      else if (id === CONTROL.undo) dispatch({ type: 'native-action', action: { kind: 'cancel' }, tMs: mono() });
+      else if (parseOverlayTarget(id)?.overlay === 'Shapes') {
+        const target = m.layout.targets.find((t) => t.id === id);
+        if (target) dispatch({ type: 'native-action', action: { kind: 'place', position: centreOf(target.rect) }, tMs: mono() });
+      }
+      return;
+    }
     // Like a wink (session activate): a control clicked while the freehand pen is down lifts the pen and keeps the
     // stroke first, except Hủy and Stop (Codex v5 #8).
     const pen = m.draw.phase;
@@ -821,6 +858,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case CONTROL.line: action = toolAction('Line'); break;
       case CONTROL.circle: action = toolAction('Circle'); break;
       case CONTROL.rect: action = toolAction('Rect'); break;
+      case CONTROL.shapes: action = { kind: 'shapes' }; break;
       case CONTROL.free: action = toolAction('Free'); break;
       case CONTROL.move: action = { kind: 'select-tool', tool: 'Move' }; break;
       case CONTROL.redo: action = { kind: 'redo' }; break;
@@ -838,7 +876,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // ---- resize: a new stage is a layout change (equal geometry is a no-op in the session) ----
   const onResize = (): void => {
     const m = session.state();
-    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap, PALETTE);
+    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap, PALETTE, m.overlay);
     dispatch({ type: 'layout-changed', layout, tMs: mono() });
   };
   // R12.5: page close stops every track and closes the audio context and the Vision_Runtime.
@@ -873,7 +911,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
           : m.availability === 'Rest' && m.restKind === 'manual'
-            ? 'Đang nghỉ — nháy mắt vào nút “Tiếp tục” (hoặc nói “tiếp tục”), hoặc quay đi rồi nhìn lại.'
+            ? 'Đang nghỉ — trỏ vào nút “Tiếp tục” rồi nhắm giữ một mắt (hoặc nói “tiếp tục”).'
             : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
     const ph = m.draw.phase;
     const check = eyeCheck.status(t);
@@ -881,11 +919,14 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       ? `Kiểm tra mắt ${check.step}/4: ${check.instruction} — còn ${Math.ceil(check.remainingMs / 1000)} s`
       : m.pointer.kind === 'Held' ? 'ĐANG KHOÁ con trỏ — đầu di chuyển tự do. Nhắm hai mắt 1 giây (hoặc nói “thả”) để mở.'
         : m.pointer.kind === 'Reanchor' ? 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.'
+          : m.overlay.kind === 'Shapes' ? 'Hình mẫu: trỏ vào một ô rồi nhắm giữ một mắt (hoặc dừng con trỏ); “hủy” để đóng.'
           : ph.kind !== 'Preview' ? null
-      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; nút “Hủy” để bỏ nét.'
-        : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nút “Hủy” để bỏ.';
+      : ph.tool === 'Free' ? 'Bút chì đang vẽ: quay đầu để vẽ. Nhắm giữ một mắt (hoặc nói “xong”) để nhấc bút; nút “Hủy” để bỏ nét.'
+        : ph.tool === 'Curve' && ph.b !== undefined ? 'Quay đầu để uốn đường cong, nhắm giữ một mắt (hoặc nói “chốt”) để vẽ.'
+        : ph.tool === 'Curve' ? 'Trỏ tới điểm cuối rồi nhắm giữ một mắt (hoặc nói “chốt”); sau đó chọn điểm uốn.'
+        : 'Quay đầu tới điểm thứ hai rồi nhắm giữ một mắt (hoặc nói “chốt”). Nút “Hủy” để bỏ.';
     const armedHint = ph.kind === 'Armed'
-      ? (ph.tool === 'Free' ? 'Bút tự do: trỏ vào vùng vẽ rồi nháy một mắt để hạ bút.' : 'Trỏ tới điểm đầu tiên trong vùng vẽ rồi nháy một mắt.')
+      ? (ph.tool === 'Free' ? 'Bút chì: trỏ vào vùng vẽ rồi nhắm giữ một mắt để hạ bút.' : 'Trỏ tới điểm đầu tiên trong vùng vẽ rồi nhắm giữ một mắt.')
       : null;
     const wordsCard = wordsHints() ? {
       done, centreProgress: centreView?.progress ?? null, blocked, pending: pending ?? armedHint,
@@ -904,7 +945,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const m = session.state();
     if (!guideOn || m.screen !== 'Voice Studio' || m.availability === 'stopped' || m.availability === 'starting') return null;
     const dwelling = dwellOn();
-    const c = dwelling ? 'dừng con trỏ ~1 giây' : 'nháy MỘT mắt';
+    const c = dwelling ? 'dừng con trỏ ~1 giây' : 'nhắm giữ MỘT mắt (tới khi thanh đầy)';
     const say = wordsHints() && spoken !== null;
     const check = eyeCheck.status(t);
     if (check !== null) return { text: `Kiểm tra mắt (${check.step}/4): ${check.instruction}`, sub: `Còn ${Math.ceil(check.remainingMs / 1000)} giây` };
@@ -920,19 +961,29 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (m.pointer.kind === 'Reanchor') return { text: 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.' };
     const ph = m.draw.phase;
     const id = hovered;
+    if (m.overlay.kind === 'Shapes') {
+      const cell = parseOverlayTarget(id);
+      const name = cell?.overlay === 'Shapes' && cell.cell === 'tool'
+        ? stampOf(cell.tool)?.name ?? 'Đường cong' : null;
+      return { text: name ? `${name}: ${c} để chọn.` : `Hình mẫu: trỏ vào một ô rồi ${c}.`,
+        sub: 'Đóng: chọn ô “Đóng” hoặc nói “hủy”.' };
+    }
     if (id !== null && id !== 'canvas') {
       const dock = parseDockTarget(id);
       const what = dock !== null
         ? ('colour' in dock ? `Màu ${COLOUR_LABEL[dock.colour] ?? dock.colour} cho nét tiếp theo` : `Độ dày nét ${dock.widthPx} px cho nét tiếp theo`)
-        : (CONTROL_HELP[id] ?? controlName(id)).replaceAll('{c}', dwelling ? 'dừng con trỏ' : 'nháy mắt');
-      return { text: what, sub: id === CONTROL.stop ? undefined : `${dwelling ? 'Giữ yên con trỏ trên nút ~1 giây' : 'Nháy MỘT mắt'} để chọn.` };
+        : (CONTROL_HELP[id] ?? controlName(id)).replaceAll('{c}', dwelling ? 'dừng con trỏ' : 'chốt');
+      return { text: what, sub: id === CONTROL.stop ? undefined : `${dwelling ? 'Giữ yên con trỏ trên nút ~1 giây' : 'Nhắm giữ MỘT mắt tới khi thanh đầy'} để chọn.` };
     }
     if (ph.kind === 'Armed') {
       return ph.tool === 'Free'
         ? { text: `Trỏ vào vùng vẽ rồi ${c} để hạ bút.`, sub: 'Bỏ: nút “Hủy”.' }
-        : { text: `Trỏ tới điểm đầu trong vùng vẽ rồi ${c}.`, sub: 'Bỏ: nút “Hủy”.' };
+        : { text: `Trỏ tới ${stampOf(ph.tool) ? 'tâm hình' : 'điểm đầu'} trong vùng vẽ rồi ${c}.`, sub: 'Bỏ: nút “Hủy”.' };
     }
     if (ph.kind === 'Preview') {
+      if (ph.tool === 'Curve') return ph.b === undefined
+        ? { text: `Trỏ tới điểm cuối rồi ${c}.`, sub: 'Tiếp theo: chọn điểm uốn. Bỏ: nút “Hủy”.' }
+        : { text: `Quay đầu để uốn đường cong rồi ${c} để chốt.`, sub: 'Con trỏ là điểm điều khiển. Bỏ: nút “Hủy”.' };
       return ph.tool === 'Free'
         ? { text: `Đang vẽ — quay đầu để vẽ, ${c} để nhấc bút.`, sub: 'Đưa con trỏ ra ngoài vùng vẽ cũng nhấc bút. Bỏ nét: nút “Hủy”.' }
         : { text: `Quay đầu tới điểm thứ hai rồi ${c} để chốt hình.`, sub: 'Bỏ: nút “Hủy”.' };
@@ -968,9 +1019,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
-      mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
+      mode: session.state(), cursor, hovered, operationBounds, micLive, cameraLive, face, calibration,
       calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints(), guideOn), words: wordsHints(),
-      ...overlayFeedback(t), guide: guideLine(t),
+      ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };

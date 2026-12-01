@@ -7,7 +7,7 @@
 // the control faces, the calibration progress and the canvas painters.
 import type { Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { AppMode, Rect, UiAction } from '../model/index.ts';
+import type { AppMode, DrawTool, DrawOperation, Rect, UiAction } from '../model/index.ts';
 import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
 import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
 import { WORDS_CSS, mountWordsCard, type WordsCardView } from './wordsCard.ts';
@@ -18,7 +18,7 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
 export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
-  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help';
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -27,6 +27,7 @@ export type ControlFace = Readonly<{
   swatch?: string;
   /** Bottom-row width cell: a stroke sample of this width (CSS px) replaces the icon. */
   stroke?: number;
+  thumbnail?: DrawTool;
 }>;
 
 /** Structural view of the calibration controller's progress. */
@@ -44,6 +45,7 @@ export interface CalibrationView {
 
 /** Canvas painters supplied by the shell (draw/render is not a ui/ import). */
 export interface Painters {
+  thumbnail?(g: CanvasRenderingContext2D, tool: DrawTool, width: number, height: number, dpr: number): void;
   ink(g: CanvasRenderingContext2D, width: number, height: number, dpr: number): void;
   /** Dashed preview toward `cursorLocal` (canvas-local); nothing when no point A is placed. */
   preview(g: CanvasRenderingContext2D, cursorLocal: Point, width: number, height: number, dpr: number): void;
@@ -65,6 +67,7 @@ export interface ScreenView {
   readonly labels: readonly [string, string, string];
   /** Face of each control target by id; a target without a face is not drawn. */
   readonly controls: ReadonlyMap<TargetId, ControlFace>;
+  readonly operationBounds?: (op: DrawOperation) => Rect;
   // ---- Day-2 feedback (task 10.4); all optional so a shell that does not supply them still renders ----
   /** Live "what is heard" state (hud/ heardStep); null or absent hides the listen card. */
   readonly heard?: ListenView | null;
@@ -88,6 +91,8 @@ export interface ScreenView {
   readonly jawProgress?: number | null;
   /** Dwell selection in progress (debate v5): where and how far, in [0, 1]. */
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
+  /** One-eye hold bar beside the cursor (see OverlayView.hold). */
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }> | null;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
 }
@@ -146,8 +151,9 @@ button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
 .gb-tgt{position:absolute;z-index:25;margin:0;padding:4px;flex-direction:column;gap:2px;background:var(--vj-surface);
 border:1px solid transparent;box-shadow:var(--vj-shadow);border-radius:var(--r)}
-.gb-tgt .lbl{font-size:13px;line-height:1.15;text-align:center}
-.gb-tgt .hint{font-size:11px;line-height:1.2;color:var(--vj-text-muted)}
+.gb-tgt .lbl{font-size:12px;line-height:1.05;text-align:center}
+.gb-tgt:not(.shape-cell) .gb-ico{width:18px;height:18px}
+.gb-tgt .hint{font-size:10px;line-height:1.1;color:var(--vj-text-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gb-tgt[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent)}
 .gb-tgt[aria-pressed="true"] .hint{color:var(--vj-on-accent)}
 .gb-tgt[aria-pressed="true"]::after{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:3px;border-radius:2px;background:var(--vj-on-accent)}
@@ -156,6 +162,9 @@ border:1px solid transparent;box-shadow:var(--vj-shadow);border-radius:var(--r)}
 .gb-tgt.stop{border-color:var(--vj-state-error);color:var(--vj-state-error)}
 .gb-tgt.hov{outline:3px solid var(--vj-focus);outline-offset:1px}
 .gb-tgt .sw{width:60%;height:22px;border-radius:6px;border:1px solid var(--vj-border)}
+.gb-shapes-bg{position:absolute;inset:0;z-index:21;background:rgb(246 246 249/.97)}
+.gb-tgt.shape-cell .thumb{width:96px;height:56px}
+.gb-tgt.shape-cell .lbl{font-size:15px;font-weight:700}
 .gb-tgt .st{width:70%;border-radius:999px;background:currentColor}
 .gb-tgt.cell[aria-pressed="true"]{background:var(--vj-surface);color:var(--vj-text);border:3px solid var(--vj-text)}
 .gb-tgt.cell[aria-pressed="true"] .hint{color:var(--vj-text);font-weight:700}
@@ -222,6 +231,8 @@ function installStyles(doc: Document): () => void {
 // ---- icons (H4 sprite, one outline family) ----------------------------------------------------------
 
 const ICONS: Readonly<Record<IconName, string>> = {
+  shapes: '<path d="M4 10l5-7 5 7z"/><circle cx="17" cy="16" r="5"/><path d="M3 14h7v7H3z"/>',
+  curve: '<path d="M3 19Q12-8 21 19"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   line: '<path d="M6.5 17.5l11-11"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="5" r="1.7"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
@@ -390,7 +401,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     onPreview: (from) => { removalFrom = from; },
   });
 
-  root.append(ink, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta);
+  const shapesBg = el('div', { className: 'gb-shapes-bg' });
+  shapesBg.hidden = true;
+  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta);
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -451,6 +464,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const dpr = win?.devicePixelRatio ?? 1;
     const layout = mode.layout;
     const studio = mode.screen === 'Voice Studio';
+    const shapesOpen = mode.overlay.kind === 'Shapes';
+    shapesBg.hidden = !shapesOpen;
+    band.inert = shapesOpen;
 
     // Targets.
     const live = new Set<TargetId>();
@@ -464,13 +480,20 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       place(b, t.rect);
       // The status band sits under the top row only (the bottom row is below the canvas, debate v5).
       if (t.rect.y < layout.canvas.y || !studio) toolbarBottom = Math.max(toolbarBottom, t.rect.y + t.rect.height);
-      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}|${face.swatch ?? ''}|${face.stroke ?? ''}`;
+      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}|${face.swatch ?? ''}|${face.stroke ?? ''}|${face.thumbnail ?? ''}|${face.thumbnail ? dpr : ''}`;
       if (b.dataset.key !== key) {
         b.dataset.key = key;
         const cell = face.swatch !== undefined || face.stroke !== undefined;
-        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}${cell ? ' cell' : ''}`;
+        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}${cell ? ' cell' : ''}${face.thumbnail ? ' shape-cell' : ''}`;
         let glyph: Element = icon(doc, face.icon);
-        if (face.swatch !== undefined) {
+        if (face.thumbnail !== undefined) {
+          const thumb = el('canvas', { className: 'thumb' });
+          thumb.setAttribute('aria-hidden', 'true');
+          sizeCanvas(thumb, 96, 56, dpr);
+          const ctx = thumb.getContext('2d');
+          if (ctx !== null) cb.paint.thumbnail?.(ctx, face.thumbnail, 96, 56, dpr);
+          glyph = thumb;
+        } else if (face.swatch !== undefined) {
           const sw = el('span', { className: 'sw' });
           sw.style.background = face.swatch;
           glyph = sw;
@@ -481,6 +504,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
         }
         b.replaceChildren(glyph, el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
         b.setAttribute('aria-label', face.label);
+        b.title = `${face.label}${face.hint ? ` · ${face.hint}` : ''}`;
       }
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
@@ -491,7 +515,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
     // Native Day-2 toolbar buttons (Lock/Release, Menu, Redo, History) in the free run before Stop's guard gap.
     lastView = v;
-    const extras = studio ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
+    const extras = studio && !shapesOpen ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
     const faces = extraFaces(mode, v.redoCount ?? 0, v.words ?? false);
     const liveExtra = new Set<ExtraId>();
     for (const t of extras) {
@@ -508,6 +532,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
         b.dataset.key = key;
         b.replaceChildren(icon(doc, face.icon), el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
         b.setAttribute('aria-label', face.label);
+        b.title = `${face.label}${face.hint ? ` · ${face.hint}` : ''}`;
       }
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
@@ -544,7 +569,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
     startCta.hidden = !(studio && mode.availability === 'stopped');
     // Words mode: the guide card replaces the sound card (interaction v3).
-    const wordsView = studio ? v.wordsCard ?? null : null;
+    const wordsView = studio && !shapesOpen ? v.wordsCard ?? null : null;
     words.el.hidden = wordsView === null;
     if (wordsView !== null) {
       words.el.style.top = `${bandTop + bandH + gap}px`;
@@ -554,7 +579,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       words.el.style.overflowY = 'auto';
       words.update(wordsView);
     }
-    const heard = wordsView === null ? v.heard ?? null : null;
+    const heard = wordsView === null && !shapesOpen ? v.heard ?? null : null;
     listen.el.hidden = heard === null;
     if (!listen.el.hidden) {
       listen.el.style.top = `${bandTop + bandH + gap}px`;
@@ -587,7 +612,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     dock.el.style.bottom = `${Math.max(12, layout.bounds.height - (layout.canvas.y + layout.canvas.height) + 8)}px`;
     dock.el.style.left = `${layout.canvas.x + 8}px`;
     dock.render({
-      visible: studio,
+      visible: studio && !shapesOpen,
       operations: mode.draw.ink.operations,
       redoCount: v.redoCount ?? 0,
       chainRemainingMs: v.chainRemainingMs ?? null,
@@ -667,7 +692,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     if (g === null) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, ov.width, ov.height);
-    if (studio && v.cursor !== null) {
+    if (studio && !shapesOpen && v.cursor !== null) {
       const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
       g.save();
       g.translate(c.x * dpr, c.y * dpr);
@@ -685,13 +710,14 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     paintOverlay(g, {
       pointer: mode.pointer,
       cursor: v.cursor,
-      phase: mode.draw.phase,
+      phase: shapesOpen ? { kind: 'Move' } : mode.draw.phase,
+      operationBounds: v.operationBounds,
       canvas: c,
       headDirection: v.headDirection ?? null,
       neckWarn: v.neckWarn ?? false,
       reanchorProgress: v.reanchorProgress ?? null,
       jawProgress: v.jawProgress ?? null,
-      removal: studio && from !== null ? ops.slice(from) : [],
+      removal: studio && !shapesOpen && from !== null ? ops.slice(from) : [],
       removalFrom: (from ?? 0) + 1,
       centre: studio ? v.centre ?? null : null,
       latch: studio ? v.latch ?? null : null,
@@ -699,7 +725,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       cursorTag: studio ? v.cursorTag ?? null : null,
       ink: studio ? mode.draw.ink : null,
       dwell: studio ? v.dwell ?? null : null,
-      previewHint: !v.words ? null : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' ? 'nháy mắt / “xong”' : 'nháy mắt / “chốt”',
+      hold: studio ? v.hold ?? null : null,
+      previewHint: !v.words ? null : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' ? 'nhắm 1 mắt / “xong”' : 'nhắm 1 mắt / “chốt”',
     });
     g.restore();
   }

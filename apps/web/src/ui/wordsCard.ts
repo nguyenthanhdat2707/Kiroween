@@ -72,6 +72,9 @@ export const WORDS_CSS = `
 #gb-words ul li.skip{color:var(--vj-text-muted)}
 #gb-words details summary{cursor:pointer;font-weight:700}
 #gb-words details p{margin:4px 0 0;line-height:1.4}
+.gb-wtable{margin:4px 0 0;display:grid;grid-template-columns:92px 1fr;gap:4px 8px;font-size:12.5px;line-height:1.35}
+.gb-wtable dt{font-weight:700}
+.gb-wtable dd{margin:0}
 `;
 
 const STEPS: readonly (readonly [WordsStep, string])[] = [
@@ -96,9 +99,17 @@ export function describeIntent(i: VoiceIntent): string {
         case 'square': return i.side ? `hình vuông cạnh ${len(i.side)}` : 'hình vuông (chọn điểm thứ hai)';
         case 'circle': return i.radius ? `hình tròn bán kính ${len(i.radius)}` : 'hình tròn (chọn điểm thứ hai)';
         case 'rect': return i.width && i.height ? `hình chữ nhật ${len(i.width)} × ${len(i.height)}` : 'hình chữ nhật (chọn điểm thứ hai)';
+        case 'curve': return 'đường cong (điểm đầu · điểm cuối · điểm uốn)';
         case 'line': return i.length ? `đường thẳng ${len(i.length)}` : 'đường thẳng (chọn điểm thứ hai)';
+        default: {
+          const names: Record<string, string> = { triangle: 'tam giác', ellipse: 'elip', star: 'ngôi sao', heart: 'trái tim',
+            diamond: 'hình thoi', hexagon: 'lục giác', arrow: 'mũi tên', crescent: 'mặt trăng', cloud: 'đám mây',
+            pumpkin: 'bí ngô', ghost: 'con ma', apple: 'quả táo', orange: 'quả cam' };
+          const name = names[i.shape]!;
+          return i.width && i.height ? `${name} rộng ${len(i.width)} cao ${len(i.height)}`
+            : i.size ? `${name} cao ${len(i.size)}` : `${name} (chọn kích thước)`;
+        }
       }
-      break;
     case 'colour': return `đổi màu ${COLOUR_VI[i.colour] ?? i.colour}`;
     case 'undo': return 'hoàn tác';
     case 'redo': return 'làm lại';
@@ -109,7 +120,8 @@ export function describeIntent(i: VoiceIntent): string {
     case 'width-medium': return 'nét vừa (8 px)';
     case 'width-thick': return 'nét đậm (16 px)';
     case 'width-extra': return 'nét rất đậm (32 px)';
-    case 'freehand': return 'vẽ tự do (hạ bút)';
+    case 'freehand': return 'bút chì (hạ bút)';
+    case 'shapes': return 'mở bảng hình mẫu';
     case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
@@ -155,8 +167,8 @@ export function mountWordsCard(doc: Document): WordsCard {
   };
   const el = mk('section', 'gb-fl');
   el.id = 'gb-words';
-  el.setAttribute('aria-label', 'Lệnh bằng lời');
-  const title = mk('h2', '', 'Lệnh bằng lời');
+  el.setAttribute('aria-label', 'Hướng dẫn');
+  const title = mk('h2', '', 'Hướng dẫn');
   const steps = mk('ol');
   const stepEls = STEPS.map(([, text]) => { const li = mk('li', '', text); steps.append(li); return li; });
   const blocked = mk('div', 'gb-wblock');
@@ -179,18 +191,35 @@ export function mountWordsCard(doc: Document): WordsCard {
   box.append(main, sub);
   const histTitle = mk('small', '', 'Gần đây');
   const hist = mk('ul');
+  // "Cách dùng" (owner 2026-12-01, docs/HUONG-DAN.md): the frozen interaction as a short table, open while the guide
+  // is on; the spoken examples live in a second, closed section.
   const help = mk('details');
   help.open = true;
-  help.append(
-    mk('summary', '', 'Lệnh mẫu'),
-    mk('p', '', 'Hình có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, '
-      + '“hình chữ nhật rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
-    mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
-    mk('p', '', 'Không cần nói: trỏ đầu vào nút (hàng trên: công cụ; hàng dưới: màu, độ dày) rồi nháy MỘT mắt. Nhắm HAI mắt khoảng 1 giây = khoá / mở con trỏ. Nói “kiểm tra mắt” để đo lại.'),
-    mk('p', '', 'Cọ: nút “Tự do” (hoặc “vẽ tự do”) → nháy mắt trong vùng vẽ để hạ bút → nháy lần nữa (hoặc “xong”) để nhấc bút. Độ dày: “nét mảnh”, “nét vừa”, “nét đậm”, “nét rất đậm”.'),
-    mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục”.'),
+  const table = mk('dl', 'gb-wtable');
+  const HOW: readonly (readonly [string, string])[] = [
+    ['Trỏ', 'Quay đầu, con trỏ đi theo'],
+    ['Chốt', 'Nhắm giữ MỘT mắt tới khi thanh cạnh con trỏ đầy, rồi mở mắt (= bấm chuột)'],
+    ['Khoá con trỏ', 'Nhắm CẢ HAI mắt ~1 giây; làm lại để mở'],
+    ['Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt'],
+    ['Hình mẫu', 'Chốt “Hình mẫu” → chốt hình → chốt tâm → quay đầu chỉnh độ to → chốt'],
+    ['Bút chì', 'Chốt “Bút chì” → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút)'],
+    ['Màu, độ dày', 'Chốt ô ở hàng dưới'],
+    ['Bỏ nét dở', 'Chốt “Hủy”'],
+    ['Nghỉ', 'Chốt “Nghỉ”; vẽ tiếp: chốt “Tiếp tục”'],
+    ['Không nhắm được 1 mắt', 'Để yên con trỏ trên nút ~1 giây'],
+  ];
+  for (const [k, v] of HOW) table.append(mk('dt', '', k), mk('dd', '', v));
+  help.append(mk('summary', '', 'Cách dùng'), table);
+  const voice = mk('details');
+  voice.append(
+    mk('summary', '', 'Lệnh nói mẫu (không bắt buộc)'),
+    mk('p', '', 'Có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, “ngôi sao ba phân”, '
+      + '“bí ngô bốn phân”, “elip rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
+    mk('p', '', 'Không kích thước: “hình tròn”, “tam giác”, “trái tim”, “quả táo”, “đường cong”… → quay đầu → “chốt” (hoặc “xong”).'),
+    mk('p', '', 'Công cụ: “bút chì” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.'),
+    mk('p', '', 'Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục” · “kiểm tra mắt” · “bật / tắt hướng dẫn”.'),
   );
-  el.append(title, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, help);
+  el.append(title, help, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, voice);
 
   let lastKey = '';
   let lastGuide: boolean | undefined;

@@ -1,24 +1,17 @@
 // Owner decision B: deterministic geometry only. No browser state, timing or hidden inputs.
 import type { Point } from '@vj/contracts';
-import type { DrawOperation, DrawPhase, DrawTool } from '../../model/index.ts';
+import type { CandidateState, CandidateSnapshot, StrokeCandidate, DrawOperation, DrawPhase, DrawTool } from '../../model/index.ts';
 import { stampBounds, stampOf } from './stamps.ts';
+import { stepGridSnap, type SnapState, type GridOptions, type SnapAnchor } from './grid.ts';
+import { GUIDES } from '../../model/guideConstants.ts';
 
 export const ASSIST = Object.freeze({
-  anchorPx: 18, angleDeg: 7, squareSnap: .10, equalAxes: .12, closure: .20,
+  anchorPx: GUIDES.anchorPx, angleDeg: 7, squareSnap: .10, equalAxes: .12, closure: .20,
   minSizePx: 16, lineError: .012, closedError: .035, maxError: .09,
   rectangleRotationDeg: 15, samples: 96,
 });
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-
-function nearest(p: Point, targets: readonly Point[]): Point {
-  let best = p; let gap: number = ASSIST.anchorPx;
-  for (const q of targets) {
-    const d = dist(p, q);
-    if (d <= gap) { best = q; gap = d; }
-  }
-  return { ...best };
-}
 
 /** Geometric anchors only: path ends, polygon corners, shape centres, never eraser paths. */
 export function operationAnchors(op: DrawOperation, centresOnly = false): readonly Point[] {
@@ -57,12 +50,16 @@ export function operationAnchors(op: DrawOperation, centresOnly = false): readon
 /** Same input/output geometry is used by placement and the live preview. */
 export function snapDrawPoint(
   phase: DrawPhase, p: Point, operations: readonly DrawOperation[], enabled: boolean,
+  grid: GridOptions = { enabled: false },
 ): Point {
   if (!enabled || phase.kind === 'Move') return p;
   const tool = phase.tool;
   if (tool === 'Free' || tool === 'ErasePen' || tool === 'EraseShape' || tool === 'Curve') return p;
-  const centres = tool === 'Circle' || tool === 'Square' || stampOf(tool) !== undefined;
-  if (phase.kind === 'Armed') return nearest(p, operations.flatMap((op) => operationAnchors(op, centres)));
+  if (phase.kind === 'Armed' || tool === 'Line' || tool === 'Rect') {
+    const snap = stepDrawSnap(phase, p, operations, enabled, grid);
+    if (snap.target) return snap.target.point;
+    if (phase.kind === 'Armed') return p;
+  }
   if (tool === 'Line') {
     const dx = p.x - phase.a.x; const dy = p.y - phase.a.y;
     const angle = Math.atan2(dy, dx); const snap = Math.round(angle / (Math.PI / 4)) * Math.PI / 4;
@@ -70,12 +67,9 @@ export function snapDrawPoint(
     const angled = Math.abs(angle - snap) > 1e-12 && Math.abs(angle - snap) <= ASSIST.angleDeg * Math.PI / 180
       ? { x: phase.a.x + r * Math.cos(snap), y: phase.a.y + r * Math.sin(snap) } : p;
     // An anchor takes precedence, keeping joined endpoints exact even when it is slightly off the snapped angle.
-    const anchor = nearest(p, operations.flatMap((op) => operationAnchors(op)));
-    return anchor.x !== p.x || anchor.y !== p.y ? anchor : angled;
+    return angled;
   }
   if (tool === 'Rect') {
-    const anchor = nearest(p, operations.flatMap((op) => operationAnchors(op)));
-    if (anchor.x !== p.x || anchor.y !== p.y) return anchor;
     const dx = p.x - phase.a.x; const dy = p.y - phase.a.y;
     const size = Math.max(Math.abs(dx), Math.abs(dy));
     if (size > 0 && Math.abs(Math.abs(dx) - Math.abs(dy)) / size < ASSIST.squareSnap) {
@@ -229,3 +223,328 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
   return { tool: fit.tool, a: fit.a, b: fit.b, vertices: fit.vertices,
     colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw, assistName: fit.name };
 }
+
+// ---- v7 live completion: geometric evidence, immutable displayed snapshots, event time only --------
+
+export interface CompletionOptions {
+  readonly width?: number;
+  readonly height?: number;
+  readonly boundaryContact?: boolean;
+  readonly gridEnabled?: boolean;
+}
+export const EMPTY_CANDIDATE: CandidateState = Object.freeze({ displayed: null, pending: null, sinceMs: 0 });
+
+function extent(pts: readonly Point[]): number {
+  return Math.max(Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)),
+    Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y)));
+}
+
+/** Pivoted least squares, on centred and scaled points (never screen-sized normal equations). */
+function leastSquares(rows: readonly (readonly number[])[], values: readonly number[]): number[] | null {
+  const n = rows[0]?.length ?? 0;
+  const m = Array.from({ length: n }, (_, i) => Array.from({ length: n + 1 }, (_, j) =>
+    rows.reduce((s, r, k) => s + r[i]! * (j === n ? values[k]! : r[j]!), 0)));
+  for (let i = 0; i < n; i++) {
+    let pivot = i;
+    for (let k = i + 1; k < n; k++) if (Math.abs(m[k]![i]!) > Math.abs(m[pivot]![i]!)) pivot = k;
+    if (Math.abs(m[pivot]![i]!) < GUIDES.solverEpsilon) return null;
+    [m[i], m[pivot]] = [m[pivot]!, m[i]!];
+    const v = m[i]![i]!;
+    for (let j = i; j <= n; j++) m[i]![j] = m[i]![j]! / v;
+    for (let k = 0; k < n; k++) if (k !== i) {
+      const f = m[k]![i]!;
+      for (let j = i; j <= n; j++) m[k]![j] = m[k]![j]! - f * m[i]![j]!;
+    }
+  }
+  const result = m.map((r) => r[n]!);
+  return result.every(Number.isFinite) ? result : null;
+}
+
+/** Signed geometric distance to the nearest point on an axis-aligned ellipse. */
+function ellipseResidual(p: Point, cx: number, cy: number, rx: number, ry: number): number {
+  if (!(rx > 0 && ry > 0)) return Infinity;
+  const x = Math.abs(p.x - cx); const y = Math.abs(p.y - cy);
+  let t = Math.atan2(y * rx, x * ry);
+  for (let i = 0; i < GUIDES.ellipseIterations; i++) {
+    const c = Math.cos(t); const s = Math.sin(t);
+    const f = (ry * ry - rx * rx) * s * c + rx * x * s - ry * y * c;
+    const df = (ry * ry - rx * rx) * (c * c - s * s) + rx * x * c + ry * y * s;
+    if (Math.abs(df) < GUIDES.solverEpsilon) break;
+    t = Math.max(0, Math.min(Math.PI / 2, t - f / df));
+  }
+  const gap = Math.min(Math.hypot(x - rx * Math.cos(t), y - ry * Math.sin(t)),
+    Math.hypot(x - rx, y), Math.hypot(x, y - ry));
+  return gap * Math.sign(Math.hypot(x / rx, y / ry) - 1);
+}
+
+function roundFit(pts: readonly Point[], size: number, ellipse: boolean): DrawOperation | null {
+  const origin = { x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+    y: pts.reduce((s, p) => s + p.y, 0) / pts.length };
+  const local = pts.map((p) => ({ x: (p.x - origin.x) / size, y: (p.y - origin.y) / size }));
+  let params: number[];
+  if (ellipse) {
+    const v = leastSquares(local.map(({ x, y }) => [x * x, y * y, x, y]), local.map(() => 1));
+    if (!v || v[0]! <= 0 || v[1]! <= 0) return null;
+    const cx = -v[2]! / (2 * v[0]!); const cy = -v[3]! / (2 * v[1]!);
+    const k = 1 + v[0]! * cx * cx + v[1]! * cy * cy;
+    params = [cx, cy, Math.sqrt(k / v[0]!), Math.sqrt(k / v[1]!)];
+  } else {
+    const v = leastSquares(local.map(({ x, y }) => [2 * x, 2 * y, 1]), local.map(({ x, y }) => x * x + y * y));
+    if (!v) return null;
+    params = [v[0]!, v[1]!, Math.sqrt(v[2]! + v[0]! ** 2 + v[1]! ** 2)];
+  }
+  const residual = (p: Point, v: readonly number[]): number => ellipse
+    ? ellipseResidual(p, v[0]!, v[1]!, v[2]!, v[3]!) : Math.hypot(p.x - v[0]!, p.y - v[1]!) - v[2]!;
+  // Refine the algebraic seed against geometric residuals, preserving observed intent rather than its bounding box.
+  for (let i = 0; i < GUIDES.fitIterations; i++) {
+    if (!params.every(Number.isFinite) || params.slice(2).some((r) => r <= 0)) return null;
+    const errors = local.map((p) => residual(p, params));
+    const rows = local.map((p, k) => params.map((_, j) => {
+      const v = [...params]; v[j] = v[j]! + GUIDES.derivativeStep;
+      return (residual(p, v) - errors[k]!) / GUIDES.derivativeStep;
+    }));
+    const delta = leastSquares(rows, errors.map((e) => -e));
+    if (!delta) break;
+    const next = params.map((v, j) => v + delta[j]!);
+    if (next.slice(2).some((r) => r <= 0)
+      || local.reduce((s, p) => s + residual(p, next) ** 2, 0) > errors.reduce((s, e) => s + e * e, 0)) break;
+    params = next;
+    if (Math.max(...delta.map(Math.abs)) < GUIDES.solverEpsilon) break;
+  }
+  if (!params.every(Number.isFinite)) return null;
+  const a = { x: origin.x + params[0]! * size, y: origin.y + params[1]! * size };
+  const rx = params[2]! * size; const ry = ellipse ? params[3]! * size : rx;
+  if (Math.min(rx, ry) < GUIDES.minimumAxisPx) return null;
+  return { tool: ellipse ? 'Ellipse' : 'Circle', a,
+    b: { x: a.x + rx, y: a.y + (ellipse ? ry : 0) }, colour: '', widthPx: 0 };
+}
+
+function residuals(op: DrawOperation, pts: readonly Point[]): readonly number[] {
+  if (op.vertices) return polygonError(pts, op.vertices.slice(0, -1));
+  if (op.tool === 'Line') return pts.map((p) => segmentDistance(p, op.a, op.b));
+  const rx = dist(op.a, op.b);
+  return pts.map((p) => op.tool === 'Circle' ? Math.abs(dist(p, op.a) - rx)
+    : Math.abs(ellipseResidual(p, op.a.x, op.a.y, Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y))));
+}
+
+function winding(pts: readonly Point[], op: DrawOperation): boolean {
+  const rx = op.tool === 'Circle' ? dist(op.a, op.b) : Math.abs(op.b.x - op.a.x);
+  const ry = op.tool === 'Circle' ? rx : Math.abs(op.b.y - op.a.y);
+  const angles = pts.map((p) => Math.atan2((p.y - op.a.y) / ry, (p.x - op.a.x) / rx));
+  const steps = angles.slice(1).map((a, i) => Math.atan2(Math.sin(a - angles[i]!), Math.cos(a - angles[i]!)));
+  const total = steps.reduce((s, a) => s + a, 0); const sign = Math.sign(total);
+  const backwards = steps.reduce((s, a) => s + (a * sign < 0 ? Math.abs(a) : 0), 0);
+  return backwards <= GUIDES.windingNoiseRad && Math.abs(total) <= 2 * Math.PI + GUIDES.windingNoiseRad
+    && Math.abs(total) + GUIDES.solverEpsilon >= (op.tool === 'Circle' ? GUIDES.circleSweepRad : GUIDES.ellipseSweepRad);
+}
+
+/** Three entire sides and observed coverage on the fourth, independent of start corner and winding. */
+function rectangleCoverage(pts: readonly Point[], vertices: readonly Point[], size: number): boolean {
+  const corners = vertices.slice(0, -1);
+  const lengths = corners.map((a, i) => dist(a, corners[(i + 1) % corners.length]!));
+  const perimeter = lengths.reduce((s, n) => s + n, 0);
+  const intervals: [number, number][][] = corners.map(() => []);
+  const project = (p: Point, i: number): number => {
+    const a = corners[i]!; const b = corners[(i + 1) % corners.length]!;
+    return Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / lengths[i]! ** 2));
+  };
+  for (let k = 1; k < pts.length; k++) for (let i = 0; i < corners.length; i++) {
+    const a = corners[i]!; const b = corners[(i + 1) % corners.length]!;
+    const before = pts[k - 1]!; const after = pts[k]!;
+    if (segmentDistance(before, a, b) <= size * GUIDES.sideEndTolerance
+      && segmentDistance(after, a, b) <= size * GUIDES.sideEndTolerance) {
+      const lo = project(before, i); const hi = project(after, i);
+      intervals[i]!.push([Math.min(lo, hi), Math.max(lo, hi)]);
+    }
+  }
+  const positions: number[] = [];
+  for (const p of pts) {
+    const gaps = corners.map((a, i) => segmentDistance(p, a, corners[(i + 1) % corners.length]!));
+    const edge = gaps.indexOf(Math.min(...gaps)); const a = corners[edge]!; const b = corners[(edge + 1) % corners.length]!;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / lengths[edge]! ** 2));
+    positions.push(lengths.slice(0, edge).reduce((s, n) => s + n, 0) + t * lengths[edge]!);
+  }
+  const steps = positions.slice(1).map((p, i) => {
+    let d = p - positions[i]!;
+    if (d > perimeter / 2) d -= perimeter;
+    if (d < -perimeter / 2) d += perimeter;
+    return d;
+  });
+  const total = steps.reduce((s, d) => s + d, 0); const direction = Math.sign(total);
+  if (Math.abs(total) > perimeter + size * GUIDES.rectangleBacktrack
+    || steps.reduce((s, d) => s + (d * direction < 0 ? Math.abs(d) : 0), 0) > size * GUIDES.rectangleBacktrack) return false;
+  const coverage = intervals.map((ranges) => {
+    let length = 0; let end = 0;
+    for (const [lo, hi] of ranges.sort((a, b) => a[0] - b[0])) {
+      length += Math.max(0, hi - Math.max(lo, end)); end = Math.max(end, hi);
+    }
+    return length;
+  });
+  return coverage.filter((c) => c >= 1 - 2 * GUIDES.sideEndTolerance).length >= 3
+    && coverage.every((c) => c + GUIDES.solverEpsilon >= GUIDES.fourthSide);
+}
+
+function inBounds(op: DrawOperation, options: CompletionOptions): boolean {
+  let points: readonly Point[];
+  if (op.vertices) points = op.vertices;
+  else if (op.tool === 'Line') points = [op.a, op.b];
+  else {
+    const rx = op.tool === 'Circle' ? dist(op.a, op.b) : Math.abs(op.b.x - op.a.x);
+    const ry = op.tool === 'Circle' ? rx : Math.abs(op.b.y - op.a.y);
+    points = [{ x: op.a.x - rx, y: op.a.y - ry }, { x: op.a.x + rx, y: op.a.y + ry }];
+  }
+  return points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)
+    && (options.width === undefined || (p.x >= GUIDES.insetPx && p.x <= options.width - GUIDES.insetPx))
+    && (options.height === undefined || (p.y >= GUIDES.insetPx && p.y <= options.height - GUIDES.insetPx)));
+}
+
+/** Validate the exact shown geometry against an onset-trimmed path; this never refits or moves the snapshot. */
+export function validateCandidateSnapshot(candidate: StrokeCandidate, raw: DrawOperation, options: CompletionOptions = {}, entry = false): boolean {
+  if (raw.tool !== 'Free' || !raw.points || raw.points.length < 3 || options.boundaryContact
+    || raw.points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)) || !inBounds(candidate.operation, options)) return false;
+  const pts = resampleStroke(raw.points); const size = extent(pts);
+  if (size < ASSIST.minSizePx) return false;
+  const errors = residuals(candidate.operation, pts);
+  const maximum = Math.max(...errors) / size;
+  if (!Number.isFinite(maximum) || maximum > (entry ? GUIDES.entryMax : GUIDES.retentionMax)) return false;
+  const rms = Math.sqrt(errors.reduce((s, e) => s + e * e, 0) / errors.length) / size;
+  if (entry && rms > (candidate.family === 'line' ? ASSIST.lineError : GUIDES.entryRms)) return false;
+  if (candidate.family === 'line') return recognizeStroke(raw)?.tool === 'Line';
+  return candidate.family === 'rectangle' ? rectangleCoverage(pts, candidate.operation.vertices!, size) : winding(pts, candidate.operation);
+}
+
+/** Conservative partial completion only. No L, open triangle, arbitrary curve or extrapolated ray. */
+export function fitPartialStroke(raw: DrawOperation, operations: readonly DrawOperation[] = [], options: CompletionOptions = {}): StrokeCandidate | null {
+  if (raw.tool !== 'Free' || !raw.points || raw.points.length < 3 || options.boundaryContact
+    || raw.points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return null;
+  const pts = resampleStroke(raw.points); const size = extent(pts);
+  if (size < ASSIST.minSizePx) return null;
+  const candidates: StrokeCandidate[] = [];
+  const candidateOf = (op: DrawOperation, family: StrokeCandidate['family'], snap?: Readonly<{ from: Point; to: Point }>): StrokeCandidate => {
+    const errors = residuals(op, pts);
+    return { family, operation: op, snap, size, error: Math.sqrt(errors.reduce((s, e) => s + e * e, 0) / errors.length) / size };
+  };
+  const add = (op: DrawOperation, family: StrokeCandidate['family']): void => {
+    const styled = { ...op, colour: raw.colour, widthPx: raw.widthPx, rawStroke: undefined };
+    const unsnapped = candidateOf(styled, family);
+    if (!validateCandidateSnapshot(unsnapped, raw, options, true)) return;
+    const snapped = snapFittedOperation(styled, operations, options);
+    const snappedCand = candidateOf(snapped.operation, family, snapped.snap);
+    if (validateCandidateSnapshot(snappedCand, raw, options, true)) {
+      candidates.push(snappedCand);
+      return;
+    }
+    if (styled.tool === 'Line') {
+      const onlyA = snapFittedOperation(styled, operations, options, 'a');
+      const candA = candidateOf(onlyA.operation, family, onlyA.snap);
+      const validA = onlyA.snap !== undefined && validateCandidateSnapshot(candA, raw, options, true);
+      const onlyB = snapFittedOperation(styled, operations, options, 'b');
+      const candB = candidateOf(onlyB.operation, family, onlyB.snap);
+      const validB = onlyB.snap !== undefined && validateCandidateSnapshot(candB, raw, options, true);
+      if (validA && validB) {
+        candidates.push(candA.error <= candB.error ? candA : candB);
+        return;
+      }
+      if (validA) { candidates.push(candA); return; }
+      if (validB) { candidates.push(candB); return; }
+    }
+    candidates.push(unsnapped);
+  };
+  const line = recognizeStroke(raw);
+  if (line?.tool === 'Line') add(line, 'line');
+  if (size >= ASSIST.minSizePx) {
+    const circle = roundFit(pts, size, false); const ellipse = roundFit(pts, size, true);
+    if (circle) add({ ...circle, assistName: 'hình tròn' }, 'circle');
+    if (ellipse) add({ ...ellipse, assistName: 'elip' }, 'ellipse');
+    const length = pathLength(pts);
+    for (let deg = -ASSIST.rectangleRotationDeg; deg <= ASSIST.rectangleRotationDeg; deg += GUIDES.rectangleStepDeg) {
+      const c = Math.cos(deg * Math.PI / 180); const s = Math.sin(deg * Math.PI / 180);
+      const local = pts.map((p) => ({ x: p.x * c + p.y * s, y: -p.x * s + p.y * c }));
+      const lx = Math.min(...local.map((p) => p.x)); const rx = Math.max(...local.map((p) => p.x));
+      const ty = Math.min(...local.map((p) => p.y)); const by = Math.max(...local.map((p) => p.y));
+      const w = rx - lx; const h = by - ty;
+      if (Math.min(w, h) < 2 * GUIDES.minimumAxisPx || length > 2 * (w + h) * 1.25) continue;
+      const square = Math.abs(w - h) / Math.max(w, h) < ASSIST.equalAxes;
+      const cx = (lx + rx) / 2; const cy = (ty + by) / 2;
+      const hw = square ? (w + h) / 4 : w / 2; const hh = square ? hw : h / 2;
+      const vertices = [{ x: cx - hw, y: cy - hh }, { x: cx + hw, y: cy - hh },
+        { x: cx + hw, y: cy + hh }, { x: cx - hw, y: cy + hh }]
+        .map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }));
+      add({ tool: square ? 'Square' : 'Rect', a: vertices[0]!, b: vertices[2]!, vertices: [...vertices, vertices[0]!],
+        colour: raw.colour, widthPx: raw.widthPx, assistName: square ? 'hình vuông' : 'hình chữ nhật' }, 'rectangle');
+    }
+  }
+  // Alternatives within a family (rectangle orientations) do not count as ambiguous competing families.
+  const best = new Map<StrokeCandidate['family'], StrokeCandidate>();
+  for (const candidate of candidates) if (!best.has(candidate.family) || candidate.error < best.get(candidate.family)!.error) best.set(candidate.family, candidate);
+  const circle = best.get('circle'); const ellipse = best.get('ellipse');
+  if (circle && ellipse) {
+    if (ellipse.error < circle.error * (1 - GUIDES.improvement)) best.delete('circle'); else best.delete('ellipse');
+  }
+  const ranked = [...best.values()].sort((a, b) => a.error - b.error);
+  if (ranked[1] && ranked[1].error < ranked[0]!.error * GUIDES.runnerUpRatio + GUIDES.solverEpsilon) return null;
+  return ranked[0] ?? null;
+}
+
+function landmarkMovement(a: StrokeCandidate, b: StrokeCandidate): number {
+  const ap = a.operation.vertices ?? [a.operation.a, a.operation.b];
+  const bp = b.operation.vertices ?? [b.operation.a, b.operation.b];
+  return ap.length !== bp.length ? Infinity : Math.max(...ap.map((p, i) => dist(p, bp[i]!)));
+}
+
+/** Stability advances on every event, including stationary samples; nothing here commits ink. */
+export function stepCandidate(previous: CandidateState, candidate: StrokeCandidate | null, raw: DrawOperation,
+  tMs: number, options: CompletionOptions = {}, frozen = false): CandidateState {
+  const displayed = previous.displayed && validateCandidateSnapshot(previous.displayed, raw, options) ? previous.displayed : null;
+  if (frozen) return { displayed, pending: null, sinceMs: tMs };
+  const displayedErrors = displayed ? residuals(displayed.operation, resampleStroke(raw.points ?? [])) : [];
+  const displayedError = displayedErrors.length ? Math.sqrt(displayedErrors.reduce((s, e) => s + e * e, 0) / displayedErrors.length) / extent(raw.points!) : Infinity;
+  if (!candidate || (displayed && (candidate.family === displayed.family
+    || candidate.error > displayedError * (1 - GUIDES.improvement)))) return { displayed, pending: null, sinceMs: tMs };
+  const stable = previous.pending?.family === candidate.family
+    && landmarkMovement(previous.pending, candidate) <= GUIDES.landmarkCell * GUIDES.spacingPx;
+  const sinceMs = stable ? previous.sinceMs : tMs;
+  // A contradicted displayed fit starts a fresh entry window, even if a challenger was already pending.
+  if (previous.displayed && !displayed) return { displayed: null, pending: candidate, sinceMs: tMs };
+  return tMs - sinceMs >= GUIDES.stableMs ? { displayed: candidate, pending: null, sinceMs: tMs }
+    : { displayed, pending: stable ? previous.pending : candidate, sinceMs };
+}
+
+export function candidateAt(history: readonly CandidateSnapshot[], onsetMs: number): StrokeCandidate | null | undefined {
+  for (let i = history.length - 1; i >= 0; i--) if (history[i]!.tMs <= onsetMs) return history[i]!.candidate;
+  return undefined;
+}
+
+/** Snap a fit as one rigid shape; endpoint snaps are independent only for lines. */
+function snapFittedOperation(op: DrawOperation, operations: readonly DrawOperation[], options: CompletionOptions,
+  lineEnd: 'both' | 'a' | 'b' = 'both'):
+  Readonly<{ operation: DrawOperation; snap?: Readonly<{ from: Point; to: Point }> }> {
+  const anchors = snapAnchors(operations, op.tool !== 'Line');
+  const snap = (p: Point): Point => stepGridSnap(undefined, p, anchors, { ...options, enabled: options.gridEnabled === true, anchorPx: ASSIST.anchorPx }).target?.point ?? p;
+  if (op.tool === 'Line') {
+    const a = lineEnd === 'b' ? op.a : snap(op.a);
+    const b = lineEnd === 'a' ? op.b : snap(op.b);
+    const marker = dist(b, op.b) > 0 ? { from: op.b, to: b } : dist(a, op.a) > 0 ? { from: op.a, to: a } : undefined;
+    return { operation: { ...op, a, b }, snap: marker };
+  }
+  const from = op.vertices ? mid(op.a, op.b) : op.a;
+  const to = snap(from); const dx = to.x - from.x; const dy = to.y - from.y;
+  const move = (p: Point): Point => ({ x: p.x + dx, y: p.y + dy });
+  return { operation: { ...op, a: move(op.a), b: move(op.b), vertices: op.vertices?.map(move) },
+    snap: dx !== 0 || dy !== 0 ? { from, to } : undefined };
+}
+
+
+const snapAnchors = (operations: readonly DrawOperation[], centresOnly = false): readonly SnapAnchor[] =>
+  operations.flatMap((owner) => operationAnchors(owner, centresOnly).map((point, index) => ({ owner, index, point })));
+
+/** Shared by session samples, rendering and commit; circle/stamp radii and all raw paths stay unsnapped. */
+export function stepDrawSnap(phase: DrawPhase, p: Point, operations: readonly DrawOperation[], enabled: boolean,
+  grid: GridOptions = { enabled: false }): SnapState {
+  if (!enabled || phase.kind === 'Move' || ['Free', 'ErasePen', 'EraseShape', 'Curve'].includes(phase.tool)
+    || (phase.kind === 'Preview' && phase.tool !== 'Line' && phase.tool !== 'Rect')) return { from: p, target: null };
+  const centres = phase.kind === 'Armed' && (phase.tool === 'Circle' || phase.tool === 'Square' || stampOf(phase.tool) !== undefined);
+  return stepGridSnap(phase.snap, p, snapAnchors(operations, centres), { ...grid, anchorPx: ASSIST.anchorPx });
+}
+
+export type { CandidateState, CandidateSnapshot, StrokeCandidate } from '../../model/index.ts';

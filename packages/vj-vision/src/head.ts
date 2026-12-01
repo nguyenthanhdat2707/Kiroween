@@ -18,11 +18,57 @@ function relativePose(pose: Pose, neutral: Pose): Pose {
   return { yawDeg: pose.yawDeg - neutral.yawDeg, pitchDeg: pose.pitchDeg - neutral.pitchDeg };
 }
 
-function project(pose: Pose, bounds: Bounds, params: HeadPointerParams): Point {
+function project(
+  pose: Pose,
+  bounds: Bounds,
+  params: Pick<HeadPointerParams, 'yawRangeDeg' | 'pitchUpDeg' | 'pitchDownDeg' | 'invertX'>,
+): Point {
   const yaw = params.invertX ? -pose.yawDeg : pose.yawDeg;
   return {
     x: bounds.width * (0.5 + yaw / (2 * params.yawRangeDeg)),
     y: bounds.height * ((params.pitchUpDeg - pose.pitchDeg) / (params.pitchUpDeg + params.pitchDownDeg)),
+  };
+}
+
+/** Unclamped projection of `pose` relative to `neutral` into stage coordinates. */
+export function projectPose(
+  pose: Pose,
+  neutral: Pose,
+  bounds: Bounds,
+  params: Pick<HeadPointerParams, 'yawRangeDeg' | 'pitchUpDeg' | 'pitchDownDeg' | 'invertX'>,
+): Point {
+  return project(relativePose(pose, neutral), bounds, params);
+}
+
+/** Scale a normal-mode point by `factor` relative to `anchorNormal`, anchored at `anchorCursor` (no jump on entry). */
+export function applyDrawGain(
+  normalPoint: Point,
+  anchorNormal: Point,
+  anchorCursor: Point,
+  factor: number,
+): Point {
+  return {
+    x: anchorCursor.x + factor * (normalPoint.x - anchorNormal.x),
+    y: anchorCursor.y + factor * (normalPoint.y - anchorNormal.y),
+  };
+}
+
+/** Shift `neutral` so `pose` projects (at normal 1.0× gain) to `target` without clamping. */
+export function neutralForPoint(
+  pose: Pose,
+  target: Point,
+  neutral: Pose,
+  bounds: Bounds,
+  params: Pick<HeadPointerParams, 'yawRangeDeg' | 'pitchUpDeg' | 'pitchDownDeg' | 'invertX'>,
+): Pose {
+  const sign = params.invertX ? -1 : 1;
+  return {
+    yawDeg: bounds.width > 0
+      ? pose.yawDeg - sign * params.yawRangeDeg * ((2 * target.x) / bounds.width - 1)
+      : neutral.yawDeg,
+    pitchDeg: bounds.height > 0
+      ? pose.pitchDeg - (params.pitchUpDeg - (target.y / bounds.height) * (params.pitchUpDeg + params.pitchDownDeg))
+      : neutral.pitchDeg,
   };
 }
 
@@ -192,7 +238,10 @@ export function stepHeadPointer(
   }
 
   const relative = relativePose(head, neutral);
-  const raw = project(relative, bounds, params);
+  const rawNormal = project(relative, bounds, params);
+  const raw = params.gain === undefined
+    ? rawNormal
+    : applyDrawGain(rawNormal, params.gain.anchorNormal, params.gain.anchorCursor, params.gain.factor);
   const inside = inWorkZone(
     head, neutral, params.yawRangeDeg + defaults.YAW_LOCK_MARGIN_DEG, defaults.TURN_LOCK_DEG,
   );
@@ -202,7 +251,11 @@ export function stepHeadPointer(
     ? null
     : stepSettle(state.settle, head, filtered.filteredPose, filtered.filteredVelocity, head.tMs, params.settle);
   const pose = settle?.pose ?? filtered.filteredPose;
-  const target = clampToStage(project(relativePose(pose, neutral), bounds, params), bounds);
+  const normalTarget = project(relativePose(pose, neutral), bounds, params);
+  const scaledTarget = params.gain === undefined
+    ? normalTarget
+    : applyDrawGain(normalTarget, params.gain.anchorNormal, params.gain.anchorCursor, params.gain.factor);
+  const target = clampToStage(scaledTarget, bounds);
   const dtMs = state.lastValidMs === null ? 0 : head.tMs - state.lastValidMs;
   const glided = settle === null ? target : glide(previousAim, target, dtMs, settle.state.glideUntilMs, head.tMs);
   const aim = settle?.settled && previousAim !== null ? previousAim : leash(previousAim, glided, params.leashPx);

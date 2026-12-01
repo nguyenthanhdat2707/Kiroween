@@ -12,9 +12,10 @@ import {
   type CandidateEvidence, type Decision, type DetectedCandidate, type FaceObservation, type GateObservation,
   type FusionConfig, type Latch, type PointerSample,
 } from '@vj/fusion';
-import { faceLostState, stepHeadPointer, type HeadPointerState, type HeadSample } from '@vj/vision';
+import { faceLostState, neutralForPoint, projectPose, stepHeadPointer, type HeadPointerState, type HeadSample } from '@vj/vision';
 import { hitTest, magnetSnap } from '../layout/index.ts';
 import type { AudioBlock, FaceFrame, LayoutSnapshot, Profile, TimerKind } from '../model/index.ts';
+import { DRAW_GAIN } from './gain.ts';
 import {
   FRAME_CENTER_OFFSET, HOP_MS, burstParams, defaultTuning, faceLostConfig, fusionConfig, fusionTiming, gateParams, headParams,
   recognitionChanged,
@@ -59,6 +60,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let cutoffMs = -Infinity;
   let tuning: TuningValues = options.tuning ?? defaultTuning();
   let invertX = options.invertX ?? false;
+  let drawGain = typeof options.drawGain === 'number' && Number.isFinite(options.drawGain) && options.drawGain > 0
+    ? options.drawGain : DRAW_GAIN;
   let profile: Profile | null = null;
   let neutral: Pose | null = null;
 
@@ -74,6 +77,30 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let silenceBeforeOnsetMs = 0;
 
   let headState: HeadPointerState = INITIAL_HEAD_STATE;
+  let fineActive = false;
+  let fineAnchor: { anchorNormal: Point; anchorCursor: Point } | null = null;
+  let lastCursor: Point | null = null;
+  const currentPose = (): Pose | null => headState.settle?.heldPose ?? headState.filteredPose;
+  const anchorFineAt = (cursor: Point): void => {
+    const pose = currentPose();
+    if (neutral === null || pose === null) {
+      fineAnchor = null;
+      return;
+    }
+    const p = headParams(tuning, invertX);
+    fineAnchor = { anchorNormal: projectPose(pose, neutral, layout.bounds, p), anchorCursor: { ...cursor } };
+    headState = { ...headState, aim: { ...cursor } };
+    lastCursor = { ...cursor };
+  };
+  const shiftNeutralToCursor = (cursor: Point): void => {
+    const pose = currentPose();
+    if (neutral === null || pose === null) return;
+    const p = headParams(tuning, invertX);
+    neutral = neutralForPoint(pose, cursor, neutral, layout.bounds, p);
+    headState = { ...headState, aim: { ...cursor } };
+    lastCursor = { ...cursor };
+    sinks.neutral?.(neutral);
+  };
   // Cursor lock (debate v4). `offset` (stage px) is added to the head aim after a reanchor so the cursor continues
   // from where it was locked instead of jumping back under the head; Recentre clears it.
   type Lock =
@@ -96,23 +123,18 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
           // pose maps to the held point and the whole stage stays reachable by turning further.
           // Inverts the projection from the head pose itself, not from the stage-clamped aim (Codex v4 verify): a
           // pose beyond the stage edge would otherwise lose its overshoot and the cursor would jump on the next turn.
-          const pose = headState.settle?.heldPose ?? headState.filteredPose;
+          const pose = currentPose();
           if (neutral !== null && pose) {
-            const p = headParams(tuning, invertX);
-            const { width, height } = layout.bounds;
-            const sign = p.invertX ? -1 : 1;
-            neutral = {
-              yawDeg: width > 0 ? pose.yawDeg - sign * p.yawRangeDeg * ((2 * lock.position.x) / width - 1) : neutral.yawDeg,
-              pitchDeg: height > 0
-                ? pose.pitchDeg - (p.pitchUpDeg - (lock.position.y / height) * (p.pitchUpDeg + p.pitchDownDeg))
-                : neutral.pitchDeg,
-            };
+            neutral = neutralForPoint(pose, lock.position, neutral, layout.bounds, headParams(tuning, invertX));
           }
           offset = { x: 0, y: 0 };
           // The head pointer's displayed aim (kept while its settle stage holds still) must start from the held point.
           headState = { ...headState, aim: { ...lock.position } };
           const at = lock.position;
           lock = { kind: 'tracking' };
+          if (fineActive && drawGain !== 1) anchorFineAt(at);
+          else fineAnchor = null;
+          lastCursor = { ...at };
           sinks.lock?.('reanchored', at, mono(tMs), neutral ?? undefined);
           return at;
         }
@@ -353,11 +375,19 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       if (neutral === null) {
         pointer = { context, layoutRevision: layout.revision, tMs: s.tMs, raw: null, aim: null, position: null, targetId: null, eligible: false };
       } else {
-        const step = stepHeadPointer(headState, s, neutral, layout.bounds, headParams(tuning, invertX));
+        const p = headParams(tuning, invertX);
+        const gain = fineActive && drawGain !== 1 && fineAnchor !== null ? { factor: drawGain, ...fineAnchor } : undefined;
+        const step = stepHeadPointer(headState, s, neutral, layout.bounds, gain === undefined ? p : { ...p, gain });
         headState = step.state;
         faceState = step.faceState;
         const aim = lockAim(step.aim, step.settled === true, s.tMs);
         const projected = aim === null ? null : project(aim, layout);
+        if (projected !== null) {
+          lastCursor = { ...projected.position };
+          if (fineActive && drawGain !== 1 && fineAnchor === null && lock.kind === 'tracking') {
+            anchorFineAt(projected.position);
+          }
+        }
         pointer = {
           context, layoutRevision: layout.revision, tMs: s.tMs, raw: step.raw, aim,
           position: projected?.position ?? null, targetId: projected?.targetId ?? null, eligible: step.eligible,
@@ -381,6 +411,9 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       fusionCfg = next === null ? null : fusionConfig(next);
       floorDb = next?.silenceLevelDb ?? floorDb;
       if (next !== null) { neutral = next.neutralPose; headState = INITIAL_HEAD_STATE; }
+      fineActive = false;
+      fineAnchor = null;
+      lastCursor = null;
       rebuildTracker();
     },
 
@@ -388,6 +421,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       neutral = pose;
       headState = INITIAL_HEAD_STATE;
       offset = { x: 0, y: 0 }; // Recentre: the head maps absolutely again
+      fineAnchor = null;
+      lastCursor = null;
     },
 
     setLock(next) {
@@ -419,6 +454,9 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       pointerRing.clear();
       faceRing.clear();
       headState = INITIAL_HEAD_STATE;
+      fineActive = false;
+      fineAnchor = null;
+      lastCursor = null;
       lastFaceMs = null;
       streamMs = null;
       lastCommandMs = null;
@@ -439,6 +477,47 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       if (invert === invertX) return;
       invertX = invert;
       headState = INITIAL_HEAD_STATE;
+      fineAnchor = null;
+      lastCursor = null;
+    },
+
+    setDrawGain(gain: number) {
+      const next = typeof gain === 'number' && Number.isFinite(gain) && gain > 0 ? gain : DRAW_GAIN;
+      if (next === drawGain) return;
+      const at = lastCursor ?? headState.aim;
+      if (fineActive && at !== null && lock.kind === 'tracking') {
+        if (next === 1) {
+          if (fineAnchor !== null) shiftNeutralToCursor(at);
+          fineAnchor = null;
+        } else {
+          drawGain = next;
+          anchorFineAt(at);
+          return;
+        }
+      } else if (next === 1) {
+        fineAnchor = null;
+      }
+      drawGain = next;
+    },
+
+    setFineMode(active: boolean, cursor?: Point) {
+      if (active) {
+        if (!fineActive) {
+          fineActive = true;
+          if (drawGain !== 1) {
+            const at = cursor ?? lastCursor ?? headState.aim;
+            if (at !== null) anchorFineAt(at);
+          }
+        }
+        return;
+      }
+      if (!fineActive) return;
+      const at = cursor ?? lastCursor ?? headState.aim;
+      if (fineAnchor !== null && lock.kind === 'tracking' && at !== null) {
+        shiftNeutralToCursor(at);
+      }
+      fineActive = false;
+      fineAnchor = null;
     },
 
     timer(kind: TimerKind, tMs: MonoMs) {

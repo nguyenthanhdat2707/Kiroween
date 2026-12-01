@@ -13,6 +13,9 @@
 //            LONG_CLOSE_CHECK_MS..LONG_CLOSE_CHECK_MAX_MS = 600..1500 ms (resting the eyes longer does not count).
 //            Codex verify N3 (docs/build/v5/out-verify.md): a wink and longClose need BOTH eyes readable; glare on one eye
 //            gives the camera message and dwell.
+//            v6 (docs/INTERACTION-FROZEN.md "Eye sides", owner 2026-12-01: left and right were reversed): profile.swapMeasured is
+//            true only when a side step shows an unambiguous one-eye closure; otherwise swap = DEFAULT_EYE_SWAP (true, MediaPipe's
+//            "left" channel is the user's right eye on an unmirrored webcam).
 // Interface source: apps/web/src/calibration/eyeCheck.ts. Seeds: fast-check seed 42.
 
 import fc from 'fast-check';
@@ -21,6 +24,7 @@ import {
   createEyeCheck, EYE_CHECK_STEPS, LONG_CLOSE_CHECK_MAX_MS, LONG_CLOSE_CHECK_MS, summarise, WINK_CHECK_MAX_MS, WINK_CHECK_MS,
   type EyeCheckPhase,
 } from '../../src/calibration/eyeCheck.ts';
+import { DEFAULT_EYE_SWAP } from '@vj/vision';
 
 const FC = { numRuns: 100, seed: 42 } as const;
 const LO = 0.1;
@@ -75,6 +79,7 @@ describe('summarise (eyeCheck.ts)', () => {
     expect(r).not.toBeNull();
     const p = r!.profile;
     expect(p.swap).toBe(true);
+    expect(p.swapMeasured).toBe(true);
     expect(p.winkRight).toBe(true);
     expect(p.winkLeft).toBe(false);
     expect(p.longClose).toBe(true);
@@ -89,6 +94,7 @@ describe('summarise (eyeCheck.ts)', () => {
     const r = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothPhase(2)]));
     const p = r!.profile;
     expect(p.swap).toBe(false);
+    expect(p.swapMeasured).toBe(true); // measured "straight" beats the default swap
     expect([p.winkLeft, p.winkRight, p.longClose]).toEqual([true, true, true]);
     expect('triple' in p).toBe(false);
   });
@@ -127,10 +133,36 @@ describe('summarise (eyeCheck.ts)', () => {
         expect(p.winkRight).toBe(canRight);
         expect(p.winkLeft).toBe(canLeft);
         expect(p.longClose).toBe(canLong);
-        // The channel mapping can only be inferred when at least one wink was made.
-        expect(p.swap).toBe(mirrored && (canRight || canLeft));
+        // The channel mapping can only be measured when at least one wink was made; otherwise the default swap applies.
+        const measured = canRight || canLeft;
+        expect(p.swapMeasured).toBe(measured);
+        expect(p.swap).toBe(measured ? mirrored : DEFAULT_EYE_SWAP);
       },
     ), FC);
+  });
+
+  // Validates: INTERACTION-FROZEN.md "Eye sides": swap is measured only when a side step is unambiguous, else DEFAULT_EYE_SWAP.
+  it('DEFAULT_EYE_SWAP is true (MediaPipe "left" is the user\'s right eye on an unmirrored webcam)', () => {
+    expect(DEFAULT_EYE_SWAP).toBe(true);
+  });
+
+  it('v6: no side measured (neither eye held): swapMeasured false and swap = DEFAULT_EYE_SWAP (true)', () => {
+    const p = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'both'), ...winkPhase('left', 'both'), ...bothPhase(2)]))!.profile;
+    expect(p.swapMeasured).toBe(false);
+    expect(p.swap).toBe(DEFAULT_EYE_SWAP);
+    expect(p.swap).toBe(true);
+  });
+
+  it('v6: contradictory side steps (right held on channel l, left held on channel l too) are not measured: default swap', () => {
+    const p = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'l'), ...winkPhase('left', 'l'), ...bothPhase(2)]))!.profile;
+    expect(p.swapMeasured).toBe(false);
+    expect(p.swap).toBe(true);
+  });
+
+  it('v6: one unambiguous side step is enough: left held on channel l measures "straight" (swap false) despite the default', () => {
+    const p = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'both'), ...winkPhase('left', 'l'), ...bothPhase(2)]))!.profile;
+    expect(p.swapMeasured).toBe(true);
+    expect(p.swap).toBe(false);
   });
 
   it('frozen interaction: a user who cannot hold either eye is advised to dwell ("để yên con trỏ trên nút ~1 giây")', () => {
@@ -198,16 +230,18 @@ describe('summarise: review v5 fixes (both-eye usability, held winks, long-closu
       const r = summarise(timed(FULL().map(glare(glared))))!;
       expect(r).not.toBeNull();
       const p = r.profile;
-      expect([p.winkLeft, p.winkRight, p.longClose, p.swap]).toEqual([false, false, false, false]);
+      expect([p.winkLeft, p.winkRight, p.longClose]).toEqual([false, false, false]);
+      expect([p.swapMeasured, p.swap]).toEqual([false, DEFAULT_EYE_SWAP]); // nothing measured: the default applies
       expect(r.text).toContain('Camera');
     }), FC);
   });
 
-  it('glare on one eye of a mirrored user disables the winks too, so the swap is not inferred and the user gets the camera message', () => {
+  it('glare on one eye of a mirrored user disables the winks too, so the swap is not measured (default applies) and the user gets the camera message', () => {
     // The user winks RIGHT on channel l (mirrored); channel r has glare.
     const samples = timed([...OPEN_PHASE, ...winkPhase('right', 'l'), ...winkPhase('left', 'r'), ...bothPhase(2)].map(glare('r')));
     const r = summarise(samples)!;
-    expect([r.profile.swap, r.profile.winkLeft, r.profile.winkRight, r.profile.longClose]).toEqual([false, false, false, false]);
+    expect([r.profile.swapMeasured, r.profile.swap]).toEqual([false, DEFAULT_EYE_SWAP]);
+    expect([r.profile.winkLeft, r.profile.winkRight, r.profile.longClose]).toEqual([false, false, false]);
     expect(r.text).toContain('Camera');
   });
 
@@ -379,6 +413,7 @@ describe('createEyeCheck', () => {
     const r = c.finish();
     expect(r).not.toBeNull();
     expect(r!.profile.swap).toBe(false);
+    expect(r!.profile.swapMeasured).toBe(true);
     expect(r!.profile.winkRight).toBe(true);
     expect(r!.profile.winkLeft).toBe(false);
     expect(r!.profile.longClose).toBe(true);

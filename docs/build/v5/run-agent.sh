@@ -55,13 +55,27 @@ case $NAME in
       timeout 40m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 40m ;;
   t13) P="$(cat docs/build/prompts/v6-tests-eyes2.md)"
       timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  t14) P="$(cat docs/build/prompts/v6-tests-eyes3.md)"
+      timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  cxassist) P="$(cat docs/build/prompts/v6-codex-assist.md)"
+      timeout 60m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
+  cxguide) P="$(cat docs/build/prompts/v6-codex-guide-card.md)"
+      timeout 50m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
+  krev) P="$(cat docs/build/prompts/v6-kiro-review-assist.md)"
+      timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-code-review --model claude-sonnet-5.5 --trust-tools=read,shell "$P" ;;
+  t15) P="$(cat docs/build/prompts/v6-tests-assist.md)"
+      timeout 30m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  cxfix) P="$(cat docs/build/prompts/v6-codex-fix-krev.md)"
+      timeout 40m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
+  t16) P="$(cat docs/build/prompts/v6-tests-final.md)"
+      timeout 25m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   agy) P="$(cat docs/build/prompts/v5-agy-flows.md)"
       timeout 20m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --mode plan --dangerously-skip-permissions --print-timeout 20m ;;
-esac 2>$D/err-$NAME.log | tee "$OUT"
+esac 2> >(tee "$D/err-$NAME.log" >&2) | tee "$OUT"
 RC=${PIPESTATUS[0]}
 [ -s "$OUT.final" ] && mv "$OUT.final" "$OUT"
 echo "$RC" > "$D/done-$NAME"

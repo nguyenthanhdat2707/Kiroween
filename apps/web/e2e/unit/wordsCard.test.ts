@@ -4,10 +4,18 @@
 // v5-T7 update (frozen interaction, docs/INTERACTION-FROZEN.md; commit 7162930): freehand reads "bút chì (hạ bút)", preset
 // shapes / curve / "Hình mẫu" panel descriptions, and the card is titled "Hướng dẫn" with a "Cách dùng" table plus a closed
 // "Lệnh nói mẫu" section (checked against a minimal fake Document: the unit config runs in node, no DOM library).
+// v6-T7 update (commit 2dfcb79, DECISION-guide-card.md; 6e0134c): the card is the contextual hands-free guide: pure
+// selectGuideRows focuses one row (others hidden), presentations onboarding (pop-up) / status (face, eyes, heard) /
+// guide (on request, with a spoken example); no <details>, no manual open/close. Structure asserted on the fake DOM.
 // Implementation is not edited here. Cases that fail because the implementation looks wrong carry `// IMPLEMENTATION?`.
 
 import { describe, expect, it } from 'vitest';
-import { describeIntent, mountWordsCard, outcomeOf } from '../../src/ui/wordsCard.ts';
+import fc from 'fast-check';
+import { describeIntent, mountWordsCard, outcomeOf, WORDS_CSS } from '../../src/ui/wordsCard.ts';
+import { selectGuideRows } from '../../src/model/guide.ts';
+import type { GuideContext, GuideRowId } from '../../src/model/guide.ts';
+import { CONTROL } from '../../src/layout/index.ts';
+import type { DrawPhase, DrawTool } from '../../src/model/index.ts';
 import type { WordsCardView, WordsHeard } from '../../src/ui/wordsCard.ts';
 import { parseVoiceCommand } from '../../src/model/voiceIntent.ts';
 
@@ -119,10 +127,10 @@ describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
   });
 });
 
-describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn", "Cách dùng", "Lệnh nói mẫu")', () => {
+describe('wordsCard: mountWordsCard (contextual hands-free guide card: onboarding, status, full guide on request)', () => {
   // A minimal fake Document: just what mountWordsCard touches (createElement, append, replaceChildren, setAttribute...).
   class FakeEl {
-    className = ''; id = ''; textContent = ''; hidden = false; open = false;
+    className = ''; id = ''; textContent = ''; hidden = false; open = false; title = '';
     readonly attrs: Record<string, string> = {};
     readonly children: FakeEl[] = [];
     readonly style: Record<string, string> = {};
@@ -139,10 +147,26 @@ describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn",
     const card = mountWordsCard(fakeDoc);
     return { card, root: card.el as unknown as FakeEl };
   };
-  const view = (guide?: boolean): WordsCardView => ({
-    done: new Set(), centreProgress: null, blocked: null, pending: null, listening: null, last: null, history: [],
-    ...(guide === undefined ? {} : { guide }),
+  const CALM: GuideContext = { hovered: null, phase: { kind: 'Move' }, pointer: 'Tracking', rest: false, shapesOpen: false, dwelling: false };
+  const view = (extra: Partial<WordsCardView> = {}): WordsCardView => ({
+    done: new Set(), centreProgress: null, blocked: null, pending: null, listening: null, last: null, history: [], ...extra,
   });
+  /** The card's parts by their position in mountWordsCard: [title, help, status, basics, current, example, eyes, box]. */
+  const parts = (root: FakeEl): Readonly<Record<'title' | 'help' | 'status' | 'basics' | 'current' | 'example' | 'eyes' | 'box', FakeEl>> => ({
+    title: root.children[0]!, help: root.children[1]!, status: root.children[2]!, basics: root.children[3]!,
+    current: root.children[4]!, example: root.children[5]!, eyes: root.children[6]!, box: root.children[7]!,
+  });
+  const tableOf = (root: FakeEl): FakeEl => parts(root).help.children[0]!;
+  const rowsOf = (root: FakeEl): ReadonlyMap<string, Readonly<{ id: string; dt: FakeEl; dd: FakeEl }>> => {
+    const t = tableOf(root); const m = new Map<string, { id: string; dt: FakeEl; dd: FakeEl }>();
+    for (let i = 0; i < t.children.length; i += 2) {
+      const dt = t.children[i]!; const dd = t.children[i + 1]!;
+      m.set(dt.textContent, { id: dt.id.replace('gb-how-', ''), dt, dd });
+    }
+    return m;
+  };
+  const visibleIds = (root: FakeEl): string[] => [...rowsOf(root).values()].filter((r) => !r.dt.hidden).map((r) => r.id);
+  const focusedIds = (root: FakeEl): string[] => [...rowsOf(root).values()].filter((r) => r.dt.className === 'focused').map((r) => r.id);
 
   // Validates: commit 7162930: the card title and aria-label are "Hướng dẫn" (was "Lệnh bằng lời")
   it('the card is titled "Hướng dẫn" (heading and aria-label)', () => {
@@ -153,27 +177,36 @@ describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn",
     expect(h2?.textContent).toBe('Hướng dẫn');
   });
 
-  it('the first section is the "Cách dùng" table, open, placed right after the title', () => {
+  // Validates: DECISION-guide-card.md rule 2 (commit 2dfcb79): the "Cách dùng" table is one labelled section, no <details>
+  it('the card is [title, "Cách dùng" table section, status line, basics, current step, example, eye bars, heard box]', () => {
     const { root } = mount();
-    expect(root.children[0]!.tagName).toBe('h2');
-    const help = root.children[1]!;
-    expect(help.tagName).toBe('details');
-    expect(help.open).toBe(true);
-    expect(help.children[0]!.tagName).toBe('summary');
-    expect(help.children[0]!.textContent).toBe('Cách dùng');
-    const table = help.children[1]!;
+    expect(root.children.map((c) => c.tagName)).toEqual(['h2', 'section', 'div', 'div', 'p', 'p', 'div', 'div']);
+    expect(root.children.some((c) => c.tagName === 'details')).toBe(false);
+    const { help, current, box } = parts(root);
+    expect(help.attrs['aria-label']).toBe('Cách dùng');
+    const table = help.children[0]!;
     expect(table.tagName).toBe('dl');
     expect(table.className).toBe('gb-wtable');
     expect(table.children.length).toBeGreaterThan(0);
     expect(table.children.length % 2).toBe(0);
     table.children.forEach((c, i) => expect(c.tagName).toBe(i % 2 === 0 ? 'dt' : 'dd'));
+    expect(current.attrs['aria-live']).toBe('polite');
+    expect(box.attrs['aria-live']).toBe('polite');
+  });
+
+  // Validates: DECISION-guide-card.md rule 2 + selectGuideRows row ids: every row has a stable id for aria-labelledby
+  it('every table row has the id gb-how-<rowId> and the rows are the 17 GuideRowIds, each once', () => {
+    const { root } = mount();
+    const ids = [...rowsOf(root).values()].map((r) => r.id);
+    expect(ids).toHaveLength(17);
+    expect(new Set(ids).size).toBe(17);
+    expect(new Set(ids)).toEqual(new Set(['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'erase-shape',
+      'erase-pen', 'style', 'rest', 'dwell', 'centre', 'redo', 'export', 'guide', 'stop']));
   });
 
   // Validates: docs/INTERACTION-FROZEN.md (v6, owner 2026-12-01): RIGHT eye = Chốt, LEFT eye = Hủy / Hoàn tác, "Giữ con trỏ"
   it('the table teaches the frozen gestures: right eye = click, left eye = Hủy / Hoàn tác, both eyes = lock, dwell fallback, pencil, preset shapes', () => {
-    const table = mount().root.children[1]!.children[1]!;
-    const rows = new Map<string, string>();
-    for (let i = 0; i < table.children.length; i += 2) rows.set(table.children[i]!.textContent, table.children[i + 1]!.textContent);
+    const rows = new Map([...rowsOf(mount().root)].map(([label, r]) => [label, r.dd.textContent]));
     expect(rows.get('Chốt')).toContain('mắt PHẢI');
     expect(rows.get('Hủy / Hoàn tác')).toContain('mắt TRÁI');
     expect(rows.get('Giữ con trỏ')).toContain('CẢ HAI mắt');
@@ -186,26 +219,290 @@ describe('wordsCard: mountWordsCard (frozen interaction guide: "Hướng dẫn",
     expect([...rows.values()].join(' ')).not.toMatch(/nháy|Nháy|Tự do/);
   });
 
-  it('the spoken examples are a second, closed section "Lệnh nói mẫu" at the end of the card', () => {
-    const { root } = mount();
-    const voice = root.children[root.children.length - 1]!;
-    expect(voice.tagName).toBe('details');
-    expect(voice.open).toBe(false);
-    expect(voice.children[0]!.textContent).toContain('Lệnh nói mẫu');
-    expect(voice.text()).toContain('bút chì');
-    expect(voice.text()).toContain('hình mẫu');
-    expect(voice.text()).not.toMatch(/nháy|Nháy/);
+  // Validates: DECISION-guide-card.md rule 3: onboarding pop-up shows the 3 basic actions and the current-step row
+  it('onboarding (also the default): shows title, the focused row, the 3 basics and the current step; hides the status block', () => {
+    for (const v of [view({ context: CALM, presentation: 'onboarding' }), view({ context: CALM })]) {
+      const { card, root } = mount();
+      card.update(v);
+      const p = parts(root);
+      expect(root.attrs['data-presentation']).toBe('onboarding');
+      expect(p.title.hidden).toBe(false);
+      expect(p.help.hidden).toBe(false);
+      expect(p.basics.hidden).toBe(false);
+      expect(p.status.hidden).toBe(true);
+      expect(p.eyes.hidden).toBe(true);
+      expect(p.box.hidden).toBe(true);
+      expect(p.example.hidden).toBe(true);
+      expect(p.basics.children.map((c) => c.textContent)).toEqual([
+        'Chốt: giữ mắt PHẢI 0,5 s', 'Hủy: giữ mắt TRÁI 0,5 s', 'Giữ: nhắm 2 mắt 1,5 s']);
+      expect(p.current.textContent).toBe('Trỏ vào một công cụ để bắt đầu.');
+      expect(visibleIds(root)).toEqual(['point']);
+    }
   });
 
-  it('update({guide}) opens and closes only the "Cách dùng" section, not the voice examples', () => {
+  it('onboarding basics follow the user: dwell users read "dừng trỏ", users without a left eye read "chọn nút Hủy", a chosen click eye is named', () => {
     const { card, root } = mount();
-    const help = root.children[1]!;
-    const voice = root.children[root.children.length - 1]!;
-    card.update(view(false));
-    expect(help.open).toBe(false);
-    card.update(view(true));
-    expect(help.open).toBe(true);
-    expect(voice.open).toBe(false);
+    card.update(view({ context: { ...CALM, dwelling: true }, eyeBack: false }));
+    expect(parts(root).basics.children.map((c) => c.textContent)).toEqual([
+      'Chốt: dừng trỏ ~1 s', 'Hủy: chọn nút Hủy', 'Giữ: nhắm 2 mắt 1,5 s']);
+    const other = mount();
+    other.card.update(view({ context: CALM, clickEye: 'mắt TRÁI' }));
+    expect(parts(other.root).basics.children[0]!.textContent).toBe('Chốt: giữ mắt TRÁI 0,5 s');
+  });
+
+  // Validates: DECISION-guide-card.md rule 4: after onboarding only a small status card
+  it('status: hides the title and the table; shows face, language, eye bars and the heard box; one-line current step', () => {
+    const { card, root } = mount();
+    card.update(view({ context: CALM, presentation: 'status', face: 'Đã thấy mặt', language: 'vi', step: 'Chốt trong giấy để bắt đầu.' }));
+    const p = parts(root);
+    expect(root.attrs['data-presentation']).toBe('status');
+    expect(p.title.hidden).toBe(true);
+    expect(p.help.hidden).toBe(true);
+    expect(p.basics.hidden).toBe(true);
+    expect(p.example.hidden).toBe(true);
+    expect(p.status.hidden).toBe(false);
+    expect(p.eyes.hidden).toBe(false);
+    expect(p.box.hidden).toBe(false);
+    expect(p.status.children.map((c) => c.textContent)).toEqual(['Đã thấy mặt', 'Tiếng Việt']);
+    expect(p.current.textContent).toBe('Chốt trong giấy để bắt đầu.');
+    expect(p.current.title).toBe('Chốt trong giấy để bắt đầu.');
+  });
+
+  it('status: face lost, English language and the step fall back to pending, then blocked, then the default prompt', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'status', language: 'en', pending: 'Chốt điểm thứ hai', blocked: 'Mất khuôn mặt' }));
+    expect(parts(root).status.children.map((c) => c.textContent)).toEqual(['Chưa thấy mặt', 'English']);
+    expect(parts(root).current.textContent).toBe('Chốt điểm thứ hai');
+    card.update(view({ presentation: 'status', language: 'en', blocked: 'Mất khuôn mặt' }));
+    expect(parts(root).current.textContent).toBe('Mất khuôn mặt');
+    card.update(view({ presentation: 'status' }));
+    expect(parts(root).current.textContent).toBe('Trỏ vào một công cụ để bắt đầu.');
+  });
+
+  it('status: the eye bars show the user\'s own sides with a threshold marker, and hide the marker when no eye profile exists', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'status', eyes: { left: 0.25, right: 0.8, on: 0.6 } }));
+    const bars = parts(root).eyes.children; // [label, i(u, s), label, i(u, s)]
+    expect(bars.map((c) => c.tagName)).toEqual(['span', 'i', 'span', 'i']);
+    expect([bars[0]!.textContent, bars[2]!.textContent]).toEqual(['Mắt trái', 'Mắt phải']);
+    const [leftFill, leftMark] = bars[1]!.children; const [rightFill, rightMark] = bars[3]!.children;
+    expect(leftFill!.style.width).toBe('25%');
+    expect(rightFill!.style.width).toBe('80%');
+    expect(leftFill!.className).toBe('');
+    expect(rightFill!.className).toBe('on'); // 0.8 >= 0.6: closed
+    expect(leftMark!.style.left).toBe('60%');
+    expect(leftMark!.hidden).toBe(false);
+    expect(parts(root).eyes.attrs['aria-label']).toBe('Độ nhắm mắt trái và phải của bạn');
+    card.update(view({ presentation: 'status', eyes: null }));
+    expect(rightMark!.hidden).toBe(true);
+    expect(rightFill!.style.width).toBe('0%');
+    expect(parts(root).eyes.attrs['aria-label']).toBe('Chưa đọc được mắt');
+  });
+
+  it('status: the heard box shows nothing yet, the partial text while listening, and the last command with its outcome', () => {
+    const { card, root } = mount();
+    const main = (): FakeEl => parts(root).box.children[0]!;
+    card.update(view({ presentation: 'status' }));
+    expect(main().textContent).toBe('Chưa nghe gì.');
+    expect(parts(root).box.className).toBe('gb-wbox');
+    card.update(view({ presentation: 'status', language: 'en' }));
+    expect(main().textContent).toBe('Nothing heard yet.');
+    card.update(view({ presentation: 'status', listening: 'hình tròn' }));
+    expect(main().textContent).toBe('“hình tròn…”');
+    expect(parts(root).box.className).toBe('gb-wbox live');
+    card.update(view({ presentation: 'status', last: heard('hoàn tác') }));
+    expect(main().textContent).toBe('“hoàn tác” — hoàn tác');
+    expect(parts(root).box.className).toBe('gb-wbox ok');
+    card.update(view({ presentation: 'status', last: heard('hôm nay trời đẹp') }));
+    expect(main().textContent).toContain('Không phải lệnh — bỏ qua');
+    expect(parts(root).box.className).toBe('gb-wbox skip');
+  });
+
+  // Validates: DECISION-guide-card.md rule 4: the status card says "Bỏ qua: giọng khác" for a gated utterance
+  it('status: an utterance from another speaker reads "Bỏ qua: giọng khác" without echoing the words', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'status', last: heard('hoàn tác', { gated: 'other-speaker' }) }));
+    expect(parts(root).box.children[0]!.textContent).toBe('Bỏ qua: giọng khác');
+    expect(parts(root).box.className).toBe('gb-wbox skip');
+  });
+
+  // Validates: DECISION-guide-card.md rule 4: the full guide opens on request and then also auto-focuses
+  it('guide (on request): shows title and the focused row plus a spoken example, no basics, no status block', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'guide', context: { ...CALM, phase: { kind: 'Armed', tool: 'Free' } } }));
+    const p = parts(root);
+    expect(root.attrs['data-presentation']).toBe('guide');
+    expect(p.title.hidden).toBe(false);
+    expect(p.help.hidden).toBe(false);
+    expect(p.basics.hidden).toBe(true);
+    expect(p.status.hidden).toBe(true);
+    expect(p.box.hidden).toBe(true);
+    expect(visibleIds(root)).toEqual(['pencil']);
+    expect(p.example.hidden).toBe(false);
+    expect(p.example.textContent).toBe('Nói (tuỳ chọn): “bút chì … xong”.');
+    expect(p.example.textContent).not.toMatch(/nháy|Nháy/);
+    expect(p.help.attrs['aria-labelledby']).toBe('gb-how-pencil');
+    expect(p.current.attrs['aria-label']).toBe('Bút chì: Trỏ vào một công cụ để bắt đầu.');
+  });
+
+  it('guide: the spoken example follows the language, and Stop / Export (mouse or eye only) have no spoken example', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'guide', language: 'en', context: { ...CALM, hovered: 'control:tool:Circle' } }));
+    expect(parts(root).example.textContent).toBe('Voice (optional): “circle … click”.');
+    for (const hovered of ['control:stop-camera-mic', 'control:export']) {
+      card.update(view({ presentation: 'guide', context: { ...CALM, hovered } }));
+      expect(parts(root).example.textContent, hovered).toBe('');
+      expect(parts(root).example.hidden, hovered).toBe(true);
+    }
+  });
+
+  // Validates: DECISION-guide-card.md rule 2: exactly one row is visible and highlighted, so nothing is scrolled
+  it('update(context) shows only the row for what the user is doing and marks it focused (aria-labelledby follows)', () => {
+    const { card, root } = mount();
+    const cases: ReadonlyArray<readonly [GuideContext, string]> = [
+      [CALM, 'point'],
+      [{ ...CALM, hovered: 'control:tool:Free' }, 'pencil'],
+      [{ ...CALM, hovered: 'control:undo' }, 'back'],
+      [{ ...CALM, rest: true }, 'rest'],
+      [{ ...CALM, pointer: 'Held' }, 'hold'],
+      [{ ...CALM, shapesOpen: true }, 'shapes'],
+      [{ ...CALM, dwelling: true }, 'dwell'],
+    ];
+    for (const [context, id] of cases) {
+      card.update(view({ context, presentation: 'guide' }));
+      expect(visibleIds(root), id).toEqual([id]);
+      expect(focusedIds(root), id).toEqual([id]);
+      expect(parts(root).help.attrs['aria-labelledby']).toBe(`gb-how-${id}`);
+      const hiddenOthers = [...rowsOf(root).values()].filter((r) => r.id !== id);
+      expect(hiddenOthers.every((r) => r.dt.hidden && r.dd.hidden), id).toBe(true);
+    }
+  });
+
+  it('the Chốt row text follows dwell and the chosen click eye; the Hủy row follows whether a left eye is usable', () => {
+    const { card, root } = mount();
+    card.update(view({ context: { ...CALM, dwelling: true }, presentation: 'guide' }));
+    expect(rowsOf(root).get('Chốt')!.dd.textContent).toContain('Dừng con trỏ trên nút ~1 giây');
+    card.update(view({ context: CALM, presentation: 'guide', clickEye: 'mắt TRÁI', eyeBack: false }));
+    expect(rowsOf(root).get('Chốt')!.dd.textContent).toBe('Nhắm giữ mắt TRÁI 0,5 giây tới khi thanh đầy, rồi mở trước lần chốt tiếp.');
+    expect(rowsOf(root).get('Hủy / Hoàn tác')!.dd.textContent).toBe('Chọn nút Hủy để bỏ nét dở; Hoàn tác để xoá hình vừa vẽ.');
+    card.update(view({ context: CALM, presentation: 'guide', eyeBack: true }));
+    expect(rowsOf(root).get('Hủy / Hoàn tác')!.dd.textContent).toContain('Nhắm giữ mắt TRÁI 0,5 giây');
+  });
+
+  // The guide line preference is separate from the card presentation (WordsCardView.guide): it must not open the table.
+  it('update({guide}) does not change what the card shows: the presentation does', () => {
+    const { card, root } = mount();
+    card.update(view({ presentation: 'status', context: CALM, guide: true }));
+    expect(parts(root).help.hidden).toBe(true);
+    card.update(view({ presentation: 'status', context: CALM, guide: false }));
+    expect(parts(root).help.hidden).toBe(true);
+    card.update(view({ presentation: 'guide', context: CALM, guide: false }));
+    expect(parts(root).help.hidden).toBe(false);
+  });
+
+  // Validates: DECISION-guide-card.md rule 3 sizes: ~300 x 260 pop-up, ~300 x 110 status, never intercepting the pointer
+  it('WORDS_CSS: 300 px wide, onboarding and guide at most 260 px tall, status 110 px tall, ignores the mouse', () => {
+    expect(WORDS_CSS).toMatch(/#gb-words\{[^}]*width:300px/);
+    expect(WORDS_CSS).toMatch(/#gb-words\{[^}]*pointer-events:none/);
+    expect(WORDS_CSS).toMatch(/#gb-words\[data-presentation="onboarding"\],#gb-words\[data-presentation="guide"\]\{max-height:260px\}/);
+    expect(WORDS_CSS).toMatch(/#gb-words\[data-presentation="status"\]\{height:110px/);
+    expect(WORDS_CSS).toMatch(/#gb-words \[hidden\]\{display:none!important\}/);
+  });
+});
+
+describe('guide: selectGuideRows (pure, DECISION-guide-card.md rule 2)', () => {
+  const CALM: GuideContext = { hovered: null, phase: { kind: 'Move' }, pointer: 'Tracking', rest: false, shapesOpen: false, dwelling: false };
+  const ALL_ROWS: readonly GuideRowId[] = ['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'erase-shape',
+    'erase-pen', 'style', 'rest', 'dwell', 'centre', 'redo', 'export', 'guide', 'stop'];
+  const pick = (extra: Partial<GuideContext>): GuideRowId => selectGuideRows({ ...CALM, ...extra }).focusedRowId;
+
+  it('nothing pointed, Move, tracking: the "Trỏ" row; while dwelling: the "Không nhắm được 1 mắt" row', () => {
+    expect(selectGuideRows(CALM)).toEqual({ focusedRowId: 'point', visibleRows: ['point'] });
+    expect(pick({ dwelling: true })).toBe('dwell');
+  });
+
+  it('pointing at a control focuses that control\'s row', () => {
+    const table: ReadonlyArray<readonly [string, GuideRowId]> = [
+      ['control:start', 'click'], ['control:recentre', 'centre'], ['control:tool:Move', 'point'],
+      ['control:line', 'geometry'], ['control:tool:Circle', 'geometry'], ['control:tool:Rect', 'geometry'],
+      ['control:tool:Free', 'pencil'], ['control:tool:EraseShape', 'erase-shape'], ['control:tool:ErasePen', 'erase-pen'],
+      ['control:shapes', 'shapes'], ['control:undo', 'back'], ['control:redo', 'redo'], ['control:clutch', 'hold'],
+      ['control:export', 'export'], ['control:pause', 'rest'], ['control:help', 'guide'], ['control:stop-camera-mic', 'stop'],
+    ];
+    for (const [hovered, row] of table) expect(pick({ hovered }), hovered).toBe(row);
+  });
+
+  it('every fixed control of the layout is mapped: pointing at it beats an armed pencil (only the pencil control itself stays "pencil")', () => {
+    for (const [name, id] of Object.entries(CONTROL)) {
+      expect(pick({ hovered: id, phase: { kind: 'Armed', tool: 'Free' } }) === 'pencil', name).toBe(id === CONTROL.free);
+    }
+  });
+
+  it('pointing at a colour or width cell focuses "Màu, độ dày"', () => {
+    for (const hovered of ['control:colour:#DC2626', 'control:width:8', 'control:width:32']) expect(pick({ hovered }), hovered).toBe('style');
+  });
+
+  it('an armed tool or a drawing in progress focuses that tool\'s row when no control is pointed at', () => {
+    const tools: ReadonlyArray<readonly [DrawTool, GuideRowId]> = [
+      ['Free', 'pencil'], ['EraseShape', 'erase-shape'], ['ErasePen', 'erase-pen'], ['Line', 'geometry'], ['Circle', 'geometry'],
+      ['Rect', 'geometry'], ['Square', 'geometry'], ['Curve', 'shapes'], ['Heart', 'shapes'], ['Pumpkin', 'shapes'],
+    ];
+    for (const [tool, row] of tools) {
+      expect(pick({ phase: { kind: 'Armed', tool } }), `armed ${tool}`).toBe(row);
+      expect(pick({ phase: { kind: 'Preview', tool, a: { x: 1, y: 1 } } }), `preview ${tool}`).toBe(row);
+    }
+  });
+
+  it('pointing at a control wins over the armed tool; an unmapped target (a canvas cell or a shape cell) does not', () => {
+    const phase: DrawPhase = { kind: 'Armed', tool: 'Free' };
+    expect(pick({ phase, hovered: 'control:undo' })).toBe('back');
+    expect(pick({ phase, hovered: 'control:colour:#000000' })).toBe('style');
+    expect(pick({ phase, hovered: 'canvas' })).toBe('pencil');
+    expect(pick({ phase, hovered: 'control:shapes:heart' })).toBe('pencil');
+  });
+
+  it('Held and Reanchor focus "Giữ con trỏ", over a pointed control and an armed tool', () => {
+    for (const pointer of ['Held', 'Reanchor'] as const) {
+      expect(pick({ pointer }), pointer).toBe('hold');
+      expect(pick({ pointer, hovered: 'control:undo', phase: { kind: 'Armed', tool: 'Free' } }), pointer).toBe('hold');
+    }
+    for (const pointer of ['Tracking', 'SafetyHold', 'Inactive'] as const) expect(pick({ pointer }), pointer).not.toBe('hold');
+  });
+
+  it('Rest focuses "Nghỉ" over everything, including Held', () => {
+    expect(pick({ rest: true })).toBe('rest');
+    expect(pick({ rest: true, pointer: 'Held', shapesOpen: true, hovered: 'control:undo', phase: { kind: 'Armed', tool: 'Free' } })).toBe('rest');
+  });
+
+  it('the shapes panel focuses "Hình mẫu", over a pointed control and an armed tool, but not over Rest or Held', () => {
+    expect(pick({ shapesOpen: true })).toBe('shapes');
+    expect(pick({ shapesOpen: true, hovered: 'control:undo', phase: { kind: 'Armed', tool: 'Free' } })).toBe('shapes');
+    expect(pick({ shapesOpen: true, pointer: 'Held' })).toBe('hold');
+    expect(pick({ shapesOpen: true, rest: true })).toBe('rest');
+  });
+
+  it('dwelling only matters when nothing else is focused', () => {
+    expect(pick({ dwelling: true, hovered: 'control:undo' })).toBe('back');
+    expect(pick({ dwelling: true, phase: { kind: 'Armed', tool: 'Free' } })).toBe('pencil');
+    expect(pick({ dwelling: true, rest: true })).toBe('rest');
+  });
+
+  it('exactly one row is visible and it is the focused one, so no scrolling is ever needed (property, seed 42)', () => {
+    const hovered = fc.constantFrom<string | null>(null, 'canvas', 'control:start', 'control:undo', 'control:shapes:star',
+      'control:colour:#FF0000', 'control:width:16', ...Object.values(CONTROL));
+    const tool = fc.constantFrom<DrawTool>('Line', 'Circle', 'Rect', 'Square', 'Free', 'EraseShape', 'ErasePen', 'Curve', 'Star');
+    const phase = fc.oneof(
+      fc.constant<DrawPhase>({ kind: 'Move' }),
+      tool.map<DrawPhase>((t) => ({ kind: 'Armed', tool: t })),
+      tool.map<DrawPhase>((t) => ({ kind: 'Preview', tool: t, a: { x: 0, y: 0 } })));
+    fc.assert(fc.property(hovered, phase, fc.constantFrom<GuideContext['pointer']>('Tracking', 'Held', 'Reanchor', 'SafetyHold', 'Rest', 'Inactive'),
+      fc.boolean(), fc.boolean(), fc.boolean(), (h, ph, pointer, rest, shapesOpen, dwelling) => {
+        const ctx: GuideContext = { hovered: h, phase: ph, pointer, rest, shapesOpen, dwelling };
+        const r = selectGuideRows(ctx);
+        expect(r.visibleRows).toEqual([r.focusedRowId]);
+        expect(selectGuideRows(ctx)).toEqual(r); // pure: same input, same output
+        expect(ALL_ROWS).toContain(r.focusedRowId);
+      }), { seed: 42, numRuns: 300 });
   });
 });
 

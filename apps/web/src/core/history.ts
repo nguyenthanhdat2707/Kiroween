@@ -74,6 +74,13 @@ export function recordDraw(before: StudioMode, draw: DrawState): StudioExtras {
 
 export type HistoryOutcome<M> = Readonly<{ mode: M; batch: RedoBatch | null }>;
 
+/** A correction can be restored by voice cancel; an already raw stroke requires explicit Undo. */
+export function correctionUndoPending(mode: StudioMode): boolean {
+  const h = studioOf(mode).history;
+  const last = h.entries[h.entries.length - 1];
+  return last?.op.rawStroke !== undefined;
+}
+
 export function undoOneOp<M extends StudioMode>(mode: M, tMs: MonoMs): HistoryOutcome<M> {
   const h = studioOf(mode).history;
   const next = undoOne(h, tMs);
@@ -151,7 +158,7 @@ export function backToMarkOp<M extends StudioMode>(mode: M, index: number, tMs: 
     return { mode: withStudio(mode, { panel }), batch: null };
   }
   const n = countAfter(s.history, index);
-  const next = undoBatch(s.history, n, revision, n === 1 ? tMs : null);
+  const next = n === 1 ? undoOne(s.history, tMs) : undoBatch(s.history, n, revision);
   if (next === s.history) return { mode, batch: null };
   const m = withHistory(mode, next);
   return { mode: { ...withStudio(m, { panel: null }), overlay: { kind: 'None' } }, batch: lastRedoBatch(next) };

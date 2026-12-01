@@ -50,13 +50,36 @@ export interface EyeProfile {
   readonly longClose?: boolean;
   /** MediaPipe's eyeBlinkLeft closed when the user winked the RIGHT eye: channels are swapped before use. */
   readonly swap?: boolean;
+  /** The eye check actually measured `swap` (a clean one-eye closure in a side step); otherwise the default applies. */
+  readonly swapMeasured?: boolean;
+}
+
+/**
+ * Owner 2026-12-01 (real use): MediaPipe's "eyeBlinkLeft" is the eye on the image's left, i.e. the USER's right eye,
+ * on an unmirrored webcam. So without a measured answer the channels are swapped.
+ */
+export const DEFAULT_EYE_SWAP = true;
+
+/**
+ * The profile as used at runtime: `swap` is the measured one when the check measured it, else DEFAULT_EYE_SWAP, then
+ * flipped by the user's manual "Đổi mắt T/P" setting. Ranges and wink flags follow the user's own eyes.
+ */
+export function resolveEyeProfile(profile: EyeProfile | null, flip: boolean): Readonly<{ profile: EyeProfile | null; swap: boolean }> {
+  const base = profile?.swapMeasured === true ? profile.swap === true : DEFAULT_EYE_SWAP;
+  const swap = base !== flip;
+  if (profile === null) return { profile: null, swap };
+  if (swap === (profile.swap === true)) return { profile: { ...profile, swap }, swap };
+  return {
+    profile: { ...profile, swap, left: profile.right, right: profile.left, winkLeft: profile.winkRight, winkRight: profile.winkLeft },
+    swap,
+  };
 }
 
 /** Normalises raw scores with the user's own range (identity without a profile). */
 export function normaliseEyes(
-  eyes: Readonly<{ left: number; right: number; smile?: number }>, profile: EyeProfile | null,
+  eyes: Readonly<{ left: number; right: number; smile?: number }>, profile: EyeProfile | null, swapWithoutProfile = false,
 ): Readonly<{ left: number; right: number; smile?: number }> {
-  if (profile === null) return eyes;
+  if (profile === null) return swapWithoutProfile ? { ...eyes, left: eyes.right, right: eyes.left } : eyes;
   const n = (v: number, r: Readonly<{ open: number; closed: number }>): number => {
     const span = r.closed - r.open;
     return span > 0.05 ? Math.min(1, Math.max(0, (v - r.open) / span)) : v;
@@ -73,7 +96,8 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
   winkHoldMs: 500,
   longCloseMinMs: 600,
   longCloseMaxMs: 1500,
-  longCloseHoldMs: 800,
+  // Owner 2026-12-01: 0.8 s locked by accident; 1.5 s is clearly deliberate (a tone still confirms it).
+  longCloseHoldMs: 1500,
   otherOpenBelow: 0.5,
   refractoryMs: 600,
   maxYawDeg: 25,

@@ -14,7 +14,7 @@ const { UNDO_CHAIN_MS, HISTORY_THUMBS } = CONSTANTS.feedback;
 
 export type ShapeId = number;
 /** `restoreAt`: set only on a shape removed by Tẩy hình, the z-order index Redo puts it back at (review v6 #2). */
-export type HistoryEntry = Readonly<{ id: ShapeId; op: DrawOperation; restoreAt?: number }>;
+export type HistoryEntry = Readonly<{ id: ShapeId; op: DrawOperation; restoreAt?: number; replaceId?: ShapeId }>;
 export type RedoBatch = readonly HistoryEntry[];
 
 export interface HistoryState {
@@ -81,6 +81,12 @@ export function undoBatch(h: HistoryState, n: number, revision: number, tMs: Mon
 
 /** One step: undo the newest shape against the current revision. */
 export function undoOne(h: HistoryState, tMs: MonoMs | null = null): HistoryState {
+  const last = h.entries[h.entries.length - 1];
+  if (last?.op.rawStroke) {
+    const entries = [...h.entries.slice(0, -1), { id: last.id, op: last.op.rawStroke }];
+    return { ...h, entries, operations: opsOf(entries),
+      redo: [...h.redo, [{ ...last, replaceId: last.id }]], revision: h.revision + 1, chainUntilMs: null };
+  }
   return undoBatch(h, 1, h.revision, tMs);
 }
 
@@ -98,6 +104,12 @@ export function redo(h: HistoryState): HistoryState {
   if (batch === undefined) return h;
   // A shape erased by Tẩy hình goes back to its own place in the z-order, not on top of newer shapes or erasers.
   const one = batch.length === 1 ? batch[0]! : null;
+  if (one?.replaceId !== undefined) {
+    const index = h.entries.findIndex((e) => e.id === one.replaceId);
+    if (index < 0) return h;
+    const entries = h.entries.map((e, i) => i === index ? { id: one.id, op: one.op } : e);
+    return { ...h, entries, operations: opsOf(entries), redo: h.redo.slice(0, -1), revision: h.revision + 1, chainUntilMs: null };
+  }
   const entries = one !== null && one.restoreAt !== undefined
     ? [...h.entries.slice(0, Math.min(one.restoreAt, h.entries.length)), { id: one.id, op: one.op },
       ...h.entries.slice(Math.min(one.restoreAt, h.entries.length))]
@@ -163,7 +175,7 @@ export function confirmPanel(h: HistoryState, p: HistoryPanel): PanelConfirm {
   if (p.revision !== h.revision) {
     return { kind: 'stale', panel: { n: clampInt(p.n, 1, Math.max(1, h.entries.length)), revision: h.revision } };
   }
-  const state = undoBatch(h, p.n, p.revision);
+  const state = p.n === 1 ? undoOne(h) : undoBatch(h, p.n, p.revision);
   return state === h ? { kind: 'nothing' } : { kind: 'undone', state };
 }
 

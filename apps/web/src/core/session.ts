@@ -164,7 +164,8 @@ function faceRest(mode: AppMode, tMs: MonoMs): Transition {
   if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
   const pts = ph.points ?? [ph.a];
   const lifted = placeDraw({ ink: mode.draw.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
-  const draw = lifted.phase.kind === 'Preview' ? discardPreview(mode.draw) : lifted;
+  // Too short to keep: back to Move, not Armed('Free'), so a later wink does not start a new stroke (agy #4).
+  const draw: DrawState = lifted.phase.kind === 'Preview' ? { ink: mode.draw.ink, phase: { kind: 'Move' } } : lifted;
   const t = withDraw(rested, draw, tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }

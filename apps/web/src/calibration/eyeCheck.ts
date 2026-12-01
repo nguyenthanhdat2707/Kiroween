@@ -20,6 +20,8 @@ export const LONG_CLOSE_CHECK_MS = 600;
 export const LONG_CLOSE_CHECK_MAX_MS = 1500;
 /** A wink in the check must last this long (the detector needs 120 ms), so one asymmetric blink frame does not count. */
 export const WINK_CHECK_MS = 120;
+/** …and must not last longer than the detector's winkMaxMs. */
+export const WINK_CHECK_MAX_MS = 800;
 
 export interface EyeCheckStatus {
   readonly phase: EyeCheckPhase;
@@ -79,20 +81,28 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   // frames without timestamps), with the detector's margin (agy v5 #3).
   const wink = (p: EyeCheckPhase, ch: 'l' | 'r'): boolean => {
     if (!usable) return false;
+    // A closure counts when it lasts WINK_CHECK_MS–WINK_CHECK_MAX_MS, like the live detector (Codex verify 2): a
+    // 1 s one-eye closure would pass a minimum-only check but never fire as a wink.
     let from: number | null = null;
+    let last: number | null = null;
     let frames = 0;
+    const ok = (): boolean => (from !== null && last !== null
+      ? last - from >= WINK_CHECK_MS && last - from <= WINK_CHECK_MAX_MS : frames >= 3);
     for (const s of of(p)) {
       const mine = ch === 'l' ? nA(s.l) : nB(s.r);
       const other = ch === 'l' ? nB(s.r) : nA(s.l);
       if (mine >= 0.65 && other <= 0.35) {
         frames += 1;
         if (from === null) from = s.tMs ?? null;
-        const held = s.tMs !== undefined && from !== null ? s.tMs - from >= WINK_CHECK_MS : frames >= 3;
-        if (held) return true;
-      } else { from = null; frames = 0; }
+        last = s.tMs ?? null;
+      } else {
+        if (frames > 0 && ok()) return true;
+        from = null; last = null; frames = 0;
+      }
     }
-    return false;
+    return frames > 0 && ok();
   };
+
   // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
   const rightAsA = wink('right', 'l') && !wink('right', 'r');
   const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));

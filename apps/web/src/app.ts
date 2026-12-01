@@ -416,9 +416,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (m.availability === 'Rest' && target !== CONTROL.pause) return;
     if (latched !== null && target !== null && target !== 'canvas') {
       noteEyes(`${note} → ${controlName(target)}`);
-      // Act at the target's centre so the session's own hit test resolves the same target.
+      // Act at the latched point when the session resolves the same target there (Lock keeps that exact point),
+      // otherwise at the target's centre so the session's own hit test resolves the highlighted target.
       const r = m.layout.targets.find((x) => x.id === target);
-      const position = r === undefined ? latched : centreOf(r.rect);
+      const position = r === undefined || hitTest(latched, m.layout) === target ? latched : centreOf(r.rect);
       dispatch({ type: 'native-action', action: { kind: 'place', position, onsetMs }, tMs: mono() });
       return;
     }
@@ -445,7 +446,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const DWELL_SLOW_MS = 1500;
   const DWELL_CANVAS_MS = 1200;
   const DWELL_CANVAS_PX = 20;
-  const DWELL_EXIT_PX = 12;
   const DWELL_GRACE_MS = 200;
   const SLOW: ReadonlySet<TargetId> = new Set([CONTROL.undo, CONTROL.export, CONTROL.pause]);
   let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean } | null = null;
@@ -459,7 +459,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const ok = cursor !== null && !eyeCheck.running && (m.availability === 'live' || m.availability === 'Rest')
       && m.pointer.kind !== 'Reanchor';
     if (!ok || cursor === null) { if (dwell !== null && !dwell.fired) dwell = null; return null; }
-    let target = stickyHit(cursor, m.layout, dwell?.target ?? null, DWELL_EXIT_PX);
+    // The highlighted target (same hysteresis as hover, agy v5 #6): what is lit is what dwell acts on.
+    let target = hovered;
     if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause)) target = null;
     if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
     // Dwell never acts on Lock, and nothing is dwelt on while locked (Codex verify #1, agy v5 #2): a lock by dwell

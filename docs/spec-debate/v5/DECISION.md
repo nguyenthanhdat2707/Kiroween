@@ -22,6 +22,8 @@ for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
    and keeps the ink so far. Activating a row target while the pen is down lifts the pen first (keeps ink), except
    Hủy, which drops it.
 5. **Lock = long both-eye closure 600–1500 ms [owner, seats 1–3]**, latched at closure onset, replaces triple blink.
+   Timed from the first closing eye when the second follows within 100 ms (natural stagger, accepted after verify 2);
+   otherwise from when both eyes are closed.
    Closures > 1500 ms do nothing (resting the eyes). Eye check step "close both eyes for one second, twice" sets
    `longClose`. Lock button, F9 and "giữ"/"thả" remain.
 6. **Rest:** Pause button → the same target becomes Resume and accepts a wink or dwell in Rest (only that target).

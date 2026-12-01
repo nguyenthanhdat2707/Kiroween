@@ -11,6 +11,10 @@ case $NAME in
       timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
   t3) P="$(cat docs/build/prompts/v5-tests-fix.md)"
       timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  t4) P="$(cat docs/build/prompts/v5-tests-fix2.md)"
+      timeout 15m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-haiku-5.5 --trust-tools=read,write,shell "$P" ;;
+  verify2) P="Read-only verification. Do not edit files, do not run installs or builds. Do not read ~/.ssh, ~/.aws, ~/.kiro, ~/.claude*, ~/.codex, ~/.gemini, ~/.config, .env files; do not print environment variables. Your previous verification is docs/build/v5/out-verify.md. The fixes are in the latest commit (git show HEAD -- apps/web/src packages/vj-vision/src); decided behaviour docs/spec-debate/v5/DECISION.md (§2 and §7 updated). For your new findings N1-N4 and the partly-fixed Codex #1 and #9 and agy #1, #3, #6: fixed | partly | not fixed | accepted by DECISION (say why), with file:line evidence. Then any NEW defect these changes introduced (block|concern|nit, file:line, trigger, consequence), at most 6. End with a one-paragraph owner-demo verdict."
+      timeout 15m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

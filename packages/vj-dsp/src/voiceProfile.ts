@@ -8,9 +8,12 @@ const { D_REJECT_FACTOR, D_REJECT_PERCENTILE, MARGIN_FACTOR } = CONSTANTS.enroll
 
 /** Floor for DTW word template threshold when 3 takes are near-identical. */
 const MIN_WORD_REJECT_THRESHOLD = 2.0;
-/** Extra margin required when DTW overrides a disagreeing ASR command. */
+/** Extra margin required when DTW overrides a disagreeing ASR command or recovers unclear speech. */
 const OVERRIDE_THRESHOLD_FRACTION = 0.8;
+const SINGLE_COMMAND_THRESHOLD_FRACTION = 0.6;
 const OVERRIDE_MARGIN_FACTOR = 1.3;
+const MIN_DURATION_RATIO = 0.5;
+const MAX_DURATION_RATIO = 1.8;
 /** Minimum variance floor per MFCC coefficient for speaker gating (prevents 1-dim spike). */
 const SPEAKER_VARIANCE_FLOOR = Math.max(VARIANCE_FLOOR_EPSILON, 0.25);
 /** Minimum derived threshold on per-coefficient diagonal Mahalanobis distance. */
@@ -115,6 +118,7 @@ export function matchTaughtWords<K extends string>(
     };
   }
   const ranked = templates.map((t) => ({
+    template: t,
     command: t.command,
     rejectThreshold: t.rejectThreshold,
     distance: Math.min(...t.takes.map((other) => dtwDistance(take, other))),
@@ -141,8 +145,17 @@ export function matchTaughtWords<K extends string>(
       distance, secondBestDistance, rejectThreshold: nearest.rejectThreshold,
     };
   }
-  const confidentOverride = distance <= OVERRIDE_THRESHOLD_FRACTION * nearest.rejectThreshold
-    && (!Number.isFinite(secondBestDistance) || secondBestDistance >= OVERRIDE_MARGIN_FACTOR * distance);
+  const taughtCommandCount = new Set(templates.map((t) => t.command)).size;
+  const medianTakeFrames = median(nearest.template.takes.map((t) => t.length));
+  const durationOk = medianTakeFrames > 0
+    && take.length >= MIN_DURATION_RATIO * medianTakeFrames
+    && take.length <= MAX_DURATION_RATIO * medianTakeFrames;
+  const marginOk = taughtCommandCount >= 2
+    ? secondBestDistance >= OVERRIDE_MARGIN_FACTOR * distance
+    : distance <= SINGLE_COMMAND_THRESHOLD_FRACTION * nearest.rejectThreshold;
+  const confidentOverride = durationOk
+    && distance <= OVERRIDE_THRESHOLD_FRACTION * nearest.rejectThreshold
+    && marginOk;
   return {
     ok: true, command: nearest.command, confidentOverride,
     distance, secondBestDistance, rejectThreshold: nearest.rejectThreshold,

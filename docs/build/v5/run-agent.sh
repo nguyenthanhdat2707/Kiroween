@@ -45,6 +45,8 @@ case $NAME in
       timeout 20m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --mode plan --dangerously-skip-permissions --print-timeout 20m ;;
   agyvfix) P="$(cat docs/build/prompts/v6-agy-voice-fix.md)"
       timeout 50m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 50m ;;
+  agyui) P="$(cat docs/build/prompts/v6-agy-ui.md)"
+      timeout 50m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 50m ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

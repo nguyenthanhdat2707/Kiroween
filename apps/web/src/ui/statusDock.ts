@@ -34,19 +34,22 @@ export interface StatusDock {
 }
 
 export const DOCK_CSS = `
-#gb-dock{left:12px;bottom:12px;width:300px;padding:8px 10px;display:grid;gap:6px;font-size:13px}
+#gb-dock{left:12px;bottom:12px;width:308px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
 #gb-dock .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-#gb-dock button{min-height:36px;padding:2px 10px;font-size:13px}
-.gb-hchip{min-height:32px!important;padding:2px 8px!important;font-variant-numeric:tabular-nums}
-.gb-hchip i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid var(--vj-border)}
-.gb-hchip.next{border-left:3px solid var(--vj-state-error)}
+#gb-dock button{min-height:34px;padding:4px 10px;font-size:12.5px;font-weight:500;border-radius:var(--r-xs)}
+.gb-hchip{min-height:28px!important;padding:2px 9px!important;font-size:12px!important;font-weight:600;border-radius:999px!important;
+font-variant-numeric:tabular-nums;background:var(--vj-bg)}
+.gb-hchip i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgb(24 24 28 / .28)}
+.gb-hchip.next{border-color:var(--vj-state-error);border-width:1.5px;background:var(--vj-state-error-soft)}
 .gb-hchip[aria-pressed="true"]{outline:2px dashed var(--vj-state-error);outline-offset:1px}
 .gb-older{font-size:12px;color:var(--vj-text-muted)}
-.gb-chain{font-size:12px;color:var(--vj-state-warn)}
-.gb-confirm{display:flex;gap:6px;align-items:center;border-left:4px solid var(--vj-state-error);padding:4px 6px;background:var(--vj-bg);border-radius:0 6px 6px 0}
-.gb-hud{font-size:12px;color:var(--vj-text-muted);font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gb-chain{font-size:12px;font-weight:600;color:var(--vj-state-warn)}
+.gb-confirm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border:1px solid #FECACA;border-left:4px solid var(--vj-state-error);
+padding:6px 8px;background:var(--vj-state-error-soft);border-radius:var(--r-sm);font-size:12.5px}
+.gb-hud{font-size:12px;color:var(--vj-text-muted);font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+padding-top:6px;border-top:1px solid var(--vj-surface-raised)}
 .gb-hud.warn{color:var(--vj-state-warn);font-weight:700}
-.gb-hud.warn::before{content:"";width:9px;height:9px;background:var(--vj-state-warn);display:inline-block}
+.gb-hud.warn::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--vj-state-warn);display:inline-block}
 `;
 
 /** Text of the confirmation for going back to mark `k` (1-based) out of `n` shapes. */

@@ -13,7 +13,7 @@ export interface WordsHeard {
   /** Some words were dropped for low recogniser confidence. */
   readonly unclear?: boolean;
   /** Gated by "Chỉ nghe giọng tôi". */
-  readonly gated?: 'other-speaker';
+  readonly gated?: 'other-speaker' | 'not-enough-voice';
   readonly matchedBy?: 'asr' | 'dtw';
 }
 
@@ -47,39 +47,50 @@ export interface WordsCard {
 }
 
 export const WORDS_CSS = `
-#gb-words{width:300px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
-#gb-words h2{margin:0;font-size:14px}
-#gb-words ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}
-#gb-words ol li{display:flex;gap:6px;align-items:baseline;color:var(--vj-text-muted)}
-#gb-words ol li::before{content:"○";width:14px;flex:none}
+#gb-words{width:308px;padding:12px 14px;display:grid;gap:9px;font-size:13px}
+#gb-words h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em;padding-bottom:6px;border-bottom:1px solid var(--vj-edge)}
+#gb-words ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px}
+#gb-words ol li{display:flex;gap:7px;align-items:baseline;color:var(--vj-text-muted);line-height:1.35}
+#gb-words ol li::before{content:"○";width:14px;flex:none;text-align:center}
 #gb-words ol li.done{color:var(--vj-text)}
 #gb-words ol li.done::before{content:"✓";color:var(--vj-state-open);font-weight:700}
-#gb-words ol li.now{color:var(--vj-text);font-weight:700}
-#gb-words ol li.now::before{content:"▶";color:var(--vj-focus)}
-.gb-wbox{border:2px solid var(--vj-edge);border-radius:var(--r-sm);padding:6px 8px;background:var(--vj-bg);min-height:56px}
-.gb-wbox.live{border-color:var(--vj-focus)}
-.gb-wbox.ok{border-color:var(--vj-state-open);border-width:3px}
-.gb-wbox.bad{border-color:var(--vj-state-error);border-width:3px;border-style:double}
-.gb-wbox.skip{border-style:dashed}
-.gb-wbox b{display:block;font-size:20px;line-height:1.2}
-.gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted)}
-.gb-wblock{font-weight:700;color:var(--vj-state-warn)}
-.gb-weyes{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;align-items:center;font-size:12px}
-.gb-weyes i{position:relative;display:block;height:8px;border-radius:4px;background:var(--vj-edge)}
-.gb-weyes i u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--vj-focus)}
+#gb-words ol li.now{color:var(--vj-text);font-weight:600}
+#gb-words ol li.now::before{content:"▶";color:var(--vj-focus);font-size:11px}
+.gb-wbox{border:1.5px solid var(--vj-edge);border-radius:var(--r-sm);padding:8px 10px;background:var(--vj-bg);min-height:54px;display:grid;gap:2px}
+.gb-wbox.live{border-color:var(--vj-focus);background:var(--vj-focus-soft)}
+.gb-wbox.ok{border-color:var(--vj-state-open);border-width:2px;background:var(--vj-state-open-soft)}
+.gb-wbox.bad{border-color:var(--vj-state-error);border-width:2px;border-style:dashed;background:var(--vj-state-error-soft)}
+.gb-wbox.skip{border-style:dashed;background:var(--vj-surface)}
+.gb-wbox b{display:block;font-size:17px;font-weight:700;line-height:1.25}
+.gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted);line-height:1.35}
+.gb-wblock{font-weight:600;font-size:12.5px;color:var(--vj-state-warn);background:var(--vj-state-warn-soft);border:1px solid #E7C88B;border-radius:var(--r-sm);padding:6px 9px}
+.gb-weyes{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:12px;color:var(--vj-text-muted)}
+.gb-weyes i{position:relative;display:block;height:8px;border-radius:999px;background:var(--vj-surface-raised);border:1px solid var(--vj-edge)}
+.gb-weyes i u{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--vj-focus)}
 .gb-weyes i u.on{background:var(--vj-state-open)}
-.gb-weyes i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--vj-text)}
-.gb-wnote{font-weight:700;color:var(--vj-state-open)}
-.gb-wnext{font-weight:700;font-size:15px;color:var(--vj-focus);border:2px solid var(--vj-focus);border-radius:var(--r-sm);padding:6px 8px}
-#gb-words ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:12px}
+.gb-weyes i s{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--vj-text)}
+.gb-wnote{font-weight:600;font-size:12.5px;color:var(--vj-state-open)}
+.gb-wnext{font-weight:600;font-size:13.5px;line-height:1.35;color:#1E40AF;background:var(--vj-focus-soft);border:1.5px solid var(--vj-focus);border-radius:var(--r-sm);padding:7px 10px}
+#gb-words ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:12px;line-height:1.35}
 #gb-words ul li.ok::before{content:"✓ ";color:var(--vj-state-open);font-weight:700}
 #gb-words ul li.bad::before{content:"✗ ";color:var(--vj-state-error);font-weight:700}
 #gb-words ul li.skip{color:var(--vj-text-muted)}
-#gb-words details summary{cursor:pointer;font-weight:700}
-#gb-words details p{margin:4px 0 0;line-height:1.4}
-.gb-wtable{margin:4px 0 0;display:grid;grid-template-columns:92px 1fr;gap:4px 8px;font-size:12.5px;line-height:1.35}
-.gb-wtable dt{font-weight:700}
-.gb-wtable dd{margin:0}
+#gb-words details{border:1px solid var(--vj-edge);border-radius:var(--r-sm);background:var(--vj-bg);overflow:hidden}
+#gb-words details summary{cursor:pointer;font-weight:600;font-size:13px;padding:7px 10px;background:var(--vj-surface);color:var(--vj-text);
+list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+#gb-words details summary::-webkit-details-marker{display:none}
+#gb-words details summary::after{content:"▸";font-size:12px;color:var(--vj-text-muted);transition:transform 150ms ease}
+#gb-words details summary:hover{background:var(--vj-hover)}
+#gb-words details[open] summary{border-bottom:1px solid var(--vj-edge)}
+#gb-words details[open] summary::after{transform:rotate(90deg)}
+#gb-words details p{margin:0;padding:7px 10px;font-size:12px;line-height:1.45;color:var(--vj-text-muted);border-top:1px solid var(--vj-surface-raised)}
+#gb-words details p:first-of-type{border-top:0}
+.gb-wtable{margin:0;display:grid;grid-template-columns:88px 1fr;gap:0;font-size:12px;line-height:1.38}
+.gb-wtable dt{font-weight:600;color:var(--vj-text);padding:6px 8px 6px 10px;background:var(--vj-surface);border-top:1px solid var(--vj-surface-raised)}
+.gb-wtable dd{margin:0;color:var(--vj-text-muted);padding:6px 10px 6px 8px;background:var(--vj-bg);border-top:1px solid var(--vj-surface-raised)}
+.gb-wtable dt:nth-of-type(even){background:#EFEFF5}
+.gb-wtable dd:nth-of-type(even){background:#FAFAFC}
+.gb-wtable dt:first-of-type,.gb-wtable dd:first-of-type{border-top:0}
 `;
 
 const STEPS: readonly (readonly [WordsStep, string])[] = [
@@ -198,6 +209,9 @@ const REFUSAL_EN: Record<string, string> = {
 
 /** Outcome line and tone for one utterance. */
 export function outcomeOf(h: WordsHeard, lang: VoiceLanguage = 'vi'): Readonly<{ text: string; cls: 'ok' | 'bad' | 'skip' }> {
+  if (h.gated === 'not-enough-voice') {
+    return { text: 'Không đủ tiếng để nhận giọng — nói rõ hơn', cls: 'skip' };
+  }
   if (h.gated === 'other-speaker') {
     return { text: lang === 'en' ? 'Bỏ qua: giọng khác (other voice)' : 'Bỏ qua: giọng khác', cls: 'skip' };
   }

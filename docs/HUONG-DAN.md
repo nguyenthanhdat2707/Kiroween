@@ -126,8 +126,8 @@ Nếu bộ nhận giọng nói mặc định hay nghe nhầm giọng của bạn
 
 Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ giọng nói đơn giản (trung bình và phương sai các hệ số MFCC c1..c12 trên các khung hữu thanh) cùng ngưỡng lấy từ độ phân tán các lần nói của chính bạn:
 
-- Bật/tắt bằng nút **Chỉ nghe giọng tôi** trên thanh trạng thái hoặc trong bảng **Dạy giọng** (mặc định tắt cho tới khi bạn dạy giọng xong và tự bật).
-- Khi đang bật, mọi lệnh nói từ giọng có độ lệch vượt ngưỡng sẽ bị chặn và thẻ **Hướng dẫn** hiển thị **“Bỏ qua: giọng khác”**.
+- Bật/tắt bằng nút **Chỉ nghe giọng tôi** trên thanh trạng thái hoặc trong bảng **Dạy giọng** (cần dạy ít nhất 4 lệnh để hồ sơ đủ nguyên âm; mặc định tắt cho tới khi bạn tự bật).
+- Khi đang bật, mọi lệnh nói từ giọng có độ lệch vượt ngưỡng sẽ bị chặn và thẻ **Hướng dẫn** hiển thị **“Bỏ qua: giọng khác”**; lời nói quá nhỏ hoặc không rõ nguyên âm sẽ bị bỏ qua với thông báo **“Không đủ tiếng để nhận giọng — nói rõ hơn”**.
 - Bạn có thể chỉnh thanh **Ngưỡng nhận giọng** trong bảng **Dạy giọng** để siết chặt hoặc nới lỏng hơn tuỳ độ ồn xung quanh.
 - **Giới hạn trung thực:** Đây chỉ là bộ kiểm tra đơn giản theo màu âm giọng để giảm nhiễu từ người nói xung quanh, **không phải hệ thống sinh trắc học bảo mật**.
 

@@ -101,6 +101,7 @@ function compactData(d: VoiceTeachData): VoiceTeachData {
     rejectThreshold: round3(t.rejectThreshold),
     voicedTakes: t.voicedTakes.map(compactSeq),
   });
+  const safeMargin = isFiniteNumber(d.speakerMargin) ? Math.max(0.4, Math.min(3, d.speakerMargin)) : 1;
   return {
     version: 1,
     templates: {
@@ -115,7 +116,7 @@ function compactData(d: VoiceTeachData): VoiceTeachData {
       frameCount: d.speakerProfile.frameCount,
     },
     speakerOnly: d.speakerProfile !== null && d.speakerOnly,
-    speakerMargin: round3(d.speakerMargin),
+    speakerMargin: round3(safeMargin),
   };
 }
 

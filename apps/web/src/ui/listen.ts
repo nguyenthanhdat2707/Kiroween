@@ -35,35 +35,37 @@ export interface ListenCard {
 }
 
 export const LISTEN_CSS = `
-#gb-listen{width:280px;padding:10px 12px;display:grid;gap:8px;font-size:13px}
+#gb-listen{width:300px;padding:12px 14px;display:grid;gap:9px;font-size:13px}
 #gb-listen header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#gb-listen h2{margin:0;font-size:14px}
-.gb-pill{font-size:12px;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor}
-.gb-pill.ok{color:var(--vj-state-open)}.gb-pill.warn{color:var(--vj-state-warn);border-style:double;border-width:3px}
-.gb-pill.info{color:var(--vj-focus)}.gb-pill.off{color:var(--vj-state-closed);border-style:dashed}
-.gb-hear{border:2px solid var(--vj-edge);border-radius:var(--r-sm);padding:6px 8px;background:var(--vj-bg);min-height:58px}
-.gb-hear.noise{border-style:dashed;border-color:var(--vj-state-warn)}
-.gb-hear.voiced{border-color:var(--vj-focus)}
-.gb-hear.acc{border-color:var(--vj-state-open);border-width:3px}
-.gb-hear.rej{border-color:var(--vj-state-error);border-width:3px;border-style:double}
-.gb-hear b{font-size:24px;line-height:1.15}
+#gb-listen h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em}
+.gb-pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1.5px solid currentColor;background:var(--vj-bg)}
+.gb-pill.ok{color:var(--vj-state-open);background:var(--vj-state-open-soft)}
+.gb-pill.warn{color:var(--vj-state-warn);background:var(--vj-state-warn-soft);border-style:solid;border-width:2px}
+.gb-pill.info{color:var(--vj-focus);background:var(--vj-focus-soft)}
+.gb-pill.off{color:var(--vj-state-closed);border-style:dashed}
+.gb-hear{border:1.5px solid var(--vj-edge);border-radius:var(--r-sm);padding:8px 10px;background:var(--vj-bg);min-height:56px}
+.gb-hear.noise{border-style:dashed;border-color:var(--vj-state-warn);background:var(--vj-state-warn-soft)}
+.gb-hear.voiced{border-color:var(--vj-focus);background:var(--vj-focus-soft)}
+.gb-hear.acc{border-color:var(--vj-state-open);border-width:2px;background:var(--vj-state-open-soft)}
+.gb-hear.rej{border-color:var(--vj-state-error);border-width:2px;border-style:dashed;background:var(--vj-state-error-soft)}
+.gb-hear b{font-size:21px;font-weight:700;line-height:1.2}
 .gb-hear .num{font-variant-numeric:tabular-nums;font-weight:700;margin-left:6px}
-.gb-hear small{display:block;color:var(--vj-text-muted);font-size:12px}
-.gb-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.gb-bar{display:grid;gap:2px;font-size:12px}
+.gb-hear small{display:block;color:var(--vj-text-muted);font-size:12px;margin-top:2px}
+.gb-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gb-bar{display:grid;gap:3px;font-size:12px}
 .gb-bar span{display:flex;justify-content:space-between}
-.gb-bar i{position:relative;display:block;height:6px;border-radius:3px;background:var(--vj-surface-raised);overflow:visible}
-.gb-bar i u{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--vj-state-closed)}
+.gb-bar i{position:relative;display:block;height:7px;border-radius:999px;background:var(--vj-surface-raised);border:1px solid var(--vj-edge);overflow:visible}
+.gb-bar i u{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--vj-state-closed)}
 .gb-bar.lead i u{background:var(--vj-focus)}
-.gb-bar i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--vj-text)}
-.gb-ticker{margin:0;padding:0;list-style:none;display:grid;gap:3px}
-.gb-ticker li{font-size:12px;line-height:1.25}
+.gb-bar i s{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--vj-text)}
+.gb-ticker{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.gb-ticker li{font-size:12px;line-height:1.3}
 .gb-ticker li:first-child{font-size:13px}
 .gb-ticker li.acc::before{content:"✓ ";color:var(--vj-state-open);font-weight:700}
 .gb-ticker li.rej::before{content:"✗ ";color:var(--vj-state-error);font-weight:700}
 .gb-ticker li.stale{color:var(--vj-text-muted)}
 .gb-ticker li small{display:block;color:var(--vj-text-muted)}
-.gb-diag{font-size:12px;color:var(--vj-text-muted);font-variant-numeric:tabular-nums}
+.gb-diag{font-size:11.5px;color:var(--vj-text-muted);font-variant-numeric:tabular-nums;padding-top:4px;border-top:1px solid var(--vj-surface-raised)}
 `;
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;

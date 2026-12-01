@@ -33,7 +33,7 @@ import { createVoskEngine, voskModelUrl } from './audio/asrVosk.ts';
 import { createVoiceSegmenter } from './audio/voiceSegmenter.ts';
 import { voiceGrammarFor, type VoiceLanguage } from './core/voiceIntent.ts';
 import {
-  CORE_VOICE_COMMANDS, TEACH_TAKES_REQUIRED, coreCommandPhrase,
+  CORE_VOICE_COMMANDS, SPEAKER_GATE_MIN_COMMANDS, TEACH_TAKES_REQUIRED, coreCommandPhrase,
   type CoreVoiceCommand, type StoredTaughtTemplate, type VoiceTeachData,
 } from './model/voiceTeach.ts';
 import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
@@ -231,7 +231,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let teachQueue: CoreVoiceCommand[] = [];
   let teachCmd: CoreVoiceCommand | null = null;
   let teachTakes: { activeMfccs: readonly Mfcc12[]; voicedMfccs: readonly Mfcc12[] }[] = [];
-  let teachCooldownUntil = 0;
+  let teachMeasuring = false;
   let teachLevel = 0;
   let teachSpeaking = false;
   let teachStatus = '';
@@ -248,7 +248,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     teachQueue = [];
     teachCmd = null;
     teachTakes = [];
-    teachCooldownUntil = 0;
+    teachMeasuring = false;
     teachSpeaking = false;
     teachLevel = 0;
     teachStatus = '';
@@ -257,37 +257,62 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const startTeachCommand = (cmd: CoreVoiceCommand): void => {
     teachCmd = cmd;
     teachTakes = [];
-    teachCooldownUntil = now() + 200;
+    teachMeasuring = true;
     teachSegmenter.reset();
-    teachStatus = 'Đang chờ bạn nói…';
+    teachStatus = 'Đang đo tiếng ồn phòng (0,5 giây)…';
   };
   const teachSegmenter = createVoiceSegmenter({
     endSilenceMs: 300,
     maxDurationMs: 1600,
     minActiveFrames: 8,
+    roomMeasureMs: 500,
+    speechAboveFloorDb: 12,
+    onsetMinVoicedFrames: 3,
     onState(info) {
       teachSpeaking = info.speaking;
       const rel = Math.max(0, Math.min(1, (info.levelDb - info.floorDb) / 30));
       teachLevel = rel;
-      if (teachCmd !== null && info.speaking) teachStatus = 'Đang ghi âm…';
+      if (teachCmd === null) return;
+      if (info.measuring) {
+        teachMeasuring = true;
+      } else if (teachMeasuring) {
+        teachMeasuring = false;
+        if (!info.speaking && (teachStatus.startsWith('Đang đo') || teachStatus.includes('Chờ đo phòng'))) {
+          teachStatus = teachTakes.length > 0
+            ? `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Nói tiếp…`
+            : 'Đang chờ bạn nói…';
+        }
+      } else if (info.speaking) {
+        teachStatus = 'Đang ghi âm…';
+      }
     },
     onSegment(seg) {
-      if (teachCmd === null || now() < teachCooldownUntil) return;
-      if (seg.activeMfccs.length < 8) {
-        teachStatus = 'Ngắn quá — hãy nói rõ lại';
+      if (teachCmd === null) return;
+      if (seg.timedOut || seg.frameCount > 160) {
+        teachMeasuring = true;
+        teachSegmenter.reset();
+        teachStatus = 'Dài quá 1,6 giây — nói ngắn gọn lại';
+        return;
+      }
+      if (seg.activeMfccs.length < 8 || seg.voicedMfccs.length < 4) {
+        teachMeasuring = true;
+        teachSegmenter.reset();
+        teachStatus = 'Chưa nghe rõ — đọc lại';
         return;
       }
       teachTakes.push({ activeMfccs: seg.activeMfccs, voicedMfccs: seg.voicedMfccs });
       if (teachTakes.length < TEACH_TAKES_REQUIRED) {
-        teachCooldownUntil = now() + 350;
-        teachStatus = `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Nói tiếp…`;
+        teachMeasuring = true;
+        teachSegmenter.reset();
+        teachStatus = `✓ Đã nhận lần ${teachTakes.length}/${TEACH_TAKES_REQUIRED}! Chờ đo phòng…`;
         return;
       }
       const tpl = buildTaughtWordTemplate(teachCmd, teachTakes.map((t) => t.activeMfccs));
       if (tpl === null) {
         teachTakes = [];
-        teachCooldownUntil = now() + 300;
-        teachStatus = 'Mẫu chưa rõ — vui lòng nói lại';
+        teachMeasuring = true;
+        teachSegmenter.reset();
+        teachStatus = 'Chưa nghe rõ — đọc lại';
         return;
       }
       const stored: StoredTaughtTemplate = {
@@ -309,7 +334,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       const nextCmd = teachQueue.shift() ?? null;
       if (nextCmd !== null) {
         startTeachCommand(nextCmd);
-        teachCooldownUntil = now() + 450;
         teachStatus = `✓ Xong “${finishedPhrase}”! Tiếp theo: nói “${coreCommandPhrase(nextCmd, voiceLang)}”`;
       } else {
         cancelTeachRecording();
@@ -337,8 +361,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   const toggleSpeakerOnly = (): void => {
-    if (voiceTeach.speakerProfile === null) {
-      say('Hãy dạy ít nhất 1 lệnh trong “Dạy giọng” trước.', 'warn');
+    const ready = voiceTeach.speakerProfile !== null
+      && voiceTeach.templates[voiceLang].length >= SPEAKER_GATE_MIN_COMMANDS;
+    if (!voiceTeach.speakerOnly && !ready) {
+      say(`Cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh trong “Dạy giọng” trước (hồ sơ cần nhiều nguyên âm).`, 'warn');
       return;
     }
     const next = !voiceTeach.speakerOnly;
@@ -349,6 +375,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   const setSpeakerMargin = (margin: number): void => {
+    if (!Number.isFinite(margin)) return;
     const clamped = Math.max(0.6, Math.min(1.8, margin));
     voiceTeach = { ...voiceTeach, speakerMargin: clamped };
     voiceTeachStore.save(voiceTeach);
@@ -378,7 +405,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     onLanguage: (lang) => setLanguage(lang),
     onOpenTeach: () => {
       teachOpen = !teachOpen;
-      if (!teachOpen) cancelTeachRecording();
+      if (teachOpen) spoken?.setEnabled(false);
+      else cancelTeachRecording();
     },
     onToggleSpeakerOnly: () => toggleSpeakerOnly(),
     teach: {
@@ -461,6 +489,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
       if (d.kind !== 'command') return;
+      // Requirement C: while "Dạy giọng" is open no live command of any kind acts, including Sounds-mode pipeline decisions.
+      if (teachOpen) return;
       // Words mode and Sounds mode are exclusive (interaction v3 §7 #3): no voice burst acts while ASR is on.
       if (spoken?.enabled && d.event.source === 'voice') return;
       dispatch({ type: 'command', value: d.event, tMs: mono() });
@@ -908,10 +938,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         speakerMargin: voiceTeach.speakerMargin,
         onSpeakerScore: (s) => { lastSpeakerScore = s; },
         emit: (value) => {
+          if (teachOpen) return;
           listening = null;
-          if (value.gated === 'other-speaker') {
+          if (value.gated !== undefined) {
             heardList = [{ text: value.text, parse: value.parse, gated: value.gated }, ...heardList].slice(0, 5);
-            asrLog.push({ atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text, gated: 'other-speaker' });
+            asrLog.push({ atMs: Math.round(now()), onsetMs: Math.round(value.onsetMs), heard: value.text, gated: value.gated });
+            if (value.gated === 'not-enough-voice') say('Không đủ tiếng để nhận giọng — nói rõ hơn', 'warn');
             return;
           }
           heardList = [{
@@ -955,9 +987,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       );
     } catch {
       if (loadSeq === spokenLoadSeq) {
-        // Not remembered, so a reload does not reopen Words mode on a model that cannot load.
-        try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
-        say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
+        // Keep a working Vietnamese Words-mode preference when an English model load fails.
+        if (targetLang === 'vi') {
+          try { prefs?.removeItem(WORDS_KEY); } catch { /* storage unavailable */ }
+          say('Không tải được bộ nhận giọng nói. Tải lại trang để thử lại, hoặc mở trang với ?words=0 để dùng lệnh âm thanh.', 'warn');
+        } else {
+          say('Không tải được bộ nhận giọng tiếng Anh. Chạy scripts/fetch-vosk.sh hoặc chuyển lại Tiếng Việt.', 'warn');
+        }
       }
     } finally {
       if (loadSeq === spokenLoadSeq) spokenLoading = false;
@@ -976,7 +1012,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       (b) => {
         pipeline.pushAudio(b);
         controller.pushAudio(b);
-        if (teachOpen && teachCmd !== null && now() >= teachCooldownUntil) {
+        if (teachOpen && teachCmd !== null) {
           teachSegmenter.push(b.pcm, now());
         }
         if (spoken !== null) {
@@ -1022,6 +1058,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   }
 
   function stopMedia(tag: Tag): void {
+    spokenLoadSeq += 1;
+    spokenLoading = false;
+    spoken?.setEnabled(false);
+    cancelTeachRecording();
     controller.cancel();
     mic.stop();
     camera.stop();

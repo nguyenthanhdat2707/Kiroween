@@ -6,6 +6,7 @@ export type CoreVoiceCommand =
   | 'place' | 'confirm' | 'cancel' | 'undo' | 'redo' | 'hold' | 'release' | 'rest' | 'resume';
 
 export const TEACH_TAKES_REQUIRED = 3;
+export const SPEAKER_GATE_MIN_COMMANDS = 4;
 
 export interface CoreCommandSpec {
   readonly id: CoreVoiceCommand;

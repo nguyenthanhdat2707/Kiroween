@@ -1,6 +1,6 @@
 import type { VoiceLanguage } from '../model/voiceIntent.ts';
 import {
-  CORE_VOICE_COMMANDS, TEACH_TAKES_REQUIRED, coreCommandPhrase, type CoreVoiceCommand,
+  CORE_VOICE_COMMANDS, SPEAKER_GATE_MIN_COMMANDS, TEACH_TAKES_REQUIRED, coreCommandPhrase, type CoreVoiceCommand,
 } from '../model/voiceTeach.ts';
 
 export interface TeachRecordingView {
@@ -181,21 +181,21 @@ export function mountTeachPanel(doc: Document, cb: TeachPanelCallbacks): TeachPa
         row.btn.disabled = !v.micLive || rec !== null;
       }
 
+      const canEnableSpeaker = v.hasSpeakerProfile && v.taughtCommands.size >= SPEAKER_GATE_MIN_COMMANDS;
       btnSpeaker.setAttribute('aria-pressed', String(v.speakerOnly));
-      btnSpeaker.disabled = !v.hasSpeakerProfile;
+      btnSpeaker.disabled = !v.speakerOnly && !canEnableSpeaker;
       btnSpeaker.textContent = v.speakerOnly ? 'Chỉ nghe giọng tôi: BẬT' : 'Chỉ nghe giọng tôi: TẮT';
-      speakerState.textContent = !v.hasSpeakerProfile
-        ? 'Hãy dạy ít nhất 1 lệnh (3 lần) để tạo hồ sơ giọng'
-        : v.taughtCommands.size < 3
-          ? 'Đã có hồ sơ cơ bản (nên dạy ≥ 3 lệnh để ổn định hơn)'
-          : 'Sẵn sàng lọc theo giọng của bạn';
+      speakerState.textContent = !canEnableSpeaker
+        ? `Cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh để bật (đã dạy ${v.taughtCommands.size}/${SPEAKER_GATE_MIN_COMMANDS} — hồ sơ cần nhiều nguyên âm)`
+        : 'Sẵn sàng lọc theo giọng của bạn';
 
+      const margin = Number.isFinite(v.speakerMargin) ? v.speakerMargin : 1;
       threshInput.disabled = !v.hasSpeakerProfile;
-      if (doc.activeElement !== threshInput) threshInput.value = String(v.speakerMargin);
-      const eff = v.baseThreshold === null ? null : v.baseThreshold * v.speakerMargin;
+      if (doc.activeElement !== threshInput) threshInput.value = String(margin);
+      const eff = v.baseThreshold === null ? null : v.baseThreshold * margin;
       threshVal.textContent = eff === null
-        ? `×${v.speakerMargin.toFixed(2)}`
-        : `Ngưỡng ${eff.toFixed(2)} (×${v.speakerMargin.toFixed(2)})`;
+        ? `×${margin.toFixed(2)}`
+        : `Ngưỡng ${eff.toFixed(2)} (×${margin.toFixed(2)})`;
 
       if (v.lastSpeakerScore) {
         const s = v.lastSpeakerScore;

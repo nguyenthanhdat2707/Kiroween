@@ -131,6 +131,21 @@ export function gateWords(r: AsrResult, minConf: number): string {
   return r.words.map((w) => (w.conf >= minConf ? w.word : '[unk]')).join(' ');
 }
 
+/** If ASR final never arrives within this window after segment end, confident DTW acts alone. */
+export const DTW_ASR_WAIT_MS = 1200;
+
+interface UtteranceToken {
+  readonly id: number;
+  handled: boolean;
+  speakerChecked: boolean;
+  seenMs: number | null;
+  onsetMs: number | null;
+  partialText: string;
+  fast: { text: string; quietNeededMs: number } | null;
+  seg: SegmentedUtterance | null;
+  dtwWaitUntilMs: number | null;
+}
+
 export function createSpokenController(o: SpokenOptions): SpokenController {
   const lang: VoiceLanguage = o.language ?? 'vi';
   const minConf = o.minWordConf ?? DEFAULT_MIN_CONF;
@@ -139,21 +154,18 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
   let templates = o.templates ?? [];
   let speakerProfile = o.speakerProfile ?? null;
   let speakerOnly = o.speakerOnly ?? false;
-  let speakerMargin = o.speakerMargin ?? 1;
+  let speakerMargin = o.speakerMargin !== undefined && Number.isFinite(o.speakerMargin) && o.speakerMargin > 0
+    ? o.speakerMargin : 1;
 
   let enabled = false;
   let streamStartMs: number | null = null; // mono time of the first sample fed since enabling
   let fedSamples = 0;
   let history: PositionSample[] = [];
-  // Fast path state: a one-word command seen in the partial result, waiting for quiet.
-  let fast: { text: string; quietNeededMs: number } | null = null;
-  let utteranceSeenMs: number | null = null; // stream time of the first non-empty partial of this utterance
+  let nextUtteranceId = 1;
+  let activeUtterance: UtteranceToken | null = null;
+  /** Token whose open segment was already handled by onResult before voiceSegmenter closed it. */
+  let handledOpenSegToken: UtteranceToken | null = null;
   let soundOnsetMs: number | null = null; // stream time the latest sound started (energy onset)
-  let utteranceOnsetMs: number | null = null; // onset of the utterance being recognised
-  let firedText: string | null = null;
-  let lastPartialText = '';
-  let latestSeg: { seg: SegmentedUtterance; handled: boolean } | null = null;
-  let openSegHandled = false;
   // Noise floor starts low (not at the first block's level, which may already be speech) and follows a quieter
   // room at once but a louder one only slowly (time constant ~5 s at 100 blocks/s).
   const FLOOR_START_DB = -60;
@@ -163,6 +175,29 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
 
   // Running level of loud blocks for the ASR gain; null until speech was heard (no gain on silence or noise only).
   let speechDb: number | null = null;
+  const createUtterance = (): UtteranceToken => {
+    const token: UtteranceToken = {
+      id: nextUtteranceId++,
+      handled: false,
+      speakerChecked: false,
+      seenMs: null,
+      onsetMs: null,
+      partialText: '',
+      fast: null,
+      seg: null,
+      dtwWaitUntilMs: null,
+    };
+    activeUtterance = token;
+    return token;
+  };
+  const markHandled = (token: UtteranceToken): void => {
+    token.handled = true;
+    token.fast = null;
+    token.dtwWaitUntilMs = null;
+    o.marker?.(null);
+  };
+  const speakerGateActive = (): boolean => speakerOnly && speakerProfile !== null;
+
   const emitAt = (
     shown: string, text: string, onsetMs: number,
     extra: Pick<SpokenCommand, 'unclear' | 'words' | 'gated' | 'matchedBy'> = {},
@@ -170,14 +205,21 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     const latchedPosition = positionAt(history, onsetMs - lead);
     o.emit({ text: shown, parse: parseVoiceCommand(text, lang), latchedPosition, onsetMs: onsetMs as MonoMs, ...extra });
   };
-  const emitGated = (shown: string, onsetMs: number): void => {
-    const label = shown.trim() || (lang === 'en' ? '(other voice)' : '(giọng khác)');
+  const emitGated = (
+    shown: string,
+    onsetMs: number,
+    reason: 'other-speaker' | 'not-enough-voice',
+  ): void => {
+    const fallback = reason === 'not-enough-voice'
+      ? (lang === 'en' ? '(not enough voice)' : '(không đủ tiếng)')
+      : (lang === 'en' ? '(other voice)' : '(giọng khác)');
+    const label = shown.trim() || fallback;
     o.emit({
       text: label,
-      parse: { ok: false, reason: 'unknown', text: label, detail: 'other-speaker' },
+      parse: { ok: false, reason: 'unknown', text: label, detail: reason },
       latchedPosition: null,
       onsetMs: onsetMs as MonoMs,
-      gated: 'other-speaker',
+      gated: reason,
     });
   };
   const emitDtw = (command: CoreVoiceCommand, onsetMs: number): void => {
@@ -185,12 +227,47 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     emitAt(phrase, phrase, onsetMs, { matchedBy: 'dtw' });
   };
 
-  const checkSpeaker = (seg: SegmentedUtterance | null): boolean => {
-    if (!speakerOnly || speakerProfile === null) return true;
-    if (seg === null || seg.voicedMfccs.length < 2) return true;
+  const checkSpeaker = (seg: SegmentedUtterance | null): 'ok' | 'other-speaker' | 'not-enough-voice' => {
+    if (!speakerOnly || speakerProfile === null) return 'ok';
+    if (seg === null || seg.voicedMfccs.length < 2) return 'not-enough-voice';
     const score = scoreSpeaker(speakerProfile, seg.voicedMfccs, speakerMargin);
     o.onSpeakerScore?.(score);
-    return score.accepted;
+    return score.accepted ? 'ok' : 'other-speaker';
+  };
+
+  const matchConfidentDtw = (seg: SegmentedUtterance | null) => {
+    if (templates.length === 0 || seg === null || seg.frameCount > 140) return null;
+    const dtw = matchTaughtWords(seg.activeMfccs, templates);
+    return dtw.ok && dtw.confidentOverride ? dtw : null;
+  };
+
+  const tryFastFire = (token: UtteranceToken): void => {
+    if (token.handled || token.fast === null || quietMs < token.fast.quietNeededMs) return;
+    // Requirement D: when the speaker gate is on, the fast path waits for the completed segment.
+    if (speakerGateActive() && token.seg === null) return;
+    const seg = token.seg ?? segmenter?.snapshotOpen() ?? null;
+    const onset = token.onsetMs ?? (token.seenMs ?? streamNow()) - PARTIAL_LAG_MS;
+    if (speakerGateActive() && !token.speakerChecked) {
+      token.speakerChecked = true;
+      const verdict = checkSpeaker(seg);
+      if (verdict !== 'ok') {
+        const shown = token.fast.text;
+        markHandled(token);
+        emitGated(shown, onset, verdict);
+        return;
+      }
+    }
+    const dtw = matchConfidentDtw(seg);
+    if (dtw !== null) {
+      const fp = parseVoiceCommand(token.fast.text, lang);
+      if (fp.ok && fp.intent.kind !== dtw.command) {
+        token.fast = null; // wait for final / timeout to resolve ASR vs confident DTW disagreement
+        return;
+      }
+    }
+    const text = token.fast.text;
+    markHandled(token);
+    emitAt(text, text, onset);
   };
 
   const hasDspWork = (): boolean => templates.length > 0 || (speakerOnly && speakerProfile !== null);
@@ -204,37 +281,31 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
         minActiveFrames: 8,
         onSegment(seg) {
           if (!enabled) return;
-          if (openSegHandled) {
-            latestSeg = { seg, handled: true };
-            openSegHandled = false;
+          if (handledOpenSegToken !== null) {
+            handledOpenSegToken = null;
             return;
           }
-          latestSeg = { seg, handled: false };
-          if (!checkSpeaker(seg)) {
-            latestSeg.handled = true;
-            fast = null;
-            firedText = null;
-            utteranceSeenMs = null;
-            utteranceOnsetMs = null;
-            o.marker?.(null);
-            emitGated(lastPartialText, seg.onsetMs);
-            lastPartialText = '';
-            return;
-          }
-          if (templates.length > 0 && seg.frameCount <= 140) {
-            const dtw = matchTaughtWords(seg.activeMfccs, templates);
-            if (dtw.ok) {
-              const p = lastPartialText ? parseVoiceCommand(lastPartialText, lang) : null;
-              if (!p?.ok || p.intent.kind === dtw.command || dtw.confidentOverride) {
-                emitDtw(dtw.command, seg.onsetMs);
-                latestSeg.handled = true;
-                fast = null;
-                firedText = coreCommandPhrase(dtw.command, lang);
-                utteranceSeenMs = null;
-                utteranceOnsetMs = null;
-                o.marker?.(null);
-              }
+          const token = activeUtterance !== null && activeUtterance.seg === null
+            ? activeUtterance
+            : createUtterance();
+          token.seg = seg;
+          if (token.handled) return;
+          if (speakerGateActive() && !token.speakerChecked) {
+            token.speakerChecked = true;
+            const verdict = checkSpeaker(seg);
+            if (verdict !== 'ok') {
+              const label = token.partialText;
+              markHandled(token);
+              emitGated(label, seg.onsetMs, verdict);
+              return;
             }
+          }
+          // Requirement B: DTW acts only on empty/[unk]/unparsable ASR final, or if no ASR final arrives within 1200 ms.
+          if (templates.length > 0 && seg.frameCount <= 140) {
+            token.dtwWaitUntilMs = seg.endMs + DTW_ASR_WAIT_MS;
+          }
+          if (token.fast !== null) {
+            tryFastFire(token);
           }
         },
       });
@@ -244,75 +315,115 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
 
   o.engine.onResult((r) => {
     if (!enabled || streamStartMs === null) return;
-    const text = gateWords(r, minConf).trim();
-    const already = firedText;
-    const energyOnset = utteranceOnsetMs;
-    const segState = latestSeg;
-    fast = null;
-    firedText = null;
-    utteranceSeenMs = null;
-    utteranceOnsetMs = null;
-    lastPartialText = '';
-    o.marker?.(null);
     const first = r.words[0];
     const wordOnset = streamStartMs + (first ? first.start * 1000 : (fedSamples / o.sampleRate) * 1000);
-    if (segState?.handled && (r.words.length === 0 || wordOnset <= segState.seg.endMs + 250)) {
-      latestSeg = null;
+
+    let token = activeUtterance;
+    if (token !== null && token.seg !== null && r.words.length > 0 && wordOnset > token.seg.endMs + 250) {
+      token = null;
+    }
+    activeUtterance = null;
+
+    if (token?.handled) {
+      o.marker?.(null);
       return;
     }
-    if (segState !== null) latestSeg = null;
-    const seg = segState?.seg ?? segmenter?.snapshotOpen() ?? null;
-    const onset = energyOnset !== null ? Math.min(energyOnset, wordOnset) : wordOnset;
-    if (!checkSpeaker(seg)) {
-      emitGated(r.text, onset);
-      return;
+
+    const openSnap = segmenter?.snapshotOpen() ?? null;
+    const seg = token?.seg ?? openSnap;
+    const openSegPending = (token === null || token.seg === null) && openSnap !== null;
+    const resolvedToken = token ?? {
+      id: nextUtteranceId++,
+      handled: false,
+      speakerChecked: false,
+      seenMs: null,
+      onsetMs: null,
+      partialText: '',
+      fast: null,
+      seg,
+      dtwWaitUntilMs: null,
+    };
+
+    const finishHandled = (claimOpenSegment: boolean): void => {
+      markHandled(resolvedToken);
+      if (openSegPending && claimOpenSegment) handledOpenSegToken = resolvedToken;
+    };
+
+    const onset = resolvedToken.onsetMs !== null ? Math.min(resolvedToken.onsetMs, wordOnset) : wordOnset;
+    if (speakerGateActive() && !resolvedToken.speakerChecked) {
+      resolvedToken.speakerChecked = true;
+      const verdict = checkSpeaker(seg);
+      if (verdict !== 'ok') {
+        finishHandled(true);
+        emitGated(r.text, onset, verdict);
+        return;
+      }
     }
+
+    const text = gateWords(r, minConf).trim();
     const words = r.words.map((w) => ({ word: w.word, conf: Math.round(w.conf * 100) / 100 }));
     const unclear = r.words.some((w) => w.conf < minConf);
-    const dtw = templates.length > 0 && seg !== null && seg.frameCount <= 140
-      ? matchTaughtWords(seg.activeMfccs, templates) : null;
+    const dtw = matchConfidentDtw(seg);
+
     if (text === '' || text === '[unk]') {
-      if (dtw?.ok) { emitDtw(dtw.command, seg?.onsetMs ?? onset); return; }
+      if (dtw !== null) {
+        finishHandled(true);
+        emitDtw(dtw.command, seg?.onsetMs ?? onset);
+        return;
+      }
       // Everything was low-confidence: still report it so the card can say "nghe không rõ".
       if (unclear && r.text.trim() !== '') {
+        finishHandled(true);
         emitAt(r.text, '[unk]', streamStartMs + (r.words[0]?.start ?? 0) * 1000, { unclear, words });
+        return;
       }
+      finishHandled(token !== null);
       return;
     }
-    if (already !== null && text === already) return; // the fast path already acted on this word
+
     const asrParse = parseVoiceCommand(text, lang);
     if (!asrParse.ok) {
-      if (dtw?.ok) { emitDtw(dtw.command, seg?.onsetMs ?? onset); return; }
+      if (dtw !== null) {
+        finishHandled(true);
+        emitDtw(dtw.command, seg?.onsetMs ?? onset);
+        return;
+      }
+      finishHandled(true);
       emitAt(r.text, text, onset, { unclear, words });
       return;
     }
-    if (dtw?.ok && asrParse.intent.kind !== dtw.command && dtw.confidentOverride && r.words.length <= 2) {
+
+    if (r.words.length <= 2 && dtw !== null && asrParse.intent.kind !== dtw.command) {
+      finishHandled(true);
       emitDtw(dtw.command, seg?.onsetMs ?? onset);
       return;
     }
+
+    finishHandled(true);
     emitAt(r.text, text, onset, { unclear, words, matchedBy: 'asr' });
   });
   o.engine.onPartial?.((t) => {
     if (!enabled) return;
     o.partial?.(t);
     const text = t.trim();
-    lastPartialText = text;
     if (text === '') return;
-    if (utteranceSeenMs === null) {
-      utteranceSeenMs = streamNow();
-      utteranceOnsetMs = soundOnsetMs !== null && soundOnsetMs <= utteranceSeenMs
-        && utteranceSeenMs - soundOnsetMs <= MAX_ONSET_AGE_MS
-        ? soundOnsetMs : utteranceSeenMs - PARTIAL_LAG_MS;
+    const token = activeUtterance ?? createUtterance();
+    token.partialText = text;
+    if (token.seenMs === null) {
+      token.seenMs = streamNow();
+      token.onsetMs = soundOnsetMs !== null && soundOnsetMs <= token.seenMs
+        && token.seenMs - soundOnsetMs <= MAX_ONSET_AGE_MS
+        ? soundOnsetMs : token.seenMs - PARTIAL_LAG_MS;
       soundOnsetMs = null; // consumed: the next utterance needs its own onset
-      o.marker?.(positionAt(history, utteranceOnsetMs - lead));
+      if (!token.handled) o.marker?.(positionAt(history, token.onsetMs - lead));
     }
-    if (firedText !== null) return;
+    if (token.handled) return;
     // Partials carry no confidence: one containing unrecognised speech waits for the gated final result (agy #7).
     if (!text.split(/\s+/).includes('[unk]') && fastEligible(text, lang)) {
       const words = text.split(/\s+/).length;
-      fast = { text, quietNeededMs: words === 1 ? FAST_QUIET_MS : FULL_QUIET_MS };
+      token.fast = { text, quietNeededMs: words === 1 ? FAST_QUIET_MS : FULL_QUIET_MS };
     } else {
-      fast = null;
+      token.fast = null;
     }
   });
 
@@ -340,34 +451,21 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       // Energy onset: the first loud block after enough quiet marks where this utterance's sound began.
       if (!quiet && quietMs >= ONSET_QUIET_MS) soundOnsetMs = streamNow() - blockMs;
       quietMs = quiet ? quietMs + blockMs : 0;
-      if (fast !== null && firedText === null && quietMs >= fast.quietNeededMs) {
-        const seg = latestSeg && !latestSeg.handled ? latestSeg.seg : segmenter?.snapshotOpen() ?? null;
-        const onset = utteranceOnsetMs ?? (utteranceSeenMs ?? streamNow()) - PARTIAL_LAG_MS;
-        if (!checkSpeaker(seg)) {
-          if (latestSeg && seg === latestSeg.seg) latestSeg.handled = true;
-          else openSegHandled = true;
-          emitGated(fast.text, onset);
-          firedText = fast.text;
-          fast = null;
-          utteranceSeenMs = null;
-          utteranceOnsetMs = null;
-          o.marker?.(null);
-          return;
+
+      if (activeUtterance !== null && !activeUtterance.handled
+        && activeUtterance.dtwWaitUntilMs !== null && streamNow() >= activeUtterance.dtwWaitUntilMs) {
+        const token = activeUtterance;
+        token.dtwWaitUntilMs = null;
+        const dtw = matchConfidentDtw(token.seg);
+        if (dtw !== null && token.seg !== null) {
+          const onsetMs = token.seg.onsetMs;
+          markHandled(token);
+          emitDtw(dtw.command, onsetMs);
         }
-        if (templates.length > 0 && seg !== null && seg.frameCount <= 140) {
-          const dtw = matchTaughtWords(seg.activeMfccs, templates);
-          const fp = parseVoiceCommand(fast.text, lang);
-          if (dtw.ok && fp.ok && fp.intent.kind !== dtw.command && dtw.confidentOverride) {
-            fast = null; // wait for final / segment end to resolve ASR vs confident DTW disagreement
-            return;
-          }
-        }
-        firedText = fast.text;
-        emitAt(fast.text, fast.text, onset);
-        if (latestSeg && seg === latestSeg.seg) latestSeg.handled = true;
-        else if (seg !== null) openSegHandled = true;
-        fast = null;
-        o.marker?.(null);
+      }
+
+      if (activeUtterance !== null && !activeUtterance.handled && activeUtterance.fast !== null) {
+        tryFastFire(activeUtterance);
       }
     },
     pushPointer(p) {
@@ -380,16 +478,12 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       enabled = on;
       streamStartMs = null;
       fedSamples = 0;
-      fast = null;
-      firedText = null;
-      utteranceSeenMs = null;
-      utteranceOnsetMs = null;
+      activeUtterance = null;
+      handledOpenSegToken = null;
       soundOnsetMs = null;
-      lastPartialText = '';
-      latestSeg = null;
-      openSegHandled = false;
       quietMs = 0;
       floorDb = FLOOR_START_DB;
+      speechDb = null;
       segmenter?.reset();
       if (on) o.engine.reset();
     },
@@ -397,7 +491,9 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       if (cfg.templates !== undefined) templates = cfg.templates;
       if (cfg.speakerProfile !== undefined) speakerProfile = cfg.speakerProfile;
       if (cfg.speakerOnly !== undefined) speakerOnly = cfg.speakerOnly;
-      if (cfg.speakerMargin !== undefined) speakerMargin = cfg.speakerMargin;
+      if (cfg.speakerMargin !== undefined && Number.isFinite(cfg.speakerMargin) && cfg.speakerMargin > 0) {
+        speakerMargin = cfg.speakerMargin;
+      }
     },
     get enabled() { return enabled; },
     dispose() { enabled = false; o.engine.dispose(); },

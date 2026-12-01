@@ -61,6 +61,10 @@ case $NAME in
       timeout 60m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   cxguide) P="$(cat docs/build/prompts/v6-codex-guide-card.md)"
       timeout 50m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
+  krev) P="$(cat docs/build/prompts/v6-kiro-review-assist.md)"
+      timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-code-review --model claude-sonnet-5.5 --trust-tools=read,shell "$P" ;;
+  t15) P="$(cat docs/build/prompts/v6-tests-assist.md)"
+      timeout 30m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

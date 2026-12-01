@@ -1,6 +1,5 @@
-// Words-mode guide card (interaction v3, owner request 2026-12-01): step-by-step setup with ticks, what the recogniser
-// hears right now, the last utterance with its outcome (so the user knows whether it was understood), a short
-// history and example commands. Vietnamese, because the commands are Vietnamese. Pure DOM; paints only on change.
+// Hands-free contextual help and compact status (owner decision 2026-12-01, guide-card rules 1–6).
+import { selectGuideRows, type GuideContext, type GuideRowId } from '../model/guide.ts';
 import type { ParseResult, VoiceIntent, VoiceLanguage } from '../model/voiceIntent.ts';
 
 export type WordsStep = 'devices' | 'centre' | 'model' | 'ready';
@@ -18,6 +17,12 @@ export interface WordsHeard {
 }
 
 export interface WordsCardView {
+  readonly context?: GuideContext;
+  readonly presentation?: 'onboarding' | 'status' | 'guide';
+  readonly face?: string;
+  readonly step?: string;
+  readonly clickEye?: string;
+  readonly eyeBack?: boolean;
   /** Active spoken command language ('vi' | 'en'). */
   readonly language?: VoiceLanguage;
   /** Steps already done (in order devices → centre → model → ready). */
@@ -36,7 +41,7 @@ export interface WordsCardView {
   readonly listening: string | null;
   readonly last: WordsHeard | null;
   readonly history: readonly WordsHeard[];
-  /** On-screen guide on (owner 2026-12-01): the example commands open; off collapses them (the user can still open). */
+  /** Guide-line preference; card presentation is controlled separately. */
   readonly guide?: boolean;
 }
 
@@ -47,58 +52,30 @@ export interface WordsCard {
 }
 
 export const WORDS_CSS = `
-#gb-words{width:308px;padding:12px 14px;display:grid;gap:9px;font-size:13px}
+#gb-words{width:300px;padding:10px 12px;display:grid;gap:6px;font-size:13px;overflow:hidden;pointer-events:none;z-index:22}
+#gb-words [hidden]{display:none!important}
+#gb-words[data-presentation="onboarding"],#gb-words[data-presentation="guide"]{max-height:260px}
+#gb-words[data-presentation="status"]{height:110px;padding:8px 10px;gap:3px}
 #gb-words h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em;padding-bottom:6px;border-bottom:1px solid var(--vj-edge)}
-#gb-words ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px}
-#gb-words ol li{display:flex;gap:7px;align-items:baseline;color:var(--vj-text-muted);line-height:1.35}
-#gb-words ol li::before{content:"○";width:14px;flex:none;text-align:center}
-#gb-words ol li.done{color:var(--vj-text)}
-#gb-words ol li.done::before{content:"✓";color:var(--vj-state-open);font-weight:700}
-#gb-words ol li.now{color:var(--vj-text);font-weight:600}
-#gb-words ol li.now::before{content:"▶";color:var(--vj-focus);font-size:11px}
-.gb-wbox{border:1.5px solid var(--vj-edge);border-radius:var(--r-sm);padding:8px 10px;background:var(--vj-bg);min-height:54px;display:grid;gap:2px}
-.gb-wbox.live{border-color:var(--vj-focus);background:var(--vj-focus-soft)}
-.gb-wbox.ok{border-color:var(--vj-state-open);border-width:2px;background:var(--vj-state-open-soft)}
-.gb-wbox.bad{border-color:var(--vj-state-error);border-width:2px;border-style:dashed;background:var(--vj-state-error-soft)}
-.gb-wbox.skip{border-style:dashed;background:var(--vj-surface)}
-.gb-wbox b{display:block;font-size:17px;font-weight:700;line-height:1.25}
-.gb-wbox small{display:block;font-size:12px;color:var(--vj-text-muted);line-height:1.35}
-.gb-wblock{font-weight:600;font-size:12.5px;color:var(--vj-state-warn);background:var(--vj-state-warn-soft);border:1px solid #E7C88B;border-radius:var(--r-sm);padding:6px 9px}
-.gb-weyes{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:12px;color:var(--vj-text-muted)}
+.gb-wstatus{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;line-height:16px}
+.gb-wbasics{display:grid;gap:2px;font-size:12px;line-height:1.4;color:var(--vj-text-muted)}
+.gb-wcurrent{margin:0;font-size:12px;line-height:1.4;color:var(--vj-text);overflow-wrap:anywhere}
+#gb-words[data-presentation="status"] .gb-wcurrent{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-wexample{margin:0;font-size:12px;line-height:1.4;color:var(--vj-text-muted)}
+.gb-wtable{margin:0;display:grid;grid-template-columns:1fr;font-size:12px;line-height:1.38;border:1px solid var(--vj-focus);border-radius:var(--r-sm);overflow:hidden}
+.gb-wtable dt{font-weight:600;padding:5px 8px 2px}
+.gb-wtable dd{margin:0;padding:2px 8px 5px}
+.gb-wtable .focused{background:var(--vj-focus-soft);color:var(--vj-text)}
+.gb-weyes{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:12px;line-height:14px;color:var(--vj-text-muted)}
 .gb-weyes i{position:relative;display:block;height:8px;border-radius:999px;background:var(--vj-surface-raised);border:1px solid var(--vj-edge)}
 .gb-weyes i u{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--vj-focus)}
 .gb-weyes i u.on{background:var(--vj-state-open)}
 .gb-weyes i s{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--vj-text)}
-.gb-wnote{font-weight:600;font-size:12.5px;color:var(--vj-state-open)}
-.gb-wnext{font-weight:600;font-size:13.5px;line-height:1.35;color:#1E40AF;background:var(--vj-focus-soft);border:1.5px solid var(--vj-focus);border-radius:var(--r-sm);padding:7px 10px}
-#gb-words ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:12px;line-height:1.35}
-#gb-words ul li.ok::before{content:"✓ ";color:var(--vj-state-open);font-weight:700}
-#gb-words ul li.bad::before{content:"✗ ";color:var(--vj-state-error);font-weight:700}
-#gb-words ul li.skip{color:var(--vj-text-muted)}
-#gb-words details{border:1px solid var(--vj-edge);border-radius:var(--r-sm);background:var(--vj-bg);overflow:hidden}
-#gb-words details summary{cursor:pointer;font-weight:600;font-size:13px;padding:7px 10px;background:var(--vj-surface);color:var(--vj-text);
-list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
-#gb-words details summary::-webkit-details-marker{display:none}
-#gb-words details summary::after{content:"▸";font-size:12px;color:var(--vj-text-muted);transition:transform 150ms ease}
-#gb-words details summary:hover{background:var(--vj-hover)}
-#gb-words details[open] summary{border-bottom:1px solid var(--vj-edge)}
-#gb-words details[open] summary::after{transform:rotate(90deg)}
-#gb-words details p{margin:0;padding:7px 10px;font-size:12px;line-height:1.45;color:var(--vj-text-muted);border-top:1px solid var(--vj-surface-raised)}
-#gb-words details p:first-of-type{border-top:0}
-.gb-wtable{margin:0;display:grid;grid-template-columns:88px 1fr;gap:0;font-size:12px;line-height:1.38}
-.gb-wtable dt{font-weight:600;color:var(--vj-text);padding:6px 8px 6px 10px;background:var(--vj-surface);border-top:1px solid var(--vj-surface-raised)}
-.gb-wtable dd{margin:0;color:var(--vj-text-muted);padding:6px 10px 6px 8px;background:var(--vj-bg);border-top:1px solid var(--vj-surface-raised)}
-.gb-wtable dt:nth-of-type(even){background:#EFEFF5}
-.gb-wtable dd:nth-of-type(even){background:#FAFAFC}
-.gb-wtable dt:first-of-type,.gb-wtable dd:first-of-type{border-top:0}
+.gb-wbox{min-width:0;font-size:12px;line-height:16px;color:var(--vj-text-muted)}
+.gb-wbox b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-wbox.ok{color:var(--vj-state-open)}
+.gb-wbox.bad{color:var(--vj-state-error)}
 `;
-
-const STEPS: readonly (readonly [WordsStep, string])[] = [
-  ['devices', 'Bật camera và micro'],
-  ['centre', 'Nhìn vào giữa màn hình 1 giây'],
-  ['model', 'Tải bộ nhận giọng nói (lần đầu ~10 giây)'],
-  ['ready', 'Trỏ đầu vào chỗ muốn vẽ rồi nói lệnh'],
-];
 
 const COLOUR_VI: Record<string, string> = {
   red: 'đỏ', orange: 'cam', yellow: 'vàng', green: 'xanh lá', blue: 'xanh dương', purple: 'tím', black: 'đen',
@@ -247,10 +224,17 @@ export function mountWordsCard(doc: Document): WordsCard {
   el.id = 'gb-words';
   el.setAttribute('aria-label', 'Hướng dẫn');
   const title = mk('h2', '', 'Hướng dẫn');
-  const steps = mk('ol');
-  const stepEls = STEPS.map(([, text]) => { const li = mk('li', '', text); steps.append(li); return li; });
-  const blocked = mk('div', 'gb-wblock');
-  const next = mk('div', 'gb-wnext');
+  const status = mk('div', 'gb-wstatus');
+  const face = mk('span');
+  const language = mk('span');
+  status.append(face, language);
+  const basics = mk('div', 'gb-wbasics');
+  const basicClick = mk('span');
+  const basicBack = mk('span');
+  basics.append(basicClick, basicBack, mk('span', '', 'Giữ: nhắm 2 mắt 1,5 s'));
+  const current = mk('p', 'gb-wcurrent');
+  current.setAttribute('aria-live', 'polite');
+  const example = mk('p', 'gb-wexample');
   const eyeBox = mk('div', 'gb-weyes');
   const bar = (label: string): { u: HTMLElement; s: HTMLElement } => {
     const i = mk('i'); const u = mk('u'); const s = mk('s'); i.append(u, s);
@@ -259,115 +243,119 @@ export function mountWordsCard(doc: Document): WordsCard {
   };
   const barL = bar('Mắt trái');
   const barR = bar('Mắt phải');
-  const eyeNote = mk('div', 'gb-wnote');
-  eyeNote.setAttribute('aria-live', 'polite');
-  next.setAttribute('aria-live', 'assertive');
   const box = mk('div', 'gb-wbox');
   box.setAttribute('aria-live', 'polite');
   const main = mk('b');
-  const sub = mk('small');
-  box.append(main, sub);
-  const histTitle = mk('small', '', 'Gần đây');
-  const hist = mk('ul');
-  // "Cách dùng" (owner 2026-12-01, docs/HUONG-DAN.md): the frozen interaction as a short table, open while the guide
-  // is on; the spoken examples live in a second, closed section.
-  const help = mk('details');
-  help.open = true;
+  box.append(main);
+  const help = mk('section');
+  help.setAttribute('aria-label', 'Cách dùng');
   const table = mk('dl', 'gb-wtable');
-  const HOW: readonly (readonly [string, string])[] = [
-    ['Trỏ', 'Quay đầu, con trỏ đi theo (quay phải → sang phải; ngược thì bấm “Đảo chiều” hoặc chốt “Căn giữa”)'],
-    ['Chốt', 'Nhắm giữ mắt PHẢI tới khi thanh cạnh con trỏ đầy (0,5 giây), rồi mở mắt (= bấm chuột). Nếu chỉ nhắm được mắt trái thì dùng mắt trái'],
-    ['Hủy / Hoàn tác', 'Nhắm giữ mắt TRÁI (0,5 giây): bỏ nét dở hoặc xoá hình vừa vẽ (không có nếu chỉ dùng mắt trái)'],
-    ['Giữ con trỏ', 'Nhắm CẢ HAI mắt ~1 giây: con trỏ đứng yên dù đầu di chuyển; làm lại (hoặc nói “thả”) để thả'],
-    ['Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt'],
-    ['Hình mẫu', 'Chốt “Hình mẫu” → chốt hình → chốt tâm → quay đầu chỉnh độ to → chốt'],
-    ['Bút chì', 'Chốt “Bút chì” → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút)'],
-    ['Tẩy hình', 'Chốt “Tẩy hình” → trỏ vào hình (viền đỏ) → chốt để xoá (“Làm lại” khôi phục)'],
-    ['Tẩy nét', 'Chốt “Tẩy nét” → chốt trong vùng vẽ (hạ tẩy) → quay đầu để tẩy → chốt (nhấc tẩy)'],
-    ['Màu, độ dày', 'Chốt ô ở hàng dưới'],
-    ['Nghỉ', 'Chốt “Nghỉ”; vẽ tiếp: chốt “Tiếp tục”'],
-    ['Không nhắm được 1 mắt', 'Để yên con trỏ trên nút ~1 giây'],
+  const HOW: readonly (readonly [GuideRowId, string, string])[] = [
+    ['point', 'Trỏ', 'Quay đầu để trỏ; quay phải → sang phải. Ngược chiều: Căn giữa hoặc Đảo chiều.'],
+    ['click', 'Chốt', 'Nhắm giữ mắt PHẢI 0,5 giây tới khi thanh đầy, rồi mở. Chỉ dùng được mắt trái: chốt bằng mắt trái.'],
+    ['back', 'Hủy / Hoàn tác', 'Nhắm giữ mắt TRÁI 0,5 giây: bỏ nét dở hoặc hoàn tác. Chỉ dùng mắt trái để chốt: chọn nút Hủy.'],
+    ['hold', 'Giữ con trỏ', 'Nhắm CẢ HAI mắt 1,5 giây, nghe tít rồi mở. Làm lại để thả; giữ đầu yên lúc thả.'],
+    ['geometry', 'Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt để xong hình.'],
+    ['shapes', 'Hình mẫu', 'Chọn hình → chốt tâm → quay đầu → chốt. Đường cong: đầu → cuối → uốn.'],
+    ['pencil', 'Bút chì', 'Chốt Bút chì → chốt trong giấy để hạ bút → quay đầu vẽ → chốt để nhấc bút.'],
+    ['erase-shape', 'Tẩy hình', 'Chốt Tẩy hình → trỏ vào nét (viền đỏ) → chốt để xoá. Làm lại để khôi phục.'],
+    ['erase-pen', 'Tẩy nét', 'Chốt Tẩy nét → chốt trong giấy để hạ tẩy → quay đầu tẩy → chốt để nhấc tẩy.'],
+    ['style', 'Màu, độ dày', 'Chốt ô màu hoặc độ dày ở hàng dưới.'],
+    ['rest', 'Nghỉ', 'Chốt Nghỉ để tạm dừng; trỏ vào Tiếp tục rồi chốt để vẽ tiếp.'],
+    ['dwell', 'Không nhắm được 1 mắt', 'Để yên con trỏ trên nút ~1 giây; trên giấy 1,2 giây; Hủy, Xuất PNG, Nghỉ 1,5 giây.'],
+    ['centre', 'Căn giữa', 'Nhìn thẳng 1 giây, rồi quay đầu sang PHẢI 1,5 giây để đặt chiều con trỏ.'],
+    ['redo', 'Làm lại', 'Chốt Làm lại để khôi phục hình vừa hoàn tác hoặc bị tẩy.'],
+    ['export', 'Xuất PNG', 'Chốt Xuất PNG để lưu ảnh nền trắng trên máy.'],
+    ['guide', 'Hướng dẫn', 'Chốt Hướng dẫn, bấm H hoặc nói “bật hướng dẫn” / “tắt hướng dẫn”.'],
+    ['stop', 'Stop', 'Nhờ người giúp bấm bằng chuột để tắt camera và micro.'],
   ];
-  for (const [k, v] of HOW) table.append(mk('dt', '', k), mk('dd', '', v));
-  help.append(mk('summary', '', 'Cách dùng'), table);
-  const voice = mk('details');
-  const voiceSummary = mk('summary', '', 'Lệnh nói mẫu (không bắt buộc)');
-  const voiceLines = [mk('p'), mk('p'), mk('p'), mk('p')] as const;
-  const setVoiceExamples = (lang: VoiceLanguage): void => {
-    if (lang === 'en') {
-      voiceSummary.textContent = 'Example voice commands (English, optional)';
-      voiceLines[0].textContent = 'With size (draws at cursor): “square four centimeters”, “circle radius two centimeters”, “star three centimeters”, “pumpkin four centimeters”, “ellipse width four centimeters height two centimeters”, “line five centimeters”.';
-      voiceLines[1].textContent = 'Without size: “circle”, “triangle”, “heart”, “apple”, “orange”, “curve”… → move head → “click” (or “done”).';
-      voiceLines[2].textContent = 'Tools: “pencil” … “done”, “erase shape”, “erase stroke” … “done”, “shapes”, “cancel”, “undo”, “redo” · Color: “color red”… · Width: “thin / medium / thick / extra thick line”.';
-      voiceLines[3].textContent = 'Cursor: “hold”, “release”, “recenter” · “rest”, “resume” · “eye check” · “guide on / guide off”.';
-      return;
-    }
-    voiceSummary.textContent = 'Lệnh nói mẫu (không bắt buộc)';
-    voiceLines[0].textContent = 'Có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, “ngôi sao ba phân”, “bí ngô bốn phân”, “elip rộng bốn phân cao hai phân”, “đường thẳng năm phân”.';
-    voiceLines[1].textContent = 'Không kích thước: “hình tròn”, “tam giác”, “trái tim”, “quả táo”, “đường cong”… → quay đầu → “chốt” (hoặc “xong”).';
-    voiceLines[2].textContent = 'Công cụ: “bút chì” … “xong”, “tẩy hình”, “tẩy nét” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.';
-    voiceLines[3].textContent = 'Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục” · “kiểm tra mắt” · “bật / tắt hướng dẫn”.';
-  };
-  setVoiceExamples('vi');
-  voice.append(voiceSummary, ...voiceLines);
-  el.append(title, help, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, voice);
+  const rows = HOW.map(([id, label, text]) => {
+    const dt = mk('dt', '', label); const dd = mk('dd', '', text);
+    dt.id = `gb-how-${id}`;
+    table.append(dt, dd);
+    return { id, dt, dd };
+  });
+  help.append(table);
+  el.append(title, help, status, basics, current, example, eyeBox, box);
 
   let lastKey = '';
-  let lastGuide: boolean | undefined;
-  let lastLang: VoiceLanguage = 'vi';
   return {
     el,
     update(v) {
       const lang: VoiceLanguage = v.language ?? 'vi';
-      if (lang !== lastLang) { lastLang = lang; setVoiceExamples(lang); }
-      if (v.guide !== undefined && v.guide !== lastGuide) { lastGuide = v.guide; help.open = v.guide; }
-      // Eye bars update every frame (cheap style writes), the rest only when its text changes.
-      eyeBox.hidden = !v.eyes;
-      if (v.eyes) {
-        for (const [b, x] of [[barL, v.eyes.left], [barR, v.eyes.right]] as const) {
-          b.u.style.width = `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
-          b.u.className = x >= v.eyes.on ? 'on' : '';
-          b.s.style.left = `${Math.round(v.eyes.on * 100)}%`;
-        }
+      const presentation = v.presentation ?? 'onboarding';
+      el.setAttribute('data-presentation', presentation);
+      const compact = presentation === 'status';
+      const selection = selectGuideRows(v.context ?? {
+        hovered: null, phase: { kind: 'Move' }, pointer: 'Tracking', rest: false, shapesOpen: false, dwelling: false,
+      });
+      for (const [b, x] of [[barL, v.eyes?.left ?? 0], [barR, v.eyes?.right ?? 0]] as const) {
+        b.u.style.width = `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
+        b.u.className = v.eyes && x >= v.eyes.on ? 'on' : '';
+        b.s.hidden = !v.eyes;
+        b.s.style.left = `${Math.round((v.eyes?.on ?? 0) * 100)}%`;
       }
-      eyeNote.hidden = !v.eyeNote;
-      eyeNote.textContent = v.eyeNote ?? '';
-      const key = JSON.stringify([lang, [...v.done], v.centreProgress, v.blocked, v.pending, v.listening, v.last, v.history]);
+      eyeBox.setAttribute('aria-label', v.eyes ? 'Độ nhắm mắt trái và phải của bạn' : 'Chưa đọc được mắt');
+      const key = JSON.stringify([presentation, selection.focusedRowId, lang, v.face, v.step, v.pending,
+        v.blocked, v.clickEye, v.eyeBack, v.context?.dwelling, v.listening, v.last]);
       if (key === lastKey) return;
       lastKey = key;
-      const firstOpen = STEPS.findIndex(([s]) => !v.done.has(s));
-      STEPS.forEach(([s, text], i) => {
-        const li = stepEls[i]!;
-        li.className = v.done.has(s) ? 'done' : i === firstOpen ? 'now' : '';
-        li.textContent = s === 'centre' && v.centreProgress !== null && !v.done.has(s)
-          ? `${text} — ${Math.round(v.centreProgress * 100)}%` : text;
-      });
-      blocked.hidden = v.blocked === null;
-      blocked.textContent = v.blocked ?? '';
-      next.hidden = v.pending === null;
-      next.textContent = v.pending ?? '';
+      for (const row of rows) {
+        const visible = selection.visibleRows.includes(row.id);
+        row.dt.hidden = row.dd.hidden = !visible;
+        row.dt.className = row.dd.className = row.id === selection.focusedRowId ? 'focused' : '';
+      }
+      const clickRow = rows.find((row) => row.id === 'click')!;
+      clickRow.dd.textContent = v.context?.dwelling
+        ? 'Dừng con trỏ trên nút ~1 giây; trên giấy 1,2 giây. Rời nút trước lần chọn tiếp.'
+        : `Nhắm giữ ${v.clickEye ?? 'mắt PHẢI'} 0,5 giây tới khi thanh đầy, rồi mở trước lần chốt tiếp.`;
+      const backRow = rows.find((row) => row.id === 'back')!;
+      backRow.dd.textContent = v.eyeBack === false
+        ? 'Chọn nút Hủy để bỏ nét dở; Hoàn tác để xoá hình vừa vẽ.'
+        : 'Nhắm giữ mắt TRÁI 0,5 giây: bỏ nét dở hoặc hoàn tác hình vừa vẽ.';
+      help.setAttribute('aria-labelledby', `gb-how-${selection.focusedRowId}`);
+      title.hidden = compact;
+      help.hidden = compact;
+      status.hidden = !compact;
+      face.textContent = v.face ?? 'Chưa thấy mặt';
+      language.textContent = lang === 'en' ? 'English' : 'Tiếng Việt';
+      basics.hidden = presentation !== 'onboarding';
+      basicClick.textContent = v.context?.dwelling ? 'Chốt: dừng trỏ ~1 s'
+        : `Chốt: giữ ${v.clickEye ?? 'mắt PHẢI'} 0,5 s`;
+      basicBack.textContent = v.eyeBack === false ? 'Hủy: chọn nút Hủy' : 'Hủy: giữ mắt TRÁI 0,5 s';
+      current.textContent = v.step ?? v.pending ?? v.blocked ?? 'Trỏ vào một công cụ để bắt đầu.';
+      current.title = current.textContent;
+      example.hidden = presentation !== 'guide';
+      const label = HOW.find(([id]) => id === selection.focusedRowId)?.[1] ?? '';
+      const examples: Readonly<Record<GuideRowId, readonly [string, string]>> = {
+        point: ['căn giữa', 'recenter'], click: ['chốt', 'click'], back: ['hủy / hoàn tác', 'cancel / undo'],
+        hold: ['giữ / thả', 'hold / release'], geometry: ['hình tròn … chốt', 'circle … click'],
+        shapes: ['hình mẫu', 'shapes'], pencil: ['bút chì … xong', 'pencil … done'],
+        'erase-pen': ['tẩy nét … xong', 'erase stroke … done'], 'erase-shape': ['tẩy hình', 'erase shape'],
+        style: ['màu đỏ / nét mảnh', 'color red / thin line'], rest: ['tạm nghỉ / tiếp tục', 'rest / resume'],
+        dwell: ['chốt', 'click'], centre: ['căn giữa', 'recenter'], redo: ['làm lại', 'redo'],
+        export: ['chọn Xuất PNG bằng mắt', 'select Export PNG with eye'],
+        guide: ['bật hướng dẫn / tắt hướng dẫn', 'guide on / guide off'], stop: ['chỉ bấm bằng chuột', 'mouse only'],
+      };
+      example.textContent = selection.focusedRowId === 'stop' || selection.focusedRowId === 'export' ? ''
+        : `${lang === 'en' ? 'Voice (optional)' : 'Nói (tuỳ chọn)'}: “${examples[selection.focusedRowId][lang === 'en' ? 1 : 0]}”.`;
+      example.hidden = presentation !== 'guide' || example.textContent === '';
+      current.setAttribute('aria-label', `${label}: ${current.textContent}`);
+      eyeBox.hidden = !compact;
+      box.hidden = !compact;
       if (v.listening) {
         box.className = 'gb-wbox live';
         main.textContent = `“${v.listening}…”`;
-        sub.textContent = lang === 'en' ? 'Listening…' : 'Đang nghe…';
       } else if (v.last) {
         const o = outcomeOf(v.last, lang);
         box.className = `gb-wbox ${o.cls}`;
-        main.textContent = `“${v.last.text}”`;
-        sub.textContent = (o.cls === 'ok' ? '✓ ' : o.cls === 'bad' ? '✗ ' : '') + o.text;
+        main.textContent = v.last.gated ? o.text : `“${v.last.text}” — ${o.text}`;
+        main.title = main.textContent;
       } else {
         box.className = 'gb-wbox';
-        main.textContent = '—';
-        sub.textContent = firstOpen === -1 || firstOpen === 3
-          ? (lang === 'en' ? 'Say a command, e.g. “square four centimeters”.' : 'Hãy nói một lệnh, ví dụ “hình vuông bốn phân”.')
-          : (lang === 'en' ? 'Nothing heard yet.' : 'Chưa nghe gì.');
+        main.textContent = lang === 'en' ? 'Nothing heard yet.' : 'Chưa nghe gì.';
       }
-      hist.replaceChildren(...v.history.slice(0, 3).map((h) => {
-        const o = outcomeOf(h, lang);
-        const li = mk('li', o.cls, `“${h.text}” — ${o.text}`);
-        return li;
-      }));
-      histTitle.hidden = v.history.length === 0;
+      main.title = main.textContent;
     },
     destroy() { el.remove(); },
   };

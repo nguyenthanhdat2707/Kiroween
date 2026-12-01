@@ -54,9 +54,9 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Giữ trỏ / Thả trỏ:** Giữ con trỏ cố định một chỗ dù đầu di chuyển / thả ra.
   - **Xuất PNG:** Lưu bức vẽ thành file ảnh PNG trên máy.
   - **Nghỉ / Tiếp tục:** Tạm dừng mọi lệnh / vẽ tiếp.
-  - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn và phần Cách dùng.
+  - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn; sau giai đoạn làm quen, dùng nút này để mở lại thẻ trợ giúp theo ngữ cảnh.
   - **Stop** (tách riêng ở góc phải): Tắt camera và micro — **chỉ bấm được bằng chuột**.
-- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, **Đảo chiều** (đảo chiều quay trái/phải của con trỏ), và **Tự chỉnh hình** ngay bên cạnh (bật/tắt bằng chuột hoặc bàn phím, mặc định bật và được nhớ trên trình duyệt).
+- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, **Đảo chiều** (đảo chiều quay trái/phải của con trỏ), **Xem lại hướng dẫn** (người giúp bấm để bắt đầu lại phần làm quen), và **Tự chỉnh hình** ngay bên cạnh (bật/tắt bằng chuột hoặc bàn phím, mặc định bật và được nhớ trên trình duyệt).
 - **Hàng nút dưới:** Chọn màu, độ dày và tẩy cho nét vẽ:
   - **8 màu:** Cam · Tím · Xanh lá · Đen · Đỏ · Xanh dương · Vàng · Hồng.
   - **4 độ dày:** Mảnh (3 px) · Vừa (8 px) · Đậm (16 px) · Rất đậm (32 px).
@@ -64,7 +64,11 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Tẩy nét:** Bút tẩy tự do giống Bút chì (độ dày theo độ dày đang chọn, tối thiểu 16 px).
 - **Vùng vẽ:** Khoảng giấy trắng chấm bi ở giữa màn hình.
 - **Dòng hướng dẫn:** Khung chữ lớn ở góc trên bên trái vùng vẽ, luôn nhắc bước tiếp theo hoặc giải thích nút bạn đang trỏ vào.
-- **Thẻ “Hướng dẫn”** (bên phải): Gồm bảng **Cách dùng**, 4 bước bắt đầu, thanh đo đóng mở hai mắt, việc cần làm tiếp theo, chữ máy vừa nghe được và mục **Lệnh nói mẫu**.
+- **Thẻ “Hướng dẫn”** (góc trên bên phải vùng vẽ): Không cần dùng tay cuộn. Bảng **Cách dùng** tự làm nổi bật hàng của nút đang trỏ, công cụ đang chọn/vẽ, Giữ trỏ, Nghỉ hoặc bảng Hình mẫu; các hàng khác ẩn đi.
+  - **Khi mới dùng:** Thẻ nhỏ (tối đa khoảng 300 × 260 px) nhắc Chốt, Hủy, Giữ và bước hiện tại. Nếu bạn chỉ dùng được mắt trái hoặc dùng dừng con trỏ, lời nhắc đổi theo khả năng đã kiểm tra.
+  - **Sau khi quen:** Khi đã chốt thành công **8 lần bằng mắt hoặc dừng con trỏ** và vẽ được **ít nhất một hình**, thẻ thu gọn còn khoảng 300 × 110 px: khuôn mặt, hai thanh đo mắt theo bên trái/phải của bạn, lệnh vừa nghe (hoặc “Bỏ qua: giọng khác”), ngôn ngữ và bước hiện tại. Tiến độ được lưu cục bộ trên trình duyệt; chốt bằng chuột/lệnh nói không tăng bộ đếm 8 lần.
+  - **Mở trợ giúp:** Chốt **Hướng dẫn**, nói “bật hướng dẫn” hoặc bấm **H** để mở hàng trợ giúp hiện tại và lệnh nói mẫu tương ứng. Thẻ tự thu gọn sau **20 giây** không có thay đổi liên quan (nút đang trỏ, bước vẽ, trạng thái khuôn mặt, lệnh vừa nghe…). Dòng hướng dẫn lớn vẫn giữ lựa chọn bật/tắt riêng qua cùng nút/phím/lệnh; việc thẻ tự thu gọn không tắt dòng này.
+  - **Xem lại:** Nhờ người giúp bấm **Xem lại hướng dẫn** trên thanh trạng thái để đặt lại bộ đếm và mở phần làm quen.
 - **Thanh chạy cạnh con trỏ:** Hiện bên cạnh con trỏ khi bạn nhắm giữ một mắt; thanh đầy màu xanh kèm chữ “Chốt ✓” (mắt phải) hoặc “Hủy ✓” (mắt trái).
 
 ## 6. Vẽ từng loại
@@ -145,9 +149,9 @@ Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ gi
 - **Thanh chạy không đầy khi nhắm mắt:** Mở hẳn con mắt kia và nhìn thẳng màn hình. Nếu kính bị chói đèn, đổi nhẹ góc đèn hoặc nói “kiểm tra mắt” để đo lại. Nếu vẫn khó, dùng chế độ **dừng con trỏ**.
 - **Ở mép màn hình lệnh mắt có thể không ăn:** Khi quay đầu ra sát mép màn hình, camera khó thấy rõ mắt. Hãy quay đầu vào giữa hơn, hoặc dùng nút **Giữ trỏ** / nói “giữ” để khoá con trỏ.
 - **Khó bấm hàng nút dưới:** Khi liếc mắt xuống hàng dưới, mí mắt tự nhiên sụp xuống dễ bị nhầm. Hãy mở to mắt hơn một chút hoặc hơi cúi nhẹ đầu thay vì chỉ liếc mắt.
-- **Mỏi cổ:** Nhắm cả hai mắt khoảng 1 giây (hoặc bấm **Giữ trỏ** / nói “giữ”) để con trỏ đứng yên rồi thả lỏng cổ. Muốn nghỉ hẳn, chốt nút **Nghỉ** (hoặc nói “tạm nghỉ”).
+- **Mỏi cổ:** Nhắm cả hai mắt khoảng 1,5 giây (hoặc bấm **Giữ trỏ** / nói “giữ”) để con trỏ đứng yên rồi thả lỏng cổ. Muốn nghỉ hẳn, chốt nút **Nghỉ** (hoặc nói “tạm nghỉ”).
 - **Tắt camera:** Nút **Stop** chỉ bấm được bằng chuột để tránh tắt nhầm khi nhắm mắt.
 
 ## 9. Quyền riêng tư
 
-Hình ảnh từ camera và âm thanh từ micro được xử lý hoàn toàn trên máy tính của bạn trong trình duyệt, không bao giờ rời khỏi máy hay gửi lên mạng. Trình duyệt chỉ lưu các con số hiệu chỉnh cục bộ (hồ sơ mắt, chiều quay đầu ngang, trạng thái bật/tắt hướng dẫn, ngôn ngữ lệnh nói, và các mẫu số MFCC / hồ sơ giọng nếu bạn dùng mục **Dạy giọng** — có thể xoá bất kỳ lúc nào bằng nút **Xoá tất cả mẫu giọng**).
+Hình ảnh từ camera và âm thanh từ micro được xử lý hoàn toàn trên máy tính của bạn trong trình duyệt, không bao giờ rời khỏi máy hay gửi lên mạng. Trình duyệt chỉ lưu các con số hiệu chỉnh cục bộ (hồ sơ mắt, chiều quay đầu ngang, trạng thái bật/tắt hướng dẫn, tiến độ làm quen (số lần chốt tối đa 8 và dấu đã vẽ hình), ngôn ngữ lệnh nói, và các mẫu số MFCC / hồ sơ giọng nếu bạn dùng mục **Dạy giọng** — có thể xoá bất kỳ lúc nào bằng nút **Xoá tất cả mẫu giọng**).

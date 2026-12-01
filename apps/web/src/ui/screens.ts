@@ -124,6 +124,7 @@ export interface ScreenCallbacks {
   /** Flip horizontal head-to-cursor direction from the status band. */
   onToggleInvertX?(): void;
   onToggleShapeAssist?(): void;
+  onResetGuide?(): void;
   /** Swap which eye is left and which is right (escape hatch when a camera reports them mirrored). */
   onToggleEyeSwap?(): void;
   onLanguage?(lang: VoiceLanguage): void;
@@ -420,6 +421,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnEyeSwap = el('button', { className: 'gb-band-toggle', text: 'Đổi mắt T/P' });
   btnEyeSwap.title = 'Đổi mắt trái / mắt phải nếu app nhận ngược (chuột / bàn phím)';
   btnEyeSwap.addEventListener('click', () => cb.onToggleEyeSwap?.());
+  const btnResetGuide = el('button', { className: 'gb-band-toggle', text: 'Xem lại hướng dẫn' });
+  btnResetGuide.title = 'Người giúp: đặt lại tiến độ hướng dẫn trên trình duyệt này';
+  btnResetGuide.addEventListener('click', () => cb.onResetGuide?.());
   const btnRecal = el('button', { text: 'Recalibrate' });
   const btnDelete = el('button', { text: 'Delete profile' });
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
@@ -431,7 +435,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   msg.hidden = true;
   const spacer = el('span', { className: 'gb-spacer' });
   const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
-  band.append(chips, sep(), langGroup, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
+  band.append(chips, sep(), langGroup, btnResetGuide, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -705,6 +709,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnAssist.disabled = cb.onToggleShapeAssist === undefined;
     btnEyeSwap.setAttribute('aria-pressed', String(v.eyeSwapFlip ?? false));
     btnEyeSwap.disabled = cb.onToggleEyeSwap === undefined;
+    btnResetGuide.disabled = cb.onResetGuide === undefined;
     const activeLang = v.language ?? 'vi';
     btnLangVi.setAttribute('aria-pressed', String(activeLang === 'vi'));
     btnLangEn.setAttribute('aria-pressed', String(activeLang === 'en'));
@@ -726,14 +731,17 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
     startCta.hidden = !(studio && mode.availability === 'stopped');
     // Words mode: the guide card replaces the sound card (interaction v3).
-    const wordsView = studio && !shapesOpen ? v.wordsCard ?? null : null;
+    const wordsView = studio ? v.wordsCard ?? null : null;
     words.el.hidden = wordsView === null;
     if (wordsView !== null) {
-      words.el.style.top = `${bandTop + bandH + gap}px`;
-      words.el.style.right = `${gap}px`;
-      // Never over the bottom row (debate v5): scroll inside the card instead.
-      words.el.style.maxHeight = `${Math.max(120, layout.canvas.y + layout.canvas.height - (bandTop + bandH + gap))}px`;
-      words.el.style.overflowY = 'auto';
+      words.el.style.top = `${layout.canvas.y + 8}px`;
+      words.el.style.right = `${layout.bounds.width - layout.canvas.x - layout.canvas.width + 8}px`;
+      // The Shapes grid retains its frozen geometry. Use its right gutter rather than cover a cell.
+      const shapeRight = shapesOpen ? Math.max(...layout.targets.filter((t) => t.id.startsWith('control:shapes:'))
+        .map((t) => t.rect.x + t.rect.width)) : layout.canvas.x;
+      const availableWidth = shapesOpen ? layout.canvas.x + layout.canvas.width - shapeRight - 16 : layout.canvas.width - 16;
+      words.el.style.width = `${Math.min(300, Math.max(0, availableWidth))}px`;
+      words.el.style.maxHeight = `${Math.min(260, Math.max(0, layout.canvas.height - 16))}px`;
       words.update({ ...wordsView, language: activeLang });
     }
     const heard = wordsView === null && !shapesOpen ? v.heard ?? null : null;
@@ -755,10 +763,10 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const wasHidden = guide.hidden;
     guide.hidden = g0 === null;
     if (g0 !== null) {
-      const right = words.el.hidden ? 12 : 308 + 2 * gap + 12;
+      const right = words.el.hidden ? 12 : 300 + 16;
       guide.style.left = `${layout.canvas.x + 12}px`;
       guide.style.top = `${layout.canvas.y + 12}px`;
-      guide.style.maxWidth = `${Math.max(240, Math.min(760, layout.canvas.width - right - 24))}px`;
+      guide.style.maxWidth = `${Math.max(1, Math.min(760, layout.canvas.width - right - 24))}px`;
       const sub = g0.sub ?? '';
       const changed = guideText.textContent !== g0.text || guideSub.textContent !== sub;
       if (guideText.textContent !== g0.text) guideText.textContent = g0.text;

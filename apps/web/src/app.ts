@@ -10,9 +10,9 @@ import {
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, PALETTE, type Session } from './core/session.ts';
-import { CONTROL, centreOf, colourTarget, hitTest, layoutSnapshot, parseDockTarget, shapeTarget, SHAPES_CLOSE, stickyHit, widthTarget } from './layout/index.ts';
+import { CONTROL, centreOf, colourTarget, confineToCanvas, hitTest, layoutSnapshot, parseDockTarget, shapeTarget, SHAPES_CLOSE, stickyHit, widthTarget } from './layout/index.ts';
 import { INK_COLOURS, INK_WIDTH_NAMES, INK_WIDTHS_PX } from './draw/model/state.ts';
-import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
+import { createRuntimePipeline, defaultProjector, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
 import { renderOperations, renderPreview, renderThumbnail, exportCanvasPng } from './draw/render/index.ts';
@@ -226,6 +226,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let eyeSwapFlip = (() => { try { return prefs?.getItem(EYE_SWAP_FLIP_KEY) === '1'; } catch { return false; } })();
   const INVERT_X_KEY = 'vj-invert-x';
   let invertX = (() => { try { return prefs?.getItem(INVERT_X_KEY) === '1'; } catch { return false; } })();
+  const ASSIST_KEY = 'vj-shape-assist';
+  const assistOn = (() => { try { return prefs?.getItem(ASSIST_KEY) !== '0'; } catch { return true; } })();
   const VOICE_LANG_KEY = 'vj-voice-lang';
   let voiceLang: VoiceLanguage = (() => { try { return prefs?.getItem(VOICE_LANG_KEY) === 'en' ? 'en' : 'vi'; } catch { return 'vi'; } })();
   const voiceTeachStore = createVoiceTeachStore(prefs);
@@ -421,6 +423,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     },
     onDeleteProfile: () => deleteProfile(),
     onToggleInvertX: () => setInvertX(!invertX),
+    onToggleShapeAssist: () => {
+      const enabled = session.state().draw.ink.shapeAssist === false;
+      dispatch({ type: 'native-action', action: { kind: 'set-shape-assist', enabled }, tMs: mono() });
+      try { prefs?.setItem(ASSIST_KEY, enabled ? '1' : '0'); } catch { /* this page only */ }
+      say(enabled ? 'Đã bật Tự chỉnh hình' : 'Đã tắt Tự chỉnh hình');
+    },
     onToggleEyeSwap: () => {
       eyeSwapFlip = !eyeSwapFlip;
       try { prefs?.setItem(EYE_SWAP_FLIP_KEY, eyeSwapFlip ? '1' : '0'); } catch { /* this page only */ }
@@ -472,6 +480,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const wordsWanted = win?.location?.search.includes('words=0') !== true;
   const wordsChosen = wordsWanted && (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
   const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
+  session.dispatch({ type: 'native-action', action: { kind: 'set-shape-assist', enabled: assistOn }, tMs: mono() });
   let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
 
   // ---- pipeline over the audio clock ----
@@ -485,14 +494,28 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     reset: (cause) => audioClock.reset(cause),
     log: () => audioClock.log(),
   };
-  const dispatch = (e: AppEvent): void => session.dispatch(e);
+  let confined = false;
+  const dispatch = (e: AppEvent): void => {
+    const current = session.state(); const before = current.draw.phase;
+    // An onset just before canvas entry can still refer to the row in a look-back ring. Head commands stay confined;
+    // native mouse actions deliberately bypass this so any button remains reachable by the helper.
+    if (confined && current.pointer.kind !== 'Held' && current.pointer.kind !== 'Reanchor') {
+      if (e.type === 'spoken' && e.value.latchedPosition !== null) e = { ...e, value: { ...e.value,
+        latchedPosition: confineToCanvas(e.value.latchedPosition, current.layout.canvas, true).position } };
+      if (e.type === 'command') e = { ...e, value: { ...e.value,
+        latchedPosition: confineToCanvas(e.value.latchedPosition, current.layout.canvas, true).position, targetId: 'canvas' } };
+    }
+    session.dispatch(e);
+    const m = session.state(); const after = m.draw.phase;
+    if (after.kind === 'Move' || m.availability === 'Rest' || m.availability === 'stopped') confined = false;
+    else if (before.kind !== 'Move' && after.tool !== before.tool) confined = false;
+  };
   const tagNow = (request: number): Tag => {
     const m = session.state();
     return { generation: m.generation, context: m.context, request };
   };
 
   let lastAvailability: string | null = null;
-  let offCanvasSince: number | null = null;
   // On-screen guide (owner 2026-12-01): on by default, remembered locally (one flag, nothing else).
   const GUIDE_KEY = 'vj-guide';
   let guideOn = (() => { try { return prefs?.getItem(GUIDE_KEY) !== '0'; } catch { return true; } })();
@@ -501,7 +524,6 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     try { prefs?.setItem(GUIDE_KEY, on ? '1' : '0'); } catch { /* storage unavailable: this page only */ }
     noteEyes(on ? 'Đã bật hướng dẫn' : 'Đã tắt hướng dẫn');
   };
-  const PEN_OFF_CANVAS_MS = 300;
   const HOVER_EXIT_PX = 12;
   /** Highlighted target per pointer sample: an eye click acts on what was highlighted at its onset (Codex verify N2). */
   let hoverHistory: { tMs: number; id: TargetId | null }[] = [];
@@ -511,6 +533,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     return best;
   };
   let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
+  const projectNormally = defaultProjector(() => CONSTANTS.head.MAGNET_PX);
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
       if (d.kind !== 'command') return;
@@ -522,7 +545,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     },
     pointer: (p) => {
       // Hover uses the same hysteresis as dwell, so the highlighted target is the one that will act (agy v5 #6).
-      if (p.position !== null) { cursor = p.position; hovered = stickyHit(p.position, session.state().layout, hovered, HOVER_EXIT_PX); }
+      if (p.position !== null) {
+        cursor = p.position;
+        const pointer = session.state().pointer;
+        hovered = confined && pointer.kind !== 'Held' && pointer.kind !== 'Reanchor'
+          ? 'canvas' : stickyHit(p.position, session.state().layout, hovered, HOVER_EXIT_PX);
+      }
       hoverHistory.push({ tMs: p.tMs, id: p.position === null ? null : hovered });
       if (hoverHistory.length > 0 && hoverHistory[0]!.tMs < p.tMs - 3000) hoverHistory = hoverHistory.filter((q) => q.tMs >= p.tMs - 2500);
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
@@ -532,18 +560,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy" / a wink.
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && isPathPen(ph.tool)) {
-        // Debate v5: leaving the canvas for PEN_OFF_CANVAS_MS lifts the pen and keeps the stroke, so the way to a
-        // button never draws and the stroke is not lost. Checked before the point is added, so a late sample back on
-        // the canvas cannot join the old stroke to the return point (Codex v5 #7).
-        if (offCanvasSince !== null && now() - offCanvasSince >= PEN_OFF_CANVAS_MS) {
-          offCanvasSince = null;
-          dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
-          return;
-        }
-        if (hitTest(p.position, session.state().layout) === 'canvas') offCanvasSince = null;
-        else if (offCanvasSince === null) offCanvasSince = now();
         dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
-      } else offCanvasSince = null;
+      }
     },
     faceState: (state) => {
       face = state;
@@ -567,7 +585,21 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       dispatch({ type: 'lock-event', event, position, tMs: mono() });
     },
     requestTimer: (timer, dueMs) => dispatch({ type: 'timer-request', timer, tag: tagNow(Math.floor(dueMs)), dueMs, tMs: mono() }),
-  }, { layout: session.state().layout, context: session.state().context, invertX });
+  }, {
+    layout: session.state().layout, context: session.state().context, invertX,
+    // Project before the pipeline records its rings: Sounds-mode latches and Words/eye/dwell share this position.
+    project: (aim, layout) => {
+      const m = session.state(); const ph = m.draw.phase;
+      const drawing = m.screen === 'Voice Studio' && ph.kind !== 'Move' && ph.tool !== 'EraseShape'
+        && m.overlay.kind === 'None' && m.availability !== 'Rest' && m.availability !== 'stopped';
+      if (!drawing) confined = false;
+      if (!drawing || m.pointer.kind === 'Held' || m.pointer.kind === 'Reanchor') return projectNormally(aim, layout);
+      const result = confineToCanvas(aim, layout.canvas, confined);
+      confined = result.active;
+      if (confined) return { position: result.position, targetId: 'canvas' };
+      return projectNormally(aim, layout);
+    },
+  });
   pipeline.setProfile(initial);
   const setInvertX = (next: boolean, showNote = true): void => {
     invertX = next;
@@ -841,8 +873,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const actAt = (latched: Point | null, onsetMs: MonoMs, text: string, note: string, held?: TargetId | null): void => {
     const m = session.state();
     // The target highlighted at the onset wins inside its hysteresis, so what was lit is what acts.
+    if (confined && latched !== null && m.pointer.kind !== 'Held' && m.pointer.kind !== 'Reanchor') {
+      latched = confineToCanvas(latched, m.layout.canvas, true).position;
+    }
     const prev = held !== undefined ? held : hoverAt(onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
-    const target = latched === null ? null : stickyHit(latched, m.layout, prev, HOVER_EXIT_PX);
+    const target = latched === null ? null : confined && m.pointer.kind !== 'Held' && m.pointer.kind !== 'Reanchor'
+      ? 'canvas' : stickyHit(latched, m.layout, prev, HOVER_EXIT_PX);
     // A wink must never stop the camera: Stop needs a deliberate click or voice.
     if (target === CONTROL.stop) { noteEyes('Nút “Stop” chỉ bấm bằng chuột.'); return; }
     if (m.availability === 'Rest' && target !== CONTROL.pause && target !== CONTROL.help) return;
@@ -1509,6 +1545,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]],
       controls: controlFaces(m, wordsHints(), guideOn, voiceLang), words: wordsHints(),
       ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX, eyeSwapFlip,
+      shapeAssist: m.draw.ink.shapeAssist !== false,
       language: voiceLang,
       speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,

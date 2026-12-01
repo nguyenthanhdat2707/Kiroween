@@ -74,6 +74,17 @@ export function recordDraw(before: StudioMode, draw: DrawState): StudioExtras {
 
 export type HistoryOutcome<M> = Readonly<{ mode: M; batch: RedoBatch | null }>;
 
+/** The correction, or the raw stroke just recovered from it, is the next undo target (owner decision B). */
+export function correctionUndoPending(mode: StudioMode): boolean {
+  const h = studioOf(mode).history;
+  const last = h.entries[h.entries.length - 1];
+  if (last === undefined) return false;
+  if (last.op.rawStroke !== undefined) return true;
+  const batch = lastRedoBatch(h);
+  const correction = batch?.length === 1 ? batch[0] : undefined;
+  return correction?.replaceId === last.id && correction.op.rawStroke === last.op;
+}
+
 export function undoOneOp<M extends StudioMode>(mode: M, tMs: MonoMs): HistoryOutcome<M> {
   const h = studioOf(mode).history;
   const next = undoOne(h, tMs);

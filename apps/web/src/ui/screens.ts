@@ -100,6 +100,7 @@ export interface ScreenView {
   readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
   /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
   readonly invertX?: boolean;
+  readonly shapeAssist?: boolean;
   /** Manual left/right eye swap (owner 2026-12-01): shown pressed on “Đổi mắt T/P”. */
   readonly eyeSwapFlip?: boolean;
   /** Spoken command language ('vi' | 'en'). */
@@ -122,6 +123,7 @@ export interface ScreenCallbacks {
   onDeleteProfile(): void;
   /** Flip horizontal head-to-cursor direction from the status band. */
   onToggleInvertX?(): void;
+  onToggleShapeAssist?(): void;
   /** Swap which eye is left and which is right (escape hatch when a camera reports them mirrored). */
   onToggleEyeSwap?(): void;
   onLanguage?(lang: VoiceLanguage): void;
@@ -412,6 +414,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnInvert = el('button', { className: 'gb-band-toggle', text: 'Đảo chiều' });
   btnInvert.title = 'Đảo chiều ngang con trỏ theo đầu (chuột / bàn phím)';
   btnInvert.addEventListener('click', () => cb.onToggleInvertX?.());
+  const btnAssist = el('button', { className: 'gb-band-toggle', text: 'Tự chỉnh hình' });
+  btnAssist.title = 'Tự chỉnh nét bút và bắt dính hình (lưu trên trình duyệt)';
+  btnAssist.addEventListener('click', () => cb.onToggleShapeAssist?.());
   const btnEyeSwap = el('button', { className: 'gb-band-toggle', text: 'Đổi mắt T/P' });
   btnEyeSwap.title = 'Đổi mắt trái / mắt phải nếu app nhận ngược (chuột / bàn phím)';
   btnEyeSwap.addEventListener('click', () => cb.onToggleEyeSwap?.());
@@ -426,7 +431,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   msg.hidden = true;
   const spacer = el('span', { className: 'gb-spacer' });
   const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
-  band.append(chips, sep(), langGroup, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnEyeSwap, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
+  band.append(chips, sep(), langGroup, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -696,6 +701,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     sepMsg.hidden = noteText === '';
     btnInvert.setAttribute('aria-pressed', String(v.invertX ?? false));
     btnInvert.disabled = cb.onToggleInvertX === undefined;
+    btnAssist.setAttribute('aria-pressed', String(v.shapeAssist ?? true));
+    btnAssist.disabled = cb.onToggleShapeAssist === undefined;
     btnEyeSwap.setAttribute('aria-pressed', String(v.eyeSwapFlip ?? false));
     btnEyeSwap.disabled = cb.onToggleEyeSwap === undefined;
     const activeLang = v.language ?? 'vi';

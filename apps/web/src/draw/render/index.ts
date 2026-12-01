@@ -32,10 +32,13 @@ export interface Canvas2DLike {
  * Chaikin corner cutting moved to `../model/operations.ts` so render and hit-testing share one path.
  */
 
-function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[], control?: Point): void {
+function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[], control?: Point, vertices?: readonly Point[]): void {
   g.beginPath();
   const stamp = stampOf(tool);
-  if (stamp !== undefined) {
+  if (vertices?.length) {
+    g.moveTo(vertices[0]!.x, vertices[0]!.y);
+    for (const p of vertices.slice(1)) g.lineTo(p.x, p.y);
+  } else if (stamp !== undefined) {
     const box = stampBounds(stamp.id, a, b);
     for (const path of outlinePaths(stamp.outline)) {
       const first = path[0]!;
@@ -90,7 +93,7 @@ function drawOperation(g: Canvas2DLike, op: Operation): void {
     g.strokeStyle = op.colour;
   }
   g.lineWidth = op.widthPx;
-  strokeShape(g, op.tool, op.a, op.b, op.points, op.control);
+  strokeShape(g, op.tool, op.a, op.b, op.points, op.control, op.vertices);
   if (prev !== undefined) g.globalCompositeOperation = prev;
 }
 

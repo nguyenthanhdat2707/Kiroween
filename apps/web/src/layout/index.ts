@@ -180,6 +180,17 @@ export function hitTest(p: Point, layout: readonly TargetRect[] | LayoutSnapshot
   return null;
 }
 
+/** Owner decision A: acquisition requires actual entry; a confined head aim stays 2 px inside the paper. */
+export function confineToCanvas(p: Point, canvas: Rect, active: boolean): Readonly<{ position: Point; active: boolean }> {
+  const inside = p.x >= canvas.x && p.y >= canvas.y && p.x <= canvas.x + canvas.width && p.y <= canvas.y + canvas.height;
+  if (!active && !inside) return { position: p, active: false };
+  const ix = Math.min(2, canvas.width / 2); const iy = Math.min(2, canvas.height / 2);
+  return { active: true, position: {
+    x: Math.max(canvas.x + ix, Math.min(canvas.x + canvas.width - ix, p.x)),
+    y: Math.max(canvas.y + iy, Math.min(canvas.y + canvas.height - iy, p.y)),
+  } };
+}
+
 /**
  * Hit test with hover hysteresis (debate v5 Q6): a control that is already hovered (`prev`) stays hovered until the
  * point is more than `exitPx` outside its hit area, so tremor at an edge does not flicker between neighbours.

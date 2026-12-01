@@ -75,11 +75,18 @@ export type DrawOperation = Readonly<{
   control?: Point;
   /** Freehand path (canvas-local), only for tool Free. */
   points?: readonly Point[];
+  /** Clean polygon vertices (including closure) for recognized rectangles and triangles. */
+  vertices?: readonly Point[];
+  /** Original pencil operation, consumed by the first undo of an assisted shape. */
+  rawStroke?: DrawOperation;
+  assistName?: string;
   colour: string;
   widthPx: number;
 }>;
 
 export interface VoiceDrawState {
+  /** Owner decision A/B: enabled unless explicitly disabled; persisted by the shell. */
+  readonly shapeAssist?: boolean;
   readonly operations: readonly DrawOperation[];
   readonly colour: string;
   readonly widthPx: number;
@@ -97,6 +104,7 @@ export type Screen = 'Calibrate & Check' | 'Voice Studio';
 export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked' | 'Rest';
 
 export type UiAction =
+  | Readonly<{ kind: 'set-shape-assist'; enabled: boolean }>
   | Readonly<{
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
         | 'undo' | 'redo' | 'history' | 'export' | 'cancel' | 'shapes'

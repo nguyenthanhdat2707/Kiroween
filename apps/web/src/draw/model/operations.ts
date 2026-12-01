@@ -6,6 +6,7 @@ import type { DrawState, VoiceDrawState, Rect } from '../../model/index.ts';
 import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
 import type { Operation, Phase, Tool } from './state.ts';
+import { recognizeStroke, snapDrawPoint } from './assist.ts';
 
 export const ERASE_HIT_TOLERANCE_PX = 12;
 export const ERASE_PEN_MIN_WIDTH_PX = 16;
@@ -36,6 +37,7 @@ export function placeOnCanvas(
 ): PlaceResult {
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
+  p = snapDrawPoint({ ...phase, tool: t }, p, s.operations, s.shapeAssist !== false);
   if (t === 'EraseShape') return { state: s, nextPhase: phase };
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
@@ -48,7 +50,8 @@ export function placeOnCanvas(
     const points = last.x === p.x && last.y === p.y ? [...path] : [...path, copyPoint(p)];
     if (points.length < 3) return { state: s, nextPhase: phase };
     const widthPx = t === 'ErasePen' ? Math.max(ERASE_PEN_MIN_WIDTH_PX, s.widthPx) : s.widthPx;
-    const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
+    const raw: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
+    const op = s.shapeAssist !== false ? recognizeStroke(raw) ?? raw : raw;
     return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
   }
   if (t === 'Curve' && phase.b !== undefined) {
@@ -68,6 +71,8 @@ export function previewGeometry(
   const phase: Phase = 'phase' in source ? source.phase : source;
   if (phase.kind !== 'Preview') return null;
   const t = tool ?? phase.tool;
+  cursor = snapDrawPoint({ ...phase, tool: t }, cursor, 'phase' in source ? source.ink.operations : [],
+    !('phase' in source) || source.ink.shapeAssist !== false);
   if (t === 'EraseShape') return null;
   if (isPathPen(t)) return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
   if (t === 'Curve' && phase.b !== undefined) return { tool: t, a: phase.a, b: phase.b, control: copyPoint(cursor) };
@@ -83,7 +88,9 @@ export function selectStyle(s: VoiceDrawState, colour?: string, widthPx?: number
 
 /** Remove the most recent Operation; no-op on a blank canvas (R9.8). */
 export function undo(s: VoiceDrawState): VoiceDrawState {
-  return s.operations.length === 0 ? s : { ...s, operations: s.operations.slice(0, -1) };
+  const last = s.operations[s.operations.length - 1];
+  return last === undefined ? s : { ...s, operations: last.rawStroke
+    ? [...s.operations.slice(0, -1), last.rawStroke] : s.operations.slice(0, -1) };
 }
 
 // ---- DrawState-level helpers used by the session (share one implementation with native controls) ----
@@ -116,6 +123,11 @@ export function undoDraw(d: DrawState): DrawState {
 
 /** Bounding box for history removal feedback; curve uses its control hull (a conservative bound). */
 export function operationBounds(op: Operation): Rect {
+  if (op.vertices?.length) {
+    const xs = op.vertices.map((p) => p.x); const ys = op.vertices.map((p) => p.y);
+    const x = Math.min(...xs); const y = Math.min(...ys);
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
   const stamp = stampOf(op.tool);
   if (stamp) return stampBounds(stamp.id, op.a, op.b);
   if (op.tool === 'Circle') {
@@ -182,6 +194,7 @@ function minDistPolyline(p: Point, pts: readonly Point[]): number {
 
 /** Shortest Euclidean distance from `point` to the drawn centerline of `op`. */
 export function distanceToOperation(op: Operation, point: Point): number {
+  if (op.vertices?.length) return minDistPolyline(point, op.vertices);
   const stamp = stampOf(op.tool);
   if (stamp !== undefined) {
     const box = stampBounds(stamp.id, op.a, op.b);

@@ -56,7 +56,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
   - **Nghỉ / Tiếp tục:** Tạm dừng mọi lệnh / vẽ tiếp.
   - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn và phần Cách dùng.
   - **Stop** (tách riêng ở góc phải): Tắt camera và micro — **chỉ bấm được bằng chuột**.
-- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, và **Đảo chiều** (bấm bằng chuột/bàn phím để đảo chiều quay trái/phải của con trỏ khi cần).
+- **Thanh trạng thái** (ngay dưới hàng nút trên): Hiển thị trạng thái micro, camera, khuôn mặt và các nút: **Tiếng Việt / English** (đổi ngôn ngữ lệnh nói), **Dạy giọng**, **Chỉ nghe giọng tôi**, **Đảo chiều** (đảo chiều quay trái/phải của con trỏ), và **Tự chỉnh hình** ngay bên cạnh (bật/tắt bằng chuột hoặc bàn phím, mặc định bật và được nhớ trên trình duyệt).
 - **Hàng nút dưới:** Chọn màu, độ dày và tẩy cho nét vẽ:
   - **8 màu:** Cam · Tím · Xanh lá · Đen · Đỏ · Xanh dương · Vàng · Hồng.
   - **4 độ dày:** Mảnh (3 px) · Vừa (8 px) · Đậm (16 px) · Rất đậm (32 px).
@@ -76,9 +76,9 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 | **Hình chữ nhật** | Chốt **Chữ nhật** → chốt ở một góc → quay đầu tới góc đối diện → chốt lần nữa |
 | **Hình mẫu** (13 hình) | Chốt **Hình mẫu** → chốt hình muốn vẽ → chốt ở tâm → quay đầu chỉnh độ to → chốt lần nữa.<br>13 hình gồm: **Tam giác, Elip, Ngôi sao, Trái tim, Hình thoi, Lục giác, Mũi tên, Mặt trăng, Đám mây, Bí ngô, Con ma, Quả táo, Quả cam**. (Riêng **Elip** kéo giãn tự do ngang/dọc; 12 hình kia giữ đúng tỉ lệ.) |
 | **Đường cong** (3 điểm) | Chốt **Hình mẫu** → chốt **Đường cong** → chốt điểm đầu → chốt điểm cuối → quay đầu để uốn cong → chốt lần nữa |
-| **Bút chì** (vẽ tay) | Chốt **Bút chì** → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút). Đưa con trỏ ra ngoài vùng vẽ quá 0,3 giây cũng tự nhấc bút và giữ nét |
+| **Bút chì** (vẽ tay) | Chốt **Bút chì** → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút). Con trỏ được giữ trong vùng vẽ, đi tới mép sẽ dừng ở mép |
 | **Tẩy hình** | Chốt **Tẩy hình** → trỏ vào đường nét của hình muốn xoá (hiện khung đỏ) → chốt để xoá; chốt **Làm lại** để khôi phục |
-| **Tẩy nét** | Chốt **Tẩy nét** → chốt trong vùng vẽ (hạ tẩy) → quay đầu để tẩy → chốt (nhấc tẩy). Đưa con trỏ ra ngoài vùng vẽ quá 0,3 giây cũng tự nhấc tẩy |
+| **Tẩy nét** | Chốt **Tẩy nét** → chốt trong vùng vẽ (hạ tẩy) → quay đầu để tẩy → chốt (nhấc tẩy). Con trỏ được giữ trong vùng vẽ cho tới khi nhấc hoặc hủy tẩy |
 | **Đổi màu / độ dày** | Chốt ô màu hoặc độ dày ở **hàng dưới** |
 | **Hủy hình đang vẽ dở** | Nhắm giữ **mắt TRÁI** (0,5 giây) hoặc chốt nút **Hủy** (cũng dùng để đóng bảng Hình mẫu mà không xoá hình đã vẽ) |
 | **Hoàn tác / Làm lại** | Nhắm giữ **mắt TRÁI** (0,5 giây) hoặc chốt **Hoàn tác** để xoá hình vừa vẽ; chốt **Làm lại** để khôi phục |
@@ -87,6 +87,12 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 | **Bật / tắt hướng dẫn** | Chốt nút **Hướng dẫn**, bấm phím **H**, hoặc nói “bật hướng dẫn” / “tắt hướng dẫn” |
 
 ## 7. Lệnh nói (không bắt buộc)
+
+**Giữ con trỏ trong vùng vẽ (A):** Khi chọn công cụ vẽ, con trỏ vẫn tự do cho tới lần đầu đi vào giấy. Từ đó, con trỏ dừng cách mép giấy 2 px, không trôi lên/xuống hàng nút. Chốt để kết thúc hình/nét rồi mới đi tới hàng nút. Muốn bỏ bản nháp: nhắm giữ mắt trái, nói “hủy”, hoặc nhờ người giúp bấm **Hủy** / **Di chuyển** bằng chuột. Không còn tự nhấc bút khi quay đầu vượt mép. Giữ trỏ và Nghỉ vẫn hoạt động như trước. Tẩy hình vẫn di chuyển tự do.
+
+**Tự chỉnh hình (B):** Khi bật, nét Bút chì đủ giống đường thẳng, tròn/elip, chữ nhật/vuông (kể cả nghiêng tối đa 15°) hoặc tam giác sẽ thành hình sạch khi nhấc bút; nét chưa rõ giữ nguyên. Hình kín cần kết thúc gần điểm đầu (trong 20% kích thước nét). Vuông/tròn được nhận khi hai chiều lệch dưới 12%. Máy báo **“Đã chỉnh thành <hình> — Hủy để giữ nét tay”**. Nhắm mắt trái, bấm **Hoàn tác**, nói “hủy” hoặc “hoàn tác” để lấy lại nét tay; hoàn tác lần nữa sẽ xoá nét. **Làm lại** có thể khôi phục hình đã chỉnh.
+
+Trong lúc đặt hình hai điểm, đường thẳng gần hướng ngang/dọc/chéo 45° (trong 7°) tự thẳng lại; đầu mút bắt dính đầu mút/góc/tâm hình có sẵn trong 18 px. Chữ nhật gần vuông (lệch dưới 10%) tự thành vuông; tâm tròn/hình mẫu bắt dính tâm có sẵn trong 18 px. Nét xem trước hiển thị đúng kết quả sẽ chốt. Tắt **Tự chỉnh hình** để giữ hình học theo vị trí bạn đặt; việc giữ con trỏ trong giấy vẫn có hiệu lực. Nhận hình chỉ là hỗ trợ hình học, chưa được đo độ chính xác trên nét vẽ thực của chủ dự án.
 
 Nói rõ từng cụm từ, ngắt nhẹ giữa các lệnh (có thể thêm “vẽ”, “chọn”, “đổi sang” ở đầu hoặc “nhé”, “ạ” ở cuối). Lời nói chuyện bình thường sẽ được bỏ qua.
 

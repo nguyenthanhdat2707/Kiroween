@@ -55,6 +55,12 @@ case $NAME in
       timeout 40m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 40m ;;
   t13) P="$(cat docs/build/prompts/v6-tests-eyes2.md)"
       timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  t14) P="$(cat docs/build/prompts/v6-tests-eyes3.md)"
+      timeout 20m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-sonnet-5.5 --trust-tools=read,write,shell "$P" ;;
+  cxassist) P="$(cat docs/build/prompts/v6-codex-assist.md)"
+      timeout 60m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
+  cxguide) P="$(cat docs/build/prompts/v6-codex-guide-card.md)"
+      timeout 50m codex exec --sandbox workspace-write -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

@@ -18,7 +18,7 @@ import type { CommandSource, Resolution } from './commandTable.ts';
 import { colourValue, sizedShape } from '../draw/model/voiceShapes.ts';
 import type { SpokenCommand } from '../model/index.ts';
 import {
-  alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, eraseShapeOp, openHistoryOp, recordDraw, redoOp,
+  alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, correctionUndoPending, eraseShapeOp, openHistoryOp, recordDraw, redoOp,
   setHistoryNOp, undoOneOp, withStudio,
 } from './history.ts';
 
@@ -101,13 +101,18 @@ function withDraw(mode: AppMode, draw: DrawState, tMs: MonoMs): Transition {
   const snap = previewPoint(draw, mode.layout.canvas);
   const old = mode.layout.previewSnap;
   const changed = snap === null || old === null ? snap !== old : snap.x !== old.x || snap.y !== old.y;
-  if (!changed) return same(next);
+  const appended = draw.ink.operations.length > mode.draw.ink.operations.length
+    ? draw.ink.operations[draw.ink.operations.length - 1] : undefined;
+  const correction: readonly AppEffect[] = appended?.assistName
+    ? [{ type: 'voice-feedback', text: `Đã chỉnh thành ${appended.assistName} — Hủy để giữ nét tay`, tone: 'ok' }] : NONE;
+  if (!changed) return { mode: next, effects: correction };
   const layout: LayoutSnapshot = {
     ...mode.layout,
     revision: mode.layout.revision + 1,
     previewSnap: snap,
   };
-  return advanceContext(next, tMs, layout);
+  const result = advanceContext(next, tMs, layout);
+  return { ...result, effects: [...result.effects, ...correction] };
 }
 
 function chain(t: Transition, f: (m: AppMode) => Transition): Transition {
@@ -422,6 +427,7 @@ function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'na
 }
 
 function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
+  if (a.kind === 'set-shape-assist') return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, shapeAssist: a.enabled } }, tMs);
   if (mode.overlay.kind === 'Shapes' && !['place', 'stop', 'cancel', 'undo', 'back'].includes(a.kind)) return same(mode);
   switch (a.kind) {
     case 'start': return start(mode, tMs);
@@ -488,6 +494,7 @@ function feedback(mode: AppMode, text: string, tone: 'ok' | 'info' | 'bad'): Tra
 }
 
 function withFeedback(t: Transition, text: string, tone: 'ok' | 'info' | 'bad'): Transition {
+  if (t.effects.some((e) => e.type === 'voice-feedback' && e.text.startsWith('Đã chỉnh thành '))) return t;
   return { mode: t.mode, effects: [...t.effects, { type: 'voice-feedback', text, tone }] };
 }
 
@@ -528,6 +535,11 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
     case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
     case 'cancel':
+      if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking'
+        && correctionUndoPending(mode)) {
+        const restoring = mode.draw.ink.operations[mode.draw.ink.operations.length - 1]?.rawStroke !== undefined;
+        return withFeedback(undoOne(mode, tMs), `${heard}: ${restoring ? 'đã giữ nét tay' : 'đã xóa nét tay'}`, 'ok');
+      }
       // A short word that chatter can produce (agy v4 flows #7): by voice it only drops a draft, closes an overlay
       // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.
       if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking') {
@@ -626,7 +638,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       }
       if (r.kind === 'arm') {
         // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
-        const armed: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: r.tool, a: centre } };
+        const armed = placeDraw({ ink: mode.draw.ink, phase: { kind: 'Armed', tool: r.tool } }, centre, SHAPE_MIN_PX);
         return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: chọn điểm cuối rồi chọn điểm uốn` : `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
       }
       const drawn: DrawState = { ink: { ...mode.draw.ink, operations: [...mode.draw.ink.operations, r.op] }, phase: MOVE_PHASE };

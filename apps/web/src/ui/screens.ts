@@ -17,11 +17,16 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
-export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history';
+export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
   label: string; hint: string; icon: IconName; cls?: 'pri' | 'stop'; pressed?: boolean; disabled?: boolean;
+  /** Bottom-row colour cell: a swatch of this colour replaces the icon (debate v5). */
+  swatch?: string;
+  /** Bottom-row width cell: a stroke sample of this width (CSS px) replaces the icon. */
+  stroke?: number;
 }>;
 
 /** Structural view of the calibration controller's progress. */
@@ -81,6 +86,10 @@ export interface ScreenView {
   readonly neckWarn?: boolean;
   readonly reanchorProgress?: number | null;
   readonly jawProgress?: number | null;
+  /** Dwell selection in progress (debate v5): where and how far, in [0, 1]. */
+  readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
+  /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
+  readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
 }
 
 export interface ScreenCallbacks {
@@ -146,6 +155,16 @@ border:1px solid transparent;box-shadow:var(--vj-shadow);border-radius:var(--r)}
 .gb-tgt.pri .hint{color:var(--vj-on-accent)}
 .gb-tgt.stop{border-color:var(--vj-state-error);color:var(--vj-state-error)}
 .gb-tgt.hov{outline:3px solid var(--vj-focus);outline-offset:1px}
+.gb-tgt .sw{width:60%;height:22px;border-radius:6px;border:1px solid var(--vj-border)}
+.gb-tgt .st{width:70%;border-radius:999px;background:currentColor}
+.gb-tgt.cell[aria-pressed="true"]{background:var(--vj-surface);color:var(--vj-text);border:3px solid var(--vj-text)}
+.gb-tgt.cell[aria-pressed="true"] .hint{color:var(--vj-text);font-weight:700}
+.gb-tgt.cell[aria-pressed="true"]::after{content:none}
+#gb-guide{position:absolute;z-index:22;pointer-events:none;padding:10px 16px;display:grid;gap:4px;
+background:rgb(255 255 255/.94);border-left:5px solid var(--vj-focus);max-width:760px}
+#gb-guide.warn{border-left-color:var(--vj-state-warn)}
+#gb-guide .gt{font-size:19px;font-weight:700;line-height:1.3}
+#gb-guide .gs{font-size:14px;color:var(--vj-text-muted);line-height:1.35}
 #gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border-radius:var(--r);box-shadow:var(--vj-shadow)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
 #gb-band{display:flex;align-items:center;gap:8px;padding:6px 10px;overflow:hidden;white-space:nowrap}
@@ -214,6 +233,12 @@ const ICONS: Readonly<Record<IconName, string>> = {
   menu: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
   history: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  move: '<path d="M5 3.5l13 7.5-5.5 1.5L10 18z"/>',
+  circle: '<circle cx="12" cy="12" r="7.5"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>',
+  free: '<path d="M3.5 16c2.5-6 5-8 7-5s3.5 5 5.5 1.5S19 6 20.5 7"/>',
+  unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".6"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -349,6 +374,13 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const words = mountWordsCard(doc);
   // Voice Studio opened without live devices (e.g. Words mode remembered on reload): browsers only allow the camera
   // after a click, so show one big, obvious button instead of relying on the small toolbar Start.
+  // Guide line (owner 2026-12-01): the next step in big text at the top of the canvas; never a pointer target.
+  const guide = el('div', { id: 'gb-guide', className: 'gb-fl' });
+  guide.setAttribute('role', 'status');
+  guide.setAttribute('aria-live', 'polite');
+  const guideText = el('div', { className: 'gt' });
+  const guideSub = el('div', { className: 'gs' });
+  guide.append(guideText, guideSub);
   const startCta = el('button', { className: 'pri gb-startcta', text: 'Bật camera và micro' });
   startCta.addEventListener('click', (e) => cb.onControl('control:start' as TargetId, isUserGesture(e)));
   let removalFrom: number | null = null;
@@ -358,7 +390,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     onPreview: (from) => { removalFrom = from; },
   });
 
-  root.append(ink, targets, band, card, listen.el, words.el, dock.el, ov, sr, startCta);
+  root.append(ink, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta);
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -430,12 +462,24 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       live.add(t.id);
       const b = ensureButton(t.id);
       place(b, t.rect);
-      toolbarBottom = Math.max(toolbarBottom, t.rect.y + t.rect.height);
-      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}`;
+      // The status band sits under the top row only (the bottom row is below the canvas, debate v5).
+      if (t.rect.y < layout.canvas.y || !studio) toolbarBottom = Math.max(toolbarBottom, t.rect.y + t.rect.height);
+      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}|${face.swatch ?? ''}|${face.stroke ?? ''}`;
       if (b.dataset.key !== key) {
         b.dataset.key = key;
-        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}`;
-        b.replaceChildren(icon(doc, face.icon), el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
+        const cell = face.swatch !== undefined || face.stroke !== undefined;
+        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}${cell ? ' cell' : ''}`;
+        let glyph: Element = icon(doc, face.icon);
+        if (face.swatch !== undefined) {
+          const sw = el('span', { className: 'sw' });
+          sw.style.background = face.swatch;
+          glyph = sw;
+        } else if (face.stroke !== undefined) {
+          const st = el('span', { className: 'st' });
+          st.style.height = `${Math.min(face.stroke, 28)}px`;
+          glyph = st;
+        }
+        b.replaceChildren(glyph, el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
         b.setAttribute('aria-label', face.label);
       }
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
@@ -505,6 +549,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     if (wordsView !== null) {
       words.el.style.top = `${bandTop + bandH + gap}px`;
       words.el.style.right = `${gap}px`;
+      // Never over the bottom row (debate v5): scroll inside the card instead.
+      words.el.style.maxHeight = `${Math.max(120, layout.canvas.y + layout.canvas.height - (bandTop + bandH + gap))}px`;
+      words.el.style.overflowY = 'auto';
       words.update(wordsView);
     }
     const heard = wordsView === null ? v.heard ?? null : null;
@@ -521,7 +568,24 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       listen.update({ heard, labels: v.labels, calibrated: mode.profile !== null, state });
     }
 
-    // Status dock: history strip and voice-load HUD (Voice Studio only).
+    // Guide line: top-left of the canvas, clear of the words card on the right.
+    const g0 = studio ? v.guide ?? null : null;
+    guide.hidden = g0 === null;
+    if (g0 !== null) {
+      const right = words.el.hidden ? 12 : 300 + 2 * gap + 12;
+      guide.style.left = `${layout.canvas.x + 12}px`;
+      guide.style.top = `${layout.canvas.y + 12}px`;
+      guide.style.maxWidth = `${Math.max(240, Math.min(760, layout.canvas.width - right - 24))}px`;
+      if (guideText.textContent !== g0.text) guideText.textContent = g0.text;
+      const sub = g0.sub ?? '';
+      if (guideSub.textContent !== sub) guideSub.textContent = sub;
+      guideSub.hidden = sub === '';
+      guide.classList.toggle('warn', g0.tone === 'warn');
+    }
+
+    // Status dock: history strip and voice-load HUD (Voice Studio only), inside the canvas above the bottom row.
+    dock.el.style.bottom = `${Math.max(12, layout.bounds.height - (layout.canvas.y + layout.canvas.height) + 8)}px`;
+    dock.el.style.left = `${layout.canvas.x + 8}px`;
     dock.render({
       visible: studio,
       operations: mode.draw.ink.operations,
@@ -607,6 +671,10 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
       g.save();
       g.translate(c.x * dpr, c.y * dpr);
+      // The preview never draws outside the canvas (agy v5 #9): not over the rows on the way to a button.
+      g.beginPath();
+      g.rect(0, 0, c.width * dpr, c.height * dpr);
+      g.clip();
       cb.paint.preview(g, local, c.width, c.height, dpr);
       g.restore();
     }
@@ -630,6 +698,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       listening: studio ? v.listening ?? null : null,
       cursorTag: studio ? v.cursorTag ?? null : null,
       ink: studio ? mode.draw.ink : null,
+      dwell: studio ? v.dwell ?? null : null,
       previewHint: !v.words ? null : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' ? 'nháy mắt / “xong”' : 'nháy mắt / “chốt”',
     });
     g.restore();

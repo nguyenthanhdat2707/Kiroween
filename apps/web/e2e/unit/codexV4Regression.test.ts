@@ -5,7 +5,7 @@
 // Helpers mirror freehandSession.test.ts and pipelineLock.test.ts. One fixed repro per finding, no randomness.
 
 import { describe, expect, it } from 'vitest';
-import type { Bounds, MonoMs, Point } from '@vj/contracts';
+import type { Bounds, MonoMs, Point, Pose } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
 import type { PointerSample } from '@vj/fusion';
 import { DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, stepEyes, type EyeGesture, type HeadSample } from '@vj/vision';
@@ -85,9 +85,10 @@ const feedbackOf = (r: Rig) =>
 
 // ---- 1. Held + face loss + face back ---------------------------------------------------------------
 
-describe('Codex v4 #1: Held, face lost (Rest), face back', () => {
-  // Validates: codex-v4-review #1 (session.ts availability recovery). Fixed behaviour: the pointer resumes Tracking.
-  it('pointer is Tracking again after the face returns; shapes and "giữ"/"thả" work', () => {
+describe('Codex v4 #1 (behaviour changed in 2e63783): Held, face lost (Rest), face back', () => {
+  // Validates: codex-v4-review #1 + agy v4 flows #3. Owner-approved behaviour: a lock survives face loss, so the
+  // pointer stays Held at the held position through Rest and after the face returns; "thả" then reanchors.
+  it('Held stays Held at the same position through Rest and live; "thả" then gives Reanchor', () => {
     const r = live();
     const held = inCanvas(r, 220, 140);
     say(r, 'giữ', held);
@@ -95,22 +96,75 @@ describe('Codex v4 #1: Held, face lost (Rest), face back', () => {
 
     availability(r, 'Rest');
     expect(r.s.state().availability).toBe('Rest');
-    expect(r.s.state().pointer.kind).toBe('Rest');
+    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held }); // not parked in Rest
 
     availability(r, 'live');
     expect(r.s.state().availability).toBe('live');
-    expect(r.s.state().pointer.kind).toBe('Tracking'); // was stuck in Rest before the fix
+    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
 
-    // Shapes work again.
+    say(r, 'thả', held);
+    expect(r.s.state().pointer.kind).toBe('Reanchor');
+  });
+
+  it('a pointer that was Reanchor when the face was lost comes back Held at the held position', () => {
+    const r = live();
+    const held = inCanvas(r, 220, 140);
+    say(r, 'giữ', held);
+    say(r, 'thả', held);
+    expect(r.s.state().pointer.kind).toBe('Reanchor');
+
+    availability(r, 'Rest');
+    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
+    availability(r, 'live');
+    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
+  });
+
+  it('a Held pointer still accepts shapes at the held point after the face returns', () => {
+    const r = live();
+    const held = inCanvas(r, 220, 140);
+    say(r, 'giữ', held);
+    availability(r, 'Rest');
+    availability(r, 'live');
+    say(r, 'hình vuông bốn phân', inCanvas(r, 500, 300));
+    expect(opsOf(r)).toHaveLength(1);
+    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
+  });
+
+  // Validates: codex-v4-review #1 as changed by debate v5 DECISION.md §6 (review v5, Codex #6 + agy #4): a manual Pause
+  // releases the lock (pointer Tracking, so the live cursor can aim at Tiếp tục) and is ended ONLY by Resume
+  // (native place on CONTROL.pause, 'resume' action, "tiếp tục"). Every availability event leaves it in Rest.
+  it('debate v5: explicit Pause with a Held pointer releases the lock and no availability event ends it; Resume does', () => {
+    const r = live();
+    const held = inCanvas(r, 220, 140);
+    say(r, 'giữ', held);
+    act(r, { kind: 'pause' });
+    expect(r.s.state().availability).toBe('Rest');
+    expect(r.s.state().restKind).toBe('manual');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
+
+    for (const e of ['live', 'waiting', 'locked', 'Rest', 'live', 'locked', 'live'] as const) {
+      availability(r, e);
+      expect(r.s.state().availability, e).toBe('Rest');
+      expect(r.s.state().restKind, e).toBe('manual');
+      expect(r.s.state().pointer.kind, e).toBe('Tracking');
+    }
+
+    act(r, { kind: 'resume' }); // only Resume ends the Pause
+    expect(r.s.state().availability).not.toBe('Rest');
+    expect(r.s.state().restKind).toBeUndefined();
+    expect(r.s.state().pointer.kind).toBe('Tracking');
     say(r, 'hình vuông bốn phân', inCanvas(r, 300, 200));
     expect(opsOf(r)).toHaveLength(1);
+  });
 
-    // The lock works again: "giữ" holds, "thả" starts a reanchor.
-    const again = inCanvas(r, 400, 250);
-    say(r, 'giữ', again);
-    expect(r.s.state().pointer).toEqual({ kind: 'Held', position: again });
-    say(r, 'thả', again);
-    expect(r.s.state().pointer.kind).toBe('Reanchor');
+  // Validates: debate v5 item 6 (voice "tiếp tục" resumes a Pause; the recogniser stays on in Rest)
+  it('debate v5: "tiếp tục" resumes an explicit Pause without any face event', () => {
+    const r = live();
+    act(r, { kind: 'pause' });
+    expect(r.s.state().availability).toBe('Rest');
+    say(r, 'tiếp tục', null);
+    expect(r.s.state().availability).not.toBe('Rest');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
   });
 });
 
@@ -139,10 +193,14 @@ const projectHead = (yaw: number, pitch: number): Point => ({
 function pipelineHarness() {
   const samples: PointerSample[] = [];
   const locks: string[] = [];
+  const neutrals: Array<Pose | undefined> = [];
   let t = 0;
   const pipeline = createRuntimePipeline(
     { now: () => ms(t), timeOfSample: (k: number) => ms(k / 16) },
-    { pointer: (p) => samples.push(p), lock: (event) => locks.push(event) },
+    {
+      pointer: (p) => samples.push(p),
+      lock: (event, _position, _tMs, neutral) => { locks.push(event); neutrals.push(neutral); },
+    },
     { layout: PLAYOUT, context: 1, generation: 1, project: (aim) => ({ position: aim, targetId: null }) },
   );
   pipeline.setNeutral({ yawDeg: 0, pitchDeg: 0 });
@@ -157,7 +215,7 @@ function pipelineHarness() {
       });
     }
   };
-  return { pipeline, samples, locks, still };
+  return { pipeline, samples, locks, neutrals, still };
 }
 
 describe('Codex v4 #2: reanchor does not remove part of the stage', () => {
@@ -184,6 +242,49 @@ describe('Codex v4 #2: reanchor does not remove part of the stage', () => {
     expect(at().x).toBeLessThan(6); // x < 300 was unreachable before the fix
     h.still(3 * SEC, 40);
     expect(at().x).toBeGreaterThan(PW - 6);
+  });
+});
+
+describe('Codex v4 verify: reanchor from a pose beyond the stage edge does not jump', () => {
+  // Validates: codex-v4-verify "new defect" (pipeline.ts reanchor derived the neutral from the clamped aim).
+  // Repro: 1200 px stage, held x=900, yaw 26 deg (unclamped x ~1363), neutral 0, range 22 deg. After the reanchor a
+  // 0.5 deg turn must move the cursor by about 0.5 * (1200 / 44) = 13.6 px, not ~120 px.
+  it('after release at yaw 26 deg, a further 0.5 deg turn moves the cursor < 40 px (about 14 px)', () => {
+    const h = pipelineHarness();
+    const held: Point = { x: 900, y: projectHead(0, 0).y };
+    expect(projectHead(26, 0).x).toBeGreaterThan(PW); // the pose really is beyond the edge
+
+    h.still(SEC, 0);
+    h.pipeline.setLock({ kind: 'held', position: held });
+    h.still(2 * SEC, 26);
+    h.pipeline.setLock({ kind: 'reanchor', position: held });
+    h.still(2 * SEC, 26);
+    expect(h.locks).toEqual(['reanchored']);
+
+    const at = (): Point => h.samples[h.samples.length - 1]!.aim!;
+    expect(Math.abs(at().x - 900)).toBeLessThan(6);
+
+    h.still(2 * SEC, 26.5);
+    const moved = at().x - 900;
+    const expected = (0.5 * PW) / 44;
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThan(40);
+    expect(Math.abs(moved - expected)).toBeLessThan(5); // continuous mapping: ~13.6 px
+  });
+
+  // Validates: agy v4 flows #9 (the lock sink carries the shifted neutral so eye gestures follow it).
+  it("the lock sink receives a `neutral` pose on 'reanchored': yaw 15 deg (26 - 22 * (2*900/1200 - 1)), pitch 0", () => {
+    const h = pipelineHarness();
+    h.still(SEC, 0);
+    h.pipeline.setLock({ kind: 'held', position: { x: 900, y: projectHead(0, 0).y } });
+    h.still(2 * SEC, 26);
+    h.pipeline.setLock({ kind: 'reanchor', position: { x: 900, y: projectHead(0, 0).y } });
+    h.still(2 * SEC, 26);
+    expect(h.locks).toEqual(['reanchored']);
+    const n = h.neutrals[0];
+    expect(n).toBeDefined();
+    expect(n!.yawDeg).toBeCloseTo(15, 1);
+    expect(n!.pitchDeg).toBeCloseTo(0, 1);
   });
 });
 

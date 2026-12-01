@@ -1,6 +1,7 @@
-// Eye gestures (debate v4, owner decision 2026-12-01): a ONE-eye wink = "chốt" (confirm / click / lift pen);
-// THREE both-eye closures within EYE_TRIPLE_WINDOW_MS = toggle the cursor lock. Natural blinks close both eyes and come
-// every ~3–4 s, so neither pattern is expected by accident. Pure: feed HeadSamples in time order.
+// Eye gestures: a ONE-eye wink = "chốt" (click / confirm / lift pen) (debate v4); a LONG both-eye closure
+// (longCloseMinMs–longCloseMaxMs) = toggle the cursor lock (debate v5, replaces the triple blink). Natural blinks are
+// short (mostly < ~400 ms) and resting the eyes is longer than longCloseMaxMs, so neither fires by accident.
+// Pure: feed HeadSamples in time order.
 // Thresholds are initial estimates from typical MediaPipe ranges (open ≈ 0–0.2, closed ≈ 0.6–0.9); tune from the
 // owner's head trace (key T records `eyes`).
 import type { MonoMs } from '@vj/contracts';
@@ -14,11 +15,9 @@ export interface EyeGestureParams {
   readonly winkMargin: number;
   readonly winkMinMs: number;
   readonly winkMaxMs: number;
-  /** Both-eye closure counted toward the triple pattern. */
-  readonly blinkMinMs: number;
-  readonly blinkMaxMs: number;
-  readonly tripleCount: number;
-  readonly tripleWindowMs: number;
+  /** Both-eye closure that toggles the lock: at least min (longer than a blink), at most max (not resting the eyes). */
+  readonly longCloseMinMs: number;
+  readonly longCloseMaxMs: number;
   /** After a gesture fires, ignore new gestures for this long. */
   readonly refractoryMs: number;
   /** Gestures are ignored when the head is turned or pitched further than this (blendshapes get unreliable). */
@@ -37,7 +36,8 @@ export interface EyeProfile {
   /** Which gestures this user produced in the check; a missing side is ignored. */
   readonly winkLeft: boolean;
   readonly winkRight: boolean;
-  readonly triple: boolean;
+  /** Long both-eye closure seen in the check; undefined in profiles stored before debate v5 (not checked yet). */
+  readonly longClose?: boolean;
   /** MediaPipe's eyeBlinkLeft closed when the user winked the RIGHT eye: channels are swapped before use. */
   readonly swap?: boolean;
 }
@@ -62,10 +62,8 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
   winkMargin: 0.3,
   winkMinMs: 120,
   winkMaxMs: 800,
-  blinkMinMs: 40,
-  blinkMaxMs: 500,
-  tripleCount: 3,
-  tripleWindowMs: 2000,
+  longCloseMinMs: 600,
+  longCloseMaxMs: 1500,
   refractoryMs: 600,
   maxYawDeg: 25,
   maxPitchDeg: 25,
@@ -76,12 +74,14 @@ export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
 
 export type EyeGesture =
   | Readonly<{ kind: 'wink'; side: 'left' | 'right'; onsetMs: MonoMs; tMs: MonoMs }>
-  | Readonly<{ kind: 'triple-blink'; onsetMs: MonoMs; tMs: MonoMs }>;
+  | Readonly<{ kind: 'long-close'; onsetMs: MonoMs; tMs: MonoMs }>;
 
 type Closure = Readonly<{
   /** 'left' | 'right' while only that eye is closed so far; 'both' once both were closed together. */
   which: 'left' | 'right' | 'both';
   startMs: number;
+  /** When both eyes first closed together; a long closure is timed from here, not from a one-eye start (Codex v5 #9). */
+  bothMs?: number;
   /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
   cleanWink: boolean;
 }>;
@@ -90,12 +90,18 @@ export interface EyeGestureState {
   readonly closure: Closure | null;
   /** Previous sample (for head speed). */
   readonly last?: Readonly<{ tMs: number; yawDeg: number; pitchDeg: number }>;
-  /** Start times of recent both-eye closures that qualified as blinks. */
-  readonly blinks: readonly number[];
   readonly quietUntilMs: number;
+  /**
+   * A closure was cut by an unusable frame (face lost, turned, moving): no new closure may start until both eyes are
+   * seen open, so the tail of a long rest cannot become a lock gesture (Codex v5 #10).
+   */
+  readonly needOpen?: boolean;
 }
 
-export const INITIAL_EYE_STATE: EyeGestureState = Object.freeze({ closure: null, blinks: [], quietUntilMs: -Infinity });
+/** The two eyes of one long closure may close this far apart and still count as one closure from the first. */
+export const CLOSE_STAGGER_MS = 100;
+
+export const INITIAL_EYE_STATE: EyeGestureState = Object.freeze({ closure: null, quietUntilMs: -Infinity });
 
 /** One sample in, at most one gesture out. `neutralYaw/Pitch` let the frontal check use the user's own neutral pose. */
 export function stepEyes(
@@ -115,10 +121,11 @@ export function stepEyes(
     && Math.abs(s.pitchDeg - neutral.pitchDeg) <= params.maxPitchDeg;
   const calm = (eyes?.smile ?? 0) <= params.maxSmile && s.jawOpen <= params.maxJawOpen && speed <= params.maxHeadSpeedDps;
   // Not frontal, laughing, mouth wide open or head moving fast: drop any closure in progress (no gesture).
-  if (!frontal || !calm || eyes === undefined) return { state: { ...state, closure: null, last: here }, gesture: null };
+  if (!frontal || !calm || eyes === undefined) {
+    return { state: { ...state, closure: null, last: here, needOpen: state.needOpen === true || state.closure !== null }, gesture: null };
+  }
   state = { ...state, last: here };
   const t = s.tMs;
-  const blinks = state.blinks.filter((b) => t - b <= params.tripleWindowMs);
   const leftClosed = eyes.left > params.closedAbove;
   const rightClosed = eyes.right > params.closedAbove;
   const leftOpen = eyes.left < params.openBelow;
@@ -126,10 +133,16 @@ export function stepEyes(
   const c = state.closure;
 
   if (c === null) {
-    if (!leftClosed && !rightClosed) return { state: { ...state, blinks }, gesture: null };
+    if (state.needOpen === true) {
+      return { state: leftOpen && rightOpen ? { ...state, needOpen: false } : state, gesture: null };
+    }
+    if (!leftClosed && !rightClosed) return { state, gesture: null };
     const which = leftClosed && rightClosed ? 'both' : leftClosed ? 'left' : 'right';
     const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
-    return { state: { ...state, blinks, closure: { which, startMs: t, cleanWink: which !== 'both' && margin } }, gesture: null };
+    const closure: Closure = which === 'both'
+      ? { which, startMs: t, bothMs: t, cleanWink: false }
+      : { which, startMs: t, cleanWink: margin };
+    return { state: { ...state, closure }, gesture: null };
   }
 
   // Closure in progress: track whether it is still a clean wink, end it when both eyes are open again.
@@ -143,30 +156,31 @@ export function stepEyes(
   const marginOk = closedEye - otherEye >= params.winkMargin || closedEye <= params.closedAbove;
   // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
   const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
-  if (stillClosed) return { state: { ...state, blinks, closure: { which, startMs: c.startMs, cleanWink } }, gesture: null };
+  const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
+  if (stillClosed) return { state: { ...state, closure: { which, startMs: c.startMs, bothMs, cleanWink } }, gesture: null };
 
   // The closure ended at t.
   const dur = t - c.startMs;
-  const base: EyeGestureState = { closure: null, blinks, quietUntilMs: state.quietUntilMs, last: here };
+  const base: EyeGestureState = { closure: null, quietUntilMs: state.quietUntilMs, last: here };
   if (t < state.quietUntilMs) return { state: base, gesture: null };
   const otherOpenNow = (c.which === 'left' ? rightOpen : leftOpen);
   if (which !== 'both' && cleanWink && otherOpenNow && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
     const side = c.which as 'left' | 'right';
     return {
-      state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
+      state: { closure: null, quietUntilMs: t + params.refractoryMs, last: here },
       gesture: { kind: 'wink', side, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
     };
   }
-  if (which === 'both' && dur >= params.blinkMinMs && dur <= params.blinkMaxMs) {
-    const next = [...blinks, c.startMs];
-    if (next.length >= params.tripleCount) {
-      return {
-        state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
-        gesture: { kind: 'triple-blink', onsetMs: next[next.length - params.tripleCount]! as MonoMs, tMs: t as MonoMs },
-      };
-    }
-    return { state: { ...base, blinks: next }, gesture: null };
+  // A long closure is timed from when BOTH eyes were closed (Codex v5 #9); a natural stagger of up to
+  // CLOSE_STAGGER_MS between the two eyes still counts from the first one. The latch is the first closing eye.
+  const from = bothMs === undefined ? undefined : bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
+  const bothDur = from === undefined ? 0 : t - from;
+  if (which === 'both' && bothDur >= params.longCloseMinMs && dur <= params.longCloseMaxMs) {
+    return {
+      state: { closure: null, quietUntilMs: t + params.refractoryMs, last: here },
+      gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+    };
   }
-  // Too long (resting eyes) or too short: nothing, and a long closure breaks a triple sequence.
-  return { state: { ...base, blinks: dur > params.blinkMaxMs ? [] : blinks }, gesture: null };
+  // A natural blink (too short) or resting the eyes (too long): nothing.
+  return { state: base, gesture: null };
 }

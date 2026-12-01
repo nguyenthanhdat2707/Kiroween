@@ -8,11 +8,11 @@ import { CONSTANTS } from '@vj/dsp';
 import type {
   AppEffect, AppEvent, AppMode, DrawState, LayoutSnapshot, Profile, Screen, Tag, TimerKind, Transition, UiAction,
 } from '../model/index.ts';
-import { initialDrawState, INK_WIDTHS_PX, MOVE_PHASE } from '../draw/model/state.ts';
+import { initialDrawState, INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE } from '../draw/model/state.ts';
 import {
   discardPreview, placeDraw, selectDrawStyle, selectTool,
 } from '../draw/model/operations.ts';
-import { CONTROL, hitTest, layoutSnapshot, sameGeometry } from '../layout/index.ts';
+import { CONTROL, hitTest, layoutSnapshot, parseDockTarget, sameGeometry, type Palette } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
 import type { CommandSource, Resolution } from './commandTable.ts';
 import { colourValue, sizedShape } from '../draw/model/voiceShapes.ts';
@@ -31,6 +31,9 @@ const PIPELINE_TIMERS: ReadonlySet<TimerKind> = new Set<TimerKind>([
 ]);
 
 const NONE: readonly AppEffect[] = Object.freeze([]);
+
+/** Colours and widths of the Voice Studio bottom row (debate v5); the shell passes the same palette on resize. */
+export const PALETTE: Palette = Object.freeze({ colours: INK_COLOURS.map((c) => c.value), widths: INK_WIDTHS_PX });
 const same = (mode: AppMode): Transition => ({ mode, effects: NONE });
 
 export function sameTag(a: Tag | undefined, b: Tag): boolean {
@@ -50,7 +53,7 @@ export function initialMode(stage: Bounds, profile: Profile | null = null, scree
     overlay: { kind: 'None' },
     draw: initialDrawState(),
     profile,
-    layout: layoutSnapshot(s, stage, MIN_TARGET_PX, 0, null),
+    layout: layoutSnapshot(s, stage, MIN_TARGET_PX, 0, null, PALETTE),
     context: 0,
     generation: 0,
     pending: {},
@@ -113,7 +116,7 @@ function chain(t: Transition, f: (m: AppMode) => Transition): Transition {
 }
 
 function relayout(mode: AppMode, screen: Screen, tMs: MonoMs): Transition {
-  const draft = layoutSnapshot(screen, mode.layout.bounds, MIN_TARGET_PX, mode.layout.revision + 1, null);
+  const draft = layoutSnapshot(screen, mode.layout.bounds, MIN_TARGET_PX, mode.layout.revision + 1, null, PALETTE);
   const layout: LayoutSnapshot = { ...draft, previewSnap: previewPoint(mode.draw, draft.canvas) };
   if (screen === mode.screen && sameGeometry(layout, mode.layout)) return same(mode);
   return advanceContext({ ...mode, screen }, tMs, layout);
@@ -144,11 +147,30 @@ function stop(mode: AppMode, tMs: MonoMs): Transition {
 function pause(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
   const p = mode.pointer;
-  const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor' ? { kind: 'Rest', position: p.position } : p;
-  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
-  const t = withDraw(rested, discardPreview(mode.draw), tMs);
+  // A manual Pause releases a lock (agy v5 #4): the live cursor must be visible to aim at Tiếp tục.
+  const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor'
+    ? { kind: 'Tracking', position: p.position, offset: { x: 0, y: 0 } } : p;
+  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'manual', pointer }), { reanchorFrom: null });
+  // A freehand stroke in progress is lifted and kept (like faceRest); a two-point draft drops A.
+  const t = withDraw(rested, liftOrDiscard(mode.draw), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
+
+/**
+ * Lift an open freehand stroke where it is and keep it (debate v5): too short to keep → Move, so a later wink does not
+ * start a new stroke (agy #4). Anything else is returned unchanged.
+ */
+function liftPen(d: DrawState): DrawState {
+  const ph = d.phase;
+  if (ph.kind !== 'Preview' || ph.tool !== 'Free') return d;
+  const pts = ph.points ?? [ph.a];
+  const lifted = placeDraw({ ink: d.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
+  return lifted.phase.kind === 'Preview' ? { ink: d.ink, phase: MOVE_PHASE } : lifted;
+}
+
+/** Pause: keep a freehand stroke drawn so far, drop a pending point A. */
+const liftOrDiscard = (d: DrawState): DrawState =>
+  d.phase.kind === 'Preview' && d.phase.tool === 'Free' ? liftPen(d) : discardPreview(d);
 
 /**
  * Face lost or out of the work zone for FACE_REST_MS (agy v4 flows #3, #4). Unlike the explicit Pause, nothing the
@@ -159,13 +181,10 @@ function faceRest(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
   const p = mode.pointer;
   const pointer: AppMode['pointer'] = p.kind === 'Reanchor' ? { kind: 'Held', position: p.position } : p;
-  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'face', pointer }), { reanchorFrom: null });
   const ph = mode.draw.phase;
   if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
-  const pts = ph.points ?? [ph.a];
-  const lifted = placeDraw({ ink: mode.draw.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
-  const draw = lifted.phase.kind === 'Preview' ? discardPreview(mode.draw) : lifted;
-  const t = withDraw(rested, draw, tMs);
+  const t = withDraw({ ...rested, draftEndedMs: tMs }, liftPen(mode.draw), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
 
@@ -175,7 +194,7 @@ function resume(mode: AppMode, tMs: MonoMs): Transition {
   const pointer: AppMode['pointer'] = p.kind === 'Rest'
     ? { kind: 'Tracking', position: p.position ?? { x: mode.layout.bounds.width / 2, y: mode.layout.bounds.height / 2 }, offset: { x: 0, y: 0 } }
     : p;
-  return advanceContext({ ...mode, availability: 'waiting', pointer }, tMs);
+  return advanceContext({ ...mode, availability: 'waiting', restKind: undefined, pointer }, tMs);
 }
 
 /** Recentre (R13.9): measure a centred aim for RECENTRE_HOLD_MS, bounded by RECENTRE_TIMEOUT_MS. */
@@ -205,6 +224,17 @@ function exportInk(mode: AppMode, tMs: MonoMs): Transition {
 /** Undo the newest shape (shared by `oo` in Move, the Undo control and the native Undo action). */
 function undoOne(mode: AppMode, tMs: MonoMs): Transition {
   return same(undoOneOp(mode, tMs).mode);
+}
+
+/**
+ * The Undo control (debate v5): it reads "Hủy" while a draft exists (Armed tool, point A, open stroke) and then drops
+ * the draft instead of deleting the last finished shape; otherwise it undoes one shape.
+ */
+function undoOrCancel(mode: AppMode, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (mode.draw.phase.kind !== 'Move') return withDraw(mode, { ink: mode.draw.ink, phase: MOVE_PHASE }, tMs);
+  // The draft this click was aimed at ended on its own meanwhile: nothing left to cancel, never undo a shape.
+  if (onsetMs !== undefined && mode.draftEndedMs !== undefined && onsetMs <= mode.draftEndedMs) return same(mode);
+  return undoOne(mode, tMs);
 }
 
 /** The position a native CLUTCH locks at: the last displayed point. */
@@ -293,24 +323,63 @@ function toCanvas(mode: AppMode, p: Point): Point {
   return { x: p.x - mode.layout.canvas.x, y: p.y - mode.layout.canvas.y };
 }
 
-function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs): Transition {
+function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
+  if (target === 'canvas') return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
+  // The guide toggle lives in the shell; it never changes the drawing (not even lifting the pen).
+  if (target === CONTROL.help) return same(mode);
+  // Debate v5: a control reached while the freehand pen is down lifts the pen first and keeps the stroke; only
+  // Hủy (the Undo control during a draft) drops it.
+  const ph = mode.draw.phase;
+  if (target !== CONTROL.undo && ph.kind === 'Preview' && ph.tool === 'Free') {
+    return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => activate(m, target, p, tMs, onsetMs));
+  }
+  const dock = parseDockTarget(target);
+  if (dock !== null) {
+    return 'colour' in dock
+      ? withDraw(mode, selectDrawStyle(mode.draw, dock.colour), tMs)
+      : withDraw(mode, selectDrawStyle(mode.draw, undefined, dock.widthPx), tMs);
+  }
   switch (target) {
-    case 'canvas':
-      return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
     case CONTROL.start: return start(mode, tMs);
     case CONTROL.line: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Line'), tMs);
-    case CONTROL.undo: return undoOne(mode, tMs);
+    case CONTROL.move: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Move'), tMs);
+    case CONTROL.circle: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Circle'), tMs);
+    case CONTROL.rect: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Rect'), tMs);
+    case CONTROL.free: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Free'), tMs);
+    case CONTROL.undo: return undoOrCancel(mode, tMs, onsetMs);
     case CONTROL.export: return exportInk(mode, tMs);
     case CONTROL.pause: return pause(mode, tMs);
     case CONTROL.recentre: return recentre(mode, tMs);
     case CONTROL.stop: return stop(mode, tMs);
-    case DAY2_CONTROL.clutch: return route(mode, 'CLUTCH', 'native', null, displayedPoint(mode), tMs);
+    // Lock at the activation point (Codex v5 #5): the session's Tracking position is not updated every frame.
+    case DAY2_CONTROL.clutch: return route(mode, 'CLUTCH', 'native', null, p, tMs);
     case DAY2_CONTROL.menu: return openMenu(mode, p);
     case DAY2_CONTROL.redo: return redoAction(mode);
     case DAY2_CONTROL.history: return same(openHistoryOp(mode));
     default: return same(mode); // unknown control: leave drawing unchanged (R9.11)
   }
+}
+
+/**
+ * An eye click or dwell on a point (debate v5). Rest: only the Resume target acts. Held: the Lock target unlocks and
+ * another control under the parked cursor is activated (Codex/agy v5 #1); a control is otherwise routed as PLACE.
+ * With `onsetMs` it is ordered against spoken commands: an older one arriving later is dropped (Codex v5 #4).
+ */
+function placeByAction(mode: AppMode, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
+  if (onsetMs !== undefined && mode.lastCommandOnsetMs !== undefined && onsetMs < mode.lastCommandOnsetMs) return same(mode);
+  const target = hitTest(p, mode.layout);
+  let t: Transition;
+  if (mode.availability === 'Rest') t = target === CONTROL.pause ? resume(mode, tMs) : same(mode);
+  else if (mode.pointer.kind === 'Held' || mode.pointer.kind === 'Reanchor') {
+    if (target === DAY2_CONTROL.clutch) t = route(mode, 'CLUTCH', 'native', null, p, tMs);
+    else if (target !== null && target !== 'canvas' && target !== CONTROL.stop && mode.pointer.kind === 'Held') t = activate(mode, target, p, tMs, onsetMs);
+    else t = same(mode);
+  } else {
+    const r = resolve(tableState(mode), 'PLACE', 'native', target);
+    t = r.kind === 'activate' ? activate(mode, r.target, p, tMs, onsetMs) : applyResolution(mode, r, p, tMs);
+  }
+  return onsetMs !== undefined && t.mode !== mode ? { ...t, mode: { ...t.mode, lastCommandOnsetMs: onsetMs } } : t;
 }
 
 /** PLACE acts only on the target containing the position in the current layout (R8.1), through the table. */
@@ -329,7 +398,7 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'undo': return undoOne(mode, tMs);
     case 'export': return exportInk(mode, tMs);
     case 'cancel': return cancel(mode, tMs);
-    case 'place': return place(mode, a.position, tMs);
+    case 'place': return placeByAction(mode, a.position, tMs, a.onsetMs);
     case 'menu': return openMenu(mode, a.position);
     case 'select-tool': return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, a.tool), tMs);
     case 'select-colour': return withDraw(mode, selectDrawStyle(mode.draw, a.colour), tMs);
@@ -340,6 +409,10 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'redo': return redoAction(mode);
     case 'history': return same(openHistoryOp(mode));
     case 'back-to-mark': return same(backToMarkOp(mode, a.index, tMs).mode);
+    case 'lift-pen': {
+      const d = liftPen(mode.draw);
+      return d === mode.draw ? same(mode) : withDraw({ ...mode, draftEndedMs: tMs }, d, tMs);
+    }
     case 'words-only': {
       // Words mode needs no sound profile: open Voice Studio and start the devices; the shell requests Recentre
       // once the face is live (app.ts, autoCentre), so the session's media flow is unchanged.
@@ -406,6 +479,8 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       : feedback(mode, `${heard}: ${base}${c.parse.detail ? ` (${c.parse.detail})` : ''}`, 'bad');
   }
   const intent = c.parse.intent;
+  // In Rest only "tiếp tục" acts (debate v5): the recogniser stays on so the user can resume by voice.
+  if (mode.availability === 'Rest' && intent.kind !== 'resume') return same(mode);
   const pointer = mode.pointer;
   const live = pointer.kind === 'Tracking' || pointer.kind === 'Held';
   const at = pointer.kind === 'Held' ? pointer.position : c.latchedPosition;
@@ -431,12 +506,21 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     case 'recentre':
       if (mode.pending.centre !== undefined) return same(mode);
       return withFeedback(recentre(mode, tMs), `${heard}: nhìn vào giữa màn hình, giữ yên đầu`, 'info');
+    case 'width-thin':
+    case 'width-medium':
     case 'width-thick':
-    case 'width-thin': {
-      const widthPx = intent.kind === 'width-thick' ? Math.max(...INK_WIDTHS_PX) : Math.min(...INK_WIDTHS_PX);
+    case 'width-extra': {
+      const i = { 'width-thin': 0, 'width-medium': 1, 'width-thick': 2, 'width-extra': 3 }[intent.kind];
+      const widthPx = INK_WIDTHS_PX[Math.min(i, INK_WIDTHS_PX.length - 1)]!;
       return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, undefined, widthPx), tMs),
         `${heard}: nét ${widthPx} px`, 'ok');
     }
+    case 'rest':
+      if (mode.availability === 'Rest') return same(mode);
+      return withFeedback(pause(mode, tMs), `${heard}: đang nghỉ — nói “tiếp tục” hoặc nháy mắt vào nút Tiếp tục`, 'info');
+    case 'resume':
+      if (mode.availability !== 'Rest') return same(mode);
+      return withFeedback(resume(mode, tMs), `${heard}: tiếp tục`, 'ok');
     case 'freehand': {
       if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
       if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
@@ -544,6 +628,9 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
     case 'native-action': return nativeAction(mode, e.action, tMs);
     case 'availability': {
       if (e.tag.generation !== mode.generation || mode.availability === 'stopped') return same(mode);
+      // A manual Pause is ended only by Resume (wink or dwell on Tiếp tục, "tiếp tục", the button): face events never
+      // end it, so a flicker, a still head or a turned head that the tracker still reports cannot (Codex v5 #6).
+      if (mode.availability === 'Rest' && mode.restKind === 'manual') return same(mode);
       if (e.state === mode.availability) return same(mode);
       if (e.state === 'Rest') return faceRest(mode, tMs);
       // Face back after Rest (Codex v4 #1): a pointer parked in Rest (e.g. it was Held when the face was lost) would
@@ -551,9 +638,9 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
       if (mode.pointer.kind === 'Rest') {
         const p = mode.pointer;
         const at = p.position ?? { x: mode.layout.bounds.width / 2, y: mode.layout.bounds.height / 2 };
-        return advanceContext({ ...mode, availability: e.state, pointer: { kind: 'Tracking', position: at, offset: { x: 0, y: 0 } } }, tMs);
+        return advanceContext({ ...mode, availability: e.state, restKind: undefined, pointer: { kind: 'Tracking', position: at, offset: { x: 0, y: 0 } } }, tMs);
       }
-      return same({ ...mode, availability: e.state });
+      return same({ ...mode, availability: e.state, restKind: undefined });
     }
     case 'layout-changed': {
       if (sameGeometry(e.layout, mode.layout)) return same(mode); // equal geometry is a no-op

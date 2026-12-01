@@ -297,6 +297,44 @@ describe('voiceIntent: v4 command words (debate v4 decision 5)', () => {
   });
 });
 
+// On-screen guide (owner 2026-12-01): two phrases handled by the shell, not the session.
+describe('voiceIntent: on-screen guide phrases (v5-T5)', () => {
+  // Validates: owner request 2026-12-01 ("bật hướng dẫn" -> guide-on, "tắt hướng dẫn" -> guide-off)
+  it.each([
+    ['bật hướng dẫn', 'guide-on'], ['tắt hướng dẫn', 'guide-off'],
+    ['Bật hướng dẫn', 'guide-on'], ['  tắt   hướng dẫn  ', 'guide-off'],
+    ['bật hướng dẫn nhé', 'guide-on'], ['hãy tắt hướng dẫn đi', 'guide-off'],
+  ])('"%s" parses to %s', (text, kind) => {
+    expect(parseVoiceCommand(text)).toMatchObject({ ok: true, intent: { kind } });
+  });
+
+  it('the two phrases are whole entries of VOICE_GRAMMAR and every word is in VOICE_VOCABULARY', () => {
+    for (const phrase of ['bật hướng dẫn', 'tắt hướng dẫn']) {
+      expect(VOICE_GRAMMAR).toContain(phrase);
+      for (const w of phrase.split(' ')) expect(VOICE_VOCABULARY, w).toContain(w);
+    }
+  });
+
+  it('a lone "hướng dẫn" or "bật" is refused (anti-chatter: only the two-word commands switch the guide)', () => {
+    for (const text of ['hướng dẫn', 'bật', 'tắt']) {
+      const r = parseVoiceCommand(text);
+      const kind = r.ok ? r.intent.kind : null;
+      expect(kind, text).not.toBe('guide-on');
+      expect(kind, text).not.toBe('guide-off');
+    }
+  });
+
+  it('the opposite phrases do not collide with each other (property over filler words, seed 42)', () => {
+    const fillers = fc.constantFrom('', 'nhé', 'đi', 'ạ');
+    fc.assert(fc.property(fillers, (tail) => {
+      const on = parseVoiceCommand(`bật hướng dẫn ${tail}`.trim());
+      const off = parseVoiceCommand(`tắt hướng dẫn ${tail}`.trim());
+      expect(on).toMatchObject({ ok: true, intent: { kind: 'guide-on' } });
+      expect(off).toMatchObject({ ok: true, intent: { kind: 'guide-off' } });
+    }), SEED);
+  });
+});
+
 describe('voiceIntent: robustness and vocabulary (§2.4)', () => {
   it('property: parseVoiceCommand never throws on arbitrary strings (seed 42)', () => {
     fc.assert(

@@ -1,0 +1,1999 @@
+OpenAI Codex v0.172.0
+--------
+workdir: /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+model: gpt-6.1-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a22f9f-1a53-7cb0-8305-c33f37cd55dc
+--------
+user
+Read docs/spec-debate/v5/BRIEF.md and follow it. Your seat: (4) screening and selection. Score each candidate
+(pie palette, docked palette, wink select, dwell select, long-closure lock, triple-blink lock, brow raise, mouth
+gesture, freehand by wink, 4 widths, left/right eye roles, hands-free rest/resume) on user value, learnability, risk
+and effort before 2026-12-05 05:00. Output a ranked minimal set that satisfies the owner principle and an explicit cut
+list. Be decisive.
+hook: SessionStart
+hook: SessionStart
+hook: SessionStart Completed
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll read the debate brief and project steering, then rank the candidates and make a clear keep/cut recommendation for seat 4.
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc 'pwd; test -d .codegraph && echo CODEGRAPH_PRESENT; git status --short; cat docs/spec-debate/v5/BRIEF.md; cat .kiro/steering/product.md .kiro/steering/tech.md .kiro/steering/structure.md .kiro/steering/evidence.md' in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 0ms:
+/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ M docs/build/OWNER-TEST-V3.md
+ M docs/evidence/kiro-ledger.jsonl
+?? docs/spec-debate/proposal-v4-palette-eyes.md
+?? docs/spec-debate/v5/
+# Debate v5: hands-free tool access by action (head + face), voice optional
+
+You are one independent seat in a debate. Read-only: do not edit any file, do not run builds or installs. Do not read
+~/.ssh, ~/.aws, ~/.kiro, ~/.claude*, ~/.codex, ~/.gemini, ~/.config, any .env file, and do not print environment
+variables. Write your answer to stdout only. Time limit: about 10 minutes.
+
+## Owner principle (2026-12-01, highest priority)
+"Làm sao mà dễ dàng cho người dùng nhất và dùng được nhiều tính năng nhất mà không qua khó khăn. Giọng nói có nhưng nó
+không được là phương án duy nhất; dùng con trỏ thì làm bằng hành động."
+Translation: make it as easy as possible and reach as many features as possible without hardship. Voice exists but must
+NOT be the only way; anything done with the cursor must be doable by action (head pointing + face gestures).
+The owner also noted that the head always has some tremor, so targets must be large and forgiving.
+
+## Product and user
+Ghostbrush / Vocal Joystick Web (`.kiro/steering/product.md`): a static web app for people who cannot use their hands.
+Pointing = head (MediaPipe face landmarker, absolute mapping, One Euro + adaptive settle). Commands = Vietnamese speech
+through a local Vosk grammar (Words mode). Deadline 2026-12-05 05:00 Vietnam time (about 3.5 days, one developer +
+agents). Stage minimum 1366 × 768 px.
+
+## Starting proposal under debate
+`docs/spec-debate/proposal-v4-palette-eyes.md` (read it in full). Summary: pie palette opened at the cursor (8 colours
+inner ring, 4 widths outer ring, dead-zone centre closes), select by wink (either eye) or 900 ms dwell inside the pie
+only, long both-eye closure (600–1500 ms) toggles the cursor lock instead of triple blink, 4 brush widths. Attack it;
+you may replace it.
+
+## Facts (verified by the coordinator, 2026-12-01)
+- One-eye wink already acts as PLACE ("chốt"), latched at wink onset: `apps/web/src/app.ts:262–319`.
+- Triple blink (3 both-eye closures in 2000 ms) toggles the lock: `packages/vj-vision/src/eyes.ts:59`
+  (`DEFAULT_EYE_PARAMS`). Eye gestures are suppressed when |yaw| or |pitch| > 25°, head speed > 40°/s, smile > 0.6 or
+  jawOpen > 0.35.
+- An eye check in calibration records which eye(s) the user can wink, triple ability and a left/right channel swap:
+  `apps/web/src/calibration/eyeCheck.ts:63–78`. Gestures the user cannot make are ignored.
+- The landmarker returns all MediaPipe blendshapes (`apps/web/src/camera/sample.ts:47`); only eyes and mouth
+  (jawOpen, mouthStretch, mouthPucker) are extracted today. Brow raise etc. would be a small addition.
+- Menu overlay state and cell actions exist (tool Move/Line/Circle, colour, width, export, recentre, close) in
+  `core/commandTable.ts:55` and `core/session.ts:257–298`, but **no code lays out or paints Menu cells**
+  (`overlayTarget()` has no caller). Hands-free, the Menu is unusable today.
+- Toolbar targets exist (Line, Undo, Export, Pause, Recentre; native Lock, Menu, Redo, History): `ui/toolbar.ts`,
+  `layout/index.ts`. `Min_Target_Px` = 70 (`packages/vj-dsp/src/constants.ts:196`).
+- Draw model: 8 preset colours, 2 widths `[3, 8]` (`draw/model/state.ts:14,26`; R9.9 "no free entry").
+  Tools: Move, Line, Circle, Rect (spoken), freehand ("vẽ tự do" … "xong").
+- Voice-only today: shape sizes ("hình vuông bốn phân"), freehand start/stop, colour/width by name, undo/redo,
+  hold/release, rest/resume, fine mode. Of these, hold/release has a gesture (triple blink) and PLACE has a wink.
+- Seat 5 of debate v4 estimated ~30 px of cursor per 1° of head rotation (not measured). The owner has not yet
+  recorded a head-tremor trace (`docs/build/OWNER-TEST-V3.md` §1).
+- Prior decisions and summaries: `docs/spec-debate/v4/TOM-TAT.md`, `docs/spec-debate/v4/out-seat5.md`.
+  Requirements: `.kiro/specs/vocal-joystick/requirements.md` (R7–R9, R13, R22–R24).
+
+## Questions (answer every one; give a ranked recommendation, not a survey)
+1. **Confirm / select by action:** which gesture is the primary "click" (wink, dwell, long closure, brow raise, mouth
+   open–close, other)? What is the fallback for a user who cannot wink? Where is dwell allowed and where not
+   (Midas touch)?
+2. **Tool access layout:** pie menu at the cursor, a permanent docked palette (always-visible large swatches and tool
+   buttons on a screen edge), a grid popup, or a mix? Count head travel, steps per colour change and target size at
+   1366 × 768.
+3. **Feature coverage by action:** list every feature (colour, width, tools Line/Circle/Rect/freehand, undo, redo,
+   lock, export, pause/rest and resume, recentre, cancel) and give its action path. Which voice-only features
+   (spoken sizes) may stay voice-only, and what is their action alternative (e.g. two-point drawing)?
+4. **Freehand without voice:** pen down / pen up / cancel by action. Wink to start and wink to stop? What prevents
+   stray ink while the user aims?
+5. **Cursor lock (clutch):** which gesture, what is locked at which moment, and how the head re-anchors after unlock.
+6. **Tremor:** target sizes, hysteresis, snapping/magnetism, dwell time, latch timing. Concrete numbers, marked as
+   proposed until the owner's trace exists.
+7. **Left vs right eye and other face signals:** assign roles or not? Brow raise? Mouth? Give risks (speech,
+   expression, users who can wink only one side, glasses, fatigue).
+8. **Errors and rest:** how a user recovers from a false selection or false lock without voice, and how they pause and
+   resume hands-free without voice.
+9. **Build order before 2026-12-05 05:00:** at most 6 items with hours each, and an explicit cut list.
+
+## Output format (≤ 150 lines, Markdown)
+- `## Recommendation`: one short paragraph, the interaction you propose.
+- `## Answers`: Q1–Q9, each with the choice, why, rejected alternatives in one line, risk.
+- `## Evidence`: mark each claim confirmed-from-code (file:line), literature (author, year; only papers you are sure
+  of), or inference.
+- `## Disagreements to watch`: what another seat might argue against you.
+No praise, no filler.
+---
+inclusion: always
+---
+# Product — Vocal Joystick Web
+
+**What:** a static web app that lets a person move an on-page cursor and draw using voice sounds they choose themselves. It resurrects the University of Washington *Vocal Joystick* (Bilmes et al., 2005–2011; a C++ engine tied to Windows XP, no maintained release today). Kiroween 2026, category Resurrection.
+
+**Who:** people who cannot use their hands and for whom head tracking is hard. The demo user is the developer simulating that use; the app makes **no clinical claims**.
+
+**Interaction principle (owner-approved 2026-11-30, `docs/interaction-research/BAO-CAO.md`):** moving never draws; drawing is intentional. The canvas defaults to Move. Each stroke starts with a tool choice and ends after ≥ 500 ms of silence (D-18). Lines and circles are placed with two points and a live preview (D-19). Cursor speed is **fixed** by default; loudness→speed is only a fallback if experiment H3 fails (D-04). Dwell advances only while silent (D-01).
+
+**MVP (P0):** calibration of 4 self-chosen sounds (~20 s) with a separability warning; on-page cursor with confidence gating (stay still rather than move wrong); Voice Studio with per-stroke Freehand, two-point Line/Circle, preset colours and widths, one-operation Undo, PNG export; Halloween theme at WCAG AA with the Resurrection header. **P1:** Fitts benchmark (bits/s next to the 2009 paper numbers), extra widths. Demo: a Halloween card (D-21).
+**Out of scope:** OS-level cursor control, text entry (EdgeWrite), backend, accounts, telemetry.
+
+**Evidence baseline (spike, 2026-11-29):** 93.6% frame accuracy, ~43 ms latency in headless Chromium with fake-mic Hillenbrand WAV (8 speakers); 98.6% offline on 93 speakers for vowel set {i, ɑ, u, ɝ}. Not yet measured on a real laptop mic. Paper reference (Harada et al., CHI 2009, n=9, 10 sessions): 1.64 bits/s non-motor-impaired, 1.17 bits/s motor-impaired. Fitts demo target (P1, stretch): ≥ 0.8 bits/s.
+
+**Deadline:** submit before 2026-12-05 05:00 Vietnam time.
+---
+inclusion: always
+---
+# Tech
+
+- TypeScript (strict, no `any`), Vite, npm workspaces. Node 26.
+- Packages (ARCHITECTURE-v2, owner-approved 30/11): `@vj/contracts` (types only) ← `@vj/dsp` ← `@vj/vision` ← `@vj/fusion`, all pure TS with no DOM or browser APIs; `apps/web` holds adapters (mic worklet, camera + self-hosted MediaPipe Face Landmarker, clock, storage, canvas), the session reducer and UI. Commands: `ah` = PLACE, `ee` = CLUTCH (lock/release), `oo` = CANCEL/undo, silent open–close = PLACE in Voice-Rest; head = pointer.
+- `packages/vj-dsp`: pure TS, no DOM. Framing 25 ms Hamming / 10 ms hop at 16 kHz, pre-emphasis 0.97, FFT 512, 26 mel filters, MFCC c1..c12 (c0 dropped; loudness handled separately), diagonal Gaussian classifier, posterior confidence, motion gate. Must stay numerically equivalent to the spike reference `kiroween-research/runs/2026-11-29-research-driven/spikes/vj/vj-core.js` (max abs MFCC error ≤ 1e-5).
+- `apps/web`: AudioWorklet capture (`echoCancellation/noiseSuppression/autoGainControl: false`, `AudioContext({sampleRate:16000})`), UI, canvas. Depends on the four packages and the only runtime dependency `@mediapipe/tasks-vision` (exact pin, vendored with the documented usage-logger patch under `apps/web/public/vendor/`, ADR-013).
+- Tests: Vitest + fast-check (unit and property tests, deterministic seeds), Playwright with Chromium flags `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<wav>` for browser regression.
+- Hosting: static build on Vercel now; AWS (S3 + CloudFront) later. **Do not introduce AWS services, a backend, or any network call that carries audio-derived data.**
+- Dependencies: prefer none; any new runtime dependency needs a one-line justification in the PR/task notes.
+---
+inclusion: always
+---
+# Structure and ownership
+
+| Path | Content | Who may edit |
+|---|---|---|
+| `.kiro/specs/` | requirements / design / tasks | Kiro `vj-spec` only (others propose changes in `docs/spec-debate/`) |
+| `.kiro/steering/`, `AGENTS.md` | shared context | Coordinator (Claude Code) after user approval |
+| `packages/vj-dsp/src/`, `apps/web/src/` | app code | implementers (Claude Code / Codex workers via Orca) |
+| `packages/*/test/`, `apps/web/e2e/`, `tools/harness/` | property tests, unit tests, browser harness, Fitts scorer | Kiro `vj-test-builder` only |
+| `scripts/gate.sh` | local quality gate | Coordinator |
+| `docs/evidence/` | review JSON, gate verdicts, Kiro session ledger | written by gate/review runs; never hand-edited |
+| `infra/` | Vercel config notes, future AWS IaC | Coordinator |
+| `kiroween-research/` | research archive (read-only reference) | nobody |
+
+Rule: **whoever writes the implementation does not write or edit its tests.** A task is done only when `scripts/gate.sh` returns READY.
+---
+inclusion: auto
+name: evidence
+description: Rules for claims, numbers, review findings and Kiro-usage evidence. Use when writing specs, reviews, reports, README or the submission write-up.
+---
+# Evidence discipline
+
+- Every number in a spec, README or video script cites its source: paper (with n and baseline), spike result file, or a gate run in `docs/evidence/gates/`. Label measured vs estimated. Never invent numbers.
+- Review findings use severity `block | concern | nit`. A `block` finding must state **location** (file:line or section), **evidence** (quoted), **trigger** (when it fails) and **consequence**. Findings without all four are downgraded to `concern`.
+- "Done" means the gate ran and passed, not that an agent said so.
+- The submission write-up describes only Kiro features that actually ran, citing `docs/evidence/` and `.kiro/specs/*/tasks.meta.json`.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "rtk read docs/spec-debate/proposal-v4-palette-eyes.md docs/spec-debate/v4/TOM-TAT.md docs/spec-debate/v4/out-seat5.md; nl -ba packages/vj-vision/src/eyes.ts; nl -ba apps/web/src/calibration/eyeCheck.ts; nl -ba apps/web/src/core/commandTable.ts; nl -ba apps/web/src/core/session.ts | sed -n '220,330p'; nl -ba apps/web/src/app.ts | sed -n '245,330p'; rtk grep -n 'R7|R8|R9|R13|R22|R23|R24|rest|resume|pause|fine|freehand' .kiro/specs/vocal-joystick/requirements.md" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 0ms:
+# Proposal: pie palette for colour and brush, wink to select, long closure to lock
+
+Status: proposed 2026-12-01 after owner feedback on v4 (`feat/v4-eyes-cover`); not implemented.
+Owner direction: an on-screen colour and brush picker usable by head + eyes, large targets for head tremor,
+a clear lock gesture, and better use of left/right eye signals.
+Decision needed from the owner: accept / change / defer each part (A–E) below; then `vj-spec` edits
+requirements, design and tasks. This reverses one v4 verdict (seat 5 cut the on-screen palette from the 05/12 build),
+so the cost is stated explicitly in §6.
+
+## 1. Problem
+
+1. There is no way to change colour or brush without voice. If Vosk is not loaded or mishears, colour is stuck.
+2. Only two brush widths exist (3 px, 8 px), fixed by R9.9 "two preset widths … no free entry".
+3. Triple blink toggles the cursor lock. It is slow (three closures inside 2000 ms), tiring, and close to natural
+   blink bursts. The owner's first idea was to also use it for selection, which would multiply that cost.
+4. Head tremor plus landmark jitter makes small targets hard to hit. Seat 5 estimated ~30 px per 1° of head
+   rotation (not measured on the owner).
+
+## 2. Evidence (repository, 2026-12-01)
+
+| Claim | Status | Evidence |
+| --- | --- | --- |
+| Eight preset colours exist in the draw model | Confirmed | `apps/web/src/draw/model/state.ts:14` |
+| Two widths only, `[3, 8]` | Confirmed | `apps/web/src/draw/model/state.ts:26`; R9.9 |
+| Menu overlay state and cell actions exist (tool, colour, width, export, recentre, close) | Confirmed | `core/commandTable.ts:55` (`OverlayCell`), `core/session.ts:257` (`openMenu`), `core/session.ts:269` (`activateCell`) |
+| Menu cells are never laid out or painted, so opening Menu shows nothing to point at | Inferred (high) | `overlayTarget()` has no caller outside `core/commandTable.ts`; `ui/overlay.ts` and `layout/index.ts` contain no Menu cell geometry. Owner can confirm: press the Menu button, nothing appears. |
+| Glossary says the Menu has "four colours, two widths" | Confirmed, stale | `requirements.md:38` vs eight colours in R9.9 |
+| One-eye wink already acts as PLACE, latched at wink onset | Confirmed | `app.ts:262–319`, `packages/vj-vision/src/eyes.ts` |
+| Triple blink = lock toggle; window 2000 ms; blink 40–500 ms | Confirmed | `eyes.ts:59` (`DEFAULT_EYE_PARAMS`) |
+| Eye gestures are suppressed when yaw/pitch > 25°, head speed > 40°/s, smile > 0.6, jawOpen > 0.35 | Confirmed | `eyes.ts:59` |
+| Eye check records per-user wink sides, triple ability and left/right swap | Confirmed | `calibration/eyeCheck.ts:63–78` |
+| `Min_Target_Px` = 70 | Confirmed | `packages/vj-dsp/src/constants.ts:196` |
+| `scripts/fetch-vosk.sh` affects speech only; face/eye tracking uses vendored MediaPipe | Confirmed | `apps/web/public/vendor/mediapipe/`, `OWNER-TEST-V3.md` §0 |
+
+## 3. Proposal
+
+### A. Pie palette (replaces the unrendered grid Menu for colour and width)
+
+- Opened by: the toolbar **Menu** button (PLACE on it by wink or voice "chốt"), voice "menu"/"bảng màu"
+  (if the grammar accepts it, see §7), or mouse/keyboard (R8.5 unchanged).
+- Centred at the cursor and clamped to the stage so the whole pie is visible.
+- Geometry (CSS px, proposed, tuned by T-head data):
+  - Dead zone: radius 0–50. Pointing here selects nothing. A wink here closes the pie.
+  - Inner ring: radius 50–170, **8 colour sectors** of 45°. Mid-ring arc ≈ 2π·110/8 ≈ 86 px, above `Min_Target_Px` (70).
+  - Outer ring: radius 170–280, **4 width sectors** of 90°, each showing a stroke sample at true width.
+  - Total diameter 560 px, which fits the 768 px stage height.
+- Hit test is by **angle and ring only**. Small radial and angular jitter inside a sector does not change the
+  selection. A sector keeps the hover until the cursor is more than 8° (proposed) past its edge (hysteresis).
+- The pie stays open after a colour or width (R8.3 already says so). It closes after a wink in the dead zone,
+  "hủy", the Menu button, or after `Pie_Idle_Ms` (proposed 8000 ms) without a selection.
+- In Preview (R9.6) the pie keeps point A and freezes the preview, same as the current Menu rule.
+- The cursor tip already shows the current colour and width (v4 item 5). The pie also outlines the current cells.
+- Out of scope for the pie: Tool, Export PNG, Recentre and History cells. These remain reachable by voice and
+  toolbar. The `OverlayCell` variants stay, but only colour/width/close are placed in the pie.
+
+### B. Selection inside the pie: wink, or dwell
+
+- **Wink (either eye) = select** the hovered sector. It is the existing PLACE path, latched at wink onset, so head
+  motion during the wink does not move the selection.
+- **Dwell = select**, but only while the pie is open: the cursor stays in one sector for `Pie_Dwell_Ms`
+  (proposed 900 ms), with a progress arc on the sector. Dwell restarts when the sector changes. Dwell never acts
+  outside the pie, because there the risk of activating things by just looking (Midas touch) is high.
+  Dwell is for users who cannot wink, and it is on by default (toggle in the tuning panel).
+- Triple blink is **not** used for selection.
+
+### C. Lock gesture: long both-eye closure replaces triple blink
+
+- New gesture `long-close`: both eyes closed for `Long_Close_Min_Ms`–`Long_Close_Max_Ms` (proposed 600–1500 ms).
+  It toggles the lock (same action as "giữ"/"thả", F9 and the Lock button).
+- Natural blinks are mostly under ~400 ms (general literature, not measured on the owner), so the gap from
+  600 ms is the guard. Closures over 1500 ms (resting the eyes) do nothing.
+- The lock position is the cursor at **closure onset**, not at release, because the head can drift with eyes closed.
+- The same suppressions as winks apply (yaw/pitch/speed/smile/jaw). A refractory period follows.
+- Eye check: the `triple` step is replaced by a "close both eyes for one second, twice" step, which sets `longClose`
+  in `EyeProfile`. Profile schema bump (R21 style migration: old profiles get `longClose = false` until rechecked).
+- Triple-blink detection is removed from the gesture set. It stays unused in history.
+
+### D. Brush widths: four presets
+
+- R9.9 changes from two widths to **four**: `[3, 8, 16, 32]` px. Text names: Mảnh / Vừa / Đậm / Rất đậm
+  (English: Thin / Medium / Bold / Extra bold). Still no free entry.
+- `isPresetWidth` and the cursor tip follow automatically. Existing saved operations with 3 or 8 px stay valid.
+
+### E. Left/right eye roles (rejected variant, recorded)
+
+Considered: right wink = "close/back" inside the pie, left wink = select. **Rejected for now.** Many users can wink
+only one side (the eye check already handles this), a side-specific role excludes them, and it conflicts with
+"either eye = select". Destructive actions (undo, delete) are never bound to eye gestures: a false positive
+would cost a stroke. Eyebrow raise (`browInnerUp`) is the only other face signal worth testing later. Gaze
+direction from a webcam is too coarse. Mouth and smile conflict with speech and expression.
+
+## 4. Spec deltas (for `vj-spec`)
+
+- Glossary `Menu`: "pie palette: dead zone, eight colour sectors, four width sectors". Fix the stale
+  "four colours, two widths". New terms: `Pie_Dwell_Ms`, `Pie_Idle_Ms`, `Long_Close_Min_Ms`, `Long_Close_Max_Ms`.
+- R7.3: a pie sector counts as a target if its mid-ring arc length and ring depth are each ≥ `Min_Target_Px`.
+- R8.2/R8.3: Menu opens as the pie at the cursor. The colour/width selection rule is unchanged. Add the dead-zone
+  close and the idle close.
+- R9.9: four preset widths with names.
+- New requirement (R25, eye gestures): wink = PLACE (either verified side), long closure = CLUTCH toggle with
+  onset latch, suppression conditions, eye-check profile fields, dwell only inside the pie.
+  This also records the v4 eye behaviour, which is in code but not yet in requirements.
+- Constants: add the four new constants plus pie radii to `packages/vj-dsp/src/constants.ts`, each with a
+  manifest tuning step.
+
+## 5. Tests (test builder, not implementer)
+
+- Property: angle/radius → cell is total and stable. Every point maps to exactly one of {dead, colour i, width j,
+  outside}. With hysteresis, a point within 8° of the hovered sector's edge keeps that sector.
+- Property: the clamped pie is fully inside any stage ≥ 1366 × 768 for any cursor position.
+- Unit: dwell fires once after `Pie_Dwell_Ms` in one sector, resets on change, never fires with the pie closed.
+- Unit: `long-close` fires for 600–1500 ms closures, not for 400 ms blinks or 2000 ms rests, and latches onset position.
+- Unit: four widths in the draw model, and old 3/8 px operations replay unchanged.
+- Playwright smoke: Menu button → pie painted → keyboard/mouse select colour and width → next stroke uses them.
+- Owner test (added to `OWNER-TEST-V3.md`): change colour and width 5 times with head + wink, then 5 times with
+  dwell, counting wrong selections. Toggle the lock 10 times with long closure. Read aloud for 60 s with eyes
+  natural: 0 lock toggles expected.
+
+## 6. Cost and order (estimate, not measured)
+
+| # | Item | Code | Test |
+| --- | --- | --- | --- |
+| 1 | D: four widths + names | 0.5 h | 0.5 h |
+| 2 | A: pie layout, hit test, paint, open/close | 3 h | 1.5 h |
+| 3 | B: wink select (already PLACE) + dwell in pie | 1.5 h | 1 h |
+| 4 | C: long closure gesture + eye check step + profile migration | 2.5 h | 1.5 h |
+
+About 7.5 h code and 4.5 h tests. If time runs out, cut in reverse order: keep triple blink for lock (C) before
+dropping the pie (A). Voice-independent colour change is the bigger gap.
+
+## 7. Open questions for the owner
+
+1. Run a short debate on this proposal (two seats: HCI/accessibility red team + cost), or accept directly?
+2. Add spoken words for widths ("cọ mảnh", "cọ đậm" …) and for opening the pie ("bảng màu")? This needs a grammar
+   change in R22 and a Vosk retest.
+3. Is a 900 ms dwell acceptable, or do you prefer wink-only selection in the pie?
+4. Should triple blink be removed outright (C as written), or kept as a hidden fallback for one release?
+# Tóm tắt debate v4 — công cụ vẽ rảnh tay (01/12/2026, 00:30–00:45)
+
+## Ai tham gia
+| Seat | Góc nhìn                                          | Agent                     | Kết quả        |
+| ---- | ------------------------------------------------- | ------------------------- | -------------- |
+| 1    | HCI và Accessibility                              | agy, Gemini Hydrogen high | `out-seat1.md` |
+| 2    | Thiết kế công cụ vẽ                               | agy, Gemini Neon high     | `out-seat2.md` |
+| 3    | Kiến trúc và chi phí làm                          | Kiro, Claude Sonnet 5.5   | `out-seat3.md` |
+| 4    | Sàng lọc, chọn bộ tối thiểu                       | Codex, effort medium      | `out-seat4.md` |
+| 5    | Red team và phán quyết (có phản hồi thật của bạn) | Claude Opus 5.5 high      | `out-seat5.md` |
+
+Seat 1–4 mỗi seat viết một lượt độc lập (2–4 phút), không đọc câu trả lời của nhau. Seat 5 đọc cả 4 câu trả lời, đối chiếu với code rồi phân xử.
+
+## Các seat đồng ý
+- "Nói hoặc trỏ đều được" là hướng đúng về lâu dài. Bảng màu trên màn hình thì bị cắt khỏi bản 05/12 (seat 5).
+- Hiện màu và độ dày đang chọn ngay ở con trỏ.
+- Làm mượt nét vẽ tự do, và cắt phần nét bị vẽ thêm trong lúc nói "xong".
+- Không làm thùng sơn, bình xịt, hút màu, di chuyển hay đổi kích thước hình.
+
+## Phán quyết (seat 5), xét phản hồi thật của bạn
+1. **Nói "chốt" làm hình lệch:** điểm đang được chốt quá muộn. Hiện nó được ước tính từ lúc Vosk trả kết quả tạm, trừ 250 ms (con số đoán, chưa đo), trong khi lệch 1° đầu là lệch khoảng 30 px. **Sửa:** chốt điểm tại lúc bắt đầu có tiếng, trừ 200 ms, dùng phép đo âm lượng mà app đã làm sẵn.
+2. **Khóa con trỏ hỏng ở 3 chỗ:**
+   - "giữ" khóa con trỏ ở giữa màn hình, vì vị trí con trỏ trong session không được cập nhật.
+   - Pipeline không biết trạng thái khóa.
+   - "thả" làm app kẹt mãi ở trạng thái re-anchor.
+
+   **Sửa:** dùng `stepClutch` đã có test sẵn. Sau khi "thả", app chờ đầu đứng yên rồi đi tiếp từ điểm đã khóa, không nhảy. "Căn giữa" (Recentre) xóa độ lệch còn lại.
+3. **Giọng nói:** giữ Vosk tiếng Việt nhưng làm chắc hơn. Thử grammar theo cụm, và tách riêng trường hợp "từ bị bỏ vì độ tin cậy thấp" với "nghe nhầm". Không chuyển sang tiếng Anh, không đổi sang model lớn hay sherpa-onnx trước 05/12 (thêm dependency, khoảng 2 ngày).
+4. **Nháy mắt:** seat 5 đi ngược cả 4 seat kia: dùng **nháy dài bằng cả hai mắt (400–1200 ms) để bật/tắt khóa con trỏ**, và chỉ việc đó. Tính năng này mặc định tắt, làm sau cùng, và cắt trước tiên nếu thiếu thời gian. Không dùng nháy 3 lần: dễ nhầm với chớp tự nhiên và mỏi mắt. Khóa nhầm thì nhìn thấy ngay, không làm mất nét, nháy lại là mở.
+
+## Các seat nói sai (seat 5 kiểm tra)
+- Seat 1 và 2: "Voice-Rest là đường dự phòng không cần giọng". Sai: app không nhận cử chỉ hàm nào, nên chuyển sang Voice-Rest thì không còn lệnh nào dùng được.
+- Seat 1, 2, 3: "giữ/thả tạm dừng nét vẽ". Sai: khóa không chạy.
+- Seat 1: "tẩy làm hỏng undo". Sai: mỗi nét được vẽ lại từ danh sách thao tác.
+
+## Thứ tự làm (khoảng 17.5 giờ code và 5 giờ test, chốt phạm vi trước 04/12 05:00)
+1. Chốt điểm tại lúc bắt đầu có tiếng (2.5 giờ)
+2. Khóa con trỏ chạy thật, có re-anchor (5 giờ)
+3. Làm chắc nhận dạng giọng (2.5 giờ)
+4. Sửa nét vẽ tự do: làm mượt, cắt đuôi lúc nói "xong" (2.5 giờ)
+5. Đầu cọ ở con trỏ: hiện màu và độ dày (1.5 giờ)
+6. Khóa bằng nháy dài, mặc định tắt (3.5 giờ)
+
+Cắt khỏi bản 05/12: bảng màu và menu trên màn hình, cọ mới, xóa hình đang trỏ, đổi model ASR.
+The verdict is ready. Plan mode only lets me write the plan file, so it's in `/home/tdat/.claude/plans/read-docs-spec-debate-v4-brief-enumerated-dream-of-d337bd5e-b98d-45a0-9d74-25aab2c731f3.md`. Once you approve, I'll copy it into the empty `docs/spec-debate/v4/out-seat5.md`.
+
+**Your three problems, checked against the code:**
+
+1. **Offset after "chốt": the point is probably taken too late, and the head also moves when you speak.**
+   - When the fast path acts on a partial result, the point is taken at "first partial arrived − 250 ms − 100 ms" (`audio/spoken.ts:142,164`). The 250 ms is a guess that was never measured. For a short word like "chốt" the partial can arrive later than that, so the point falls inside the word.
+   - About 1° of head movement shifts the cursor about 30 px, so a small nod or jaw-driven pose change while speaking is enough to explain "quite a lot".
+   - **Fix:** take the point at the moment sound starts minus 200 ms, using the loudness check `spoken.ts` already does on every audio block. I rejected blink, dwell and freezing the cursor for placing points.
+2. **The cursor lock is broken in three places.**
+   - "giữ" locks the cursor at the screen centre. The session's own pointer position is set once when the camera starts and never updated (`session.ts:191-195,513-517`); only the app's local `cursor` variable follows the head (`app.ts:157`).
+   - The pipeline has no notion of a lock (`pipeline.ts:295`), and freehand keeps recording while "locked".
+   - "thả" puts the cursor in a re-anchor state that no code ever finishes, so it stays stuck and shapes are refused.
+   - **Fix:** use the existing, tested `stepClutch` from `packages/vj-vision/src/clutch.ts`. After "thả", the cursor waits for a still head, then continues from the locked point with an offset instead of jumping. "căn giữa" (Recentre) clears the offset.
+   - If this slips, remove "giữ"/"thả" from the grammar so nobody can fall into the trap.
+3. **Recognition: keep vosk-model-small-vn-0.4 and harden it.**
+   - The grammar today is a loose list of about 90 single words in any order (`voiceIntent.ts:104`). Passing whole phrases should cut confusion, but I haven't tested that it works in vosk-browser.
+   - Final-result words with confidence below 0.5 are silently dropped as `[unk]`, so part of "quite bad" may be ignored words rather than misheard ones. Your test logs need to separate the two.
+   - I rejected the large Vosk model (I believe large Vosk models can't use a runtime grammar; that needs checking), sherpa-onnx (a new dependency and about 2 days of work) and switching to English.
+
+**Blink:** I overrode all four seats. A long blink with both eyes (400–1200 ms) toggles the lock and nothing else. It's off by default, built last and cut first. A false lock is visible, adds no ink and is undone by another blink. Triple blink and any mouth signal are rejected.
+
+**Where the seats were wrong:**
+- Seats 1 and 2 said Voice-Rest gives a silent fallback. Nothing in the app produces jaw input, so switching to it leaves the user with no commands at all.
+- Seats 1, 2 and 3 said "giữ"/"thả" pauses a freehand stroke. It doesn't; see the lock bugs above.
+- Seat 2 got the fast-path timing wrong and underestimated the fill toggle.
+- Seat 1 said an eraser breaks undo. It doesn't, because every stroke is redrawn from the list.
+- Seat 4's "one word draws a whole card" depends on on-screen targets that don't exist.
+
+**Build order:** about 17.5 h of implementation plus about 5 h of tests, with scope frozen at 2026-12-04 05:00.
+1. Take the point when speech starts (2.5 h).
+2. Working lock and re-anchor (5 h).
+3. Harden recognition (2.5 h).
+4. Freehand fixes (2.5 h).
+5. Show current colour and width at the cursor (1.5 h).
+6. Opt-in blink lock (3.5 h).
+
+The palette, menu, new brushes, delete-under-cursor and any model change are cut. Six tests only you can run are listed at the end of the file; the first one, a head trace while saying "chốt", is what sets the 200 ms lead.
+
+I couldn't call ExitPlanMode because it isn't among my available tools, so please approve the plan in plain text.
+     1	// Eye gestures (debate v4, owner decision 2026-12-01): a ONE-eye wink = "chốt" (confirm / click / lift pen);
+     2	// THREE both-eye closures within EYE_TRIPLE_WINDOW_MS = toggle the cursor lock. Natural blinks close both eyes and come
+     3	// every ~3–4 s, so neither pattern is expected by accident. Pure: feed HeadSamples in time order.
+     4	// Thresholds are initial estimates from typical MediaPipe ranges (open ≈ 0–0.2, closed ≈ 0.6–0.9); tune from the
+     5	// owner's head trace (key T records `eyes`).
+     6	import type { MonoMs } from '@vj/contracts';
+     7	import type { HeadSample } from './types.ts';
+     8	
+     9	export interface EyeGestureParams {
+    10	  /** An eye counts as closed above this score and open again below `openBelow` (hysteresis). */
+    11	  readonly closedAbove: number;
+    12	  readonly openBelow: number;
+    13	  /** Wink: the closed eye must exceed the other eye by at least this much for the whole closure. */
+    14	  readonly winkMargin: number;
+    15	  readonly winkMinMs: number;
+    16	  readonly winkMaxMs: number;
+    17	  /** Both-eye closure counted toward the triple pattern. */
+    18	  readonly blinkMinMs: number;
+    19	  readonly blinkMaxMs: number;
+    20	  readonly tripleCount: number;
+    21	  readonly tripleWindowMs: number;
+    22	  /** After a gesture fires, ignore new gestures for this long. */
+    23	  readonly refractoryMs: number;
+    24	  /** Gestures are ignored when the head is turned or pitched further than this (blendshapes get unreliable). */
+    25	  readonly maxYawDeg: number;
+    26	  readonly maxPitchDeg: number;
+    27	  /** Ignore while laughing / talking widely / moving the head fast (expressions and motion fake winks). */
+    28	  readonly maxSmile: number;
+    29	  readonly maxJawOpen: number;
+    30	  readonly maxHeadSpeedDps: number;
+    31	}
+    32	
+    33	/** Per-user eye range from the eye check: scores are mapped so that `open` → 0 and `closed` → 1 for each eye. */
+    34	export interface EyeProfile {
+    35	  readonly left: Readonly<{ open: number; closed: number }>;
+    36	  readonly right: Readonly<{ open: number; closed: number }>;
+    37	  /** Which gestures this user produced in the check; a missing side is ignored. */
+    38	  readonly winkLeft: boolean;
+    39	  readonly winkRight: boolean;
+    40	  readonly triple: boolean;
+    41	  /** MediaPipe's eyeBlinkLeft closed when the user winked the RIGHT eye: channels are swapped before use. */
+    42	  readonly swap?: boolean;
+    43	}
+    44	
+    45	/** Normalises raw scores with the user's own range (identity without a profile). */
+    46	export function normaliseEyes(
+    47	  eyes: Readonly<{ left: number; right: number; smile?: number }>, profile: EyeProfile | null,
+    48	): Readonly<{ left: number; right: number; smile?: number }> {
+    49	  if (profile === null) return eyes;
+    50	  const n = (v: number, r: Readonly<{ open: number; closed: number }>): number => {
+    51	    const span = r.closed - r.open;
+    52	    return span > 0.05 ? Math.min(1, Math.max(0, (v - r.open) / span)) : v;
+    53	  };
+    54	  const left = profile.swap ? eyes.right : eyes.left;
+    55	  const right = profile.swap ? eyes.left : eyes.right;
+    56	  return { ...eyes, left: n(left, profile.left), right: n(right, profile.right) };
+    57	}
+    58	
+    59	export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
+    60	  closedAbove: 0.55,
+    61	  openBelow: 0.35,
+    62	  winkMargin: 0.3,
+    63	  winkMinMs: 120,
+    64	  winkMaxMs: 800,
+    65	  blinkMinMs: 40,
+    66	  blinkMaxMs: 500,
+    67	  tripleCount: 3,
+    68	  tripleWindowMs: 2000,
+    69	  refractoryMs: 600,
+    70	  maxYawDeg: 25,
+    71	  maxPitchDeg: 25,
+    72	  maxSmile: 0.6,
+    73	  maxJawOpen: 0.35,
+    74	  maxHeadSpeedDps: 40,
+    75	});
+    76	
+    77	export type EyeGesture =
+    78	  | Readonly<{ kind: 'wink'; side: 'left' | 'right'; onsetMs: MonoMs; tMs: MonoMs }>
+    79	  | Readonly<{ kind: 'triple-blink'; onsetMs: MonoMs; tMs: MonoMs }>;
+    80	
+    81	type Closure = Readonly<{
+    82	  /** 'left' | 'right' while only that eye is closed so far; 'both' once both were closed together. */
+    83	  which: 'left' | 'right' | 'both';
+    84	  startMs: number;
+    85	  /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
+    86	  cleanWink: boolean;
+    87	}>;
+    88	
+    89	export interface EyeGestureState {
+    90	  readonly closure: Closure | null;
+    91	  /** Previous sample (for head speed). */
+    92	  readonly last?: Readonly<{ tMs: number; yawDeg: number; pitchDeg: number }>;
+    93	  /** Start times of recent both-eye closures that qualified as blinks. */
+    94	  readonly blinks: readonly number[];
+    95	  readonly quietUntilMs: number;
+    96	}
+    97	
+    98	export const INITIAL_EYE_STATE: EyeGestureState = Object.freeze({ closure: null, blinks: [], quietUntilMs: -Infinity });
+    99	
+   100	/** One sample in, at most one gesture out. `neutralYaw/Pitch` let the frontal check use the user's own neutral pose. */
+   101	export function stepEyes(
+   102	  state: EyeGestureState,
+   103	  s: HeadSample,
+   104	  params: EyeGestureParams = DEFAULT_EYE_PARAMS,
+   105	  neutral: Readonly<{ yawDeg: number; pitchDeg: number }> = { yawDeg: 0, pitchDeg: 0 },
+   106	): { state: EyeGestureState; gesture: EyeGesture | null } {
+   107	  const eyes = s.eyes;
+   108	  const last = state.last;
+   109	  const dt = last === undefined ? 0 : (s.tMs - last.tMs) / 1000;
+   110	  const speed = last === undefined || dt <= 0 ? 0
+   111	    : Math.hypot(s.yawDeg - last.yawDeg, s.pitchDeg - last.pitchDeg) / dt;
+   112	  const here = { tMs: s.tMs, yawDeg: s.yawDeg, pitchDeg: s.pitchDeg };
+   113	  const frontal = s.faceFound && eyes !== undefined
+   114	    && Math.abs(s.yawDeg - neutral.yawDeg) <= params.maxYawDeg
+   115	    && Math.abs(s.pitchDeg - neutral.pitchDeg) <= params.maxPitchDeg;
+   116	  const calm = (eyes?.smile ?? 0) <= params.maxSmile && s.jawOpen <= params.maxJawOpen && speed <= params.maxHeadSpeedDps;
+   117	  // Not frontal, laughing, mouth wide open or head moving fast: drop any closure in progress (no gesture).
+   118	  if (!frontal || !calm || eyes === undefined) return { state: { ...state, closure: null, last: here }, gesture: null };
+   119	  state = { ...state, last: here };
+   120	  const t = s.tMs;
+   121	  const blinks = state.blinks.filter((b) => t - b <= params.tripleWindowMs);
+   122	  const leftClosed = eyes.left > params.closedAbove;
+   123	  const rightClosed = eyes.right > params.closedAbove;
+   124	  const leftOpen = eyes.left < params.openBelow;
+   125	  const rightOpen = eyes.right < params.openBelow;
+   126	  const c = state.closure;
+   127	
+   128	  if (c === null) {
+   129	    if (!leftClosed && !rightClosed) return { state: { ...state, blinks }, gesture: null };
+   130	    const which = leftClosed && rightClosed ? 'both' : leftClosed ? 'left' : 'right';
+   131	    const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
+   132	    return { state: { ...state, blinks, closure: { which, startMs: t, cleanWink: which !== 'both' && margin } }, gesture: null };
+   133	  }
+   134	
+   135	  // Closure in progress: track whether it is still a clean wink, end it when both eyes are open again.
+   136	  const nowBoth = leftClosed && rightClosed;
+   137	  const which: Closure['which'] = c.which === 'both' || nowBoth ? 'both' : c.which;
+   138	  const closedEye = c.which === 'left' ? eyes.left : eyes.right;
+   139	  const otherEye = c.which === 'left' ? eyes.right : eyes.left;
+   140	  const stillClosed = which === 'both' ? !(leftOpen && rightOpen) : closedEye >= params.openBelow;
+   141	  // While the eye is fully closed the other eye must stay clearly more open; during the opening phase the margin
+   142	  // naturally shrinks, so it is only required above `closedAbove`.
+   143	  const marginOk = closedEye - otherEye >= params.winkMargin || closedEye <= params.closedAbove;
+   144	  // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
+   145	  const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
+   146	  if (stillClosed) return { state: { ...state, blinks, closure: { which, startMs: c.startMs, cleanWink } }, gesture: null };
+   147	
+   148	  // The closure ended at t.
+   149	  const dur = t - c.startMs;
+   150	  const base: EyeGestureState = { closure: null, blinks, quietUntilMs: state.quietUntilMs, last: here };
+   151	  if (t < state.quietUntilMs) return { state: base, gesture: null };
+   152	  const otherOpenNow = (c.which === 'left' ? rightOpen : leftOpen);
+   153	  if (which !== 'both' && cleanWink && otherOpenNow && dur >= params.winkMinMs && dur <= params.winkMaxMs) {
+   154	    const side = c.which as 'left' | 'right';
+   155	    return {
+   156	      state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
+   157	      gesture: { kind: 'wink', side, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+   158	    };
+   159	  }
+   160	  if (which === 'both' && dur >= params.blinkMinMs && dur <= params.blinkMaxMs) {
+   161	    const next = [...blinks, c.startMs];
+   162	    if (next.length >= params.tripleCount) {
+   163	      return {
+   164	        state: { closure: null, blinks: [], quietUntilMs: t + params.refractoryMs, last: here },
+   165	        gesture: { kind: 'triple-blink', onsetMs: next[next.length - params.tripleCount]! as MonoMs, tMs: t as MonoMs },
+   166	      };
+   167	    }
+   168	    return { state: { ...base, blinks: next }, gesture: null };
+   169	  }
+   170	  // Too long (resting eyes) or too short: nothing, and a long closure breaks a triple sequence.
+   171	  return { state: { ...base, blinks: dur > params.blinkMaxMs ? [] : blinks }, gesture: null };
+   172	}
+     1	// Eye check (debate v4 weaknesses #1, #2, #8): ~13 s guided test that measures each eye's open and closed level,
+     2	// which winks this user can make, whether three quick closures are possible, and whether MediaPipe's left/right
+     3	// naming matches the user's own left/right. Pure: feed samples with timestamps; read status and result.
+     4	import type { EyeProfile } from '@vj/vision';
+     5	
+     6	export type EyeCheckPhase = 'open' | 'right' | 'left' | 'both';
+     7	
+     8	export const EYE_CHECK_STEPS: readonly (readonly [EyeCheckPhase, number, string])[] = [
+     9	  ['open', 2000, 'Mở mắt bình thường, nhìn vào màn hình'],
+    10	  ['right', 4000, 'Nháy mắt PHẢI 2 lần (chỉ mắt phải)'],
+    11	  ['left', 4000, 'Nháy mắt TRÁI 2 lần (chỉ mắt trái)'],
+    12	  ['both', 3500, 'Nhắm CẢ HAI mắt 3 lần liền'],
+    13	];
+    14	
+    15	type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number }>;
+    16	
+    17	export interface EyeCheckStatus {
+    18	  readonly phase: EyeCheckPhase;
+    19	  readonly step: number;
+    20	  readonly instruction: string;
+    21	  readonly remainingMs: number;
+    22	}
+    23	
+    24	export type EyeCheckSummary = Readonly<{ profile: EyeProfile; text: string }>;
+    25	
+    26	const median = (xs: readonly number[]): number => {
+    27	  if (xs.length === 0) return 0;
+    28	  const s = [...xs].sort((a, b) => a - b);
+    29	  return s[Math.floor(s.length / 2)]!;
+    30	};
+    31	const quantile = (xs: readonly number[], q: number): number => {
+    32	  if (xs.length === 0) return 0;
+    33	  const s = [...xs].sort((a, b) => a - b);
+    34	  return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
+    35	};
+    36	
+    37	/** Counts closures (rising edges above `on`, falling below `off`) in a sequence. */
+    38	function closures(xs: readonly number[], on: number, off: number): number {
+    39	  let n = 0;
+    40	  let closed = false;
+    41	  for (const x of xs) {
+    42	    if (!closed && x >= on) { closed = true; n += 1; } else if (closed && x <= off) closed = false;
+    43	  }
+    44	  return n;
+    45	}
+    46	
+    47	/** Builds the profile from recorded samples (exported for tests). */
+    48	export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
+    49	  const of = (p: EyeCheckPhase) => samples.filter((s) => s.phase === p);
+    50	  const open = of('open');
+    51	  const both = of('both');
+    52	  if (open.length < 5 || both.length < 5) return null;
+    53	  // Raw channels: a = MediaPipe "eyeBlinkLeft", b = "eyeBlinkRight".
+    54	  const openA = median(open.map((s) => s.l));
+    55	  const openB = median(open.map((s) => s.r));
+    56	  const peak = (p: EyeCheckPhase, ch: 'l' | 'r') => quantile(of(p).map((s) => s[ch]), 0.9);
+    57	  const closedA = Math.max(peak('both', 'l'), peak('right', 'l'), peak('left', 'l'));
+    58	  const closedB = Math.max(peak('both', 'r'), peak('right', 'r'), peak('left', 'r'));
+    59	  const usable = closedA - openA > 0.15 && closedB - openB > 0.15;
+    60	  const nA = (v: number) => (closedA - openA > 0.05 ? (v - openA) / (closedA - openA) : 0);
+    61	  const nB = (v: number) => (closedB - openB > 0.05 ? (v - openB) / (closedB - openB) : 0);
+    62	  // A clean one-eye closure in a phase: that channel high while the other stays low, in some frame.
+    63	  const wink = (p: EyeCheckPhase, ch: 'l' | 'r') => of(p).some((s) => {
+    64	    const mine = ch === 'l' ? nA(s.l) : nB(s.r);
+    65	    const other = ch === 'l' ? nB(s.r) : nA(s.l);
+    66	    return mine >= 0.6 && other <= 0.4;
+    67	  });
+    68	  // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
+    69	  const rightAsA = wink('right', 'l') && !wink('right', 'r');
+    70	  const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));
+    71	  const winkRight = usable && (swap ? wink('right', 'l') : wink('right', 'r'));
+    72	  const winkLeft = usable && (swap ? wink('left', 'r') : wink('left', 'l'));
+    73	  const bothN = both.map((s) => Math.min(nA(s.l), nB(s.r)));
+    74	  const triple = usable && closures(bothN, 0.6, 0.35) >= 3;
+    75	  const user = swap
+    76	    ? { left: { open: openB, closed: closedB }, right: { open: openA, closed: closedA } }
+    77	    : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
+    78	  const profile: EyeProfile = { ...user, winkLeft, winkRight, triple, swap };
+    79	  const yes = (b: boolean) => (b ? '✓' : '✗');
+    80	  const text = !usable
+    81	    ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dùng lời nói “chốt”, “giữ”, “thả”.'
+    82	    : `Nháy mắt phải ${yes(winkRight)} · nháy mắt trái ${yes(winkLeft)} · nhắm 3 lần ${yes(triple)}`
+    83	      + (winkLeft || winkRight ? '' : ' — chưa nháy được một mắt: dùng lời nói “chốt”.');
+    84	  return { profile, text };
+    85	}
+    86	
+    87	export interface EyeCheck {
+    88	  start(tMs: number): void;
+    89	  push(tMs: number, eyes: Readonly<{ left: number; right: number }> | undefined): void;
+    90	  /** Current step, or null when not running. */
+    91	  status(tMs: number): EyeCheckStatus | null;
+    92	  /** Called once when the last step ends; null when there was not enough face data. */
+    93	  finish(): EyeCheckSummary | null;
+    94	  readonly running: boolean;
+    95	}
+    96	
+    97	export function createEyeCheck(): EyeCheck {
+    98	  let startedMs: number | null = null;
+    99	  let samples: Sample[] = [];
+   100	  const at = (tMs: number): { i: number; remaining: number } | null => {
+   101	    if (startedMs === null) return null;
+   102	    let t = tMs - startedMs;
+   103	    for (let i = 0; i < EYE_CHECK_STEPS.length; i++) {
+   104	      const ms = EYE_CHECK_STEPS[i]![1];
+   105	      if (t < ms) return { i, remaining: ms - t };
+   106	      t -= ms;
+   107	    }
+   108	    return null;
+   109	  };
+   110	  return {
+   111	    start(tMs) { startedMs = tMs; samples = []; },
+   112	    push(tMs, eyes) {
+   113	      const p = at(tMs);
+   114	      if (p === null || eyes === undefined) return;
+   115	      samples.push({ phase: EYE_CHECK_STEPS[p.i]![0], l: eyes.left, r: eyes.right });
+   116	    },
+   117	    status(tMs) {
+   118	      const p = at(tMs);
+   119	      if (p === null) return null;
+   120	      const [phase, , instruction] = EYE_CHECK_STEPS[p.i]!;
+   121	      return { phase, step: p.i + 1, instruction, remainingMs: Math.ceil(p.remaining) };
+   122	    },
+   123	    finish() {
+   124	      const s = summarise(samples);
+   125	      startedMs = null;
+   126	      samples = [];
+   127	      return s;
+   128	    },
+   129	    get running() { return startedMs !== null; },
+   130	  };
+   131	}
+     1	// Command table (task 10.3, R8.1–R8.4, R9.6, R10.7, R?-command-table, R?-clutch, R?-undo-history). Pure, no DOM.
+     2	// credit: the cd command table and `route` sketch (kiroween-research/runs/2026-11-30-clutch-undo/cd/findings.md,
+     3	// "Bảng phân giải lệnh"), re-implemented as one total function: every row × `ah` (PLACE, voice), `ee` (CLUTCH),
+     4	// `oo` (CANCEL) and the silent open–close confirm (PLACE, mouth) has exactly one result.
+     5	import type { Command, TargetId } from '@vj/contracts';
+     6	import type { AppMode, InputMode } from '../model/index.ts';
+     7	import type { StudioMode } from './history.ts';
+     8	
+     9	/** Pointer row of the table. Reanchor remembers where it started: cancel goes back there. */
+    10	export type PointerRow = 'Tracking' | 'Held' | 'ReanchorHeld' | 'ReanchorRest' | 'SafetyHold' | 'Rest' | 'Inactive';
+    11	export type DrawRow = 'Move' | 'Armed' | 'Preview';
+    12	export type OverlayRow = 'None' | 'Menu' | 'History';
+    13	export type CommandSource = 'voice' | 'mouth' | 'native';
+    14	
+    15	export type TableState = Readonly<{ pointer: PointerRow; draw: DrawRow; overlay: OverlayRow; inputMode: InputMode }>;
+    16	
+    17	export type Resolution =
+    18	  /** "—": state and ink unchanged. */
+    19	  | Readonly<{ kind: 'none'; why: NoneReason }>
+    20	  /** Confirm the latched target: a canvas point (A or B), a control, or an overlay cell. */
+    21	  | Readonly<{ kind: 'activate'; target: TargetId }>
+    22	  /** Tracking → Held at the latched point; Draw (A, Armed) kept. */
+    23	  | Readonly<{ kind: 'hold' }>
+    24	  /** Held → Reanchor(Held): wait for a stable pose, then resume from the held point. */
+    25	  | Readonly<{ kind: 'reanchor' }>
+    26	  /** Reanchor(Held) → Held. */
+    27	  | Readonly<{ kind: 'back-to-held' }>
+    28	  /** Native cancel in Reanchor(Rest) → Rest. */
+    29	  | Readonly<{ kind: 'back-to-rest' }>
+    30	  /** Close Menu or History; Draw and ink kept. */
+    31	  | Readonly<{ kind: 'close-overlay' }>
+    32	  /** Armed → Move, or Preview → Move dropping A. */
+    33	  | Readonly<{ kind: 'clear-draft' }>
+    34	  /** Move: undo the newest shape (blank canvas: nothing, "no shape yet"). */
+    35	  | Readonly<{ kind: 'undo-one' }>;
+    36	
+    37	export type NoneReason =
+    38	  | 'ignored-source' | 'not-tracking' | 'no-target' | 'background-target' | 'empty-canvas'
+    39	  | 'overlay-open' | 'held' | 'reanchoring';
+    40	
+    41	const NONE = (why: NoneReason): Resolution => ({ kind: 'none', why });
+    42	
+    43	// ---- overlay cells (shared with the toolbar/overlay UI, task 10.4) --------------------------------
+    44	
+    45	export const OVERLAY_PREFIX = Object.freeze({ menu: 'control:menu:', history: 'control:history:' } as const);
+    46	
+    47	/** Fixed toolbar controls added on Day 2 (the Day-1 ones live in layout CONTROL). */
+    48	export const DAY2_CONTROL = Object.freeze({
+    49	  clutch: 'control:clutch',
+    50	  menu: 'control:menu',
+    51	  redo: 'control:redo',
+    52	  history: 'control:history',
+    53	} as const satisfies Record<string, TargetId>);
+    54	
+    55	export type OverlayCell =
+    56	  | Readonly<{ overlay: 'Menu'; cell: 'close' | 'history' | 'export' | 'recentre' }>
+    57	  | Readonly<{ overlay: 'Menu'; cell: 'tool'; tool: 'Line' | 'Circle' | 'Move' }>
+    58	  | Readonly<{ overlay: 'Menu'; cell: 'colour'; colour: string }>
+    59	  | Readonly<{ overlay: 'Menu'; cell: 'width'; widthPx: number }>
+    60	  | Readonly<{ overlay: 'History'; cell: 'close' | 'confirm' | 'redo' | 'all' }>
+    61	  | Readonly<{ overlay: 'History'; cell: 'n'; n: number }>
+    62	  | Readonly<{ overlay: 'History'; cell: 'mark'; index: number }>;
+    63	
+    64	export function overlayTarget(c: OverlayCell): TargetId {
+    65	  if (c.overlay === 'Menu') {
+    66	    switch (c.cell) {
+    67	      case 'tool': return `${OVERLAY_PREFIX.menu}tool:${c.tool}`;
+    68	      case 'colour': return `${OVERLAY_PREFIX.menu}colour:${c.colour}`;
+    69	      case 'width': return `${OVERLAY_PREFIX.menu}width:${c.widthPx}`;
+    70	      default: return `${OVERLAY_PREFIX.menu}${c.cell}`;
+    71	    }
+    72	  }
+    73	  switch (c.cell) {
+    74	    case 'n': return `${OVERLAY_PREFIX.history}n:${c.n}`;
+    75	    case 'mark': return `${OVERLAY_PREFIX.history}mark:${c.index}`;
+    76	    default: return `${OVERLAY_PREFIX.history}${c.cell}`;
+    77	  }
+    78	}
+    79	
+    80	const intOf = (s: string): number | null => (/^-?\d+$/.test(s) ? Number(s) : null);
+    81	
+    82	/** Parse an overlay cell id; anything else is null. */
+    83	export function parseOverlayTarget(id: TargetId | null): OverlayCell | null {
+    84	  if (id === null) return null;
+    85	  if (id.startsWith(OVERLAY_PREFIX.menu)) {
+    86	    const rest = id.slice(OVERLAY_PREFIX.menu.length);
+    87	    if (rest === 'close' || rest === 'history' || rest === 'export' || rest === 'recentre') {
+    88	      return { overlay: 'Menu', cell: rest };
+    89	    }
+    90	    const [k, v] = [rest.slice(0, rest.indexOf(':')), rest.slice(rest.indexOf(':') + 1)];
+    91	    if (k === 'tool' && (v === 'Line' || v === 'Circle' || v === 'Move')) return { overlay: 'Menu', cell: 'tool', tool: v };
+    92	    if (k === 'colour' && v.length > 0) return { overlay: 'Menu', cell: 'colour', colour: v };
+    93	    const w = intOf(v);
+    94	    if (k === 'width' && w !== null) return { overlay: 'Menu', cell: 'width', widthPx: w };
+    95	    return null;
+    96	  }
+    97	  if (id.startsWith(OVERLAY_PREFIX.history)) {
+    98	    const rest = id.slice(OVERLAY_PREFIX.history.length);
+    99	    if (rest === 'close' || rest === 'confirm' || rest === 'redo' || rest === 'all') return { overlay: 'History', cell: rest };
+   100	    const [k, v] = [rest.slice(0, rest.indexOf(':')), rest.slice(rest.indexOf(':') + 1)];
+   101	    const n = intOf(v);
+   102	    if (k === 'n' && n !== null) return { overlay: 'History', cell: 'n', n };
+   103	    if (k === 'mark' && n !== null) return { overlay: 'History', cell: 'mark', index: n };
+   104	    return null;
+   105	  }
+   106	  return null;
+   107	}
+   108	
+   109	// ---- the table -----------------------------------------------------------------------------------
+   110	
+   111	/** Voice ignores the silent confirm; Voice-Rest ignores the three voiced labels; native is always heard. */
+   112	function heard(mode: InputMode, source: CommandSource): boolean {
+   113	  if (source === 'native') return true;
+   114	  return mode === 'Voice' ? source === 'voice' : source === 'mouth';
+   115	}
+   116	
+   117	/** Confirm (`ah`, silent open–close, PLACE on a control) in Tracking. */
+   118	function confirm(s: TableState, target: TargetId | null): Resolution {
+   119	  if (target === null) return NONE('no-target');
+   120	  if (s.overlay !== 'None') {
+   121	    // Every background target is inert while an overlay is open; only that overlay's cells act.
+   122	    const cell = parseOverlayTarget(target);
+   123	    return cell !== null && cell.overlay === s.overlay ? { kind: 'activate', target } : NONE('background-target');
+   124	  }
+   125	  if (parseOverlayTarget(target) !== null) return NONE('background-target'); // a cell of a closed overlay
+   126	  if (target === 'canvas' && s.draw === 'Move') return NONE('empty-canvas'); // empty canvas in Move stays Move
+   127	  return { kind: 'activate', target };
+   128	}
+   129	
+   130	// ---- table rows from a mode ----------------------------------------------------------------------
+   131	
+   132	/** The pointer row: stopped is Inactive, Rest availability is Rest; Reanchor's origin comes from `studio.reanchorFrom`. */
+   133	export function pointerRow(mode: StudioMode): PointerRow {
+   134	  if (mode.availability === 'stopped') return 'Inactive';
+   135	  if (mode.availability === 'Rest') return 'Rest';
+   136	  switch (mode.pointer.kind) {
+   137	    case 'Tracking': return 'Tracking';
+   138	    case 'Held': return 'Held';
+   139	    case 'Reanchor': return mode.studio?.reanchorFrom === 'Rest' ? 'ReanchorRest' : 'ReanchorHeld';
+   140	    case 'SafetyHold': return 'SafetyHold';
+   141	    case 'Rest': return 'Rest';
+   142	    case 'Inactive': return 'Inactive';
+   143	  }
+   144	}
+   145	
+   146	export function tableState(mode: StudioMode): TableState {
+   147	  return { pointer: pointerRow(mode), draw: mode.draw.phase.kind, overlay: mode.overlay.kind, inputMode: mode.inputMode };
+   148	}
+   149	
+   150	/**
+   151	 * Resolve one fused (or native) command against the current rows (or a whole mode). Total: one result per cell.
+   152	 * `oo` layers: Reanchor(Held) → Held, Held → Reanchor, overlay, draft (Armed/Preview → Move), undo one.
+   153	 */
+   154	export function resolve(
+   155	  state: TableState | AppMode, command: Command, source: CommandSource, target: TargetId | null,
+   156	): Resolution {
+   157	  const s: TableState = 'layout' in state ? tableState(state) : state;
+   158	  if (!heard(s.inputMode, source)) return NONE('ignored-source');
+   159	  // A silent open–close is a confirm; it is only ever a PLACE.
+   160	  if (source === 'mouth' && command !== 'PLACE') return NONE('ignored-source');
+   161	
+   162	  switch (s.pointer) {
+   163	    case 'ReanchorHeld':
+   164	      return command === 'CANCEL' ? { kind: 'back-to-held' } : NONE('reanchoring');
+   165	    case 'ReanchorRest':
+   166	      return command === 'CANCEL' && source === 'native' ? { kind: 'back-to-rest' } : NONE('not-tracking');
+   167	    case 'Held':
+   168	      // `ee`, `oo` and the silent confirm release toward Reanchor(Held); `ah` does nothing (A and history kept).
+   169	      if (command === 'CLUTCH' || command === 'CANCEL') return { kind: 'reanchor' };
+   170	      return source === 'mouth' ? { kind: 'reanchor' } : NONE('held');
+   171	    case 'SafetyHold': case 'Rest': case 'Inactive':
+   172	      return NONE('not-tracking');
+   173	    case 'Tracking':
+   174	      break;
+   175	  }
+   176	
+   177	  switch (command) {
+   178	    case 'PLACE': return confirm(s, target);
+   179	    case 'CLUTCH': return s.overlay === 'None' ? { kind: 'hold' } : NONE('overlay-open');
+   180	    case 'CANCEL':
+   181	      if (s.overlay !== 'None') return { kind: 'close-overlay' };
+   182	      if (s.draw !== 'Move') return { kind: 'clear-draft' };
+   183	      return { kind: 'undo-one' };
+   184	  }
+   185	}
+   220	  switch (r.kind) {
+   221	    case 'none': return same(mode);
+   222	    case 'activate': return activate(mode, r.target, position ?? { x: 0, y: 0 }, tMs);
+   223	    case 'hold':
+   224	      if (position === null) return same(mode);
+   225	      return advanceContext({ ...mode, pointer: { kind: 'Held', position: { x: position.x, y: position.y } } }, tMs);
+   226	    case 'reanchor':
+   227	      if (p.kind !== 'Held') return same(mode);
+   228	      return advanceContext(withStudio({ ...mode, pointer: { kind: 'Reanchor', position: p.position, startedMs: tMs, samples: [] } },
+   229	        { reanchorFrom: 'Held' }), tMs);
+   230	    case 'back-to-held':
+   231	      if (p.kind !== 'Reanchor') return same(mode);
+   232	      return advanceContext(withStudio({ ...mode, pointer: { kind: 'Held', position: p.position } }, { reanchorFrom: null }), tMs);
+   233	    case 'back-to-rest':
+   234	      if (p.kind !== 'Reanchor') return same(mode);
+   235	      return advanceContext(withStudio({ ...mode, pointer: { kind: 'Rest', position: p.position } }, { reanchorFrom: null }), tMs);
+   236	    case 'close-overlay': return same(closeOverlayOp(mode));
+   237	    case 'clear-draft': return withDraw(mode, { ink: mode.draw.ink, phase: MOVE_PHASE }, tMs);
+   238	    case 'undo-one': return undoOne(mode, tMs);
+   239	  }
+   240	}
+   241	
+   242	/** Route a command through the table (R8.1–R8.4, R10.7, R?-command-table). */
+   243	function route(
+   244	  mode: AppMode, command: CommandEvent['command'], source: CommandSource, target: TargetId | null,
+   245	  position: Point | null, tMs: MonoMs,
+   246	): Transition {
+   247	  return applyResolution(mode, resolve(tableState(mode), command, source, target), position, tMs);
+   248	}
+   249	
+   250	/** CANCEL from a native control: the same layers as `oo`. */
+   251	function cancel(mode: AppMode, tMs: MonoMs): Transition {
+   252	  return route(mode, 'CANCEL', 'native', null, displayedPoint(mode), tMs);
+   253	}
+   254	
+   255	function openMenu(mode: AppMode, p: Point): Transition {
+   256	  if (mode.overlay.kind !== 'None' || tableState(mode).pointer !== 'Tracking') return same(mode);
+   257	  return same({ ...mode, overlay: { kind: 'Menu', anchor: { x: p.x, y: p.y } } });
+   258	}
+   259	
+   260	function redoAction(mode: AppMode): Transition {
+   261	  const r = redoOp(mode);
+   262	  if (r.batch === null) return same(mode);
+   263	  // A redo inside History changes the history the panel previewed: close it (no stale confirm possible).
+   264	  return same(r.mode.overlay.kind === 'History' ? closeOverlayOp(r.mode) : r.mode);
+   265	}
+   266	
+   267	/** An overlay cell (Menu or History); background targets never reach here while an overlay is open. */
+   268	function activateCell(mode: AppMode, target: TargetId, tMs: MonoMs): Transition {
+   269	  const c = parseOverlayTarget(target);
+   270	  if (c === null) return same(mode);
+   271	  if (c.overlay === 'Menu') {
+   272	    switch (c.cell) {
+   273	      case 'close': return same(closeOverlayOp(mode));
+   274	      case 'tool': return withDraw(closeOverlayOp(mode), selectTool(mode.draw, c.tool), tMs);
+   275	      case 'colour': return withDraw(mode, selectDrawStyle(mode.draw, c.colour), tMs);
+   276	      case 'width': return withDraw(mode, selectDrawStyle(mode.draw, undefined, c.widthPx), tMs);
+   277	      case 'history': return same(openHistoryOp(closeOverlayOp(mode)));
+   278	      case 'export': return exportInk(closeOverlayOp(mode), tMs);
+   279	      case 'recentre': return recentre(closeOverlayOp(mode), tMs);
+   280	    }
+   281	  }
+   282	  switch (c.cell) {
+   283	    case 'close': return same(closeOverlayOp(mode));
+   284	    case 'confirm': return same(confirmHistoryOp(mode).mode);
+   285	    case 'redo': return redoAction(mode);
+   286	    case 'all': return same(setHistoryNOp(mode, 'all'));
+   287	    case 'n': return same(setHistoryNOp(mode, c.n));
+   288	    case 'mark': return same(backToMarkOp(mode, c.index, tMs).mode);
+   289	  }
+   290	}
+   291	
+   292	/** Canvas-local coordinates of a stage point. */
+   293	function toCanvas(mode: AppMode, p: Point): Point {
+   294	  return { x: p.x - mode.layout.canvas.x, y: p.y - mode.layout.canvas.y };
+   295	}
+   296	
+   297	function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs): Transition {
+   298	  if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
+   299	  switch (target) {
+   300	    case 'canvas':
+   301	      return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
+   302	    case CONTROL.start: return start(mode, tMs);
+   303	    case CONTROL.line: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Line'), tMs);
+   304	    case CONTROL.undo: return undoOne(mode, tMs);
+   305	    case CONTROL.export: return exportInk(mode, tMs);
+   306	    case CONTROL.pause: return pause(mode, tMs);
+   307	    case CONTROL.recentre: return recentre(mode, tMs);
+   308	    case CONTROL.stop: return stop(mode, tMs);
+   309	    case DAY2_CONTROL.clutch: return route(mode, 'CLUTCH', 'native', null, displayedPoint(mode), tMs);
+   310	    case DAY2_CONTROL.menu: return openMenu(mode, p);
+   311	    case DAY2_CONTROL.redo: return redoAction(mode);
+   312	    case DAY2_CONTROL.history: return same(openHistoryOp(mode));
+   313	    default: return same(mode); // unknown control: leave drawing unchanged (R9.11)
+   314	  }
+   315	}
+   316	
+   317	/** PLACE acts only on the target containing the position in the current layout (R8.1), through the table. */
+   318	function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'native'): Transition {
+   319	  const target = hitTest(p, mode.layout);
+   320	  return route(mode, 'PLACE', source, target, p, tMs);
+   321	}
+   322	
+   323	function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
+   324	  switch (a.kind) {
+   325	    case 'start': return start(mode, tMs);
+   326	    case 'stop': return stop(mode, tMs);
+   327	    case 'pause': return pause(mode, tMs);
+   328	    case 'resume': return resume(mode, tMs);
+   329	    case 'recentre': return recentre(mode, tMs);
+   330	    case 'undo': return undoOne(mode, tMs);
+   245	    if (headTrace === null) return;
+   246	    headTrace.samples.push(f.sample);
+   247	    if (now() < headTrace.untilMs) return;
+   248	    const blob = new Blob([JSON.stringify({ kind: 'vj-head-trace', version: 1, samples: headTrace.samples })],
+   249	      { type: 'application/json' });
+   250	    headTrace = null;
+   251	    const url = URL.createObjectURL(blob);
+   252	    const a = doc.createElement('a');
+   253	    a.href = url;
+   254	    a.download = `head-trace-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+   255	    doc.body.append(a);
+   256	    a.click();
+   257	    a.remove();
+   258	    setTimeout(() => URL.revokeObjectURL(url), 1000);
+   259	    say('Head trace saved.', 'ok');
+   260	  };
+   261	
+   262	  // Eye gestures (debate v4, owner decision): one-eye wink = "chốt", three both-eye closures = lock / unlock.
+   263	  // Disabled with ?eyes=0. The point is latched at the gesture onset − LATCH_LEAD_MS (no speech, so no head nod).
+   264	  const eyesWanted = win?.location?.search.includes('eyes=0') !== true;
+   265	  let eyeState: EyeGestureState = INITIAL_EYE_STATE;
+   266	  let neutralPose: Pose = initial?.neutralPose ?? { yawDeg: 0, pitchDeg: 0 };
+   267	  let cursorHistory: PositionSample[] = [];
+   268	  // Per-user eye range and abilities from the eye check (stored locally; no audio/video data, only 6 numbers).
+   269	  const EYE_KEY = 'vj-eye-profile';
+   270	  let eyeProfile: EyeProfile | null = (() => {
+   271	    try { const raw = prefs?.getItem(EYE_KEY); return raw ? JSON.parse(raw) as EyeProfile : null; } catch { return null; }
+   272	  })();
+   273	  const eyeCheck = createEyeCheck();
+   274	  let eyeCheckOffered = false;
+   275	  let eyeNote: { text: string; untilMs: number } | null = null;
+   276	  let eyeLive: { left: number; right: number } | null = null;
+   277	  const noteEyes = (text: string, ms = 1500): void => { eyeNote = { text, untilMs: now() + ms }; };
+   278	  const startEyeCheck = (): void => {
+   279	    eyeCheck.start(now());
+   280	    eyeState = INITIAL_EYE_STATE;
+   281	  };
+   282	  const finishEyeCheck = (): void => {
+   283	    const summary = eyeCheck.finish();
+   284	    if (summary === null) { noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — nói “kiểm tra mắt” để thử lại.', 6000); return; }
+   285	    eyeProfile = summary.profile;
+   286	    try { prefs?.setItem(EYE_KEY, JSON.stringify(eyeProfile)); } catch { /* storage unavailable */ }
+   287	    noteEyes(summary.text, 8000);
+   288	  };
+   289	  const onEyes = (s: HeadSample): void => {
+   290	    if (!eyesWanted) return;
+   291	    if (eyeCheck.running) {
+   292	      // During the check the meter shows raw scores so the user sees each closure being picked up.
+   293	      eyeLive = s.eyes === undefined || !s.faceFound ? null : { left: s.eyes.left, right: s.eyes.right };
+   294	      eyeCheck.push(now(), s.eyes);
+   295	      return;
+   296	    }
+   297	    const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eyeProfile);
+   298	    eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
+   299	    const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
+   300	    eyeState = r.state;
+   301	    const g = r.gesture;
+   302	    const m = session.state();
+   303	    if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
+   304	    // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink).
+   305	    if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : !eyeProfile.triple)) return;
+   306	    // A triple blink's onset is the FIRST of three closures, up to 2 s back (agy v4 #5): latch (and order it against
+   307	    // spoken commands) at the start of the last closure instead, which is at most blinkMaxMs before it ended.
+   308	    const onsetMs = g.kind === 'wink' ? g.onsetMs : Math.max(g.onsetMs, g.tMs - DEFAULT_EYE_PARAMS.blinkMaxMs) as MonoMs;
+   309	    const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+   310	    // A wink must never stop the camera: Stop needs a deliberate click or voice.
+   311	    if (g.kind === 'wink' && latched !== null && hitTest(latched, m.layout) === CONTROL.stop) {
+   312	      noteEyes('Nút “Stop” không nhận nháy mắt.');
+   313	      return;
+   314	    }
+   315	    noteEyes(g.kind === 'wink' ? `✓ Nháy mắt ${g.side === 'left' ? 'trái' : 'phải'} → chốt` : (m.pointer.kind === 'Held' ? '✓ Nhắm 3 lần → mở khoá' : '✓ Nhắm 3 lần → khoá con trỏ'));
+   316	    const kind = g.kind === 'wink'
+   317	      ? (m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const)
+   318	      : (m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const);
+   319	    const text = g.kind === 'wink' ? `(nháy mắt ${g.side === 'left' ? 'trái' : 'phải'})` : '(nhắm mắt 3 lần)';
+   320	    const parse = { ok: true as const, intent: { kind }, text };
+   321	    heardList = [{ text, parse }, ...heardList].slice(0, 5);
+   322	    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
+   323	  };
+   324	
+   325	  const onFace = (f: FaceFrame): void => {
+   326	    traceFace(f);
+   327	    pipeline.pushFace(f);
+   328	    controller.pushFace(f);
+   329	    onFaceForCentre(f.sample);
+   330	    onEyes(f.sample);
+27 matches in 1 files:
+
+.kiro/specs/vocal-joystick/requirements.md:5:Vocal Joystick Web v1 is a static web app that revives the University of Wash...
+.kiro/specs/vocal-joystick/requirements.md:11:Requirements: R1 Calibration · R2 Separability · R3 Audio pipeline · R4 Voice...
+.kiro/specs/vocal-joystick/requirements.md:13:Amendment A1, sound enrollment (owner-approved 2026-11-30, `docs/spec-debate/...
+.kiro/specs/vocal-joystick/requirements.md:25:- **DTW_Distance** (A1): for two Template-form sequences, the minimum over wa...
+.kiro/specs/vocal-joystick/requirements.md:41:- **Gate_Script**: `scripts/gate.sh`. **Owner_Test**: the 30-minute owner ses...
+.kiro/specs/vocal-joystick/requirements.md:57:4. WHEN the silence segment completes, THE Calibration_Wizard SHALL step thro...
+.kiro/specs/vocal-joystick/requirements.md:59:6. THE Calibration_Wizard SHALL (A1; supersedes the Day-1 limits of 30 s and ...
+.kiro/specs/vocal-joystick/requirements.md:60:7. IF an Enrollment ends with fewer than ENROLL_MIN_CONSISTENT (4, initial) a...
+.kiro/specs/vocal-joystick/requirements.md:125:6. IF the Voice_Gate stays open for Burst_Stuck_Ms (1500 ms, initial), THEN T...
+.kiro/specs/vocal-joystick/requirements.md:187:1. WHEN a PLACE Command_Event occurs, THE Web_App SHALL act at its Latched_Po...
+.kiro/specs/vocal-joystick/requirements.md:215:12. THE Draw model SHALL support a Rect Operation whose points A and B are op...
+.kiro/specs/vocal-joystick/requirements.md:231:7. WHILE the Input_Mode is Voice_Rest, THE Fixed_Controls Menu, Undo and Canc...
+.kiro/specs/vocal-joystick/requirements.md:241:1. THE Theme SHALL define colour tokens for every Screen and a decorative Hal...
+.kiro/specs/vocal-joystick/requirements.md:259:4. THE Web_App SHALL own one microphone stream, one camera stream and one aud...
+.kiro/specs/vocal-joystick/requirements.md:284:12. THE Head_Pointer SHALL start at the first filtered target and move the di...
+.kiro/specs/vocal-joystick/requirements.md:327:1. THE Web_App SHALL serve the Vision_Runtime wasm and model from its own ori...
+.kiro/specs/vocal-joystick/requirements.md:357:4. WHEN the reset control is activated or the page loads, THE Tuning_Panel SH...
+.kiro/specs/vocal-joystick/requirements.md:385:2. WHILE the Profile has Templates, WHEN a Burst has an accepted duration and...
+.kiro/specs/vocal-joystick/requirements.md:386:3. WHEN the Trainer builds a Command, THE Trainer SHALL compute the Leave_One...
+.kiro/specs/vocal-joystick/requirements.md:387:4. WHEN the nearest Command has a Command_Distance above its Reject_Threshold...
+.kiro/specs/vocal-joystick/requirements.md:388:5. WHEN the nearest Command passes criterion 4 and the second-nearest Command...
+.kiro/specs/vocal-joystick/requirements.md:407:5. THE Profile_Store SHALL keep the serialization of the Profile free of audi...
+.kiro/specs/vocal-joystick/requirements.md:417:1. THE Words_Mode SHALL run a local ASR restricted to the closed vocabulary `...
+.kiro/specs/vocal-joystick/requirements.md:441:3. THE settle stage SHALL be a pure function of the Head_Sample history (R13....
+.kiro/specs/vocal-joystick/requirements.md:450:1. Input modes: Sounds (Burst commands, existing), Words (R22), Voice_Rest (R...
+[+2 more]
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "nl -ba apps/web/src/layout/index.ts | sed -n '1,200p'; rg -n 'freehand|pause|resume|rest|hold|release|fine|confirm|cancel' apps/web/src/core/session.ts; nl -ba apps/web/src/draw/model/state.ts | sed -n '1,100p'; nl -ba packages/vj-vision/src/clutch.ts | sed -n '1,200p'; nl -ba packages/vj-vision/src/eyes.ts | sed -n '55,95p'; nl -ba .kiro/specs/vocal-joystick/requirements.md | sed -n '172,237p'; nl -ba apps/web/src/calibration/eyeCheck.ts | sed -n '58,82p'" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ succeeded in 0ms:
+     1	// Screen layout, hit testing and magnet snap (task 6.2, R7.3, R8.5, R8.8, R13.5). Pure, no DOM.
+     2	import type { Bounds, Point, TargetId } from '@vj/contracts';
+     3	import { TUNABLES } from '@vj/dsp';
+     4	import type { LayoutSnapshot, Rect, Screen, TargetRect } from '../model/index.ts';
+     5	
+     6	/** Fixed_Controls of the Day-1 slice. Each shares its effect with the matching Command (R8.5). */
+     7	export const CONTROL = Object.freeze({
+     8	  start: 'control:start',
+     9	  line: 'control:line',
+    10	  undo: 'control:undo',
+    11	  export: 'control:export',
+    12	  pause: 'control:pause',
+    13	  recentre: 'control:recentre',
+    14	  stop: 'control:stop-camera-mic',
+    15	} as const satisfies Record<string, TargetId>);
+    16	
+    17	export type ControlId = (typeof CONTROL)[keyof typeof CONTROL];
+    18	
+    19	const STUDIO_TOOLBAR: readonly ControlId[] = [CONTROL.line, CONTROL.undo, CONTROL.export, CONTROL.pause, CONTROL.recentre];
+    20	const CALIBRATE_TOOLBAR: readonly ControlId[] = [CONTROL.start];
+    21	
+    22	const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
+    23	
+    24	/**
+    25	 * Targets of a Screen inside `stage`. One toolbar row at the top: the screen's controls from the left,
+    26	 * Stop Camera and Mic at the right end with a free gap of at least `minTargetPx` (R8.8); every control is at
+    27	 * least `minTargetPx` square (R7.3). Voice Studio adds the canvas one `minTargetPx` below the toolbar.
+    28	 */
+    29	export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number): readonly TargetRect[] {
+    30	  const toolbar = screen === 'Voice Studio' ? STUDIO_TOOLBAR : CALIBRATE_TOOLBAR;
+    31	  const pad = Math.floor(minTargetPx / 7);
+    32	  const size = minTargetPx;
+    33	  // Wide buttons carry text labels; shrink toward the minimum on narrow stages.
+    34	  const slots = toolbar.length + 2; // + Stop + the guard gap before it
+    35	  const room = stage.width - 2 * pad - (slots - 1) * pad;
+    36	  const width = Math.max(size, Math.min(2 * size, Math.floor(room / slots)));
+    37	  const targets: TargetRect[] = toolbar.map((id, i) => ({ id, rect: rect(pad + i * (width + pad), pad, width, size) }));
+    38	  targets.push({ id: CONTROL.stop, rect: rect(stage.width - pad - width, pad, width, size) });
+    39	  if (screen === 'Voice Studio') {
+    40	    const top = pad + size + minTargetPx; // R8.8: the canvas is a target too, keep it one Min_Target_Px below Stop
+    41	    targets.push({ id: 'canvas', rect: rect(pad, top, stage.width - 2 * pad, Math.max(size, stage.height - top - pad)) });
+    42	  }
+    43	  return targets;
+    44	}
+    45	
+    46	const EMPTY_CANVAS: Rect = Object.freeze(rect(0, 0, 0, 0));
+    47	
+    48	/** Full snapshot of a Screen; `previewSnap` is point A while a preview is pending. */
+    49	export function layoutSnapshot(
+    50	  screen: Screen, stage: Bounds, minTargetPx: number, revision: number, previewSnap: Point | null,
+    51	): LayoutSnapshot {
+    52	  const targets = layoutTargets(screen, stage, minTargetPx);
+    53	  const canvas = targets.find((t) => t.id === 'canvas')?.rect ?? EMPTY_CANVAS;
+    54	  return {
+    55	    revision,
+    56	    bounds: { width: stage.width, height: stage.height },
+    57	    targets,
+    58	    blockers: [],
+    59	    canvas,
+    60	    previewSnap: previewSnap === null ? null : { x: previewSnap.x, y: previewSnap.y },
+    61	  };
+    62	}
+    63	
+    64	export function contains(r: Rect, p: Point): boolean {
+    65	  return p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height;
+    66	}
+    67	
+    68	export function centreOf(r: Rect): Point {
+    69	  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    70	}
+    71	
+    72	const targetsOf = (t: readonly TargetRect[] | LayoutSnapshot): readonly TargetRect[] =>
+    73	  'targets' in t ? t.targets : t;
+    74	
+    75	/** The target containing `p` (hovered iff inside, R7.3); controls win over the canvas. */
+    76	export function hitTest(p: Point, layout: readonly TargetRect[] | LayoutSnapshot): TargetId | null {
+    77	  const targets = targetsOf(layout);
+    78	  for (const t of targets) if (t.id !== 'canvas' && contains(t.rect, p)) return t.id;
+    79	  for (const t of targets) if (t.id === 'canvas' && contains(t.rect, p)) return t.id;
+    80	  return null;
+    81	}
+    82	
+    83	/**
+    84	 * Snap to the nearest control centre or the preview point within `magnetPx` (never above the
+    85	 * MAGNET_PX tunable maximum, 24 px); the free canvas keeps continuous coordinates (R13.5).
+    86	 */
+    87	export function magnetSnap(
+    88	  p: Point, targets: readonly TargetRect[], preview: Point | null, magnetPx: number,
+    89	): Point {
+    90	  const reach = Math.min(Math.max(magnetPx, 0), TUNABLES.MAGNET_PX.max);
+    91	  const candidates: Point[] = targets.filter((t) => t.id !== 'canvas').map((t) => centreOf(t.rect));
+    92	  if (preview !== null) candidates.push(preview);
+    93	  let best: Point = p;
+    94	  let bestD = Infinity;
+    95	  for (const c of candidates) {
+    96	    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    97	    if (d <= reach && d < bestD) { best = c; bestD = d; }
+    98	  }
+    99	  return bestD === Infinity ? p : { x: best.x, y: best.y };
+   100	}
+   101	
+   102	const sameRect = (a: Rect, b: Rect): boolean =>
+   103	  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+   104	const samePoint = (a: Point | null, b: Point | null): boolean =>
+   105	  a === null || b === null ? a === b : a.x === b.x && a.y === b.y;
+   106	
+   107	/** Equal geometry (targets, blockers, canvas, snap point, stage) regardless of revision. */
+   108	export function sameGeometry(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
+   109	  return a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height
+   110	    && sameRect(a.canvas, b.canvas) && samePoint(a.previewSnap, b.previewSnap)
+   111	    && a.targets.length === b.targets.length
+   112	    && a.targets.every((t, i) => t.id === b.targets[i]!.id && sameRect(t.rect, b.targets[i]!.rect))
+   113	    && a.blockers.length === b.blockers.length
+   114	    && a.blockers.every((r, i) => sameRect(r, b.blockers[i]!));
+   115	}
+5:// (core/commandTable.ts); undo, redo, History and back-to-mark share core/history.ts; CLUTCH holds/re-anchors.
+21:  alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, openHistoryOp, recordDraw, redoOp,
+30:  'face-lock', 'face-rest', 'audio-stall', 'work-zone', 'fusion-deadline', 'latch-clear',
+36:export function sameTag(a: Tag | undefined, b: Tag): boolean {
+37:  return a !== undefined && a.generation === b.generation && a.context === b.context && a.request === b.request;
+78:/** Advance the context: cancel this context's timers and sync the pipeline before more evidence. */
+84:      { type: 'cancel-timers', context: mode.context },
+134:  if (mode.availability === 'stopped' && mode.pending.media === undefined) return same(mode);
+143:/** Pause enters Rest_State (R8.6): drop A, keep ink, cancel pending evidence. */
+144:function pause(mode: AppMode, tMs: MonoMs): Transition {
+148:  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+149:  const t = withDraw(rested, discardPreview(mode.draw), tMs);
+156: * shape is kept, and an open freehand stroke is lifted as drawn so far (a stroke too short to keep is dropped).
+162:  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+164:  if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
+166:  const lifted = placeDraw({ ink: mode.draw.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
+169:  const t = withDraw(rested, draw, tMs);
+173:function resume(mode: AppMode, tMs: MonoMs): Transition {
+184:  if (mode.availability === 'stopped' || mode.availability === 'starting' || mode.pending.centre !== undefined) {
+223:    case 'hold':
+233:    case 'back-to-rest':
+251:function cancel(mode: AppMode, tMs: MonoMs): Transition {
+263:  // A redo inside History changes the history the panel previewed: close it (no stale confirm possible).
+276:      case 'width': return withDraw(mode, selectDrawStyle(mode.draw, undefined, c.widthPx), tMs);
+284:    case 'confirm': return same(confirmHistoryOp(mode).mode);
+306:    case CONTROL.pause: return pause(mode, tMs);
+327:    case 'pause': return pause(mode, tMs);
+328:    case 'resume': return resume(mode, tMs);
+332:    case 'cancel': return cancel(mode, tMs);
+337:    case 'select-width': return withDraw(mode, selectDrawStyle(mode.draw, undefined, a.widthPx), tMs);
+395:  if (c.parse.ok && mode.lastCommandOnsetMs !== undefined && c.onsetMs < mode.lastCommandOnsetMs) {
+416:    case 'cancel':
+418:      // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.
+422:      return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
+433:      if (mode.pending.centre !== undefined) return same(mode);
+438:      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, undefined, widthPx), tMs),
+441:    case 'freehand': {
+449:    case 'confirm':
+452:    case 'hold':
+453:    case 'release': {
+454:      // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
+455:      const holding = pointer.kind === 'Held';
+456:      if ((intent.kind === 'hold') === holding) return same(mode);
+458:      const t = route(mode, 'CLUTCH', 'voice', null, intent.kind === 'hold' ? at ?? displayedPoint(mode) : displayedPoint(mode), tMs);
+459:      return withFeedback(t, intent.kind === 'hold'
+489: * Finish the pending two-point shape or freehand stroke ("chốt", "xong", wink). Goes straight to the draw model, not
+502:    const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
+551:      // otherwise stay there for good; resume tracking from where it stopped.
+566:      if (mode.pending.profile !== undefined && !sameTag(mode.pending.profile, e.tag)) return same(mode);
+633:        for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+     1	// Drawing state for the Voice Studio (task 6.1, R9.1, R9.9).
+     2	// credit: preset inks and widths follow the H4 bench (docs/experiments/h4/app.js COLORS / WIDTHS).
+     3	import type {
+     4	  DrawOperation, DrawPhase, DrawState, DrawTool, VoiceDrawState,
+     5	} from '../../model/index.ts';
+     6	
+     7	export type Tool = DrawTool;
+     8	export type Phase = DrawPhase;
+     9	export type Operation = DrawOperation;
+    10	
+    11	export type InkColour = Readonly<{ name: string; value: string }>;
+    12	
+    13	/** Eight preset colours, no free entry (R9.9; interaction v3 adds Red, Blue, Yellow, Pink for spoken colours). */
+    14	export const INK_COLOURS: readonly InkColour[] = Object.freeze([
+    15	  Object.freeze({ name: 'Pumpkin', value: '#EA580C' }),
+    16	  Object.freeze({ name: 'Violet', value: '#7C3AED' }),
+    17	  Object.freeze({ name: 'Green', value: '#16A34A' }),
+    18	  Object.freeze({ name: 'Ink', value: '#1B1B1F' }),
+    19	  Object.freeze({ name: 'Red', value: '#DC2626' }),
+    20	  Object.freeze({ name: 'Blue', value: '#2563EB' }),
+    21	  Object.freeze({ name: 'Yellow', value: '#CA8A04' }),
+    22	  Object.freeze({ name: 'Pink', value: '#DB2777' }),
+    23	]);
+    24	
+    25	/** Two preset widths in CSS px, no free entry (R9.9). */
+    26	export const INK_WIDTHS_PX: readonly number[] = Object.freeze([3, 8]);
+    27	
+    28	export const MOVE_PHASE: Phase = Object.freeze({ kind: 'Move' });
+    29	
+    30	export function isPresetColour(colour: string): boolean {
+    31	  return INK_COLOURS.some((c) => c.value === colour);
+    32	}
+    33	
+    34	export function isPresetWidth(widthPx: number): boolean {
+    35	  return INK_WIDTHS_PX.includes(widthPx);
+    36	}
+    37	
+    38	/** Text name of a preset colour, for the R9.9 status text. */
+    39	export function colourName(colour: string): string | null {
+    40	  return INK_COLOURS.find((c) => c.value === colour)?.name ?? null;
+    41	}
+    42	
+    43	export function initialVoiceDrawState(): VoiceDrawState {
+    44	  return { operations: [], colour: INK_COLOURS[0]!.value, widthPx: INK_WIDTHS_PX[0]! };
+    45	}
+    46	
+    47	/** Voice Studio opens with Tool Move, Phase Move and a blank canvas (R9.1). */
+    48	export function initialDrawState(): DrawState {
+    49	  return { ink: initialVoiceDrawState(), phase: MOVE_PHASE };
+    50	}
+    51	
+    52	/** Tool shown as text (R9.2): the Phase's tool, or Move. */
+    53	export function currentTool(phase: Phase): Tool | 'Move' {
+    54	  return phase.kind === 'Move' ? 'Move' : phase.tool;
+    55	}
+     1	import type { Bounds, MonoMs, Point, Pose } from '@vj/contracts';
+     2	import { CONSTANTS } from '@vj/dsp';
+     3	import { INITIAL_HEAD_POINTER_STATE, stepHeadPointer } from './head.ts';
+     4	import type { ClutchInput, ClutchParams, HeadPointerParams, HeadPointerState, HeadSample, Pointer } from './types.ts';
+     5	
+     6	const { head: limits, fusion } = CONSTANTS;
+     7	const ZERO_OFFSET: Point = Object.freeze({ x: 0, y: 0 });
+     8	
+     9	export interface ClutchMapping {
+    10	  readonly neutral: Pose;
+    11	  readonly bounds: Bounds;
+    12	  readonly params: HeadPointerParams;
+    13	}
+    14	
+    15	export interface PointerClutchParams extends ClutchParams {
+    16	  /** Supplies the absolute projection and lets clutch reset and own the post-release filter. */
+    17	  readonly mapping?: ClutchMapping;
+    18	}
+    19	
+    20	export const DEFAULT_CLUTCH_PARAMS: PointerClutchParams = Object.freeze({
+    21	  stableMs: limits.REANCHOR_STABLE_MS,
+    22	  swingDeg: limits.REANCHOR_SWING_DEG,
+    23	  minSamples: limits.REANCHOR_MIN_SAMPLES,
+    24	  timeoutMs: limits.REANCHOR_TIMEOUT_MS,
+    25	});
+    26	
+    27	export type PointerClutchInput =
+    28	  | (Extract<ClutchInput, { kind: 'sample' }> & { readonly quiet?: boolean })
+    29	  | (Extract<ClutchInput, { kind: 'toggle' }> & { readonly position?: Point })
+    30	  | Extract<ClutchInput, { kind: 'stop' | 'timeout' }>
+    31	  | Readonly<{ kind: 'start' | 'pause' | 'cancel'; tMs: MonoMs }>;
+    32	
+    33	export type ClutchPointer =
+    34	  | (Extract<Pointer, { kind: 'Tracking' }> & Readonly<{
+    35	    anchorPending?: boolean;
+    36	    skipMagnet?: boolean;
+    37	    filter?: HeadPointerState;
+    38	  }>)
+    39	  | (Extract<Pointer, { kind: 'Held' }> & Readonly<{ neckWarning?: boolean }>)
+    40	  | (Extract<Pointer, { kind: 'Reanchor' }> & Readonly<{
+    41	    from?: 'Held' | 'Rest';
+    42	    neckWarning?: boolean;
+    43	  }>)
+    44	  | (Extract<Pointer, { kind: 'Rest' }> & Readonly<{
+    45	    manual?: boolean;
+    46	    samples?: readonly HeadSample[];
+    47	  }>)
+    48	  | Extract<Pointer, { kind: 'SafetyHold' | 'Inactive' }>;
+    49	
+    50	function offsetFrom(anchor: Point, projected: Point): Point {
+    51	  return { x: anchor.x - projected.x, y: anchor.y - projected.y };
+    52	}
+    53	
+    54	function projectUnclamped(pose: Pose, mapping: ClutchMapping): Point {
+    55	  const { bounds, neutral, params } = mapping;
+    56	  return {
+    57	    x: bounds.width * (0.5 + (pose.yawDeg - neutral.yawDeg) / (2 * params.yawRangeDeg)),
+    58	    y: bounds.height * ((params.pitchUpDeg - (pose.pitchDeg - neutral.pitchDeg))
+    59	      / (params.pitchUpDeg + params.pitchDownDeg)),
+    60	  };
+    61	}
+    62	
+    63	function offsetDegrees(offset: Point, mapping: ClutchMapping): Pose {
+    64	  const { bounds, params } = mapping;
+    65	  return {
+    66	    yawDeg: bounds.width > 0 ? (offset.x / bounds.width) * (2 * params.yawRangeDeg) : 0,
+    67	    pitchDeg: bounds.height > 0 ? -(offset.y / bounds.height) * (params.pitchUpDeg + params.pitchDownDeg) : 0,
+    68	  };
+    69	}
+    70	
+    71	function neckWarning(anchor: Point, head: HeadSample, mapping?: ClutchMapping): boolean {
+    72	  if (mapping === undefined) return false;
+    73	  const { yawDeg, pitchDeg } = offsetDegrees(offsetFrom(anchor, projectUnclamped(head, mapping)), mapping);
+    74	  return Math.max(Math.abs(yawDeg), Math.abs(pitchDeg)) >= limits.NECK_WARN_DEG;
+    75	}
+    76	
+    77	function stableWindow(
+    78	  previous: readonly HeadSample[], sample: HeadSample, duration: number, params: ClutchParams,
+    79	): readonly HeadSample[] {
+    80	  const last = previous.at(-1);
+    81	  if (last === undefined || sample.tMs - last.tMs > fusion.POINTER_FRESH_MS) return [sample];
+    82	  if (sample.tMs <= last.tMs) return previous;
+    83	
+    84	  // Keep the newest contiguous suffix that can satisfy both the duration and sample count.
+    85	  let minYaw = sample.yawDeg;
+    86	  let maxYaw = sample.yawDeg;
+    87	  let minPitch = sample.pitchDeg;
+    88	  let maxPitch = sample.pitchDeg;
+    89	  let first = previous.length;
+    90	  while (first > 0) {
+    91	    const older = previous[first - 1];
+    92	    minYaw = Math.min(minYaw, older.yawDeg);
+    93	    maxYaw = Math.max(maxYaw, older.yawDeg);
+    94	    minPitch = Math.min(minPitch, older.pitchDeg);
+    95	    maxPitch = Math.max(maxPitch, older.pitchDeg);
+    96	    if (maxYaw - minYaw > params.swingDeg || maxPitch - minPitch > params.swingDeg) break;
+    97	    first--;
+    98	    if (sample.tMs - older.tMs >= duration && previous.length - first + 1 >= params.minSamples) break;
+    99	  }
+   100	  return [...previous.slice(first), sample];
+   101	}
+   102	
+   103	function stable(samples: readonly HeadSample[], duration: number, params: ClutchParams): boolean {
+   104	  const last = samples.at(-1);
+   105	  return last !== undefined && samples.length >= params.minSamples && last.tMs - samples[0].tMs >= duration;
+   106	}
+   107	
+   108	function backFromReanchor(state: Extract<ClutchPointer, { kind: 'Reanchor' }>): ClutchPointer {
+   109	  return state.from === 'Rest'
+   110	    ? { kind: 'Rest', position: state.position, manual: true }
+   111	    : { kind: 'Held', position: state.position };
+   112	}
+   113	
+   114	function waitForFirstPose(position: Point): Tracking {
+   115	  return { kind: 'Tracking', position, offset: ZERO_OFFSET, anchorPending: true, skipMagnet: true };
+   116	}
+   117	
+   118	type Tracking = Extract<ClutchPointer, { kind: 'Tracking' }>;
+   119	
+   120	function atPreviousPosition(state: Tracking, point: Point): boolean {
+   121	  return point.x === state.position.x && point.y === state.position.y;
+   122	}
+   123	
+   124	// credit: Tracky Mouse (MIT) and Project Gameface (Apache-2.0) pause/re-anchor ideas.
+   125	// Use the first reset filter output as the absolute projection origin (H4 review-v4).
+   126	function track(state: Tracking, sample: HeadSample, aim: Point, mapping?: ClutchMapping): Tracking {
+   127	  if (state.anchorPending) {
+   128	    const reset = mapping && stepHeadPointer(INITIAL_HEAD_POINTER_STATE, sample, mapping.neutral, mapping.bounds, mapping.params);
+   129	    const pose = reset?.state.filteredPose;
+   130	    const projected = mapping && pose ? projectUnclamped(pose, mapping) : aim;
+   131	    return {
+   132	      kind: 'Tracking',
+   133	      position: state.position,
+   134	      offset: offsetFrom(state.position, projected),
+   135	      skipMagnet: true,
+   136	      filter: reset && { ...reset.state, aim: state.position },
+   137	    };
+   138	  }
+   139	
+   140	  if (mapping && state.filter) {
+   141	    const correction = offsetDegrees(state.offset, mapping);
+   142	    const origin = {
+   143	      yawDeg: mapping.neutral.yawDeg - correction.yawDeg,
+   144	      pitchDeg: mapping.neutral.pitchDeg - correction.pitchDeg,
+   145	    };
+   146	    const next = stepHeadPointer(state.filter, sample, origin, mapping.bounds, mapping.params);
+   147	    const position = next.aim ?? state.position;
+   148	    return { ...state, position, filter: next.state, skipMagnet: state.skipMagnet && atPreviousPosition(state, position) };
+   149	  }
+   150	
+   151	  const projected = { x: aim.x + state.offset.x, y: aim.y + state.offset.y };
+   152	  const position = mapping
+   153	    ? {
+   154	      x: Math.min(mapping.bounds.width, Math.max(0, projected.x)),
+   155	      y: Math.min(mapping.bounds.height, Math.max(0, projected.y)),
+   156	    }
+   157	    : projected;
+   158	  return state.skipMagnet
+   159	    ? { ...state, position, skipMagnet: atPreviousPosition(state, position) }
+   160	    : { kind: 'Tracking', position, offset: state.offset };
+   161	}
+   162	
+   163	/** Pure pointer transition. Snap only when Tracking permits it. */
+   164	export function stepClutch(
+   165	  state: ClutchPointer, input: PointerClutchInput, params: PointerClutchParams = DEFAULT_CLUTCH_PARAMS,
+   166	): ClutchPointer {
+   167	  if (input.kind === 'stop') return { kind: 'Inactive' };
+   168	  if (input.kind === 'start') return state.kind === 'Inactive' ? { kind: 'SafetyHold', position: null } : state;
+   169	  if (state.kind === 'Inactive') return state;
+   170	
+   171	  if (input.kind === 'pause') return { kind: 'Rest', position: state.position, manual: true };
+   172	  if (input.kind === 'cancel') return state.kind === 'Reanchor' ? backFromReanchor(state) : state;
+   173	  if (input.kind === 'toggle') {
+   174	    if (state.kind === 'Tracking' && !state.anchorPending) {
+   175	      return { kind: 'Held', position: input.position ?? state.position };
+   176	    }
+   177	    if (state.kind === 'Held' || (state.kind === 'Rest' && state.manual)) {
+   178	      return state.position === null
+   179	        ? { kind: 'SafetyHold', position: null }
+   180	        : {
+   181	          kind: 'Reanchor', position: state.position, from: state.kind,
+   182	          startedMs: input.tMs, samples: [],
+   183	        };
+   184	    }
+   185	    return state;
+   186	  }
+   187	
+   188	  const now = input.kind === 'sample' ? input.sample.tMs : input.tMs;
+   189	  if (state.kind === 'Reanchor' && now - state.startedMs >= params.timeoutMs) return backFromReanchor(state);
+   190	  if (input.kind !== 'sample' || !Number.isFinite(now)) return state;
+   191	
+   192	  const { sample, head } = input;
+   193	  const aim = sample.faceFound && head.eligible && head.faceState === 'ok'
+   194	    && Number.isFinite(sample.yawDeg) && Number.isFinite(sample.pitchDeg) ? head.aim : null;
+   195	  switch (state.kind) {
+   196	    case 'Tracking':
+   197	    case 'SafetyHold':
+   198	      if (head.faceState === 'rest') {
+   199	        return { kind: 'Rest', position: state.position, ...(params.mapping && { samples: [] }) };
+   200	      }
+    55	  const right = profile.swap ? eyes.left : eyes.right;
+    56	  return { ...eyes, left: n(left, profile.left), right: n(right, profile.right) };
+    57	}
+    58	
+    59	export const DEFAULT_EYE_PARAMS: EyeGestureParams = Object.freeze({
+    60	  closedAbove: 0.55,
+    61	  openBelow: 0.35,
+    62	  winkMargin: 0.3,
+    63	  winkMinMs: 120,
+    64	  winkMaxMs: 800,
+    65	  blinkMinMs: 40,
+    66	  blinkMaxMs: 500,
+    67	  tripleCount: 3,
+    68	  tripleWindowMs: 2000,
+    69	  refractoryMs: 600,
+    70	  maxYawDeg: 25,
+    71	  maxPitchDeg: 25,
+    72	  maxSmile: 0.6,
+    73	  maxJawOpen: 0.35,
+    74	  maxHeadSpeedDps: 40,
+    75	});
+    76	
+    77	export type EyeGesture =
+    78	  | Readonly<{ kind: 'wink'; side: 'left' | 'right'; onsetMs: MonoMs; tMs: MonoMs }>
+    79	  | Readonly<{ kind: 'triple-blink'; onsetMs: MonoMs; tMs: MonoMs }>;
+    80	
+    81	type Closure = Readonly<{
+    82	  /** 'left' | 'right' while only that eye is closed so far; 'both' once both were closed together. */
+    83	  which: 'left' | 'right' | 'both';
+    84	  startMs: number;
+    85	  /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
+    86	  cleanWink: boolean;
+    87	}>;
+    88	
+    89	export interface EyeGestureState {
+    90	  readonly closure: Closure | null;
+    91	  /** Previous sample (for head speed). */
+    92	  readonly last?: Readonly<{ tMs: number; yawDeg: number; pitchDeg: number }>;
+    93	  /** Start times of recent both-eye closures that qualified as blinks. */
+    94	  readonly blinks: readonly number[];
+    95	  readonly quietUntilMs: number;
+   172	#### Acceptance Criteria
+   173	
+   174	1. THE Web_App SHALL provide two Screens, Calibrate & Check and Voice Studio, and SHALL fit each in the viewport without scrolling at 1366 × 768 px (proposed).
+   175	2. WHEN a Head_Sample arrives, THE Web_App SHALL set the cursor to the Head_Pointer output clamped to the stage (clamp property), SHALL keep it unchanged while the pose is unchanged, and SHALL draw it as a visible marker.
+   176	3. THE Voice_Studio SHALL display targets of at least Min_Target_Px width and height, and SHALL mark a target hovered while the cursor is inside it.
+   177	4. WHILE a Profile is loaded and camera and microphone are live, THE Web_App SHALL drive the cursor on every Screen without a new calibration.
+   178	
+   179	### Requirement 8: Command routing, menu and fixed controls
+   180	
+   181	**User Story:** As a user, I want one confirm verb, one menu and visible buttons, so that every action has a short path and a fallback.
+   182	
+   183	**Priority:** P0
+   184	
+   185	#### Acceptance Criteria
+   186	
+   187	1. WHEN a PLACE Command_Event occurs, THE Web_App SHALL act at its Latched_Position: activate the Menu cell, button or dock target there, or place a point on the canvas (R9).
+   188	2. WHEN a MENU Command_Event occurs with the Menu closed, THE Web_App SHALL open the Menu next to the cursor.
+   189	3. WHEN PLACE activates a Menu cell, THE Web_App SHALL apply it (Tool, colour, width, Export PNG or Recentre) and keep the Menu open except after a Tool, Export PNG or Recentre cell.
+   190	4. WHEN a CANCEL Command_Event occurs, THE Web_App SHALL close the Menu if open, otherwise discard the pending preview, otherwise perform one Undo.
+   191	5. THE Voice_Studio SHALL provide the Fixed_Controls, each at least Min_Target_Px and with the same effect as the matching Command, and SHALL keep them and all Menu cells operable by pointer and keyboard at any time, including without a camera.
+   192	6. WHEN Pause is activated, THE Web_App SHALL enter Rest_State and show it as text.
+   193	7. WHEN a Command_Event occurs or a candidate is rejected, THE Web_App SHALL display the Command or the Rejection_Reason as text (A1) with a one-sentence action naming the Chosen_Word: for `unknown-sound` that the sound was not recognised and which word to say again, for `ambiguous` that the sound was close to another Command's Chosen_Word and should be said more clearly, and for `inconsistent-take` the message of R1.18.
+   194	8. THE Web_App SHALL place Stop Camera and Mic at least one Min_Target_Px from every other target.
+   195	
+   196	### Requirement 9: Voice Studio drawing
+   197	
+   198	**User Story:** As a user, I want to draw lines and circles with two points and a live preview, and undo them, so that I can make a card without hands.
+   199	
+   200	**Priority:** P0
+   201	
+   202	#### Acceptance Criteria
+   203	
+   204	1. WHEN the Voice_Studio opens and after every committed shape, THE Voice_Studio SHALL select Tool Move, Phase Move, and draw nothing while the Tool is Move.
+   205	2. WHEN a Menu cell selects Line or Circle, THE Voice_Studio SHALL set that Tool with Phase Armed and show Tool and Phase as text.
+   206	3. WHILE the Phase is Armed, WHEN PLACE occurs on the canvas, THE VoiceDraw SHALL set point A (Line start, Circle centre) at the Latched_Position and set Phase Preview.
+   207	4. WHILE the Phase is Preview, THE VoiceDraw SHALL draw on a separate layer a segment from A to the cursor (Line) or a circle of radius equal to that distance (Circle), updated every Head_Sample.
+   208	5. WHILE the Phase is Preview, WHEN PLACE occurs at a Latched_Position at least Shape_Min_Px (40 CSS px, proposed) from A, THE VoiceDraw SHALL commit one Operation with B there, clear the preview and select Tool Move, and IF PLACE occurs within Shape_Min_Px, THEN THE VoiceDraw SHALL commit nothing and keep the preview.
+   209	6. WHILE the Menu is open in Preview, THE VoiceDraw SHALL keep A and freeze the preview. A colour or width cell SHALL keep A, and a Tool cell SHALL discard A.
+   210	7. IF the cursor is outside the canvas in Preview, THEN THE VoiceDraw SHALL accept no point B and keep A until the cursor returns or the preview is cancelled.
+   211	8. WHEN Undo occurs, THE VoiceDraw SHALL remove the most recent Operation, leave the canvas unchanged if none exists, and FOR ALL n committed Operations followed by n Undos SHALL show the blank canvas (undo property).
+   212	9. WHEN a colour or width is applied, THE Voice_Studio SHALL use it only for Operations committed afterwards and show colour name and width as text. THE Web_App SHALL offer eight preset colours (Pumpkin `#EA580C`, Violet `#7C3AED`, Green `#16A34A`, Ink `#1B1B1F`, Red `#DC2626`, Blue `#2563EB`, Yellow `#CA8A04`, Pink `#DB2777`) and two preset widths, each with a text name, and no free entry.
+   213	10. WHEN Export PNG is applied, THE VoiceDraw SHALL create a PNG in the browser from the committed Operations without cursor, preview, Menu, HUD or Tuning_Panel, show "Saved <filename>" for at least 3 s, and the decoded pixels SHALL equal the canvas pixels (round-trip property).
+   214	11. IF a Command or control cannot apply in the current Phase, THEN THE Voice_Studio SHALL leave the drawing unchanged and show the reason as text.
+   215	12. THE Draw model SHALL support a Rect Operation whose points A and B are opposite corners; Rect is created by spoken commands (R22) and by the two-point tool armed by a spoken shape without size.
+   216	
+   217	### Requirement 10: Voice-Rest mode
+   218	
+   219	**User Story:** As a user whose voice is tired, I want a silent mouth open-and-close to replace "ah", so that I can keep drawing without voicing.
+   220	
+   221	**Priority:** P0
+   222	
+   223	#### Acceptance Criteria
+   224	
+   225	1. THE Web_App SHALL offer a visible Input_Mode control, keep exactly one mode active and show it as text.
+   226	2. WHILE the Input_Mode is Voice_Rest, THE Web_App SHALL ignore voice Command_Candidates and use the microphone only as a local veto, and WHILE it is Voice, THE Web_App SHALL ignore Jaw_Gestures. WHILE the Input_Mode is Voice_Rest, THE Web_App SHALL not act on ASR results.
+   227	3. WHEN the user first selects Voice_Rest, THE Calibration_Wizard SHALL record three comfortable mouth openings and store the jawOpen Comfortable_Amplitude, with Arm_Fraction 50% and Reset_Fraction 25% (initial), and WHILE this recording is missing, THE Web_App SHALL emit no mouth Command_Event.
+   228	4. WHEN a Jaw_Gesture completes (above the arm level for 250–600 ms, then below the reset level for at least 100 ms), THE Web_App SHALL emit one PLACE Command_Event with source mouth and onset at the arm crossing.
+   229	5. IF a voiced sound occurs from Veto_Lead_Ms (300, initial) before the onset until the closing, or the face is lost, or the head leaves the Work_Zone, or an opening exceeds 600 ms, THEN THE Web_App SHALL cancel the candidate, and an over-long opening SHALL stay rejected until the next closing.
+   230	6. WHILE a Jaw_Gesture candidate is open, THE Web_App SHALL display a progress ring, and on rejection the Rejection_Reason as text.
+   231	7. WHILE the Input_Mode is Voice_Rest, THE Fixed_Controls Menu, Undo and Cancel SHALL provide MENU, Undo and CANCEL, and WHEN the mode changes or the app pauses, THE Web_App SHALL clear the candidate history.
+   232	
+   233	### Requirement 11: Halloween theme
+   234	
+   235	**User Story:** As a user and judge, I want a readable Halloween look that tells the revival story.
+   236	
+   237	**Priority:** P0 (criterion 5 is P1)
+    58	  const closedB = Math.max(peak('both', 'r'), peak('right', 'r'), peak('left', 'r'));
+    59	  const usable = closedA - openA > 0.15 && closedB - openB > 0.15;
+    60	  const nA = (v: number) => (closedA - openA > 0.05 ? (v - openA) / (closedA - openA) : 0);
+    61	  const nB = (v: number) => (closedB - openB > 0.05 ? (v - openB) / (closedB - openB) : 0);
+    62	  // A clean one-eye closure in a phase: that channel high while the other stays low, in some frame.
+    63	  const wink = (p: EyeCheckPhase, ch: 'l' | 'r') => of(p).some((s) => {
+    64	    const mine = ch === 'l' ? nA(s.l) : nB(s.r);
+    65	    const other = ch === 'l' ? nB(s.r) : nA(s.l);
+    66	    return mine >= 0.6 && other <= 0.4;
+    67	  });
+    68	  // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
+    69	  const rightAsA = wink('right', 'l') && !wink('right', 'r');
+    70	  const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));
+    71	  const winkRight = usable && (swap ? wink('right', 'l') : wink('right', 'r'));
+    72	  const winkLeft = usable && (swap ? wink('left', 'r') : wink('left', 'l'));
+    73	  const bothN = both.map((s) => Math.min(nA(s.l), nB(s.r)));
+    74	  const triple = usable && closures(bothN, 0.6, 0.35) >= 3;
+    75	  const user = swap
+    76	    ? { left: { open: openB, closed: closedB }, right: { open: openA, closed: closedA } }
+    77	    : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
+    78	  const profile: EyeProfile = { ...user, winkLeft, winkRight, triple, swap };
+    79	  const yes = (b: boolean) => (b ? '✓' : '✗');
+    80	  const text = !usable
+    81	    ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dùng lời nói “chốt”, “giữ”, “thả”.'
+    82	    : `Nháy mắt phải ${yes(winkRight)} · nháy mắt trái ${yes(winkLeft)} · nhắm 3 lần ${yes(triple)}`
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The palette alone would leave major gaps: the current eye handler ignores gestures during Rest, and a wink during Preview goes straight to drawing confirmation. I’ll prioritize a complete action path—including cancel, unlock and resume—over new gestures or extra widths.
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+/usr/bin/zsh -lc "nl -ba apps/web/src/core/session.ts | sed -n '143,182p'; nl -ba apps/web/src/core/session.ts | sed -n '405,463p'; nl -ba apps/web/src/core/session.ts | sed -n '487,511p'; nl -ba packages/vj-vision/src/clutch.ts | sed -n '92,138p'; rg -n 'LATCH_LEAD_MS|REANCHOR_STABLE_MS|REANCHOR_SWING_DEG|REANCHOR_MIN_SAMPLES|Min_Target_Px' packages/vj-dsp/src/constants.ts; rg -n 'PROJECT_CONTEXT' docs/PROJECT_CONTEXT.md" in /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen
+ exited 2 in 0ms:
+   143	/** Pause enters Rest_State (R8.6): drop A, keep ink, cancel pending evidence. */
+   144	function pause(mode: AppMode, tMs: MonoMs): Transition {
+   145	  if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
+   146	  const p = mode.pointer;
+   147	  const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor' ? { kind: 'Rest', position: p.position } : p;
+   148	  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+   149	  const t = withDraw(rested, discardPreview(mode.draw), tMs);
+   150	  return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
+   151	}
+   152	
+   153	/**
+   154	 * Face lost or out of the work zone for FACE_REST_MS (agy v4 flows #3, #4). Unlike the explicit Pause, nothing the
+   155	 * user built is thrown away: a lock stays locked (a Reanchor in progress falls back to Held), point A of a two-point
+   156	 * shape is kept, and an open freehand stroke is lifted as drawn so far (a stroke too short to keep is dropped).
+   157	 */
+   158	function faceRest(mode: AppMode, tMs: MonoMs): Transition {
+   159	  if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
+   160	  const p = mode.pointer;
+   161	  const pointer: AppMode['pointer'] = p.kind === 'Reanchor' ? { kind: 'Held', position: p.position } : p;
+   162	  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', pointer }), { reanchorFrom: null });
+   163	  const ph = mode.draw.phase;
+   164	  if (ph.kind !== 'Preview' || ph.tool !== 'Free') return advanceContext(rested, tMs);
+   165	  const pts = ph.points ?? [ph.a];
+   166	  const lifted = placeDraw({ ink: mode.draw.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
+   167	  // Too short to keep: back to Move, not Armed('Free'), so a later wink does not start a new stroke (agy #4).
+   168	  const draw: DrawState = lifted.phase.kind === 'Preview' ? { ink: mode.draw.ink, phase: { kind: 'Move' } } : lifted;
+   169	  const t = withDraw(rested, draw, tMs);
+   170	  return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
+   171	}
+   172	
+   173	function resume(mode: AppMode, tMs: MonoMs): Transition {
+   174	  if (mode.availability !== 'Rest') return same(mode);
+   175	  const p = mode.pointer;
+   176	  const pointer: AppMode['pointer'] = p.kind === 'Rest'
+   177	    ? { kind: 'Tracking', position: p.position ?? { x: mode.layout.bounds.width / 2, y: mode.layout.bounds.height / 2 }, offset: { x: 0, y: 0 } }
+   178	    : p;
+   179	  return advanceContext({ ...mode, availability: 'waiting', pointer }, tMs);
+   180	}
+   181	
+   182	/** Recentre (R13.9): measure a centred aim for RECENTRE_HOLD_MS, bounded by RECENTRE_TIMEOUT_MS. */
+   405	    return c.parse.reason === 'unknown' || c.parse.reason === 'empty'
+   406	      ? same(mode) // normal conversation: stay silent, never act
+   407	      : feedback(mode, `${heard}: ${base}${c.parse.detail ? ` (${c.parse.detail})` : ''}`, 'bad');
+   408	  }
+   409	  const intent = c.parse.intent;
+   410	  const pointer = mode.pointer;
+   411	  const live = pointer.kind === 'Tracking' || pointer.kind === 'Held';
+   412	  const at = pointer.kind === 'Held' ? pointer.position : c.latchedPosition;
+   413	  switch (intent.kind) {
+   414	    case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
+   415	    case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
+   416	    case 'cancel':
+   417	      // A short word that chatter can produce (agy v4 flows #7): by voice it only drops a draft, closes an overlay
+   418	      // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.
+   419	      if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking') {
+   420	        return feedback(mode, `${heard}: không có gì để hủy (xóa hình vừa vẽ: nói “hoàn tác”)`, 'info');
+   421	      }
+   422	      return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
+   423	    case 'colour': {
+   424	      const value = colourValue(intent.colour);
+   425	      if (value === null) return feedback(mode, `${heard}: chưa có màu này`, 'bad');
+   426	      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: đổi màu`, 'ok');
+   427	    }
+   428	    case 'place':
+   429	      if (mode.draw.phase.kind === 'Preview') return finishPreview(mode, c, at, live, tMs, heard);
+   430	      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+   431	      return place(mode, at, tMs, 'voice');
+   432	    case 'recentre':
+   433	      if (mode.pending.centre !== undefined) return same(mode);
+   434	      return withFeedback(recentre(mode, tMs), `${heard}: nhìn vào giữa màn hình, giữ yên đầu`, 'info');
+   435	    case 'width-thick':
+   436	    case 'width-thin': {
+   437	      const widthPx = intent.kind === 'width-thick' ? Math.max(...INK_WIDTHS_PX) : Math.min(...INK_WIDTHS_PX);
+   438	      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, undefined, widthPx), tMs),
+   439	        `${heard}: nét ${widthPx} px`, 'ok');
+   440	    }
+   441	    case 'freehand': {
+   442	      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+   443	      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+   444	      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: hãy trỏ vào vùng vẽ`, 'bad');
+   445	      const start = toCanvas(mode, at);
+   446	      const pen: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: 'Free', a: start, points: [start] } };
+   447	      return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang vẽ — nói “xong” để nhấc bút`, 'info');
+   448	    }
+   449	    case 'confirm':
+   450	      if (mode.draw.phase.kind !== 'Preview') return same(mode);
+   451	      return finishPreview(mode, c, at, live, tMs, heard);
+   452	    case 'hold':
+   453	    case 'release': {
+   454	      // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
+   455	      const holding = pointer.kind === 'Held';
+   456	      if ((intent.kind === 'hold') === holding) return same(mode);
+   457	      // Lock at the latched cursor (the session's own Tracking position is not updated every frame).
+   458	      const t = route(mode, 'CLUTCH', 'voice', null, intent.kind === 'hold' ? at ?? displayedPoint(mode) : displayedPoint(mode), tMs);
+   459	      return withFeedback(t, intent.kind === 'hold'
+   460	        ? `${heard}: đã khoá con trỏ — đầu di chuyển tự do; nói “thả” để mở`
+   461	        : `${heard}: giữ đầu yên một chút để con trỏ đi tiếp từ chỗ khoá`, 'info');
+   462	    }
+   463	    case 'shape': {
+   487	
+   488	/**
+   489	 * Finish the pending two-point shape or freehand stroke ("chốt", "xong", wink). Goes straight to the draw model, not
+   490	 * through the command table, so it also works while the cursor is Held (Codex v4 #5) and never hits a control.
+   491	 * Freehand: points recorded after the command's onset (head moving while speaking) are cut (Codex v4 #3).
+   492	 */
+   493	function finishPreview(
+   494	  mode: AppMode, c: SpokenCommand, at: Point | null, live: boolean, tMs: MonoMs, heard: string,
+   495	): Transition {
+   496	  const ph = mode.draw.phase;
+   497	  if (ph.kind !== 'Preview') return same(mode);
+   498	  if (ph.tool === 'Free') {
+   499	    const pts = ph.points ?? [ph.a];
+   500	    const times = ph.pointTimes;
+   501	    const keep = times && times.length === pts.length ? pts.filter((_, i) => i === 0 || times[i]! <= c.onsetMs) : pts;
+   502	    const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
+   503	    const done = placeDraw(trimmed, keep[keep.length - 1]!, 0);
+   504	    if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu để vẽ rồi nháy mắt hoặc nói “xong”`, 'bad');
+   505	    return withFeedback(withDraw(mode, done, tMs), `${heard}: đã vẽ nét`, 'ok');
+   506	  }
+   507	  if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+   508	  if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: điểm thứ hai phải nằm trong vùng vẽ`, 'bad');
+   509	  const done = placeDraw(mode.draw, toCanvas(mode, at), SHAPE_MIN_PX);
+   510	  if (done === mode.draw) return feedback(mode, `${heard}: hình quá nhỏ — quay đầu xa hơn rồi chốt`, 'bad');
+   511	  return withDraw(mode, done, tMs);
+    92	    minYaw = Math.min(minYaw, older.yawDeg);
+    93	    maxYaw = Math.max(maxYaw, older.yawDeg);
+    94	    minPitch = Math.min(minPitch, older.pitchDeg);
+    95	    maxPitch = Math.max(maxPitch, older.pitchDeg);
+    96	    if (maxYaw - minYaw > params.swingDeg || maxPitch - minPitch > params.swingDeg) break;
+    97	    first--;
+    98	    if (sample.tMs - older.tMs >= duration && previous.length - first + 1 >= params.minSamples) break;
+    99	  }
+   100	  return [...previous.slice(first), sample];
+   101	}
+   102	
+   103	function stable(samples: readonly HeadSample[], duration: number, params: ClutchParams): boolean {
+   104	  const last = samples.at(-1);
+   105	  return last !== undefined && samples.length >= params.minSamples && last.tMs - samples[0].tMs >= duration;
+   106	}
+   107	
+   108	function backFromReanchor(state: Extract<ClutchPointer, { kind: 'Reanchor' }>): ClutchPointer {
+   109	  return state.from === 'Rest'
+   110	    ? { kind: 'Rest', position: state.position, manual: true }
+   111	    : { kind: 'Held', position: state.position };
+   112	}
+   113	
+   114	function waitForFirstPose(position: Point): Tracking {
+   115	  return { kind: 'Tracking', position, offset: ZERO_OFFSET, anchorPending: true, skipMagnet: true };
+   116	}
+   117	
+   118	type Tracking = Extract<ClutchPointer, { kind: 'Tracking' }>;
+   119	
+   120	function atPreviousPosition(state: Tracking, point: Point): boolean {
+   121	  return point.x === state.position.x && point.y === state.position.y;
+   122	}
+   123	
+   124	// credit: Tracky Mouse (MIT) and Project Gameface (Apache-2.0) pause/re-anchor ideas.
+   125	// Use the first reset filter output as the absolute projection origin (H4 review-v4).
+   126	function track(state: Tracking, sample: HeadSample, aim: Point, mapping?: ClutchMapping): Tracking {
+   127	  if (state.anchorPending) {
+   128	    const reset = mapping && stepHeadPointer(INITIAL_HEAD_POINTER_STATE, sample, mapping.neutral, mapping.bounds, mapping.params);
+   129	    const pose = reset?.state.filteredPose;
+   130	    const projected = mapping && pose ? projectUnclamped(pose, mapping) : aim;
+   131	    return {
+   132	      kind: 'Tracking',
+   133	      position: state.position,
+   134	      offset: offsetFrom(state.position, projected),
+   135	      skipMagnet: true,
+   136	      filter: reset && { ...reset.state, aim: state.position },
+   137	    };
+   138	  }
+109:  REANCHOR_STABLE_MS: 250,
+110:  REANCHOR_SWING_DEG: 3,
+111:  REANCHOR_MIN_SAMPLES: 5,
+131:  LATCH_LEAD_MS: 100,
+369:  REANCHOR_STABLE_MS: 'V4',
+370:  REANCHOR_SWING_DEG: 'V4',
+371:  REANCHOR_MIN_SAMPLES: 'V4',
+375:  LATCH_LEAD_MS: 'T3',
+rg: docs/PROJECT_CONTEXT.md: IO error for operation on docs/PROJECT_CONTEXT.md: No such file or directory (os error 2)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+## Recommendation
+Ship **one permanent dock, either-eye wink selection, scoped dwell fallback, action-controlled freehand, and hands-free rest/resume**. Keep eight colours and two widths. Retain triple blink only as an optional existing lock shortcut; introduce no new facial gesture. Rank complete action coverage above gesture variety: voice may shorten a task, but must never be required to finish or recover from it.
+
+## Answers
+
+**Q1 — Primary selection and fallback**
+- Either calibrated eye wink = select; both sides have the same meaning. Reuse onset latching.
+- Non-wink users: dwell on explicit controls; canvas dwell only after choosing a drawing tool, with visible progress and one activation per arm.
+- Proposed dwell: **900 ms on controls; 1200 ms for an armed canvas point**. No dwell in Move, while freehand ink is down, or over inactive/background UI.
+- Reject long closure, brow and mouth as click alternatives before the deadline: new calibration and conflict handling outweigh their incremental coverage.
+- Risk: dwell still causes unintended activation; require departure before repeating, clear progress on context changes, and provide Undo.
+
+**Q2 — Layout**
+- Choose a **permanent right dock**, not the pie. Proposed footprint: **240 × 748 px**, with 10 px outer margins at 1366 × 768.
+- Use two columns of **104 × 80 px** targets, 12 px gutters; eight rows occupy **724 px**.
+- Sixteen slots: eight colours, two widths, Move, Line, Circle, Rect, Freehand and Fine. Keep Undo, Redo, Lock, Export, Rest, Recentre and Cancel in the top controls.
+- Colour change: **one selection**, with no open/close steps; travel to dock and return to drawing. From screen centre to a dock column centre: approximately **505–621 px one way**.
+- Pie requires opening, selecting and closing before resuming drawing. Its local travel advantage is conditional: the proposal opens it through the toolbar, and edge clamping moves its centre.
+- Reject pie and a second popup system: more geometry and modal routing without filling additional feature gaps.
+- Risk: dock reduces canvas width and increases repeated head travel. Geometry above is proposed, not user-validated.
+
+**Q3 — Every feature needs an action path**
+
+| Feature | Required action path |
+|---|---|
+| Colour / width | Point to dock swatch / width → wink or dwell |
+| Line / Circle / Rect | Select tool → confirm A → confirm B; return to Move |
+| Freehand | Select Freehand → confirm start → move to draw → confirm stop |
+| Move / Fine | Select labelled dock control; Fine shows its active state |
+| Undo / Redo | Select explicit top control; never overload Cancel with deletion |
+| Lock / Release | Select Lock; while held, select Release using recovery pointing |
+| Export | Select Export → existing browser PNG download |
+| Rest / Resume | Select Rest → Resume-only recovery screen → select Resume → re-anchor |
+| Recentre | Select Recentre → existing guided neutral-head procedure |
+| Cancel | Select Cancel → discard current draft or close overlay; no-op when neither exists |
+
+- Spoken numeric sizes may remain a voice shortcut: two-point Line/Circle/Rect provides action-based geometry, without claiming equal numeric precision.
+- Any retained History or tuning interface must also accept action selection; otherwise hide its entry in this build.
+- Risk: merely rendering buttons is insufficient—the dispatcher must route controls before drawing confirmation.
+
+**Q4 — Freehand without voice**
+- Selecting Freehand **arms** it without ink. A canvas wink starts; the next canvas wink stops, trimming samples after wink onset. Return to Move after commit.
+- Non-wink fallback: armed canvas dwell starts; leaving the canvas freezes the draft, then dock **Finish** commits or **Cancel** discards. Temporarily replace unused tool slots with these controls.
+- After leaving the canvas, returning does not resume ink automatically. No connecting line across UI travel.
+- Reject “select Freehand immediately starts drawing”: it inks the aiming journey.
+- Risk: a false wink can end a stroke; visible pen state and one-operation Undo are mandatory.
+
+**Q5 — Cursor lock**
+- Primary path: visible Lock/Release controls. Keep calibrated triple blink as an optional shortcut, not required learning.
+- Gesture lock captures the displayed drawing point at the existing onset latch; button lock captures the point on activation. Neither silently starts or finishes a stroke.
+- While held, freeze drawing and keep a distinct recovery pointer active **only for Release/Rest/Recentre**.
+- Release re-anchors at the held point using the existing clutch mechanism; do not jump to the recovery pointer.
+- Reject long closure this release: it adds detection, profile migration and rest-versus-lock ambiguity.
+- Risk: recovery pointing and clutch integration require explicit tests; existing gesture detection alone does not establish correctness.
+
+**Q6 — Tremor**
+- Proposed starting values: **104 × 80 px targets**, **12 px gutters**, **10 px hover-exit hysteresis**, and **16 px control-centre magnetism**.
+- Dwell accumulates on one target; pauses briefly in its hysteresis boundary, resets after **150 ms outside**, and never transfers progress to another target.
+- Armed canvas dwell requires positions within a **20 px radius** for 1200 ms; freeze the indicated candidate during the countdown. Require **40 px departure** before another canvas dwell.
+- Wink selection captures the target at onset; preserve the existing **100 ms pre-onset position lookup** initially, pending owner measurement.
+- Reject the pie’s “86 px arc proves accessibility” argument: at radius 50 px, a 45° sector is only about **39 px along its inner arc**.
+- Risk: all new thresholds are proposals. No owner tremor trace establishes that these values are comfortable or accurate.
+
+**Q7 — Eyes, brows and mouth**
+- Left and right wink share Select; enable only demonstrated sides. Never assign indispensable actions to opposite eyes.
+- Cut brow raise and mouth gestures before submission. Speech, expressions and jaw motion add conflicts; glasses and fatigue can also undermine eye detection.
+- Dwell provides the fallback when eye detection fails.
+- Risk: existing eye suppression during head motion or speech-related expression can reject intended winks; expose rejection feedback.
+
+**Q8 — Errors and rest**
+- Wrong colour/width: select the correct value. Wrong committed shape: Undo; wrong Undo: Redo. Wrong draft: Cancel.
+- False lock: recovery pointer → Release, or optional triple blink.
+- Rest must retain camera/head sampling for the **Resume-only** interface while suppressing drawing and ordinary commands.
+- Explicit Rest should preserve committed ink and discard the draft with visible feedback; Resume returns through re-anchoring with the pen up.
+- Reject a frozen-pointer Resume button and gesture-only wake: either can strand a user.
+- Risk: current eye handling rejects Rest gestures; hands-free resume requires deliberate routing changes.
+
+**Q9 — Screening, ranking and build order**
+
+Scores are **seat judgement, not measurements**: Value/Learnability **5 = best**; Risk/Effort **5 = worst**. Effort means incremental implementation and verification.
+
+| Rank | Candidate | Value | Learnability | Risk | Effort | Verdict |
+|---:|---|---:|---:|---:|---:|---|
+| 1 | Docked palette | 5 | 5 | 2 | 3 | Keep; all tools and styles |
+| 2 | Wink select | 5 | 4 | 3 | 2 | Keep; existing detector |
+| 3 | Dwell select | 5 | 4 | 3 | 3 | Keep; scoped non-wink fallback |
+| 4 | Hands-free rest/resume | 5 | 5 | 4 | 3 | Keep; prevents dependence on help |
+| 5 | Freehand by wink | 4 | 4 | 3 | 3 | Keep; include dwell alternative |
+| 6 | Triple-blink lock | 2 | 2 | 3 | 1 | Retain optional existing shortcut |
+| 7 | Four widths | 2 | 5 | 1 | 2 | Cut; two cover the capability |
+| 8 | Pie palette | 3 | 3 | 4 | 4 | Cut; competing interaction system |
+| 9 | Long-closure lock | 3 | 3 | 4 | 4 | Cut; replacement gesture work |
+| 10 | Brow raise | 2 | 3 | 4 | 3 | Cut; unvalidated detector |
+| 11 | Mouth gesture | 2 | 3 | 4 | 4 | Cut; speech/expression conflicts |
+| 12 | Left/right eye roles | 1 | 2 | 4 | 3 | Cut; excludes one-sided wink users |
+
+Build sequence; estimates include implementation and separate test-builder verification, not elapsed guarantees:
+1. **3 h:** specify target-first routing, action coverage and draft/lock/rest transitions; resolve spec deltas before implementation.
+2. **6 h:** dock, complete top controls, shared hit testing and either-eye selection; two-point Rect access.
+3. **5 h:** scoped dwell, progress/rearming, tremor guards and Fine access.
+4. **5 h:** freehand arm/start/finish/cancel, onset trimming and canvas-exit freeze.
+5. **6 h:** recovery pointer, Lock/Release and Rest/Resume integration with re-anchoring.
+6. **7 h:** targeted regressions, gate, owner hands-free walkthrough and fixes.
+- **Total: 32 engineering hours estimated.** Freeze features by **2026-12-04 05:00 Vietnam time**; reserve the remaining day for verification before **2026-12-05 05:00**.
+- **Explicit cuts:** pie, four widths, long closure, brow raise, mouth gesture, differentiated eye roles, new gesture shortcuts, numeric-size UI and History expansion.
+- If behind schedule, cut polish and optional triple-blink tuning first. Removing non-wink selection or hands-free recovery means the owner principle remains unmet.
+
+## Evidence
+- **Confirmed-from-code:** `apps/web/src/app.ts:303` rejects eye gestures unless availability is live; `:305` filters unconfirmed eye abilities; `:308–309` performs onset-based position lookup; `:316–318` chooses confirmation whenever drawing is in Preview.
+- **Confirmed-from-code:** `apps/web/src/core/session.ts:428–431` routes Preview PLACE directly to finishing; `:489–490` documents bypassing control hit testing. Target-first action routing is therefore proposed work.
+- **Confirmed-from-code:** `apps/web/src/core/session.ts:271–279` implements Menu tool/style/export/recentre effects; `:303–312` implements existing fixed-control actions.
+- **Confirmed-from-code:** `apps/web/src/draw/model/state.ts:14–26` defines eight colours and `[3, 8]` widths.
+- **Confirmed-from-code:** `packages/vj-vision/src/eyes.ts:59–74` defines eye timing and suppression thresholds; `apps/web/src/calibration/eyeCheck.ts:63–78` records side abilities, triple ability and channel swap.
+- **Confirmed-from-code:** `apps/web/src/core/session.ts:441–447` starts freehand immediately through its spoken intent; `:498–503` trims freehand at command onset.
+- **Confirmed-from-code:** `apps/web/src/core/session.ts:143–179` implements Pause/Resume state changes; `packages/vj-vision/src/clutch.ts:127–136,171–183` supports held-point re-anchoring.
+- **Confirmed-from-code:** `apps/web/src/layout/index.ts:84–97` supports centre magnetism capped at 24 px.
+- **Confirmed-from-spec:** requirements R7–R9 require large targets, action routing and preset styles; the brief’s owner principle supersedes earlier palette cuts.
+- **Inference/proposal:** ranking, effort, dock geometry, dwell policy, recovery pointer and tuning values. Travel and sector dimensions are geometric calculations, not measured usability results.
+
+## Disagreements to watch
+- Pie advocates can reasonably prioritize repeated colour-change travel; they must also solve opening, edge clamping, tool coverage and non-wink recovery.
+- Long-closure advocates may prefer one sustained gesture to three blinks; that does not justify delaying complete action coverage.
+- Canvas dwell creates Midas-touch risk, but pie-only dwell leaves non-wink users unable to place drawing points.
+- The strongest deadline objection is the 32-hour estimate. The honest response is to cut optional variants, not describe incomplete hands-free access as complete.
+hook: Stop
+hook: Stop Completed
+tokens used
+53,403

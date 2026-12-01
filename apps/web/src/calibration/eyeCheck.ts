@@ -1,6 +1,6 @@
-// Eye check (debate v4 weaknesses #1, #2, #8): ~13 s guided test that measures each eye's open and closed level,
-// which winks this user can make, whether three quick closures are possible, and whether MediaPipe's left/right
-// naming matches the user's own left/right. Pure: feed samples with timestamps; read status and result.
+// Eye check (debate v4 weaknesses #1, #2, #8; debate v5): ~15 s guided test that measures each eye's open and closed
+// level, which winks this user can make, whether a long both-eye closure (the lock gesture) is possible, and whether
+// MediaPipe's left/right naming matches the user's own left/right. Pure: feed samples with timestamps; read status and result.
 import type { EyeProfile } from '@vj/vision';
 
 export type EyeCheckPhase = 'open' | 'right' | 'left' | 'both';
@@ -9,10 +9,19 @@ export const EYE_CHECK_STEPS: readonly (readonly [EyeCheckPhase, number, string]
   ['open', 2000, 'Mở mắt bình thường, nhìn vào màn hình'],
   ['right', 4000, 'Nháy mắt PHẢI 2 lần (chỉ mắt phải)'],
   ['left', 4000, 'Nháy mắt TRÁI 2 lần (chỉ mắt trái)'],
-  ['both', 3500, 'Nhắm CẢ HAI mắt 3 lần liền'],
+  ['both', 5000, 'Nhắm CẢ HAI mắt khoảng 1 giây rồi mở — làm 2 lần'],
 ];
 
-type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number }>;
+type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number; tMs?: number }>;
+
+/** A both-eye closure in the check counts as the lock gesture from this long (a little under the detector's 600 ms). */
+export const LONG_CLOSE_CHECK_MS = 600;
+/** …and up to this long (a little over the detector's 1500 ms): longer is resting, which the detector ignores. */
+export const LONG_CLOSE_CHECK_MAX_MS = 1500;
+/** A wink in the check must last this long (the detector needs 120 ms), so one asymmetric blink frame does not count. */
+export const WINK_CHECK_MS = 120;
+/** …and must not last longer than the detector's winkMaxMs. */
+export const WINK_CHECK_MAX_MS = 800;
 
 export interface EyeCheckStatus {
   readonly phase: EyeCheckPhase;
@@ -34,14 +43,19 @@ const quantile = (xs: readonly number[], q: number): number => {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
 };
 
-/** Counts closures (rising edges above `on`, falling below `off`) in a sequence. */
-function closures(xs: readonly number[], on: number, off: number): number {
-  let n = 0;
-  let closed = false;
-  for (const x of xs) {
-    if (!closed && x >= on) { closed = true; n += 1; } else if (closed && x <= off) closed = false;
+/** Durations of the closures (above `on` until below `off`) in timed values, in ms; none without timestamps. */
+function closureDurations(xs: readonly Readonly<{ v: number; tMs?: number }>[], on: number, off: number): number[] {
+  const out: number[] = [];
+  let from: number | null = null;
+  for (const { v, tMs } of xs) {
+    if (tMs === undefined) return [];
+    if (from === null && v >= on) from = tMs;
+    else if (from !== null && v <= off) { out.push(tMs - from); from = null; }
   }
-  return n;
+  // A closure still open when the step ended counts as long as it has lasted.
+  const last = xs[xs.length - 1]?.tMs;
+  if (from !== null && last !== undefined) out.push(last - from);
+  return out;
 }
 
 /** Builds the profile from recorded samples (exported for tests). */
@@ -56,31 +70,57 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   const peak = (p: EyeCheckPhase, ch: 'l' | 'r') => quantile(of(p).map((s) => s[ch]), 0.9);
   const closedA = Math.max(peak('both', 'l'), peak('right', 'l'), peak('left', 'l'));
   const closedB = Math.max(peak('both', 'r'), peak('right', 'r'), peak('left', 'r'));
-  const usable = closedA - openA > 0.15 && closedB - openB > 0.15;
+  // A wink needs BOTH eyes readable (Codex verify N3): with one eye unreadable (glare stuck high or low) the live
+  // detector cannot tell a wink from a blink, so that user gets dwell instead of a wink that never fires.
+  const usableA = closedA - openA > 0.15;
+  const usableB = closedB - openB > 0.15;
+  const usable = usableA && usableB;
   const nA = (v: number) => (closedA - openA > 0.05 ? (v - openA) / (closedA - openA) : 0);
   const nB = (v: number) => (closedB - openB > 0.05 ? (v - openB) / (closedB - openB) : 0);
-  // A clean one-eye closure in a phase: that channel high while the other stays low, in some frame.
-  const wink = (p: EyeCheckPhase, ch: 'l' | 'r') => of(p).some((s) => {
-    const mine = ch === 'l' ? nA(s.l) : nB(s.r);
-    const other = ch === 'l' ? nB(s.r) : nA(s.l);
-    return mine >= 0.6 && other <= 0.4;
-  });
+  // A clean one-eye closure in a phase: that channel high while the other stays low, held for WINK_CHECK_MS (three
+  // frames without timestamps), with the detector's margin (agy v5 #3).
+  const wink = (p: EyeCheckPhase, ch: 'l' | 'r'): boolean => {
+    if (!usable) return false;
+    // A closure counts when it lasts WINK_CHECK_MS–WINK_CHECK_MAX_MS, like the live detector (Codex verify 2): a
+    // 1 s one-eye closure would pass a minimum-only check but never fire as a wink.
+    let from: number | null = null;
+    let last: number | null = null;
+    let frames = 0;
+    const ok = (): boolean => (from !== null && last !== null
+      ? last - from >= WINK_CHECK_MS && last - from <= WINK_CHECK_MAX_MS : frames >= 3);
+    for (const s of of(p)) {
+      const mine = ch === 'l' ? nA(s.l) : nB(s.r);
+      const other = ch === 'l' ? nB(s.r) : nA(s.l);
+      if (mine >= 0.65 && other <= 0.35) {
+        frames += 1;
+        if (from === null) from = s.tMs ?? null;
+        last = s.tMs ?? null;
+      } else {
+        if (frames > 0 && ok()) return true;
+        from = null; last = null; frames = 0;
+      }
+    }
+    return frames > 0 && ok();
+  };
+
   // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
   const rightAsA = wink('right', 'l') && !wink('right', 'r');
   const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));
-  const winkRight = usable && (swap ? wink('right', 'l') : wink('right', 'r'));
-  const winkLeft = usable && (swap ? wink('left', 'r') : wink('left', 'l'));
-  const bothN = both.map((s) => Math.min(nA(s.l), nB(s.r)));
-  const triple = usable && closures(bothN, 0.6, 0.35) >= 3;
+  const winkRight = swap ? wink('right', 'l') : wink('right', 'r');
+  const winkLeft = swap ? wink('left', 'r') : wink('left', 'l');
+  const bothN = both.map((s) => ({ v: Math.min(nA(s.l), nB(s.r)), tMs: s.tMs }));
+  // At least one closure as long as the lock gesture; resting the eyes longer does not count (agy v5 #3).
+  const longClose = usableA && usableB
+    && closureDurations(bothN, 0.6, 0.35).some((d) => d >= LONG_CLOSE_CHECK_MS && d <= LONG_CLOSE_CHECK_MAX_MS);
   const user = swap
     ? { left: { open: openB, closed: closedB }, right: { open: openA, closed: closedA } }
     : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
-  const profile: EyeProfile = { ...user, winkLeft, winkRight, triple, swap };
+  const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap };
   const yes = (b: boolean) => (b ? '✓' : '✗');
   const text = !usable
-    ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dùng lời nói “chốt”, “giữ”, “thả”.'
-    : `Nháy mắt phải ${yes(winkRight)} · nháy mắt trái ${yes(winkLeft)} · nhắm 3 lần ${yes(triple)}`
-      + (winkLeft || winkRight ? '' : ' — chưa nháy được một mắt: dùng lời nói “chốt”.');
+    ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dừng con trỏ trên nút để chọn, hoặc nói “chốt”.'
+    : `Nháy mắt phải ${yes(winkRight)} · nháy mắt trái ${yes(winkLeft)} · nhắm 1 giây để khoá ${yes(longClose)}`
+      + (winkLeft || winkRight ? '' : ' — chưa nháy được một mắt: dừng con trỏ trên nút để chọn.');
   return { profile, text };
 }
 
@@ -112,7 +152,7 @@ export function createEyeCheck(): EyeCheck {
     push(tMs, eyes) {
       const p = at(tMs);
       if (p === null || eyes === undefined) return;
-      samples.push({ phase: EYE_CHECK_STEPS[p.i]![0], l: eyes.left, r: eyes.right });
+      samples.push({ phase: EYE_CHECK_STEPS[p.i]![0], l: eyes.left, r: eyes.right, tMs });
     },
     status(tMs) {
       const p = at(tMs);

@@ -31,6 +31,8 @@ export interface WordsCardView {
   readonly listening: string | null;
   readonly last: WordsHeard | null;
   readonly history: readonly WordsHeard[];
+  /** On-screen guide on (owner 2026-12-01): the example commands open; off collapses them (the user can still open). */
+  readonly guide?: boolean;
 }
 
 export interface WordsCard {
@@ -103,13 +105,19 @@ export function describeIntent(i: VoiceIntent): string {
     case 'cancel': return 'hủy';
     case 'place': return 'chốt điểm';
     case 'confirm': return 'xong — chốt hình';
-    case 'width-thick': return 'nét to';
-    case 'width-thin': return 'nét nhỏ';
+    case 'width-thin': return 'nét mảnh (3 px)';
+    case 'width-medium': return 'nét vừa (8 px)';
+    case 'width-thick': return 'nét đậm (16 px)';
+    case 'width-extra': return 'nét rất đậm (32 px)';
     case 'freehand': return 'vẽ tự do (hạ bút)';
     case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
     case 'recentre': return 'căn giữa con trỏ';
+    case 'rest': return 'tạm nghỉ';
+    case 'guide-on': return 'bật hướng dẫn';
+    case 'guide-off': return 'tắt hướng dẫn';
+    case 'resume': return 'tiếp tục';
     default: return i.kind;
   }
   return '';
@@ -178,16 +186,18 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('p', '', 'Hình có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, '
       + '“hình chữ nhật rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
     mk('p', '', 'Không nói kích thước: “hình tròn” / “hình vuông” → quay đầu tới điểm thứ hai → “chốt” (hoặc “xong”).'),
-    mk('p', '', 'Mắt: nháy MỘT mắt = chốt (điểm, nhấc bút, bấm nút đang trỏ) · nhắm HAI mắt 3 lần liền = khoá / mở con trỏ. Nói “kiểm tra mắt” để đo lại.'),
-    mk('p', '', 'Cọ: “vẽ tự do” → quay đầu để vẽ → nháy mắt hoặc “xong”. Độ dày: “nét to”, “nét nhỏ”.'),
-    mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”, “căn giữa”.'),
+    mk('p', '', 'Không cần nói: trỏ đầu vào nút (hàng trên: công cụ; hàng dưới: màu, độ dày) rồi nháy MỘT mắt. Nhắm HAI mắt khoảng 1 giây = khoá / mở con trỏ. Nói “kiểm tra mắt” để đo lại.'),
+    mk('p', '', 'Cọ: nút “Tự do” (hoặc “vẽ tự do”) → nháy mắt trong vùng vẽ để hạ bút → nháy lần nữa (hoặc “xong”) để nhấc bút. Độ dày: “nét mảnh”, “nét vừa”, “nét đậm”, “nét rất đậm”.'),
+    mk('p', '', 'Màu: “màu đỏ”, “màu xanh dương”, “màu vàng”… · Sửa: “hoàn tác”, “làm lại”, “hủy” · Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục”.'),
   );
   el.append(title, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, help);
 
   let lastKey = '';
+  let lastGuide: boolean | undefined;
   return {
     el,
     update(v) {
+      if (v.guide !== undefined && v.guide !== lastGuide) { lastGuide = v.guide; help.open = v.guide; }
       // Eye bars update every frame (cheap style writes), the rest only when its text changes.
       eyeBox.hidden = !v.eyes;
       if (v.eyes) {

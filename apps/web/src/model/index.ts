@@ -24,7 +24,9 @@ export interface FaceFrame {
 }
 
 export type Rect = Readonly<Point & Bounds>;
-export type TargetRect = Readonly<{ id: TargetId; rect: Rect }>;
+/** `hit` (optional) is the area that counts for pointing when it is larger than the drawn `rect` (debate v5: row
+ * targets reach the stage edge so tremor cannot overshoot them). */
+export type TargetRect = Readonly<{ id: TargetId; rect: Rect; hit?: Rect }>;
 
 export interface LayoutSnapshot {
   readonly revision: number;
@@ -86,9 +88,13 @@ export type UiAction =
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
         | 'undo' | 'redo' | 'history' | 'export' | 'cancel'
         /** Interaction v3: go to Voice Studio in Words mode without the vowel calibration (head centre only). */
-        | 'words-only';
+        | 'words-only'
+        /** Debate v5: lift the freehand pen where it is and keep the stroke (cursor left the canvas). */
+        | 'lift-pen';
     }>
-  | Readonly<{ kind: 'menu' | 'place'; position: Point }>
+  | Readonly<{ kind: 'menu'; position: Point }>
+  /** `onsetMs` (eye click or dwell, debate v5): orders it against slower spoken results like a spoken command. */
+  | Readonly<{ kind: 'place'; position: Point; onsetMs?: MonoMs }>
   | Readonly<{ kind: 'select-tool'; tool: DrawTool | 'Move' }>
   | Readonly<{ kind: 'select-colour'; colour: string }>
   | Readonly<{ kind: 'select-width'; widthPx: number }>
@@ -124,6 +130,16 @@ export interface AppMode {
   readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export', Tag>>>;
   /** Onset of the last spoken/eye command that acted; an older command arriving later is stale (Codex v4 #4). */
   readonly lastCommandOnsetMs?: MonoMs;
+  /**
+   * Why the studio is in Rest (debate v5): 'manual' (Pause) ends only by Resume or by turning away and back;
+   * 'face' (face lost or out of the work zone) ends when the face is back.
+   */
+  readonly restKind?: 'manual' | 'face';
+  /**
+   * When a draft ended without the user asking (pen lifted off the canvas, face Rest): an eye click on the Undo/Hủy
+   * control that started before this only dropped the draft, so it must not undo a finished shape (Codex v5 #2).
+   */
+  readonly draftEndedMs?: MonoMs;
 }
 
 /** One finalised utterance in Words mode (interaction v3 §2): parsed text + the position latched at speech onset. */

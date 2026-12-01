@@ -15,8 +15,8 @@ import { CONSTANTS } from '@vj/dsp';
 import type { AppEffect, AppEvent, AppMode, Tag, TimerKind, UiAction } from '../../src/model/index.ts';
 import { createSession, transition } from '../../src/core/session.ts';
 import type { Session } from '../../src/core/session.ts';
-import { CONTROL, centreOf, layoutSnapshot } from '../../src/layout/index.ts';
-import { INK_COLOURS, INK_WIDTHS_PX } from '../../src/draw/model/state.ts';
+import { CONTROL, STUDIO_TOOLBAR, centreOf, colourTarget, hitRect, hitTest, layoutSnapshot, widthTarget } from '../../src/layout/index.ts';
+import { INK_COLOURS, INK_WIDTHS_PX, INK_WIDTH_NAMES } from '../../src/draw/model/state.ts';
 
 const RUNS = { numRuns: 100, seed: 20261129 } as const;
 const { SHAPE_MIN_PX, MIN_TARGET_PX, PNG_SAVED_MS } = CONSTANTS.ui;
@@ -95,6 +95,21 @@ const centreOfControl = (r: Rig, id: string): Point => {
   if (t === undefined) throw new Error(`no target ${id}`);
   return centreOf(t.rect);
 };
+/**
+ * A stage point that no target's hit area contains (debate v5): the Stop guard gap at the top right, between the
+ * hit area of the LAST STUDIO_TOOLBAR cell (Help since 2026-12-01; derived, not hard-coded) and Stop (hit areas now
+ * reach the stage edge, so (0, 0) is no longer empty).
+ */
+const emptyPoint = (r: Rig): Point => {
+  const m = r.s.state();
+  const lastId = STUDIO_TOOLBAR[STUDIO_TOOLBAR.length - 1]!;
+  const last = m.layout.targets.find((t) => t.id === lastId)!;
+  const stop = m.layout.targets.find((t) => t.id === CONTROL.stop)!;
+  const p = { x: hitRect(last).x + hitRect(last).width + 5, y: 10 };
+  if (p.x >= stop.rect.x) throw new Error('no Stop guard gap in this layout');
+  if (hitTest(p, m.layout) !== null) throw new Error('the Stop guard gap point is not empty');
+  return p;
+};
 const opsOf = (r: Rig) => r.s.state().draw.ink.operations;
 const phaseOf = (r: Rig) => r.s.state().draw.phase.kind;
 
@@ -124,10 +139,11 @@ describe('session: initial state', () => {
     }
   });
 
-  it('R9.9: exactly eight preset colours and two preset widths; the first of each is selected', () => {
+  it('R9.9 (debate v5): exactly eight preset colours and four preset widths [3, 8, 16, 32] px; the first of each is selected', () => {
     const r = rig(true);
     expect(INK_COLOURS).toHaveLength(8);
-    expect(INK_WIDTHS_PX).toHaveLength(2);
+    expect(INK_WIDTHS_PX).toEqual([3, 8, 16, 32]);
+    expect(INK_WIDTH_NAMES).toEqual(['Mảnh', 'Vừa', 'Đậm', 'Rất đậm']);
     expect(r.s.state().draw.ink.colour).toBe(INK_COLOURS[0]!.value);
     expect(r.s.state().draw.ink.widthPx).toBe(INK_WIDTHS_PX[0]!);
   });
@@ -237,7 +253,7 @@ describe('session: Property 20 place, preview, commit', () => {
     const r = live();
     armAndPlaceA(r, 'Line', inCanvas(r, 100, 100));
     const before = r.s.state();
-    send(r, 'PLACE', { x: 0, y: 0 }); // outside all targets
+    send(r, 'PLACE', emptyPoint(r)); // outside every hit area (debate v5: (0, 0) now belongs to the first top-row cell)
     expect(r.s.state().draw).toEqual(before.draw);
   });
 });
@@ -357,15 +373,18 @@ describe('session: Property 19 command routing', () => {
     expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Line' });
   });
 
-  it('R8.1: PLACE acts only on the target containing the latched position', () => {
+  it('R8.1 (debate v5): PLACE acts only on the target whose hit area contains the latched position', () => {
     fc.assert(fc.property(
       fc.integer({ min: 0, max: STAGE.width - 1 }), fc.integer({ min: 0, max: STAGE.height - 1 }),
       (x, y) => {
         const r = live();
         act(r, { kind: 'select-tool', tool: 'Line' });
         const before = r.s.state();
-        const hit = before.layout.targets.filter((t) =>
-          x >= t.rect.x && x < t.rect.x + t.rect.width && y >= t.rect.y && y < t.rect.y + t.rect.height).map((t) => t.id);
+        // Hit areas (TargetRect.hit, falling back to rect) reach the stage edge for the top and bottom rows.
+        const hit = before.layout.targets.filter((t) => {
+          const h = hitRect(t);
+          return x >= h.x && x < h.x + h.width && y >= h.y && y < h.y + h.height;
+        }).map((t) => t.id);
         send(r, 'PLACE', { x, y });
         const after = r.s.state();
         if (hit.length === 0) {
@@ -379,6 +398,29 @@ describe('session: Property 19 command routing', () => {
           expect(after.draw.phase.kind === 'Preview').toBe(false);
         }
       }), RUNS);
+  });
+
+  // Validates: debate v5 DECISION.md item 1: hit areas of both rows reach the stage edge so a tremor overshoot lands.
+  it('R8.1 (debate v5): PLACE at the stage top edge above a top-row cell acts on that cell', () => {
+    const r = live();
+    const line = r.s.state().layout.targets.find((t) => t.id === CONTROL.line)!;
+    send(r, 'PLACE', { x: centreOf(line.rect).x, y: 0 });
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Line' });
+  });
+
+  it('R8.1, R9.9 (debate v5): PLACE at the stage bottom edge below a colour or width cell selects it', () => {
+    const r = live();
+    const colour = INK_COLOURS[2]!.value;
+    const cell = r.s.state().layout.targets.find((t) => t.id === colourTarget(colour));
+    expect(cell).toBeDefined();
+    send(r, 'PLACE', { x: centreOf(cell!.rect).x, y: STAGE.height - 1 });
+    expect(r.s.state().draw.ink.colour).toBe(colour);
+    const wide = INK_WIDTHS_PX[3]!;
+    const r2 = live(); // the test command harness reuses command id 1, so a second PLACE needs a fresh session
+    const wcell = r2.s.state().layout.targets.find((t) => t.id === widthTarget(wide));
+    expect(wcell).toBeDefined();
+    send(r2, 'PLACE', { x: centreOf(wcell!.rect).x, y: STAGE.height - 1 });
+    expect(r2.s.state().draw.ink.widthPx).toBe(wide);
   });
 
   it('R8.2: Menu opens next to the cursor when closed; a second Menu action keeps the first anchor', () => {
@@ -911,7 +953,7 @@ describe('transition: pure and closed', () => {
       const t = transition(m, { type: 'native-action', tMs: ms(7000), action: { kind: 'undo' } });
       expect(JSON.stringify(m)).toBe(snapshot);
       expect(t.mode.draw.ink.operations).toHaveLength(0);
-      const ignored = transition(m, command(m, 'PLACE', { x: 0, y: 0 }));
+      const ignored = transition(m, command(m, 'PLACE', emptyPoint(r))); // a point in no hit area (debate v5)
       expect(ignored.mode).toEqual(m);
       expect(ignored.effects).toHaveLength(0);
     }), RUNS);

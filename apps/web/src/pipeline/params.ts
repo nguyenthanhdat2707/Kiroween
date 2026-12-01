@@ -32,7 +32,7 @@ export function burstParams(): BurstParams {
   return DEFAULT_BURST_PARAMS;
 }
 
-export function headParams(t: TuningValues): HeadPointerParams {
+export function headParams(t: TuningValues, invertX = false): HeadPointerParams {
   const h = CONSTANTS.head;
   return {
     yawRangeDeg: t.YAW_RANGE_DEG,
@@ -43,6 +43,7 @@ export function headParams(t: TuningValues): HeadPointerParams {
     dCutoffHz: h.ONE_EURO_DCUTOFF_HZ,
     leashPx: t.LEASH_PX,
     settle: DEFAULT_SETTLE_PARAMS,
+    ...(invertX ? { invertX: true } : {}),
   };
 }
 

@@ -39,8 +39,10 @@ export interface OverlayView {
   readonly operationBounds?: (op: DrawOperation) => Rect;
   /** First index (1-based) of the removal range for the tag text. */
   readonly removalFrom: number;
-  /** Recentre in progress (interaction v3): the point to look at and the hold progress in [0, 1]. */
-  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+  /** Recentre in progress (interaction v3): the point to look at, hold progress in [0, 1], and optional label. */
+  readonly centre?: Readonly<{ target: Point; progress: number; label?: string }> | null;
+  /** Shape under cursor while Tẩy hình is armed; highlighted for deletion. */
+  readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
   /** Position latched for the utterance being recognised (stage coordinates); shown until the command resolves. */
   readonly latch?: Point | null;
   /** What the recogniser hears right now (partial result), shown next to the cursor. */
@@ -57,7 +59,7 @@ export interface OverlayView {
    * One eye held closed toward a click (owner 2026-12-01, docs/INTERACTION-FROZEN.md): a bar beside the cursor on the
    * closed eye's side fills up; `done` shows it full and green for a moment after the click.
    */
-  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }> | null;
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }> | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -99,7 +101,10 @@ function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number,
 }
 
 /** The one-eye hold bar: 12 × 64 px, 30 px beside the cursor on the closed eye's side, filling bottom-up. */
-function paintHold(g: CanvasRenderingContext2D, p: Point, h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }>): void {
+function paintHold(
+  g: CanvasRenderingContext2D, p: Point,
+  h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }>,
+): void {
   const w = 12;
   const hgt = 64;
   // Flip to the other side when the bar would leave the stage (review 7162930 #4).
@@ -122,7 +127,8 @@ function paintHold(g: CanvasRenderingContext2D, p: Point, h: Readonly<{ side: 'l
   g.fill();
   g.font = '700 12px system-ui, sans-serif';
   g.fillStyle = h.done ? C.open : C.text;
-  const label = h.done ? 'Chốt ✓' : 'Giữ…';
+  const back = h.action === 'back';
+  const label = h.done ? (back ? 'Hủy ✓' : 'Chốt ✓') : (back ? 'Hủy…' : 'Giữ…');
   const tw = g.measureText(label).width;
   g.fillText(label, Math.max(2, Math.min(stageW - tw - 2, x + w / 2 - tw / 2)), y + hgt + 14);
 }
@@ -181,7 +187,7 @@ function headVector(g: CanvasRenderingContext2D, anchor: Point, dir: Point, warn
 }
 
 function bbox(op: DrawOperation): Rect {
-  if (op.tool === 'Free' && op.points && op.points.length > 0) {
+  if ((op.tool === 'Free' || op.tool === 'ErasePen') && op.points && op.points.length > 0) {
     const xs = op.points.map((q) => q.x);
     const ys = op.points.map((q) => q.y);
     const x = Math.min(...xs);
@@ -222,11 +228,24 @@ function removalPreview(g: CanvasRenderingContext2D, v: OverlayView): void {
 }
 
 /** Paints the overlay (stage coordinates, CSS px; the caller applies the device-pixel scale). */
-function paintCentre(g: CanvasRenderingContext2D, c: Readonly<{ target: Point; progress: number }>): void {
+function paintCentre(g: CanvasRenderingContext2D, c: Readonly<{ target: Point; progress: number; label?: string }>): void {
   ring(g, c.target, 22, C.open, 3, []);
   crosshair(g, c.target, C.open);
   arc(g, c.target, 30, c.progress, C.open);
-  tag(g, c.target, `LOOK HERE ${Math.round(c.progress * 100)}%`, C.open);
+  tag(g, c.target, `${c.label ?? 'LOOK HERE'} ${Math.round(c.progress * 100)}%`, C.open);
+}
+
+function paintEraseHover(g: CanvasRenderingContext2D, v: OverlayView): void {
+  const hit = v.eraseHover;
+  if (!hit) return;
+  const pad = 8;
+  const b = v.operationBounds?.(hit.op) ?? bbox(hit.op);
+  g.strokeStyle = C.error;
+  g.lineWidth = 2.5;
+  g.setLineDash([6, 4]);
+  g.strokeRect(v.canvas.x + b.x - pad, v.canvas.y + b.y - pad, b.width + 2 * pad, b.height + 2 * pad);
+  g.setLineDash([]);
+  tag(g, { x: v.canvas.x + b.x + b.width / 2 - 18, y: v.canvas.y + b.y - pad + 10 }, `✕ Xoá hình #${hit.index + 1}`, C.error);
 }
 
 function paintLatch(g: CanvasRenderingContext2D, p: Point): void {
@@ -242,6 +261,7 @@ function paintLatch(g: CanvasRenderingContext2D, p: Point): void {
 
 export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
   removalPreview(g, v);
+  paintEraseHover(g, v);
   if (v.centre) paintCentre(g, v.centre);
   if (v.latch) paintLatch(g, v.latch);
   if (v.hold && v.cursor) paintHold(g, v.cursor, v.hold);
@@ -257,7 +277,7 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
       crosshair(g, p.position, C.warn);
       lockGlyph(g, p.position, C.warn);
       if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
-      tag(g, p.position, v.neckWarn ? 'LOCKED · near neck limit' : 'LOCKED', C.warn);
+      tag(g, p.position, v.neckWarn ? 'ĐANG GIỮ · cổ quay gần hết mức' : 'ĐANG GIỮ', C.warn);
       return;
     }
     case 'Reanchor': {
@@ -323,11 +343,14 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     g.stroke();
     g.setLineDash([]);
   }
-  ring(g, v.cursor, 14, colour, 3, []);
-  // Brush tip: the next stroke's colour and width, with a white rim so dark ink stays visible on any background.
-  const tip = v.ink ? Math.max(3, v.ink.widthPx / 2 + 1.5) : 3;
-  g.fillStyle = v.ink ? v.ink.colour : colour;
-  g.strokeStyle = C.bg;
+  const eraserPen = phase.kind !== 'Move' && phase.tool === 'ErasePen';
+  const tip = eraserPen
+    ? (v.ink ? Math.max(16, v.ink.widthPx) / 2 : 8)
+    : (v.ink ? Math.max(3, v.ink.widthPx / 2 + 1.5) : 3);
+  ring(g, v.cursor, eraserPen ? Math.max(14, tip + 2) : 14, colour, 3, phase.kind === 'Armed' && phase.tool === 'EraseShape' ? [4, 3] : []);
+  // Brush tip: the next stroke's colour and width, with a white rim (or white eraser with dark rim for ErasePen).
+  g.fillStyle = eraserPen ? C.bg : (v.ink ? v.ink.colour : colour);
+  g.strokeStyle = eraserPen ? C.text : C.bg;
   g.lineWidth = 1.5;
   g.beginPath();
   g.arc(v.cursor.x, v.cursor.y, tip, 0, Math.PI * 2);
@@ -339,6 +362,8 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     ring(g, v.cursor, 14, tone, 3, [4, 3]);
     tag(g, v.cursor, v.cursorTag.text, tone);
   } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus);
-  else if (phase.kind === 'Armed') tag(g, v.cursor, 'A', colour);
-  else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Điểm uốn' : 'B'), colour);
+  else if (phase.kind === 'Armed') {
+    const armedTag = phase.tool === 'EraseShape' ? (v.eraseHover ? 'Xoá' : 'Tẩy hình') : phase.tool === 'ErasePen' ? 'Tẩy' : 'A';
+    tag(g, v.cursor, armedTag, colour);
+  } else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Điểm uốn' : 'B'), colour);
 }

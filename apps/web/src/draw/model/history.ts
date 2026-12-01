@@ -83,6 +83,14 @@ export function undoOne(h: HistoryState, tMs: MonoMs | null = null): HistoryStat
   return undoBatch(h, 1, h.revision, tMs);
 }
 
+/** Remove the shape at `index` (Tẩy hình) and push it onto `redo` as one step so Redo restores it. */
+export function removeAt(h: HistoryState, index: number): HistoryState {
+  if (index < 0 || index >= h.entries.length) return h;
+  const entry = h.entries[index]!;
+  const entries = [...h.entries.slice(0, index), ...h.entries.slice(index + 1)];
+  return { ...h, entries, operations: opsOf(entries), redo: [...h.redo, [entry]], revision: h.revision + 1, chainUntilMs: null };
+}
+
 /** Restore the last removed batch at the end, same ids and order; nothing to redo changes nothing. */
 export function redo(h: HistoryState): HistoryState {
   const batch = h.redo[h.redo.length - 1];

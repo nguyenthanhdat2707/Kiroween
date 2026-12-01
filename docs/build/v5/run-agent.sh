@@ -31,6 +31,8 @@ case $NAME in
       timeout 10m kiro-cli chat --no-interactive --trust-workspace --agent-engine v3 --agent vj-test-builder --model claude-haiku-5.5 --trust-tools=read,write,shell "$P" ;;
   aguide) P="$(cat docs/build/prompts/v5-agy-guide.md)"
       timeout 20m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 20m ;;
+  agy6a) P="$(cat docs/build/prompts/v6-agy-eyes-eraser.md)"
+      timeout 45m env -u GEMINI_API_KEY agy -p "$P" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 45m ;;
   verify) P="$(cat docs/build/prompts/v5-codex-verify.md)"
       timeout 20m codex exec --sandbox read-only -c model_reasoning_effort=high -o "$OUT.final" "$P" ;;
   codex) P="$(cat docs/build/prompts/v5-codex-review.md)"

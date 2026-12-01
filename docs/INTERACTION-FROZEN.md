@@ -1,4 +1,4 @@
-# Interaction — FROZEN (owner, 2026-12-01)
+# Interaction — FROZEN (owner, 2026-12-01; left eye = back, erasers and head direction added by the owner after use)
 
 This table is final. No agent proposes, debates or changes any row unless the OWNER, after using the app, reports that
 the row does not work for them. "Better design" ideas from agents are not a reason. Tuning a number (e.g. 0.5 s) is
@@ -7,11 +7,13 @@ allowed only from the owner's real use or a recorded trace, and only that number
 | Action | By eye / head | By voice (optional) | By mouse/keyboard |
 |---|---|---|---|
 | Point | move the head | — | mouse |
-| **Click ("chốt")**: press the button under the cursor, place a point, finish a shape, pen down / pen up | **hold ONE eye closed (left or right) until the bar beside the cursor is full (0.5 s)**; open the eye before the next click | "chốt" (finish: "xong") | click |
+| **Click ("chốt")**: press the button under the cursor, place a point, finish a shape, pen down / pen up | **hold the RIGHT eye closed until the bar beside the cursor is full (0.5 s)**; open the eye before the next click. A user whose eye check confirms only the left eye clicks with the left eye | "chốt" (finish: "xong") | click |
+| **Back ("Hủy / Hoàn tác")** (owner 2026-12-01, after use) | **hold the LEFT eye closed until the bar is full (0.5 s)**: drops a draft if one is open, otherwise undoes the last shape ("Làm lại" brings it back). Not available to a left-eye-only user | "hủy" / "hoàn tác" | button |
 | Click without an eye (user cannot hold one eye) | **keep the cursor still on the target (~1 s)** — dwell, turned on by the eye check | — | — |
-| **Lock / unlock the cursor ("giữ")** | **close BOTH eyes ~1 s** | "giữ" / "thả" | F9, button Khoá |
+| **Lock / unlock the cursor ("giữ")** | **close BOTH eyes ~1 s** | "giữ" / "thả" | F9, button Giữ trỏ |
 | Tools | top row: Căn giữa · Di chuyển · Đường · Tròn · Chữ nhật · Bút chì · Hình mẫu · Hoàn tác/Hủy · Làm lại · Khoá · Xuất PNG · Nghỉ/Tiếp tục · Hướng dẫn · Stop | tool names, shape names | click |
-| Colour / width | bottom row: 8 colours · Mảnh / Vừa / Đậm / Rất đậm | "màu đỏ" …, "nét mảnh/vừa/đậm/rất đậm" | click |
+| Colour / width / erasers | bottom row: 8 colours · Mảnh / Vừa / Đậm / Rất đậm · **Tẩy hình** (click a shape to delete it) · **Tẩy nét** (eraser pen, like Bút chì) | "màu đỏ" …, "nét mảnh/vừa/đậm/rất đậm", "tẩy hình", "tẩy nét" | click |
+| Head direction | turning right moves the cursor right: the centring step asks the user to turn right once and sets the direction; a **Đảo chiều** setting flips it | — | click |
 | Two-point shapes (line, circle, rectangle, preset shapes) | click tool → click at start/centre → move the head → click | shape name (+ size) | click |
 | Pencil | Bút chì → click on the canvas = pen down → move the head = draw → click = pen up (leaving the canvas also lifts) | "bút chì" / "vẽ tự do" … "xong" | — |
 | Cancel a draft | button Hủy (Hoàn tác while drawing) | "hủy" | click |

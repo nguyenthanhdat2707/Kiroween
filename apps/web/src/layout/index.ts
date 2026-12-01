@@ -18,6 +18,8 @@ export const CONTROL = Object.freeze({
   circle: 'control:tool:Circle',
   rect: 'control:tool:Rect',
   free: 'control:tool:Free',
+  eraseShape: 'control:tool:EraseShape',
+  erasePen: 'control:tool:ErasePen',
   shapes: 'control:shapes',
   redo: 'control:redo',
   lock: 'control:clutch',
@@ -100,7 +102,8 @@ export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number
   targets.push({ id: CONTROL.stop, rect: rect(stage.width - pad - width, pad, width, size) });
   if (studio) {
     const top = pad + size + minTargetPx; // R8.8: the canvas is a target too, keep it one Min_Target_Px below Stop
-    const cells: TargetId[] = palette === undefined ? [] : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget)];
+    const cells: TargetId[] = palette === undefined ? []
+      : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget), CONTROL.eraseShape, CONTROL.erasePen];
     let bottom = stage.height - pad;
     if (cells.length > 0) {
       const y = stage.height - pad - size;

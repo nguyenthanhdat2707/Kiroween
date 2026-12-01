@@ -55,7 +55,7 @@ export const STAMP_TOOLS = [
 export type StampTool = (typeof STAMP_TOOLS)[number];
 export const SHAPE_TOOLS = [...STAMP_TOOLS, 'Curve'] as const;
 export type ShapeTool = (typeof SHAPE_TOOLS)[number];
-export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | ShapeTool;
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | ShapeTool;
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
   | Readonly<{ kind: 'Armed'; tool: DrawTool }>
@@ -108,6 +108,8 @@ export type UiAction =
   | Readonly<{ kind: 'menu'; position: Point }>
   /** `onsetMs` (eye click or dwell, debate v5): orders it against slower spoken results like a spoken command. */
   | Readonly<{ kind: 'place'; position: Point; onsetMs?: MonoMs }>
+  /** Left-eye Back: drops a draft if open (or closes Shapes), else undoes one shape; ordered by `onsetMs`. */
+  | Readonly<{ kind: 'back'; onsetMs?: MonoMs }>
   | Readonly<{ kind: 'select-tool'; tool: DrawTool | 'Move' }>
   | Readonly<{ kind: 'select-colour'; colour: string }>
   | Readonly<{ kind: 'select-width'; widthPx: number }>

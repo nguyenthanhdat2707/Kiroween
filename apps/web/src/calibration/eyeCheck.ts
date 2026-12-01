@@ -120,10 +120,16 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
     : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
   const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap };
   const yes = (b: boolean) => (b ? '✓' : '✗');
+  const roleNote = !winkLeft && !winkRight
+    ? ' — chưa nhắm giữ được một mắt: để yên con trỏ trên nút ~1 giây để chọn.'
+    : winkLeft && !winkRight
+      ? ' — dùng mắt trái để chốt (không có nút Hủy bằng mắt).'
+      : winkRight && winkLeft
+        ? ' — mắt phải để chốt · mắt trái để hủy / hoàn tác.'
+        : ' — mắt phải để chốt.';
   const text = !usable
     ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dừng con trỏ trên nút để chọn, hoặc nói “chốt”.'
-    : `Nhắm giữ mắt phải ${yes(winkRight)} · mắt trái ${yes(winkLeft)} · nhắm 2 mắt 1 giây để khoá ${yes(longClose)}`
-      + (winkLeft || winkRight ? '' : ' — chưa nhắm giữ được một mắt: để yên con trỏ trên nút ~1 giây để chọn.');
+    : `Nhắm giữ mắt phải ${yes(winkRight)} · mắt trái ${yes(winkLeft)} · nhắm 2 mắt 1 giây để khoá ${yes(longClose)}${roleNote}`;
   return { profile, text };
 }
 

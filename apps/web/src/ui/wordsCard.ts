@@ -121,6 +121,8 @@ export function describeIntent(i: VoiceIntent): string {
     case 'width-thick': return 'nét đậm (16 px)';
     case 'width-extra': return 'nét rất đậm (32 px)';
     case 'freehand': return 'bút chì (hạ bút)';
+    case 'erase-shape': return 'tẩy hình (trỏ vào hình rồi chốt)';
+    case 'erase-pen': return 'tẩy nét (hạ tẩy)';
     case 'shapes': return 'mở bảng hình mẫu';
     case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
@@ -197,14 +199,16 @@ export function mountWordsCard(doc: Document): WordsCard {
   help.open = true;
   const table = mk('dl', 'gb-wtable');
   const HOW: readonly (readonly [string, string])[] = [
-    ['Trỏ', 'Quay đầu, con trỏ đi theo'],
-    ['Chốt', 'Nhắm giữ MỘT mắt tới khi thanh cạnh con trỏ đầy, rồi mở mắt (= bấm chuột)'],
-    ['Khoá con trỏ', 'Nhắm CẢ HAI mắt ~1 giây; làm lại để mở'],
+    ['Trỏ', 'Quay đầu, con trỏ đi theo (quay phải → sang phải; ngược thì bấm “Đảo chiều” hoặc chốt “Căn giữa”)'],
+    ['Chốt', 'Nhắm giữ mắt PHẢI tới khi thanh cạnh con trỏ đầy (0,5 giây), rồi mở mắt (= bấm chuột). Nếu chỉ nhắm được mắt trái thì dùng mắt trái'],
+    ['Hủy / Hoàn tác', 'Nhắm giữ mắt TRÁI (0,5 giây): bỏ nét dở hoặc xoá hình vừa vẽ (không có nếu chỉ dùng mắt trái)'],
+    ['Giữ con trỏ', 'Nhắm CẢ HAI mắt ~1 giây: con trỏ đứng yên dù đầu di chuyển; làm lại (hoặc nói “thả”) để thả'],
     ['Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt'],
     ['Hình mẫu', 'Chốt “Hình mẫu” → chốt hình → chốt tâm → quay đầu chỉnh độ to → chốt'],
     ['Bút chì', 'Chốt “Bút chì” → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút)'],
+    ['Tẩy hình', 'Chốt “Tẩy hình” → trỏ vào hình (viền đỏ) → chốt để xoá (“Làm lại” khôi phục)'],
+    ['Tẩy nét', 'Chốt “Tẩy nét” → chốt trong vùng vẽ (hạ tẩy) → quay đầu để tẩy → chốt (nhấc tẩy)'],
     ['Màu, độ dày', 'Chốt ô ở hàng dưới'],
-    ['Bỏ nét dở', 'Chốt “Hủy”'],
     ['Nghỉ', 'Chốt “Nghỉ”; vẽ tiếp: chốt “Tiếp tục”'],
     ['Không nhắm được 1 mắt', 'Để yên con trỏ trên nút ~1 giây'],
   ];
@@ -216,7 +220,7 @@ export function mountWordsCard(doc: Document): WordsCard {
     mk('p', '', 'Có kích thước (vẽ ngay tại con trỏ): “hình vuông bốn phân”, “hình tròn bán kính hai phân”, “ngôi sao ba phân”, '
       + '“bí ngô bốn phân”, “elip rộng bốn phân cao hai phân”, “đường thẳng năm phân”.'),
     mk('p', '', 'Không kích thước: “hình tròn”, “tam giác”, “trái tim”, “quả táo”, “đường cong”… → quay đầu → “chốt” (hoặc “xong”).'),
-    mk('p', '', 'Công cụ: “bút chì” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.'),
+    mk('p', '', 'Công cụ: “bút chì” … “xong”, “tẩy hình”, “tẩy nét” … “xong”, “hình mẫu”, “hủy”, “hoàn tác”, “làm lại” · Màu: “màu đỏ”… · Độ dày: “nét mảnh / vừa / đậm / rất đậm”.'),
     mk('p', '', 'Con trỏ: “giữ”, “thả”, “căn giữa” · “tạm nghỉ”, “tiếp tục” · “kiểm tra mắt” · “bật / tắt hướng dẫn”.'),
   );
   el.append(title, help, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, voice);

@@ -132,7 +132,7 @@ export function mountStatusDock(doc: Document, cb: DockCallbacks): StatusDock {
       const b = mk('button', `gb-hchip${i === n - 1 ? ' next' : ''}`);
       const dot = mk('i');
       dot.style.background = op.colour;
-      b.append(doc.createTextNode(`#${i + 1} ${op.tool === 'Line' ? '／' : '○'} `), dot);
+      b.append(doc.createTextNode(`#${i + 1} ${op.tool === 'Line' ? '／' : op.tool === 'ErasePen' ? '⌫' : '○'} `), dot);
       b.setAttribute('aria-label', `Shape ${i + 1}, ${op.tool}${i === n - 1 ? ', next to undo' : ''}. Choose to go back to this mark.`);
       b.setAttribute('aria-pressed', String(selected === i + 1));
       const mark = i + 1;

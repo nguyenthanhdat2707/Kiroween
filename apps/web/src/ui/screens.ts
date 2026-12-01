@@ -18,7 +18,7 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
 export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
-  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve';
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'eraseShape' | 'erasePen';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -77,7 +77,7 @@ export interface ScreenView {
   /** Words mode active: hints name spoken words instead of calibrated sounds. */
   readonly words?: boolean;
   /** Interaction v3 overlay feedback (see OverlayView). */
-  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+  readonly centre?: Readonly<{ target: Point; progress: number; label?: string }> | null;
   readonly latch?: Point | null;
   readonly listening?: string | null;
   readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
@@ -92,7 +92,11 @@ export interface ScreenView {
   /** Dwell selection in progress (debate v5): where and how far, in [0, 1]. */
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
   /** One-eye hold bar beside the cursor (see OverlayView.hold). */
-  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean }> | null;
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }> | null;
+  /** Shape under cursor while Tẩy hình is armed; highlighted on overlay. */
+  readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
+  /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
+  readonly invertX?: boolean;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
 }
@@ -104,6 +108,8 @@ export interface ScreenCallbacks {
   /** Interaction v3: enter Voice Studio in Words mode without the vowel calibration. */
   onWordsOnly?(): void;
   onDeleteProfile(): void;
+  /** Flip horizontal head-to-cursor direction from the status band. */
+  onToggleInvertX?(): void;
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
   readonly paint: Painters;
@@ -188,6 +194,7 @@ background:var(--vj-bg);font-size:13px;line-height:1}
 .gb-spacer{flex:1;min-width:8px}
 .gb-notice-med{font-size:12px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis}
 #gb-band button{min-height:28px;padding:2px 10px;font-size:13px}
+#gb-band button[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
 .gb-msg{font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
 .gb-msg.ok{color:var(--vj-state-open)}.gb-msg.warn{color:var(--vj-state-warn)}.gb-msg.bad{color:var(--vj-state-error)}.gb-msg.info{color:var(--vj-text-muted)}
 #gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:18px 22px;display:grid;gap:12px;overflow:auto}
@@ -250,6 +257,8 @@ const ICONS: Readonly<Record<IconName, string>> = {
   free: '<path d="M3.5 16c2.5-6 5-8 7-5s3.5 5 5.5 1.5S19 6 20.5 7"/>',
   unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".6"/>',
+  eraseShape: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="M14 14l6 6M20 14l-6 6"/>',
+  erasePen: '<path d="M7 20h13"/><path d="M4.5 14.5L13 6l5 5-8.5 8.5H6z"/><path d="M10 9l5 5"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -320,11 +329,14 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   msg.setAttribute('role', 'status');
   const spacer = el('span', { className: 'gb-spacer' });
   const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
+  const btnInvert = el('button', { text: 'Đảo chiều' });
+  btnInvert.title = 'Đảo chiều ngang con trỏ theo đầu (chuột / bàn phím)';
+  btnInvert.addEventListener('click', () => cb.onToggleInvertX?.());
   const btnRecal = el('button', { text: 'Recalibrate' });
   const btnDelete = el('button', { text: 'Delete profile' });
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
   btnDelete.addEventListener('click', () => cb.onDeleteProfile());
-  band.append(chips, msg, spacer, medical, btnRecal, btnDelete);
+  band.append(chips, msg, spacer, medical, btnInvert, btnRecal, btnDelete);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -562,6 +574,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const note = v.notice;
     msg.textContent = note?.text ?? '';
     msg.className = `gb-msg ${note?.tone ?? 'info'}`;
+    btnInvert.setAttribute('aria-pressed', String(v.invertX ?? false));
+    btnInvert.disabled = cb.onToggleInvertX === undefined;
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;
     btnRecal.disabled = mode.availability === 'starting';
@@ -726,7 +740,10 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       ink: studio ? mode.draw.ink : null,
       dwell: studio ? v.dwell ?? null : null,
       hold: studio ? v.hold ?? null : null,
-      previewHint: !v.words ? null : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' ? 'nhắm 1 mắt / “xong”' : 'nhắm 1 mắt / “chốt”',
+      eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,
+      previewHint: !v.words ? null
+        : mode.draw.phase.kind === 'Preview' && (mode.draw.phase.tool === 'Free' || mode.draw.phase.tool === 'ErasePen')
+          ? 'nhắm mắt / “xong”' : 'nhắm mắt / “chốt”',
     });
     g.restore();
   }

@@ -83,6 +83,8 @@ export interface PipelineOptions {
   /** Defaults to `layout/` hitTest on the unsnapped aim plus magnetSnap. */
   readonly project?: PointerProjector;
   readonly tuning?: TuningValues;
+  /** Invert horizontal head-to-cursor direction. */
+  readonly invertX?: boolean;
 }
 
 export interface RuntimePipeline {
@@ -96,6 +98,8 @@ export interface RuntimePipeline {
   syncContext(context: number, cutoffMs: MonoMs, layout: LayoutSnapshot): void;
   setGeneration(generation: number): void;
   setTuning(values: TuningValues): void;
+  /** Flip horizontal head-to-cursor mapping. */
+  setInvertX?(invert: boolean): void;
   /** Advance time from the shell's tick; resolves due deadlines even when streams stop. */
   tick(nowMs: MonoMs): void;
   timer(kind: TimerKind, tMs: MonoMs): void;

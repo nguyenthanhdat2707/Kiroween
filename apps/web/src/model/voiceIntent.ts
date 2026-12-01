@@ -20,7 +20,8 @@ export type ShapeIntent =
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check' | 'guide-on' | 'guide-off';
+  | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
+  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -91,6 +92,7 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   // On-screen guide (owner 2026-12-01); handled by the shell, not the session.
   'bật hướng dẫn': 'guide-on', 'tắt hướng dẫn': 'guide-off',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
+  'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
   'hình mẫu': 'shapes',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',

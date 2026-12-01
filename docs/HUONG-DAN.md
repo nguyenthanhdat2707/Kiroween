@@ -1,34 +1,109 @@
 # Hướng dẫn dùng Ghostbrush (không cần tay)
 
-Bảng này khớp với `docs/INTERACTION-FROZEN.md` (đã chốt). Trên màn hình cũng có dòng chữ hướng dẫn ở đầu vùng vẽ và
-bảng "Cách dùng" bên phải; bật/tắt bằng nút **Hướng dẫn**, phím **H**, hoặc nói "bật/tắt hướng dẫn".
+## 1. Ghostbrush là gì?
 
-## 3 thao tác cơ bản
+Ghostbrush là phần mềm vẽ trên trình duyệt dành cho người không dùng được tay. Bạn điều khiển con trỏ bằng cách quay đầu, chọn nút bằng cách nhắm giữ một mắt (hoặc dừng con trỏ), và có thể nói thêm lệnh tiếng Việt nếu muốn. Mọi xử lý hình ảnh và giọng nói chạy ngay trên máy của bạn, không gửi ra ngoài.
 
-| Muốn | Làm bằng mắt / đầu | Hoặc nói |
+## 2. Chuẩn bị (người giúp làm)
+
+- **Máy tính và trình duyệt:** Dùng máy tính có camera (webcam) và micro, mở bằng **Google Chrome**.
+- **Ánh sáng và chỗ ngồi:** Đặt đèn chiếu sáng vừa phải từ phía trước mặt, tránh ngồi ngược sáng (lưng quay ra cửa sổ). Ngồi thẳng trước camera, cách màn hình một khoảng thoải mái để toàn bộ khuôn mặt và hai mắt hiện rõ.
+- **Quyền truy cập:** Khi trình duyệt hỏi quyền dùng camera và micro, bấm **Cho phép (Allow)**. Nếu lỡ từ chối, bấm biểu tượng ổ khoá trên thanh địa chỉ để bật lại rồi tải lại trang.
+
+### Dành cho người cài đặt
+
+Chạy hai lệnh sau trong thư mục dự án (lệnh đầu chỉ cần chạy một lần để tải bộ nhận giọng nói tiếng Việt ~34 MB về máy):
+
+```bash
+scripts/fetch-vosk.sh
+npm run dev
+```
+
+Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
+
+## 3. Lần đầu dùng
+
+1. Bấm nút **Bật camera và micro** ở giữa màn hình (nếu thấy màn hình đầu tiên có nút **Start voice commands**, bấm nút đó). Chờ khoảng 5–10 giây ở lần đầu để máy tải xong bộ nhận giọng nói.
+2. **Nhìn thẳng vào giữa màn hình 1 giây** theo vòng tròn hướng dẫn để máy lấy tâm vị trí đầu.
+3. **Kiểm tra mắt (4 bước tự động, khoảng 15 giây):**
+   - **Bước 1 (2 giây):** Mở mắt bình thường, nhìn vào màn hình.
+   - **Bước 2 (4 giây):** Nhắm giữ **mắt PHẢI** khoảng 1 giây (mắt trái vẫn mở).
+   - **Bước 3 (4 giây):** Nhắm giữ **mắt TRÁI** khoảng 1 giây (mắt phải vẫn mở).
+   - **Bước 4 (5 giây):** Nhắm **CẢ HAI mắt** khoảng 1 giây rồi mở — làm 2 lần.
+4. **Kết quả:** Máy báo dấu `✓` hoặc `✗` cho mắt phải, mắt trái và nhắm 2 mắt để khoá. Nếu nhắm giữ được ít nhất một mắt, bạn dùng cách nhắm mắt để **chốt**. Nếu chưa nhắm giữ được một mắt (hoặc camera chưa đọc rõ mắt), máy tự bật chế độ **dừng con trỏ** để bạn vẫn chọn nút bình thường.
+
+## 4. Ba thao tác cơ bản
+
+| Muốn | Làm bằng mắt / đầu | Hoặc nói (tuỳ chọn) |
 |---|---|---|
 | **Trỏ** | Quay đầu, con trỏ đi theo | — |
-| **Chốt** (= bấm chuột: chọn nút, đặt điểm, xong hình, hạ/nhấc bút) | **Nhắm giữ MỘT mắt** (trái hay phải đều được) tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây), rồi mở mắt | “chốt” (xong hình: “xong”) |
-| **Khoá con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ hoặc xoay về chỗ thoải mái) | **Nhắm CẢ HAI mắt khoảng 1 giây**; làm lại để mở khoá | “giữ” / “thả” |
+| **Chốt** (= bấm chuột: chọn nút, đặt điểm, xong hình, hạ/nhấc bút) | **Nhắm giữ MỘT mắt** (trái hay phải đều được) tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây), rồi mở mắt trước lần chốt tiếp theo | “chốt” (xong hình/nét: “xong”) |
+| **Khoá con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1 giây**; làm lại để mở khoá (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Khoá**) |
 
-Không nhắm được một mắt? Sau bước kiểm tra mắt, app bật chế độ **dừng con trỏ**: để yên con trỏ trên nút khoảng 1 giây
-(vòng tròn đầy) là chốt.
+**Chế độ dừng con trỏ (cho người không nhắm được một mắt):** Chỉ cần đưa con trỏ tới nút và **giữ yên khoảng 1 giây** (khoảng 1,5 giây với nút Hoàn tác/Hủy, Xuất PNG, Nghỉ; hoặc 1,2 giây trên vùng vẽ khi đang chọn công cụ). Khi vòng tròn quanh con trỏ chạy đầy là chốt. Lưu ý: chế độ này không tự bấm nút **Khoá** hoặc **Stop**.
 
-## Vẽ
+## 5. Màn hình có gì?
 
-| Muốn vẽ | Các bước |
+- **Hàng nút trên** (từ trái sang phải):
+  - **Căn giữa:** Nhìn giữa màn hình 1 giây để đưa con trỏ về tâm.
+  - **Di chuyển:** Bỏ công cụ đang chọn, con trỏ chỉ di chuyển, không vẽ.
+  - **Đường · Tròn · Chữ nhật · Bút chì · Hình mẫu:** Các công cụ vẽ (khi chọn một hình trong bảng Hình mẫu, nút **Hình mẫu** hiện tên hình đó).
+  - **Hoàn tác / Hủy:** Xoá hình vừa vẽ xong (hiện số hình đã vẽ). Khi đang vẽ dở hoặc đang mở bảng Hình mẫu, nút tự đổi tên thành **Hủy**.
+  - **Làm lại:** Đưa hình vừa hoàn tác trở lại.
+  - **Khoá / Mở khoá:** Giữ con trỏ đứng yên / mở khoá lại.
+  - **Xuất PNG:** Lưu bức vẽ thành file ảnh PNG trên máy.
+  - **Nghỉ / Tiếp tục:** Tạm dừng mọi lệnh / vẽ tiếp.
+  - **Hướng dẫn:** Bật hoặc tắt dòng hướng dẫn và phần Cách dùng.
+  - **Stop** (tách riêng ở góc phải): Tắt camera và micro — **chỉ bấm được bằng chuột**.
+- **Hàng nút dưới:** Chọn màu và độ dày cho nét vẽ tiếp theo:
+  - **8 màu:** Cam · Tím · Xanh lá · Đen · Đỏ · Xanh dương · Vàng · Hồng.
+  - **4 độ dày:** Mảnh (3 px) · Vừa (8 px) · Đậm (16 px) · Rất đậm (32 px).
+- **Vùng vẽ:** Khoảng giấy trắng chấm bi ở giữa màn hình.
+- **Dòng hướng dẫn:** Khung chữ lớn ở góc trên bên trái vùng vẽ, luôn nhắc bước tiếp theo hoặc giải thích nút bạn đang trỏ vào.
+- **Thẻ “Hướng dẫn”** (bên phải): Gồm bảng **Cách dùng**, 4 bước bắt đầu, thanh đo đóng mở hai mắt, việc cần làm tiếp theo, chữ máy vừa nghe được và mục **Lệnh nói mẫu**.
+- **Thanh chạy cạnh con trỏ:** Hiện bên cạnh con trỏ khi bạn nhắm giữ một mắt; thanh đầy màu xanh kèm chữ “Chốt ✓” là đã chốt xong.
+
+## 6. Vẽ từng loại
+
+| Muốn làm gì | Các bước thực hiện |
 |---|---|
-| Đường thẳng, hình tròn, chữ nhật | Chốt nút hình → chốt ở điểm đầu (tâm) → quay đầu → chốt lần nữa |
-| Hình mẫu (tam giác, ngôi sao, trái tim, bí ngô…) | Chốt nút **Hình mẫu** → chốt hình muốn dùng → chốt ở tâm → quay đầu để chỉnh độ to → chốt |
-| Đường cong | Hình mẫu → Đường cong → chốt điểm đầu → chốt điểm cuối → quay đầu để uốn → chốt |
-| Bút chì (vẽ tay) | Chốt **Bút chì** → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút). Đưa con trỏ ra ngoài vùng vẽ cũng nhấc bút |
-| Đổi màu / độ dày | Chốt ô ở **hàng dưới** (8 màu; Mảnh, Vừa, Đậm, Rất đậm) |
-| Bỏ hình đang vẽ dở | Chốt nút **Hủy** (nút Hoàn tác đổi tên khi đang vẽ dở) |
-| Xoá hình vừa vẽ / đưa lại | **Hoàn tác** / **Làm lại** |
-| Lưu ảnh | **Xuất PNG** |
-| Nghỉ | **Nghỉ** → muốn vẽ tiếp thì chốt **Tiếp tục** (hoặc nói “tiếp tục”) |
-| Tắt camera và micro | Nút **Stop** — chỉ bấm bằng chuột |
+| **Đường thẳng** | Chốt **Đường** → chốt ở điểm đầu → quay đầu tới điểm cuối → chốt lần nữa |
+| **Hình tròn** | Chốt **Tròn** → chốt ở tâm hình → quay đầu ra xa để chỉnh độ to → chốt lần nữa |
+| **Hình chữ nhật** | Chốt **Chữ nhật** → chốt ở một góc → quay đầu tới góc đối diện → chốt lần nữa |
+| **Hình mẫu** (13 hình) | Chốt **Hình mẫu** → chốt hình muốn vẽ → chốt ở tâm → quay đầu chỉnh độ to → chốt lần nữa.<br>13 hình gồm: **Tam giác, Elip, Ngôi sao, Trái tim, Hình thoi, Lục giác, Mũi tên, Mặt trăng, Đám mây, Bí ngô, Con ma, Quả táo, Quả cam**. (Riêng **Elip** kéo giãn tự do ngang/dọc; 12 hình kia giữ đúng tỉ lệ.) |
+| **Đường cong** (3 điểm) | Chốt **Hình mẫu** → chốt **Đường cong** → chốt điểm đầu → chốt điểm cuối → quay đầu để uốn cong → chốt lần nữa |
+| **Bút chì** (vẽ tay) | Chốt **Bút chì** → chốt trong vùng vẽ (hạ bút) → quay đầu để vẽ → chốt (nhấc bút). Đưa con trỏ ra ngoài vùng vẽ quá 0,3 giây cũng tự nhấc bút và giữ nét |
+| **Đổi màu / độ dày** | Chốt ô màu hoặc độ dày ở **hàng dưới** |
+| **Hủy hình đang vẽ dở** | Chốt nút **Hủy** (cũng dùng để đóng bảng Hình mẫu mà không xoá hình đã vẽ) |
+| **Hoàn tác / Làm lại** | Chốt **Hoàn tác** để xoá hình vừa vẽ; chốt **Làm lại** để khôi phục |
+| **Xuất PNG** | Chốt **Xuất PNG** để tải ảnh nền trắng về máy |
+| **Nghỉ / Tiếp tục** | Chốt **Nghỉ** để tạm dừng; khi muốn vẽ tiếp chỉ cần chốt **Tiếp tục** |
+| **Bật / tắt hướng dẫn** | Chốt nút **Hướng dẫn**, bấm phím **H**, hoặc nói “bật hướng dẫn” / “tắt hướng dẫn” |
 
-## Lệnh nói (không bắt buộc)
-“hình tròn”, “hình vuông bốn phân”, “ngôi sao ba phân”, “màu đỏ”, “nét đậm”, “bút chì”, “hình mẫu”, “hoàn tác”,
-“làm lại”, “hủy”, “giữ”, “thả”, “căn giữa”, “tạm nghỉ”, “tiếp tục”, “kiểm tra mắt”, “bật/tắt hướng dẫn”.
+## 7. Lệnh nói (không bắt buộc)
+
+Nói rõ từng cụm từ, ngắt nhẹ giữa các lệnh (có thể thêm “vẽ”, “chọn”, “đổi sang” ở đầu hoặc “nhé”, “ạ” ở cuối). Lời nói chuyện bình thường sẽ được bỏ qua.
+
+| Nhóm lệnh | Câu lệnh máy hiểu |
+|---|---|
+| **Vẽ hình (chọn kích thước bằng đầu)** | “hình tròn”, “hình vuông”, “hình chữ nhật”, “đường thẳng”, “đường cong”, “tam giác”, “elip” (hoặc “bầu dục”), “ngôi sao”, “trái tim”, “hình thoi”, “lục giác”, “mũi tên”, “mặt trăng”, “đám mây”, “bí ngô” (hoặc “quả bí ngô”), “con ma”, “quả táo”, “quả cam” *(trỏ vào vùng vẽ, nói tên hình rồi quay đầu và nói “chốt”)* |
+| **Vẽ hình có sẵn kích thước** | Nói ngay kích thước sau tên hình để vẽ luôn tại con trỏ:<br>• “ngôi sao ba phân”, “bí ngô bốn phân”, “hình vuông bốn phân”, “đường thẳng năm phân”<br>• “hình tròn bán kính hai xăng ti mét” (hoặc “đường kính bốn phân”)<br>• “hình chữ nhật rộng bốn xăng ti mét cao hai xăng ti mét”<br>• “elip rộng bốn phân cao hai phân”<br>*(Đơn vị: `phân` / `xăng ti mét` / `cm`, `mi li mét` / `mm`, `điểm ảnh` / `px`; mặc định là `cm`. Hỗ trợ số lẻ như “hai rưỡi”, “hai phẩy năm”.)* |
+| **Vẽ tay & bảng hình** | “bút chì” (hoặc “vẽ tự do”) … “xong”; “hình mẫu” |
+| **Chỉnh & sửa** | “chốt”, “xong”, “hủy”, “hoàn tác” (hoặc “quay lại”), “làm lại” |
+| **Màu sắc** | “màu đỏ”, “màu cam”, “màu vàng”, “màu xanh lá” (hoặc “màu xanh lá cây”), “màu xanh dương” (hoặc “màu xanh da trời”), “màu tím”, “màu đen”, “màu hồng” *(không nói mỗi “màu xanh”)* |
+| **Độ dày nét** | “nét mảnh” (hoặc “nét nhỏ”), “nét vừa”, “nét đậm” (hoặc “nét to”), “nét rất đậm” (hoặc “nét rất to”) |
+| **Con trỏ & hệ thống** | “giữ”, “thả”, “căn giữa”, “tạm nghỉ”, “tiếp tục”, “kiểm tra mắt”, “bật hướng dẫn”, “tắt hướng dẫn” |
+
+## 8. Mẹo và xử lý sự cố
+
+- **Không thấy mặt:** Ngồi thẳng trước camera, bật đèn chiếu từ phía trước, tránh để ánh sáng mạnh ở sau lưng.
+- **Con trỏ bị lệch:** Nhìn thẳng vào giữa màn hình rồi chốt **Căn giữa** (hoặc nói “căn giữa”) và giữ yên 1 giây.
+- **Thanh chạy không đầy khi nhắm mắt:** Mở hẳn con mắt kia và nhìn thẳng màn hình. Nếu kính bị chói đèn, đổi nhẹ góc đèn hoặc nói “kiểm tra mắt” để đo lại. Nếu vẫn khó, dùng chế độ **dừng con trỏ**.
+- **Ở mép màn hình lệnh mắt có thể không ăn:** Khi quay đầu ra sát mép màn hình, camera khó thấy rõ mắt. Hãy quay đầu vào giữa hơn, hoặc dùng nút **Khoá** / nói “giữ” để khoá con trỏ.
+- **Khó bấm hàng nút dưới:** Khi liếc mắt xuống hàng dưới, mí mắt tự nhiên sụp xuống dễ bị nhầm. Hãy mở to mắt hơn một chút hoặc hơi cúi nhẹ đầu thay vì chỉ liếc mắt.
+- **Mỏi cổ:** Nhắm cả hai mắt khoảng 1 giây (hoặc bấm **Khoá** / nói “giữ”) để con trỏ đứng yên rồi thả lỏng cổ. Muốn nghỉ hẳn, chốt nút **Nghỉ** (hoặc nói “tạm nghỉ”).
+- **Tắt camera:** Nút **Stop** chỉ bấm được bằng chuột để tránh tắt nhầm khi nhắm mắt.
+
+## 9. Quyền riêng tư
+
+Hình ảnh từ camera và âm thanh từ micro được xử lý hoàn toàn trên máy tính của bạn trong trình duyệt, không bao giờ rời khỏi máy hay gửi lên mạng. Trình duyệt chỉ lưu các con số hiệu chỉnh cục bộ (hồ sơ mắt và trạng thái bật/tắt hướng dẫn).

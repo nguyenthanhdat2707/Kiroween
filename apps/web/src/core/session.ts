@@ -12,6 +12,8 @@ import { initialDrawState, INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE } from '../dra
 import {
   discardPreview, ERASE_HIT_TOLERANCE_PX, isPathPen, placeDraw, selectDrawStyle, selectTool, topmostOperationAt,
 } from '../draw/model/operations.ts';
+import { candidateAt, EMPTY_CANDIDATE, fitPartialStroke, stepCandidate, stepDrawSnap, validateCandidateSnapshot } from '../draw/model/assist.ts';
+import { GUIDES } from '../model/guideConstants.ts';
 import { commitWithSymmetry } from '../draw/model/symmetry.ts';
 import { CONTROL, hitTest, layoutSnapshot, parseDockTarget, sameGeometry, type Palette } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
@@ -98,6 +100,11 @@ const previewPoint = (d: DrawState, canvas: LayoutSnapshot['canvas']): Point | n
 /** Apply a new DrawState; a changed snap point (A) is a layout change and advances the context. */
 function withDraw(mode: AppMode, draw: DrawState, tMs: MonoMs): Transition {
   if (draw === mode.draw) return same(mode);
+  if (draw.phase.kind === 'Preview' && draw.phase.tool === 'Free'
+    && (mode.draw.phase.kind !== 'Preview' || mode.draw.phase.tool !== 'Free')) {
+    draw = { ...draw, phase: { ...draw.phase, pointTimes: [tMs],
+      candidateHistory: [{ tMs, candidate: null }], completion: EMPTY_CANDIDATE } };
+  }
   const next: AppMode = { ...mode, draw, studio: recordDraw(mode, draw) } as AppMode;
   const snap = previewPoint(draw, mode.layout.canvas);
   const old = mode.layout.previewSnap;
@@ -170,7 +177,7 @@ function liftPen(d: DrawState, axisX?: number): DrawState {
   const ph = d.phase;
   if (ph.kind !== 'Preview' || !isPathPen(ph.tool)) return d;
   const pts = ph.points ?? [ph.a];
-  const lifted = placeDraw({ ink: d.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0, axisX);
+  const lifted = placeDraw({ ink: d.ink, phase: { ...ph, pointTimes: undefined, finishCandidate: ph.completion?.displayed ? null : undefined } }, pts[pts.length - 1]!, 0, axisX);
   return lifted.phase.kind === 'Preview' ? { ink: d.ink, phase: MOVE_PHASE } : lifted;
 }
 
@@ -353,6 +360,14 @@ function toCanvas(mode: AppMode, p: Point): Point {
 /** Vertical mirror axis (canvas-local x at canvas centre). */
 const canvasAxisX = (mode: AppMode): number => mode.layout.canvas.width / 2;
 
+
+function drawAtOnset(mode: AppMode, onsetMs?: number): DrawState {
+  const ph = mode.draw.phase;
+  if (onsetMs === undefined || ph.kind === 'Move' || !ph.snapHistory) return mode.draw;
+  const snapshot = [...ph.snapHistory].reverse().find((s) => s.tMs <= onsetMs);
+  return { ...mode.draw, phase: { ...ph, snap: snapshot?.snap } };
+}
+
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (mode.overlay.kind === 'Shapes' && target !== CONTROL.stop && parseOverlayTarget(target)?.overlay !== 'Shapes') return same(mode);
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
@@ -363,7 +378,8 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
       const erased = eraseShapeOp(mode, idx);
       return withDraw(erased.mode, { ink: erased.mode.draw.ink, phase: MOVE_PHASE }, tMs);
     }
-    return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX, canvasAxisX(mode)), tMs);
+    if (mode.draw.phase.kind === 'Preview' && isPathPen(mode.draw.phase.tool)) return finishPath(mode, tMs, onsetMs, toCanvas(mode, p));
+    return withDraw(mode, placeDraw(drawAtOnset(mode, onsetMs), toCanvas(mode, p), SHAPE_MIN_PX, canvasAxisX(mode), mode.layout.canvas), tMs);
   }
   // The guide toggle lives in the shell; it never changes the drawing (not even lifting the pen).
   if (target === CONTROL.help) return same(mode);
@@ -431,7 +447,10 @@ function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'na
 }
 
 function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
-  if (a.kind === 'set-shape-assist') return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, shapeAssist: a.enabled } }, tMs);
+  if (a.kind === 'set-shape-assist' || a.kind === 'set-suggestions' || a.kind === 'set-dot-grid') {
+    const key = a.kind === 'set-shape-assist' ? 'shapeAssist' : a.kind === 'set-suggestions' ? 'suggestions' : 'dotGrid';
+    return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, [key]: a.enabled } }, tMs);
+  }
   if (a.kind === 'set-symmetry') return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, symmetry: a.enabled } }, tMs);
   if (mode.overlay.kind === 'Shapes' && !['place', 'stop', 'cancel', 'undo', 'back'].includes(a.kind)) return same(mode);
   switch (a.kind) {
@@ -642,7 +661,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       }
       if (r.kind === 'arm') {
         // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
-        const armed = placeDraw({ ink: mode.draw.ink, phase: { kind: 'Armed', tool: r.tool } }, centre, SHAPE_MIN_PX);
+        const armed = placeDraw({ ink: mode.draw.ink, phase: { kind: 'Armed', tool: r.tool } }, centre, SHAPE_MIN_PX, undefined, mode.layout.canvas);
         return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: chọn điểm cuối rồi chọn điểm uốn` : `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
       }
       const drawn: DrawState = {
@@ -679,34 +698,135 @@ function finishPreview(
   const ph = mode.draw.phase;
   if (ph.kind !== 'Preview') return same(mode);
   if (isPathPen(ph.tool)) {
-    const pts = ph.points ?? [ph.a];
-    const times = ph.pointTimes;
-    const keep = times && times.length === pts.length ? pts.filter((_, i) => i === 0 || times[i]! <= c.onsetMs) : pts;
-    const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
-    const done = placeDraw(trimmed, keep[keep.length - 1]!, 0, canvasAxisX(mode));
-    if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu rồi nhắm giữ mắt phải hoặc nói “xong”`, 'bad');
-    return withFeedback(withDraw(mode, done, tMs), ph.tool === 'ErasePen' ? `${heard}: đã tẩy nét` : `${heard}: đã vẽ nét`, 'ok');
+    const result = finishPath(mode, tMs, c.onsetMs);
+    if (result.mode === mode || result.effects.some((e) => e.type === 'voice-feedback')) return result;
+    return withFeedback(result, ph.tool === 'ErasePen' ? `${heard}: đã tẩy nét` : `${heard}: đã vẽ nét`, 'ok');
   }
   if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
   if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: điểm thứ hai phải nằm trong vùng vẽ`, 'bad');
-  const done = placeDraw(mode.draw, toCanvas(mode, at), SHAPE_MIN_PX, canvasAxisX(mode));
+  const done = placeDraw(drawAtOnset(mode, c.onsetMs), toCanvas(mode, at), SHAPE_MIN_PX, canvasAxisX(mode), mode.layout.canvas);
   if (done === mode.draw) return feedback(mode, `${heard}: hình quá nhỏ — quay đầu xa hơn rồi chốt`, 'bad');
   return withDraw(mode, done, tMs);
 }
 
-/** Freehand: append the head pointer position to the open stroke (canvas only, ≥ 2 px apart). */
-function strokePoint(mode: AppMode, p: Point, tMs: MonoMs): Transition {
+/** Shared finish for mouse, eye, voice and dwell. Only exact onset geometry can be accepted. */
+function finishPath(mode: AppMode, tMs: MonoMs, onsetMs?: number, endpoint?: Point): Transition {
   const ph = mode.draw.phase;
-  // Only while the face is tracked live: a flicker or a lost face must not add a jump to the stroke.
   if (ph.kind !== 'Preview' || !isPathPen(ph.tool)) return same(mode);
+  const points = ph.points ?? [ph.a]; const times = ph.pointTimes;
+  const keep = onsetMs !== undefined && times?.length === points.length
+    ? points.filter((_, i) => i === 0 || times[i]! <= onsetMs) : points;
+  const last = keep[keep.length - 1]!;
+  const path = onsetMs === undefined && endpoint && (endpoint.x !== last.x || endpoint.y !== last.y) ? [...keep, endpoint] : keep;
+  const raw = { tool: ph.tool, a: ph.a, b: path[path.length - 1]!, points: path,
+    colour: mode.draw.ink.colour, widthPx: mode.draw.ink.widthPx };
+  const completionOn = ph.tool === 'Free' && mode.draw.ink.shapeAssist !== false && mode.draw.ink.suggestions !== false;
+  const shown = ph.completionHold && (onsetMs === undefined || ph.completionHold.onsetMs === onsetMs)
+    ? ph.completionHold.candidate : Object.values(ph.completionHolds ?? {}).find((h) => h.onsetMs === onsetMs)?.candidate
+      ?? candidateAt(ph.candidateHistory ?? [], onsetMs ?? tMs);
+  const involved = completionOn && shown != null;
+  const valid = shown != null && validateCandidateSnapshot(shown, raw, {
+    width: mode.layout.canvas.width, height: mode.layout.canvas.height,
+    boundaryContact: ph.boundaryTimes?.some((t) => t <= (onsetMs ?? tMs)),
+  });
+  const finishCandidate = involved ? valid ? shown!.operation : null : undefined;
+  const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: path, pointTimes: undefined, finishCandidate } };
+  const done = placeDraw(trimmed, raw.b, 0, canvasAxisX(mode));
+  if (done === trimmed) return feedback(mode, 'Nét quá ngắn — di chuyển rồi chốt lại', 'bad');
+  const result = withDraw(mode, done, tMs);
+  return involved && !valid ? withFeedback(result, 'Gợi ý lúc bắt đầu chốt không còn hợp lệ — đã giữ nét tay', 'info') : result;
+}
+
+function completionOptions(mode: AppMode, boundaryContact = false) {
+  return { width: mode.layout.canvas.width, height: mode.layout.canvas.height,
+    gridEnabled: mode.draw.ink.dotGrid === true, boundaryContact };
+}
+
+function clearCompletion(mode: AppMode, tMs: number): AppMode {
+  const ph = mode.draw.phase;
+  if (ph.kind === 'Move') return mode;
+  if (ph.kind === 'Armed' || ph.tool !== 'Free') {
+    if (ph.snap === undefined && ph.snapHistory === undefined) return mode;
+    return { ...mode, draw: { ...mode.draw, phase: { ...ph, snap: undefined, snapHistory: undefined } } };
+  }
+  const clean = (ph.completion === undefined || (ph.completion.displayed === null && ph.completion.pending === null))
+    && ph.completionHold === undefined && ph.completionHolds === undefined;
+  if (clean) return mode;
+  return { ...mode, draw: { ...mode.draw, phase: { ...ph, completion: EMPTY_CANDIDATE,
+    completionHold: undefined, completionHolds: undefined, candidateHistory: [{ tMs, candidate: null }],
+    evidenceStart: ph.points?.length ?? 1 } } };
+}
+
+function completionHold(mode: AppMode, e: Extract<AppEvent, { type: 'completion-hold' }>): Transition {
+  const ph = mode.draw.phase;
+  if (ph.kind !== 'Preview' || ph.tool !== 'Free' || mode.draw.ink.shapeAssist === false
+    || mode.draw.ink.suggestions === false || mode.availability !== 'live' || mode.overlay.kind !== 'None'
+    || mode.pointer.kind !== 'Tracking') return same(mode);
+  const holds = { ...ph.completionHolds };
+  if (e.onsetMs === null) {
+    if (!holds[e.source]) return same(mode);
+    delete holds[e.source];
+  } else {
+    if (e.source === 'eye' && (e.progress ?? 0) < GUIDES.eyeFreezeProgress) return same(mode);
+    if (holds[e.source]?.onsetMs === e.onsetMs) return same(mode);
+    holds[e.source] = { source: e.source, onsetMs: e.onsetMs, candidate: candidateAt(ph.candidateHistory ?? [], e.onsetMs) ?? null };
+  }
+  const hold = holds.dwell ?? holds.eye;
+  const raw = { tool: ph.tool, a: ph.a, b: ph.points?.[ph.points.length - 1] ?? ph.a, points: ph.points,
+    colour: mode.draw.ink.colour, widthPx: mode.draw.ink.widthPx };
+  const displayed = hold ? hold.candidate && validateCandidateSnapshot(hold.candidate, raw,
+    completionOptions(mode, (ph.boundaryTimes?.length ?? 0) > 0)) ? hold.candidate : null : ph.completion?.displayed ?? null;
+  const changed = displayed !== ph.completion?.displayed;
+  return same({ ...mode, draw: { ...mode.draw, phase: { ...ph,
+    completion: { displayed, pending: null, sinceMs: e.tMs }, completionHolds: holds, completionHold: hold,
+    candidateHistory: changed ? [...(ph.candidateHistory ?? []), { tMs: e.tMs, candidate: displayed }] : ph.candidateHistory } } });
+}
+
+/** Advance prediction before the distance gate so a held head can establish stability without adding samples. */
+function strokePoint(mode: AppMode, p: Point, tMs: MonoMs, boundaryContact = false): Transition {
+  const ph = mode.draw.phase;
+  if (ph.kind === 'Move') return same(mode);
   if (mode.availability === 'stopped' || mode.availability === 'locked' || mode.availability === 'Rest') return same(mode);
   if (hitTest(p, mode.layout) !== 'canvas') return same(mode);
   const q = toCanvas(mode, p);
-  const pts = ph.points ?? [ph.a];
-  const last = pts[pts.length - 1]!;
-  if (Math.hypot(q.x - last.x, q.y - last.y) < 2) return same(mode);
+  if (ph.kind === 'Armed' || !isPathPen(ph.tool)) {
+    const snap = stepDrawSnap(ph, q, mode.draw.ink.operations, mode.draw.ink.shapeAssist !== false,
+      { enabled: mode.draw.ink.dotGrid === true, width: mode.layout.canvas.width, height: mode.layout.canvas.height });
+    const old = ph.snap?.target; const target = snap.target;
+    const sameTarget = ph.snap !== undefined && (old === target || (old && target && old.kind === target.kind
+      && old.point.x === target.point.x && old.point.y === target.point.y
+      && (old.kind !== 'anchor' || (target.kind === 'anchor' && old.anchor.owner === target.anchor.owner
+        && old.anchor.index === target.anchor.index))));
+    return same({ ...mode, draw: { ...mode.draw, phase: { ...ph, snap,
+      snapHistory: sameTarget ? ph.snapHistory : [...(ph.snapHistory ?? []), { tMs, snap }] } } });
+  }
+  const pts = ph.points ?? [ph.a]; const last = pts[pts.length - 1]!;
+  const append = Math.hypot(q.x - last.x, q.y - last.y) >= 2;
+  const points = append ? [...pts, q] : pts;
   const times = ph.pointTimes ?? pts.map(() => tMs);
-  return withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points: [...pts, q], pointTimes: [...times, tMs] } }, tMs);
+  const pointTimes = append ? [...times, tMs] : times;
+  const boundaryTimes = boundaryContact ? [...(ph.boundaryTimes ?? []), tMs] : ph.boundaryTimes;
+  if (ph.tool !== 'Free' || mode.draw.ink.shapeAssist === false || mode.draw.ink.suggestions === false
+    || mode.availability !== 'live' || mode.pointer.kind !== 'Tracking' || mode.overlay.kind !== 'None') {
+    return append ? withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points, pointTimes, boundaryTimes } }, tMs) : same(mode);
+  }
+  const evidence = points;
+  const fresh = points.length > (ph.evidenceStart ?? 0);
+  const raw = { tool: ph.tool, a: evidence[0]!, b: evidence[evidence.length - 1]!, points: evidence,
+    colour: mode.draw.ink.colour, widthPx: mode.draw.ink.widthPx };
+  const options = completionOptions(mode, (boundaryTimes?.length ?? 0) > 0);
+  const previous = ph.completion ?? EMPTY_CANDIDATE;
+  const completion = stepCandidate(previous, !fresh || ph.completionHold ? null : !append && !boundaryContact
+    ? previous.pending ?? previous.displayed : fitPartialStroke(raw, mode.draw.ink.operations, options), raw, tMs, options,
+    ph.completionHold !== undefined);
+  const changed = completion.displayed !== previous.displayed;
+  const candidateHistory = changed ? [...(ph.candidateHistory ?? [{ tMs, candidate: null }]),
+    { tMs, candidate: completion.displayed }] : ph.candidateHistory;
+  // Display retracts immediately; the immutable onset snapshot is validated against the trimmed finish path.
+  const hold = ph.completionHold;
+  const completionHold = hold;
+  return withDraw(mode, { ink: mode.draw.ink, phase: { ...ph, points, pointTimes, boundaryTimes,
+    completion, candidateHistory, completionHold } }, tMs);
 }
 
 // ---- the closed transition ----------------------------------------------------------------------
@@ -716,7 +836,9 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
   switch (e.type) {
     case 'command': return command(mode, e.value, tMs);
     case 'spoken': return spoken(mode, e.value, tMs);
-    case 'stroke-point': return strokePoint(mode, e.point, tMs);
+    case 'stroke-point': return strokePoint(mode, e.point, tMs, e.boundaryContact);
+    case 'completion-hold': return completionHold(mode, e);
+    case 'clear-completion': return same(clearCompletion(mode, tMs));
     case 'lock-event': {
       const p = mode.pointer;
       if (p.kind !== 'Reanchor') return same(mode);
@@ -799,7 +921,14 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
 
 /** Opening/closing the shape panel changes the actual pointing surface and invalidates pending evidence. */
 export function transition(mode: AppMode, e: AppEvent): Transition {
-  const result = reduceTransition(mode, e);
+  let result = reduceTransition(mode, e);
+  const n = result.mode;
+  const unavailable = n.availability !== 'live' || n.pointer.kind !== 'Tracking' || n.overlay.kind !== 'None';
+  const settingsChanged = n.draw.ink.shapeAssist !== mode.draw.ink.shapeAssist
+    || n.draw.ink.suggestions !== mode.draw.ink.suggestions || n.draw.ink.dotGrid !== mode.draw.ink.dotGrid;
+  if ((unavailable && (n !== mode || e.type === 'stroke-point')) || settingsChanged || e.type === 'layout-changed') {
+    result = { ...result, mode: clearCompletion(n, e.tMs) };
+  }
   const opened = mode.overlay.kind === 'Shapes';
   const next = result.mode;
   const isOpen = next.overlay.kind === 'Shapes';

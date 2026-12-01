@@ -5,6 +5,12 @@ export type Eyes = Readonly<{ left: number; right: number; smile?: number }>;
 export type HeadSample = Readonly<Pose & Mouth & { tMs: MonoMs; faceFound: boolean; eyes?: Eyes }>;
 export type FaceState = 'waiting' | 'ok' | 'locked' | 'rest';
 
+export interface DrawGainAnchor {
+  readonly factor: number;
+  readonly anchorNormal: Point;
+  readonly anchorCursor: Point;
+}
+
 export interface HeadPointerParams {
   readonly yawRangeDeg: number;
   readonly pitchUpDeg: number;
@@ -17,6 +23,8 @@ export interface HeadPointerParams {
   readonly settle?: SettleParams;
   /** Invert horizontal head-to-cursor mapping (yaw sign). */
   readonly invertX?: boolean;
+  /** Optional sensitivity scale around an anchor point (e.g. fine drawing mode). */
+  readonly gain?: DrawGainAnchor;
 }
 
 export interface SettleParams {

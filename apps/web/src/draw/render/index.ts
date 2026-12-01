@@ -7,6 +7,9 @@ import type { PreviewShape } from '../model/operations.ts';
 import { outlinePaths, stampBounds, stampOf } from '../model/stamps.ts';
 import type { Operation } from '../model/state.ts';
 
+import type { StrokeCandidate } from '../model/assist.ts';
+import { GUIDES } from '../../model/guideConstants.ts';
+
 export { smoothPath };
 
 /** The subset of CanvasRenderingContext2D the renderer uses (also satisfied by OffscreenCanvas contexts). */
@@ -16,6 +19,7 @@ export interface Canvas2DLike {
   lineCap: CanvasLineCap;
   lineJoin: CanvasLineJoin;
   globalCompositeOperation?: GlobalCompositeOperation;
+  globalAlpha?: number;
   save(): void;
   restore(): void;
   scale(x: number, y: number): void;
@@ -175,4 +179,37 @@ export function renderThumbnail(g: Canvas2DLike, tool: Operation['tool'], w: num
     : { x: w / 2 + (stamp?.aspect === 'free' ? half * ratio : 0), y: h / 2 + half };
   const control = tool === 'Curve' ? { x: w / 2, y: -h / 2 + 8 } : undefined;
   renderOperations(g, { operations: [{ tool, a, b, control, colour: '#1B1B1F', widthPx: 2 }] }, w, h, scale);
+}
+
+/** Above live ink, on the preview layer only. Never called by the PNG renderer. */
+export function renderCompletion(g: Canvas2DLike, candidate: StrokeCandidate | null, w: number, h: number,
+  scale = 1, dark = false): void {
+  if (!candidate) return;
+  const op = candidate.operation;
+  g.save();
+  g.scale(scale, scale);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (g.globalAlpha !== undefined) g.globalAlpha = GUIDES.ghostAlpha;
+  g.setLineDash([...GUIDES.ghostDash]);
+  g.strokeStyle = dark ? GUIDES.haloDark : GUIDES.haloLight;
+  g.lineWidth = GUIDES.ghostWidthPx + 2 * GUIDES.ghostHaloPx;
+  strokeShape(g, op.tool, op.a, op.b, op.points, op.control, op.vertices, op.flipX);
+  g.strokeStyle = dark ? GUIDES.ghostDark : GUIDES.ghostLight;
+  g.lineWidth = GUIDES.ghostWidthPx;
+  strokeShape(g, op.tool, op.a, op.b, op.points, op.control, op.vertices, op.flipX);
+  const anchors = op.vertices?.slice(0, -1) ?? (op.tool === 'Line' ? [op.a, op.b] : [op.a]);
+  for (const p of anchors) paintSnapTarget(g, p, p, dark);
+  if (candidate.snap) paintSnapTarget(g, candidate.snap.from, candidate.snap.to, dark);
+  g.restore();
+}
+
+/** Raw pointer stays where it is; the hollow target marks actual placement. */
+export function paintSnapTarget(g: Canvas2DLike, from: Point, to: Point, dark = false): void {
+  g.save();
+  g.setLineDash([]);
+  g.strokeStyle = dark ? GUIDES.ghostDark : GUIDES.ghostLight;
+  g.lineWidth = GUIDES.connectorWidthPx;
+  g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(to.x, to.y); g.stroke();
+  g.beginPath(); g.arc(to.x, to.y, GUIDES.targetRadiusPx, 0, Math.PI * 2); g.stroke();
+  g.restore();
 }

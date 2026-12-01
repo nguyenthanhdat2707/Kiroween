@@ -39,7 +39,7 @@ Sau đó mở địa chỉ hiện trên màn hình dòng lệnh bằng Chrome.
 | **Trỏ** | Quay đầu, con trỏ đi theo (quay phải → sang phải; nếu bị ngược, bấm **Đảo chiều** trên thanh trạng thái hoặc chốt **Căn giữa**) | — |
 | **Chốt** (= bấm chuột: chọn nút, đặt điểm, xong hình, hạ/nhấc bút) | **Nhắm giữ mắt PHẢI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây), rồi mở mắt trước lần chốt tiếp theo. *(Nếu kiểm tra mắt chỉ nhận mắt trái thì dùng mắt trái)* | “chốt” (xong hình/nét: “xong”) |
 | **Hủy / Hoàn tác** | **Nhắm giữ mắt TRÁI** tới khi **thanh bên cạnh con trỏ chạy đầy** (0,5 giây): bỏ nét đang vẽ dở, hoặc xoá hình vừa vẽ xong *(không có nếu chỉ dùng mắt trái)* | “hủy” / “hoàn tác” |
-| **Giữ con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1 giây** — nghe tiếng “tít” là đã giữ, mở mắt ra; làm lại để thả (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Giữ trỏ**) |
+| **Giữ con trỏ** (con trỏ đứng yên, đầu cử động tự do để nghỉ cổ) | **Nhắm CẢ HAI mắt khoảng 1,5 giây** — nghe tiếng “tít” là đã giữ, mở mắt ra; làm lại để thả (giữ đầu yên một chút khi mở khoá) | “giữ” / “thả” (hoặc phím **F9**, nút **Giữ trỏ**) |
 
 **Chế độ dừng con trỏ (cho người không nhắm được một mắt):** Chỉ cần đưa con trỏ tới nút và **giữ yên khoảng 1 giây** (khoảng 1,5 giây với nút Hoàn tác/Hủy, Xuất PNG, Nghỉ; hoặc 1,2 giây trên vùng vẽ khi đang chọn công cụ). Khi vòng tròn quanh con trỏ chạy đầy là chốt. Lưu ý: chế độ này không tự bấm nút **Giữ trỏ** hoặc **Stop**.
 
@@ -134,6 +134,7 @@ Từ các lần ghi âm khi **Dạy giọng**, máy tự tính một hồ sơ gi
 ## 8. Mẹo và xử lý sự cố
 
 - **Không thấy mặt:** Ngồi thẳng trước camera, bật đèn chiếu từ phía trước, tránh để ánh sáng mạnh ở sau lưng.
+- **Mắt trái / phải bị ngược** (nhắm mắt trái mà app làm việc của mắt phải): bấm nút **Đổi mắt T/P** trên thanh trạng thái (người giúp bấm bằng chuột); app nhớ lựa chọn này.
 - **Con trỏ bị lệch hoặc ngược chiều trái/phải:** Nhìn thẳng vào giữa màn hình rồi chốt **Căn giữa** (hoặc nói “căn giữa”), giữ yên 1 giây rồi quay đầu sang PHẢI ~1,5 giây; hoặc bấm nút **Đảo chiều** trên thanh trạng thái.
 - **Thanh chạy không đầy khi nhắm mắt:** Mở hẳn con mắt kia và nhìn thẳng màn hình. Nếu kính bị chói đèn, đổi nhẹ góc đèn hoặc nói “kiểm tra mắt” để đo lại. Nếu vẫn khó, dùng chế độ **dừng con trỏ**.
 - **Ở mép màn hình lệnh mắt có thể không ăn:** Khi quay đầu ra sát mép màn hình, camera khó thấy rõ mắt. Hãy quay đầu vào giữa hơn, hoặc dùng nút **Giữ trỏ** / nói “giữ” để khoá con trỏ.

@@ -5,7 +5,7 @@
 import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { buildTaughtWordTemplate, CONSTANTS, type Mfcc12, type SpeakerScore } from '@vj/dsp';
 import {
-  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, lockProgress, normaliseEyes, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
+  DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, lockProgress, normaliseEyes, resolveEyeProfile, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
@@ -221,6 +221,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
 
   const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+  // Manual left/right eye swap on top of the measured/default one (owner 2026-12-01: left and right were reversed).
+  const EYE_SWAP_FLIP_KEY = 'vj-eye-swap-flip';
+  let eyeSwapFlip = (() => { try { return prefs?.getItem(EYE_SWAP_FLIP_KEY) === '1'; } catch { return false; } })();
   const INVERT_X_KEY = 'vj-invert-x';
   let invertX = (() => { try { return prefs?.getItem(INVERT_X_KEY) === '1'; } catch { return false; } })();
   const VOICE_LANG_KEY = 'vj-voice-lang';
@@ -418,6 +421,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     },
     onDeleteProfile: () => deleteProfile(),
     onToggleInvertX: () => setInvertX(!invertX),
+    onToggleEyeSwap: () => {
+      eyeSwapFlip = !eyeSwapFlip;
+      try { prefs?.setItem(EYE_SWAP_FLIP_KEY, eyeSwapFlip ? '1' : '0'); } catch { /* this page only */ }
+      eyeState = INITIAL_EYE_STATE;
+      noteEyes(eyeSwapFlip ? 'Đã đổi mắt trái/phải' : 'Mắt trái/phải về mặc định', 3000);
+    },
     onLanguage: (lang) => setLanguage(lang),
     onOpenTeach: () => {
       teachOpen = !teachOpen;
@@ -696,6 +705,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         ? p as EyeProfile : null;
     } catch { return null; }
   })();
+  /** The eye profile as used at runtime: measured or default swap, then the manual flip (owner 2026-12-01). */
+  const activeEye = (): Readonly<{ profile: EyeProfile | null; swap: boolean }> => resolveEyeProfile(eyeProfile, eyeSwapFlip);
   const eyeCheck = createEyeCheck();
   let eyeCheckOffered = false;
   let eyeCheckFailed = false;
@@ -735,7 +746,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     }
     const p = winkProgress(eyeState, DEFAULT_EYE_PARAMS);
     if (p === null || p.progress < 0.1) return null;
-    const role = eyeRole(p.side, eyeProfile);
+    const role = eyeRole(p.side, activeEye().profile);
     if (role === null || (role === 'back' && (m.availability === 'Rest' || m.pointer.kind === 'Held'))) return null;
     return { side: p.side, progress: p.progress, done: false, action: role };
   };
@@ -768,7 +779,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       eyeCheck.push(now(), s.eyes);
       return;
     }
-    const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eyeProfile);
+    const eye = activeEye();
+    const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eye.profile, eye.swap);
     eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
     const wasClosed = eyeState.closure !== null;
     const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
@@ -783,7 +795,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (m.availability === 'Rest' && g.kind !== 'wink') return;
     // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink). A profile from
     // before debate v5 has no `longClose` yet: allowed until the check runs again.
-    if (g.kind === 'wink' && eyeRole(g.side, eyeProfile) === null) return;
+    if (g.kind === 'wink' && eyeRole(g.side, activeEye().profile) === null) return;
     // Both gestures latch at the closure onset: the head may drift while the eyes are closed.
     const onsetMs = g.onsetMs;
     if (holdLayoutRev !== null && holdLayoutRev !== m.layout.revision) {
@@ -792,7 +804,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     }
     const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
     if (g.kind === 'wink') {
-      const role = eyeRole(g.side, eyeProfile);
+      const role = eyeRole(g.side, activeEye().profile);
       if (role === null) return;
       if (role === 'back') {
         if (m.availability === 'Rest') return;
@@ -1496,7 +1508,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       mode: m, cursor, hovered, operationBounds, micLive, cameraLive, face, calibration,
       calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]],
       controls: controlFaces(m, wordsHints(), guideOn, voiceLang), words: wordsHints(),
-      ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX,
+      ...overlayFeedback(t), guide: guideLine(t), hold: holdBar(t), eraseHover, invertX, eyeSwapFlip,
       language: voiceLang,
       speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,

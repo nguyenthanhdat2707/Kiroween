@@ -1,7 +1,7 @@
 // Eye check (debate v4 weaknesses #1, #2, #8; debate v5): ~15 s guided test that measures each eye's open and closed
 // level, which winks this user can make, whether a long both-eye closure (the lock gesture) is possible, and whether
 // MediaPipe's left/right naming matches the user's own left/right. Pure: feed samples with timestamps; read status and result.
-import type { EyeProfile } from '@vj/vision';
+import { DEFAULT_EYE_SWAP, type EyeProfile } from '@vj/vision';
 
 export type EyeCheckPhase = 'open' | 'right' | 'left' | 'both';
 
@@ -107,8 +107,13 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   };
 
   // When asked for the RIGHT eye, which channel closed? Decides whether MediaPipe's naming is mirrored.
-  const rightAsA = wink('right', 'l') && !wink('right', 'r');
-  const swap = rightAsA || (wink('left', 'r') && !wink('left', 'l'));
+  // Measured only when a side step gives an unambiguous answer; otherwise MediaPipe's usual naming (DEFAULT_EYE_SWAP:
+  // "eyeBlinkLeft" is the user's right eye) applies (owner 2026-12-01: left and right were reversed).
+  const rA = wink('right', 'l'); const rB = wink('right', 'r'); const lA = wink('left', 'l'); const lB = wink('left', 'r');
+  const saysSwap = (rA && !rB) || (lB && !lA);
+  const saysStraight = (rB && !rA) || (lA && !lB);
+  const swapMeasured = saysSwap !== saysStraight;
+  const swap = swapMeasured ? saysSwap : DEFAULT_EYE_SWAP;
   const winkRight = swap ? wink('right', 'l') : wink('right', 'r');
   const winkLeft = swap ? wink('left', 'r') : wink('left', 'l');
   const bothN = both.map((s) => ({ v: Math.min(nA(s.l), nB(s.r)), tMs: s.tMs }));
@@ -118,7 +123,7 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   const user = swap
     ? { left: { open: openB, closed: closedB }, right: { open: openA, closed: closedA } }
     : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
-  const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap };
+  const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap, swapMeasured };
   const yes = (b: boolean) => (b ? '✓' : '✗');
   const roleNote = !winkLeft && !winkRight
     ? ' — chưa nhắm giữ được một mắt: để yên con trỏ trên nút ~1 giây để chọn.'

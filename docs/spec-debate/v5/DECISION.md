@@ -1,0 +1,40 @@
+# Debate v5: final decision (owner, 2026-12-01)
+
+Owner: "chọn các phương án mang lại trải nghiệm tốt nhất cho người dùng và dễ dàng nhất" (choose the options that give
+the best and easiest experience; implementation time is not the constraint). This overrides the seat-5 cuts made
+for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
+
+## Interaction
+1. **Two docked rows of head targets** (no pie, no Menu overlay hands-free). Hit areas extend to the stage edge
+   vertically; hover-exit hysteresis 12 px (proposed).
+   - Top row: Recentre · Move · Line · Circle · Rect · Free · Undo/Hủy · Redo · **Lock [owner]** · Export ·
+     Pause/Resume, then the Stop guard gap and Stop. Native DOM extras (Menu, Lock, Redo, History) leave the row;
+     Redo and Lock become head targets.
+   - Bottom row: 8 colours + **4 widths `[3, 8, 16, 32]` px [owner]** (Mảnh / Vừa / Đậm / Rất đậm).
+   - Selected tool, colour and width are drawn as selected (outline + text, not colour alone).
+2. **Click = wink of either verified eye**, latched at onset. A wink whose latched point is on a row target activates
+   that target in every phase (Armed, Preview, Held), instead of confirming the draft.
+3. **Undo button reads "Hủy"** while a draft exists (Armed or Preview) and cancels the draft; otherwise it undoes.
+4. **Freehand:** Free → wink on canvas = pen down → wink = pen up. Cursor off the canvas for 300 ms lifts the pen
+   and keeps the ink so far. Activating a row target while the pen is down lifts the pen first (keeps ink), except
+   Hủy, which drops it.
+5. **Lock = long both-eye closure 600–1500 ms [owner, seats 1–3]**, latched at closure onset, replaces triple blink.
+   Closures > 1500 ms do nothing (resting the eyes). Eye check step "close both eyes for one second, twice" sets
+   `longClose`. Lock button, F9 and "giữ"/"thả" remain.
+6. **Rest:** Pause button → the same target becomes Resume and accepts a wink in Rest (only that target).
+   Turning away and back still resumes. Hint text corrected. **Voice "nghỉ" / "tiếp tục" added [owner]**.
+7. **Dwell fallback** when the eye check shows no wink (or the check failed): 1000 ms on row targets (1500 ms on
+   Undo, Export, Pause), 1200 ms within 20 px on the canvas only while a tool is armed or a draft exists, never in Move,
+   never on Stop; progress ring; re-arm only after leaving the target. Long closure, if available, still locks.
+8. Not used: brow raise, mouth gestures, left/right eye roles, pie menu, Menu grid.
+
+## Still needs a hand or voice (accepted)
+Opening the page, Start and the camera/mic permission (browser rule); Stop (by design); retrying the eye check
+(voice "kiểm tra mắt"; dwell covers the non-winker).
+
+## Order
+1. Implementation (Claude Code): wink routing + Hủy + Rest/Resume → two rows + 4 widths → freehand lift →
+   long closure + eye check → dwell → voice nghỉ/tiếp tục.
+2. Tests (Kiro `vj-test-builder`, no src edits), then review (Codex / agy), fixes, owner tests T1–T7 of `out-seat5.md`.
+3. Spec delta for `vj-spec`: R7.3, R8.2–R8.8, R9.2, R9.9, new eye-gesture requirement (`proposal` to be written from
+   this file).

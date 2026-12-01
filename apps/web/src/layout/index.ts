@@ -3,7 +3,7 @@ import type { Bounds, Point, TargetId } from '@vj/contracts';
 import { TUNABLES } from '@vj/dsp';
 import type { LayoutSnapshot, Rect, Screen, TargetRect } from '../model/index.ts';
 
-/** Fixed_Controls of the Day-1 slice. Each shares its effect with the matching Command (R8.5). */
+/** Fixed_Controls. Each shares its effect with the matching Command (R8.5). */
 export const CONTROL = Object.freeze({
   start: 'control:start',
   line: 'control:line',
@@ -12,33 +12,98 @@ export const CONTROL = Object.freeze({
   pause: 'control:pause',
   recentre: 'control:recentre',
   stop: 'control:stop-camera-mic',
+  // Debate v5: every tool and action is a head target (wink or dwell), not a DOM-only button.
+  move: 'control:tool:Move',
+  circle: 'control:tool:Circle',
+  rect: 'control:tool:Rect',
+  free: 'control:tool:Free',
+  redo: 'control:redo',
+  lock: 'control:clutch',
 } as const satisfies Record<string, TargetId>);
 
 export type ControlId = (typeof CONTROL)[keyof typeof CONTROL];
 
-const STUDIO_TOOLBAR: readonly ControlId[] = [CONTROL.line, CONTROL.undo, CONTROL.export, CONTROL.pause, CONTROL.recentre];
+/** Bottom-row cells (debate v5): one per preset colour and width. */
+export const DOCK_PREFIX = Object.freeze({ colour: 'control:colour:', width: 'control:width:' } as const);
+export const colourTarget = (colour: string): TargetId => `${DOCK_PREFIX.colour}${colour}`;
+export const widthTarget = (widthPx: number): TargetId => `${DOCK_PREFIX.width}${widthPx}`;
+
+/** A bottom-row cell id → its colour or width; anything else → null. */
+export function parseDockTarget(id: TargetId | null): Readonly<{ colour: string }> | Readonly<{ widthPx: number }> | null {
+  if (id === null) return null;
+  if (id.startsWith(DOCK_PREFIX.colour)) {
+    const colour = id.slice(DOCK_PREFIX.colour.length);
+    return colour.length > 0 ? { colour } : null;
+  }
+  if (id.startsWith(DOCK_PREFIX.width)) {
+    const w = id.slice(DOCK_PREFIX.width.length);
+    return /^\d+$/.test(w) ? { widthPx: Number(w) } : null;
+  }
+  return null;
+}
+
+/** Presets drawn in the Voice Studio bottom row; without one (tests, Calibrate) there is no bottom row. */
+export type Palette = Readonly<{ colours: readonly string[]; widths: readonly number[] }>;
+
+/** Top row of the Voice Studio, left to right (debate v5 §1; Stop follows after its guard gap). */
+export const STUDIO_TOOLBAR: readonly ControlId[] = [
+  CONTROL.recentre, CONTROL.move, CONTROL.line, CONTROL.circle, CONTROL.rect, CONTROL.free,
+  CONTROL.undo, CONTROL.redo, CONTROL.lock, CONTROL.export, CONTROL.pause,
+];
 const CALIBRATE_TOOLBAR: readonly ControlId[] = [CONTROL.start];
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
 
 /**
- * Targets of a Screen inside `stage`. One toolbar row at the top: the screen's controls from the left,
- * Stop Camera and Mic at the right end with a free gap of at least `minTargetPx` (R8.8); every control is at
- * least `minTargetPx` square (R7.3). Voice Studio adds the canvas one `minTargetPx` below the toolbar.
+ * One row of equal cells from `x0`; each cell's hit area grows by half the gap on both sides (the outer cells to
+ * the stage edge) and vertically to the stage edge on `edge` ('top' or 'bottom'), so a tremor overshoot past the
+ * row still lands on the cell (debate v5 Q6).
  */
-export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number): readonly TargetRect[] {
-  const toolbar = screen === 'Voice Studio' ? STUDIO_TOOLBAR : CALIBRATE_TOOLBAR;
+function row(
+  ids: readonly TargetId[], x0: number, y: number, width: number, height: number, gap: number,
+  edge: 'top' | 'bottom', stage: Bounds, leftEdge: boolean, rightEdgeX: number | null,
+): TargetRect[] {
+  return ids.map((id, i) => {
+    const r = rect(x0 + i * (width + gap), y, width, height);
+    const left = i === 0 && leftEdge ? 0 : r.x - gap / 2;
+    const right = i === ids.length - 1 && rightEdgeX !== null ? rightEdgeX : r.x + r.width + gap / 2;
+    const top = edge === 'top' ? 0 : r.y - gap / 2;
+    const bottom = edge === 'bottom' ? stage.height : r.y + r.height + gap / 2;
+    return { id, rect: r, hit: rect(left, top, right - left, bottom - top) };
+  });
+}
+
+/**
+ * Targets of a Screen inside `stage`. Top row: the screen's controls from the left, Stop Camera and Mic at the right
+ * end with a free gap of at least `minTargetPx` (R8.8); every control is at least `minTargetPx` square (R7.3).
+ * Voice Studio adds the canvas one `minTargetPx` below the toolbar and, with a `palette`, a bottom row of colour and
+ * width cells (debate v5).
+ */
+export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number, palette?: Palette): readonly TargetRect[] {
+  const studio = screen === 'Voice Studio';
+  const toolbar = studio ? STUDIO_TOOLBAR : CALIBRATE_TOOLBAR;
   const pad = Math.floor(minTargetPx / 7);
   const size = minTargetPx;
   // Wide buttons carry text labels; shrink toward the minimum on narrow stages.
   const slots = toolbar.length + 2; // + Stop + the guard gap before it
   const room = stage.width - 2 * pad - (slots - 1) * pad;
   const width = Math.max(size, Math.min(2 * size, Math.floor(room / slots)));
-  const targets: TargetRect[] = toolbar.map((id, i) => ({ id, rect: rect(pad + i * (width + pad), pad, width, size) }));
+  const targets: TargetRect[] = studio
+    ? row(toolbar, pad, pad, width, size, pad, 'top', stage, true, null)
+    : toolbar.map((id, i) => ({ id, rect: rect(pad + i * (width + pad), pad, width, size) }));
+  // Stop keeps its drawn rectangle as its hit area: it must never be reached by overshoot.
   targets.push({ id: CONTROL.stop, rect: rect(stage.width - pad - width, pad, width, size) });
-  if (screen === 'Voice Studio') {
+  if (studio) {
     const top = pad + size + minTargetPx; // R8.8: the canvas is a target too, keep it one Min_Target_Px below Stop
-    targets.push({ id: 'canvas', rect: rect(pad, top, stage.width - 2 * pad, Math.max(size, stage.height - top - pad)) });
+    const cells: TargetId[] = palette === undefined ? [] : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget)];
+    let bottom = stage.height - pad;
+    if (cells.length > 0) {
+      const y = stage.height - pad - size;
+      const w = Math.max(size, Math.floor((stage.width - 2 * pad - (cells.length - 1) * pad) / cells.length));
+      targets.push(...row(cells, pad, y, w, size, pad, 'bottom', stage, true, stage.width));
+      bottom = y - 2 * pad;
+    }
+    targets.push({ id: 'canvas', rect: rect(pad, top, stage.width - 2 * pad, Math.max(size, bottom - top)) });
   }
   return targets;
 }
@@ -47,9 +112,9 @@ const EMPTY_CANVAS: Rect = Object.freeze(rect(0, 0, 0, 0));
 
 /** Full snapshot of a Screen; `previewSnap` is point A while a preview is pending. */
 export function layoutSnapshot(
-  screen: Screen, stage: Bounds, minTargetPx: number, revision: number, previewSnap: Point | null,
+  screen: Screen, stage: Bounds, minTargetPx: number, revision: number, previewSnap: Point | null, palette?: Palette,
 ): LayoutSnapshot {
-  const targets = layoutTargets(screen, stage, minTargetPx);
+  const targets = layoutTargets(screen, stage, minTargetPx, palette);
   const canvas = targets.find((t) => t.id === 'canvas')?.rect ?? EMPTY_CANVAS;
   return {
     revision,
@@ -72,12 +137,33 @@ export function centreOf(r: Rect): Point {
 const targetsOf = (t: readonly TargetRect[] | LayoutSnapshot): readonly TargetRect[] =>
   'targets' in t ? t.targets : t;
 
+/** The area of a target that counts for pointing (its `hit` area when it has one). */
+export const hitRect = (t: TargetRect): Rect => t.hit ?? t.rect;
+
 /** The target containing `p` (hovered iff inside, R7.3); controls win over the canvas. */
 export function hitTest(p: Point, layout: readonly TargetRect[] | LayoutSnapshot): TargetId | null {
   const targets = targetsOf(layout);
-  for (const t of targets) if (t.id !== 'canvas' && contains(t.rect, p)) return t.id;
+  for (const t of targets) if (t.id !== 'canvas' && contains(hitRect(t), p)) return t.id;
   for (const t of targets) if (t.id === 'canvas' && contains(t.rect, p)) return t.id;
   return null;
+}
+
+/**
+ * Hit test with hover hysteresis (debate v5 Q6): a control that is already hovered (`prev`) stays hovered until the
+ * point is more than `exitPx` outside its hit area, so tremor at an edge does not flicker between neighbours.
+ */
+export function stickyHit(
+  p: Point, layout: readonly TargetRect[] | LayoutSnapshot, prev: TargetId | null, exitPx: number,
+): TargetId | null {
+  if (prev !== null && prev !== 'canvas') {
+    const t = targetsOf(layout).find((x) => x.id === prev);
+    if (t !== undefined) {
+      const r = hitRect(t);
+      const grown: Rect = { x: r.x - exitPx, y: r.y - exitPx, width: r.width + 2 * exitPx, height: r.height + 2 * exitPx };
+      if (contains(grown, p)) return prev;
+    }
+  }
+  return hitTest(p, layout);
 }
 
 /**

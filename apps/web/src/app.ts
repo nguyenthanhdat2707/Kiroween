@@ -9,8 +9,9 @@ import {
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
-import { createSession, type Session } from './core/session.ts';
-import { CONTROL, hitTest, layoutSnapshot } from './layout/index.ts';
+import { createSession, PALETTE, type Session } from './core/session.ts';
+import { CONTROL, centreOf, colourTarget, hitTest, layoutSnapshot, parseDockTarget, stickyHit, widthTarget } from './layout/index.ts';
+import { INK_COLOURS, INK_WIDTH_NAMES, INK_WIDTHS_PX } from './draw/model/state.ts';
 import { createRuntimePipeline, type PipelineClock, type RuntimePipeline } from './pipeline/index.ts';
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
@@ -51,25 +52,61 @@ const REASON_TEXT = {
   stalled: 'it stopped sending data',
 } as const;
 
-/** Face of every Fixed_Control target for the current mode (labels mirror the shared native operation). */
+/** Vietnamese names of the preset inks (bottom row labels), by colour value. */
+const COLOUR_LABEL: Readonly<Record<string, string>> = {
+  '#EA580C': 'Cam', '#7C3AED': 'Tím', '#16A34A': 'Xanh lá', '#1B1B1F': 'Đen',
+  '#DC2626': 'Đỏ', '#2563EB': 'Xanh dương', '#CA8A04': 'Vàng', '#DB2777': 'Hồng',
+};
+
+/**
+ * Face of every head-pointer target for the current mode (labels mirror the shared native operation). Debate v5:
+ * every tool, action, colour and width is a target, so the whole studio works by head + wink (or dwell) alone.
+ */
 export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId, ControlFace> {
   const stopped = mode.availability === 'stopped';
   const rest = mode.availability === 'Rest';
   // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
   const h = (sound: string, word: string): string => (words ? word : sound);
-  return new Map<TargetId, ControlFace>([
+  const ph = mode.draw.phase;
+  const tool = ph.kind === 'Move' ? 'Move' : ph.tool;
+  const draft = ph.kind !== 'Move';
+  const held = mode.pointer.kind === 'Held' || mode.pointer.kind === 'Reanchor';
+  const faces = new Map<TargetId, ControlFace>([
     [CONTROL.start, stopped
       ? { label: 'Start', hint: 'camera + mic', icon: 'play', cls: 'pri' }
       : { label: 'Camera and mic on', hint: 'running', icon: 'play', disabled: true }],
-    [CONTROL.line, { label: 'Line', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: mode.draw.phase.kind !== 'Move' }],
-    [CONTROL.undo, { label: `Undo (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
-    [CONTROL.export, { label: 'Export PNG', hint: h('ah → save', 'aim + “chốt”'), icon: 'image' }],
+    [CONTROL.recentre, { label: 'Căn giữa', hint: h('look ahead', '“căn giữa”'), icon: 'target', disabled: stopped }],
+    [CONTROL.move, { label: 'Di chuyển', hint: 'không vẽ', icon: 'move', pressed: tool === 'Move' }],
+    [CONTROL.line, { label: 'Đường', hint: h('ah → arm', '“đường thẳng”'), icon: 'line', pressed: tool === 'Line' }],
+    [CONTROL.circle, { label: 'Tròn', hint: h('2 điểm', '“hình tròn”'), icon: 'circle', pressed: tool === 'Circle' }],
+    [CONTROL.rect, { label: 'Chữ nhật', hint: h('2 điểm', '“chữ nhật”'), icon: 'rect', pressed: tool === 'Rect' || tool === 'Square' }],
+    [CONTROL.free, { label: 'Tự do', hint: h('nháy: hạ/nhấc', '“vẽ tự do”'), icon: 'free', pressed: tool === 'Free' }],
+    // The Undo control drops a draft first (it reads Hủy then), so it never deletes a finished shape by surprise.
+    [CONTROL.undo, draft
+      ? { label: 'Hủy', hint: h('bỏ nét đang vẽ', '“hủy”'), icon: 'undo', cls: 'pri' }
+      : { label: `Hoàn tác (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
+    [CONTROL.redo, { label: 'Làm lại', hint: h('redo', '“làm lại”'), icon: 'redo' }],
+    [CONTROL.lock, held
+      ? { label: 'Mở khoá', hint: h('ee', 'nhắm 1 s / “thả”'), icon: 'unlock', pressed: true, disabled: stopped || rest }
+      : { label: 'Khoá', hint: h('ee', 'nhắm 1 s / “giữ”'), icon: 'lock', disabled: stopped || rest }],
+    [CONTROL.export, { label: 'Xuất PNG', hint: 'lưu ảnh', icon: 'image' }],
     [CONTROL.pause, rest
-      ? { label: 'Resume', hint: h('ah → resume', 'aim + “chốt”'), icon: 'play', cls: 'pri' }
-      : { label: 'Pause', hint: h('ah → rest', 'aim + “chốt”'), icon: 'pause', disabled: stopped }],
-    [CONTROL.recentre, { label: 'Recentre', hint: 'look ahead', icon: 'target', disabled: stopped }],
+      ? { label: 'Tiếp tục', hint: h('ah → resume', 'nháy / “tiếp tục”'), icon: 'play', cls: 'pri' }
+      : { label: 'Nghỉ', hint: h('ah → rest', '“tạm nghỉ”'), icon: 'pause', disabled: stopped }],
     [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
   ]);
+  for (const c of INK_COLOURS) {
+    faces.set(colourTarget(c.value), {
+      label: COLOUR_LABEL[c.value] ?? c.name, hint: mode.draw.ink.colour === c.value ? 'đang dùng' : '', icon: 'line',
+      swatch: c.value, pressed: mode.draw.ink.colour === c.value,
+    });
+  }
+  INK_WIDTHS_PX.forEach((w, i) => {
+    faces.set(widthTarget(w), {
+      label: INK_WIDTH_NAMES[i] ?? `${w} px`, hint: `${w} px`, icon: 'line', stroke: w, pressed: mode.draw.ink.widthPx === w,
+    });
+  });
+  return faces;
 }
 
 export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
@@ -150,6 +187,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   let lastAvailability: string | null = null;
+  let offCanvasSince: number | null = null;
+  const PEN_OFF_CANVAS_MS = 300;
   let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
@@ -164,11 +203,19 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       cursorHistory.push({ tMs: p.tMs, position: p.position });
       // Pruned by time, not count (agy v4 #5): at 60 fps 60 samples were only 1 s of history.
       if (cursorHistory.length > 0 && cursorHistory[0]!.tMs < p.tMs - 3000) cursorHistory = cursorHistory.filter((q) => q.tMs >= p.tMs - 2500);
-      // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy".
+      // Freehand pen down ("vẽ tự do"): the head pointer draws until "xong" / "chốt" / "hủy" / a wink.
       const ph = session.state().draw.phase;
       if (p.position !== null && ph.kind === 'Preview' && ph.tool === 'Free') {
         dispatch({ type: 'stroke-point', point: p.position, tMs: mono() });
-      }
+        // Debate v5: leaving the canvas for PEN_OFF_CANVAS_MS lifts the pen and keeps the stroke, so the way to a
+        // button never draws and the stroke is not lost.
+        if (hitTest(p.position, session.state().layout) === 'canvas') offCanvasSince = null;
+        else if (offCanvasSince === null) offCanvasSince = now();
+        else if (now() - offCanvasSince >= PEN_OFF_CANVAS_MS) {
+          offCanvasSince = null;
+          dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
+        }
+      } else offCanvasSince = null;
     },
     faceState: (state) => {
       face = state;
@@ -181,7 +228,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       const m = session.state();
       if (m.availability === 'stopped' || m.availability === 'starting') return;
       const want = state === 'ok' ? 'live' : state === 'locked' ? 'locked' : state === 'rest' ? 'Rest' : 'waiting';
-      if (want === lastAvailability) return;
+      // Re-send when the session left the state on its own (Resume sets 'waiting'); a manual Pause ignores it.
+      const agrees = m.availability === want || (m.availability === 'Rest' && m.restKind === 'manual');
+      if (want === lastAvailability && agrees) return;
       lastAvailability = want;
       dispatch({ type: 'availability', state: want, tag: tagNow(0), tMs: mono() });
     },
@@ -259,7 +308,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     say('Head trace saved.', 'ok');
   };
 
-  // Eye gestures (debate v4, owner decision): one-eye wink = "chốt", three both-eye closures = lock / unlock.
+  // Eye gestures: one-eye wink = click (debate v4), long both-eye closure = lock / unlock (debate v5).
   // Disabled with ?eyes=0. The point is latched at the gesture onset − LATCH_LEAD_MS (no speech, so no head nod).
   const eyesWanted = win?.location?.search.includes('eyes=0') !== true;
   let eyeState: EyeGestureState = INITIAL_EYE_STATE;
@@ -272,6 +321,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   })();
   const eyeCheck = createEyeCheck();
   let eyeCheckOffered = false;
+  let eyeCheckFailed = false;
   let eyeNote: { text: string; untilMs: number } | null = null;
   let eyeLive: { left: number; right: number } | null = null;
   const noteEyes = (text: string, ms = 1500): void => { eyeNote = { text, untilMs: now() + ms }; };
@@ -281,7 +331,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
   const finishEyeCheck = (): void => {
     const summary = eyeCheck.finish();
-    if (summary === null) { noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — nói “kiểm tra mắt” để thử lại.', 6000); return; }
+    if (summary === null) {
+      // No usable result: dwell selection stays available so the user can still act without a wink.
+      eyeCheckFailed = true;
+      noteEyes('Kiểm tra mắt: không thấy mặt đủ lâu — dừng con trỏ trên nút để chọn; nói “kiểm tra mắt” để thử lại.', 6000);
+      return;
+    }
+    eyeCheckFailed = false;
     eyeProfile = summary.profile;
     try { prefs?.setItem(EYE_KEY, JSON.stringify(eyeProfile)); } catch { /* storage unavailable */ }
     noteEyes(summary.text, 8000);
@@ -300,26 +356,97 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     eyeState = r.state;
     const g = r.gesture;
     const m = session.state();
-    if (g === null || m.screen !== 'Voice Studio' || m.availability !== 'live') return;
-    // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink).
-    if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : !eyeProfile.triple)) return;
-    // A triple blink's onset is the FIRST of three closures, up to 2 s back (agy v4 #5): latch (and order it against
-    // spoken commands) at the start of the last closure instead, which is at most blinkMaxMs before it ended.
-    const onsetMs = g.kind === 'wink' ? g.onsetMs : Math.max(g.onsetMs, g.tMs - DEFAULT_EYE_PARAMS.blinkMaxMs) as MonoMs;
+    // In Rest only a wink on the Resume target acts (debate v5); everything else needs the studio live.
+    if (g === null || m.screen !== 'Voice Studio' || (m.availability !== 'live' && m.availability !== 'Rest')) return;
+    if (m.availability === 'Rest' && g.kind !== 'wink') return;
+    // Gestures the eye check did not confirm for this user are ignored (e.g. a side they cannot wink). A profile from
+    // before debate v5 has no `longClose` yet: allowed until the check runs again.
+    if (eyeProfile !== null && (g.kind === 'wink' ? !(g.side === 'left' ? eyeProfile.winkLeft : eyeProfile.winkRight) : eyeProfile.longClose === false)) return;
+    // Both gestures latch at the closure onset: the head may drift while the eyes are closed.
+    const onsetMs = g.onsetMs;
     const latched = positionAt(cursorHistory, onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
-    // A wink must never stop the camera: Stop needs a deliberate click or voice.
-    if (g.kind === 'wink' && latched !== null && hitTest(latched, m.layout) === CONTROL.stop) {
-      noteEyes('Nút “Stop” không nhận nháy mắt.');
+    if (g.kind === 'wink') {
+      const side = g.side === 'left' ? 'trái' : 'phải';
+      actAt(latched, onsetMs, `(nháy mắt ${side})`, `✓ Nháy mắt ${side}`);
       return;
     }
-    noteEyes(g.kind === 'wink' ? `✓ Nháy mắt ${g.side === 'left' ? 'trái' : 'phải'} → chốt` : (m.pointer.kind === 'Held' ? '✓ Nhắm 3 lần → mở khoá' : '✓ Nhắm 3 lần → khoá con trỏ'));
-    const kind = g.kind === 'wink'
-      ? (m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const)
-      : (m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const);
-    const text = g.kind === 'wink' ? `(nháy mắt ${g.side === 'left' ? 'trái' : 'phải'})` : '(nhắm mắt 3 lần)';
+    noteEyes(m.pointer.kind === 'Held' ? '✓ Nhắm 1 giây → mở khoá' : '✓ Nhắm 1 giây → khoá con trỏ');
+    const kind = m.pointer.kind === 'Held' ? 'release' as const : 'hold' as const;
+    const text = '(nhắm hai mắt 1 giây)';
     const parse = { ok: true as const, intent: { kind }, text };
     heardList = [{ text, parse }, ...heardList].slice(0, 5);
     dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
+  };
+
+  /**
+   * One "click" by action (a wink, or a finished dwell) at a latched point (debate v5): a control (tool, action,
+   * colour, width, Resume) is activated in every drawing phase; on the canvas it places a point or finishes the draft.
+   */
+  const actAt = (latched: Point | null, onsetMs: MonoMs, text: string, note: string): void => {
+    const m = session.state();
+    const target = latched === null ? null : hitTest(latched, m.layout);
+    // A wink must never stop the camera: Stop needs a deliberate click or voice.
+    if (target === CONTROL.stop) { noteEyes('Nút “Stop” không nhận nháy mắt.'); return; }
+    if (m.availability === 'Rest' && target !== CONTROL.pause) return;
+    if (latched !== null && target !== null && target !== 'canvas') {
+      noteEyes(`${note} → ${controlName(target)}`);
+      dispatch({ type: 'native-action', action: { kind: 'place', position: latched }, tMs: mono() });
+      return;
+    }
+    noteEyes(`${note} → chốt`);
+    const kind = m.draw.phase.kind === 'Preview' ? 'confirm' as const : 'place' as const;
+    const parse = { ok: true as const, intent: { kind }, text };
+    heardList = [{ text, parse }, ...heardList].slice(0, 5);
+    dispatch({ type: 'spoken', value: { text, parse, latchedPosition: latched, onsetMs }, tMs: mono() });
+  };
+
+  /** Short name of a control for the eye note. */
+  const controlName = (id: TargetId): string => {
+    const dock = parseDockTarget(id);
+    if (dock !== null) return 'colour' in dock ? `màu ${COLOUR_LABEL[dock.colour] ?? dock.colour}` : `nét ${dock.widthPx} px`;
+    return controlFaces(session.state(), true).get(id)?.label ?? id;
+  };
+
+  // ---- dwell selection (debate v5): for users whose eye check shows no wink, or ?dwell=1 ----
+  // Hold the cursor on a target: 1000 ms on a button (1500 ms on Undo/Hủy, Export, Pause, Lock), 1200 ms within
+  // DWELL_CANVAS_PX on the canvas while a tool is armed or a draft is open (never in Move, never on Stop). After it
+  // fires, the cursor must leave the target (or move DWELL_CANVAS_PX on the canvas) before it can fire again.
+  const dwellParam = win?.location?.search.match(/[?&]dwell=([01])/)?.[1];
+  const DWELL_MS = 1000;
+  const DWELL_SLOW_MS = 1500;
+  const DWELL_CANVAS_MS = 1200;
+  const DWELL_CANVAS_PX = 20;
+  const DWELL_EXIT_PX = 12;
+  const DWELL_GRACE_MS = 200;
+  const SLOW: ReadonlySet<TargetId> = new Set([CONTROL.undo, CONTROL.export, CONTROL.pause, CONTROL.lock]);
+  let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean } | null = null;
+  const dwellOn = (): boolean => dwellParam === '1' || (dwellParam !== '0'
+    && (eyeCheckFailed || (eyeProfile !== null && !eyeProfile.winkLeft && !eyeProfile.winkRight)));
+  const stepDwell = (t: number): ScreenView['dwell'] => {
+    const m = session.state();
+    const ok = dwellOn() && cursor !== null && m.screen === 'Voice Studio' && !eyeCheck.running
+      && (m.availability === 'live' || m.availability === 'Rest') && m.pointer.kind !== 'Reanchor';
+    if (!ok || cursor === null) { dwell = null; return null; }
+    let target = stickyHit(cursor, m.layout, dwell?.target ?? null, DWELL_EXIT_PX);
+    if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause)) target = null;
+    if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
+    if (target === null) { dwell = null; return null; }
+    const moved = target === 'canvas' && dwell !== null && Math.hypot(cursor.x - dwell.anchor.x, cursor.y - dwell.anchor.y) > DWELL_CANVAS_PX;
+    if (dwell === null || dwell.target !== target || moved) dwell = { target, startMs: t, anchor: { ...cursor }, fired: false };
+    if (dwell.fired) return null;
+    const need = target === 'canvas' ? DWELL_CANVAS_MS : SLOW.has(target) ? DWELL_SLOW_MS : DWELL_MS;
+    const elapsed = t - dwell.startMs;
+    if (elapsed >= need) {
+      dwell.fired = true;
+      const r = m.layout.targets.find((x) => x.id === target);
+      // A control acts at its centre (inside its hit area); the canvas at the point the user held still on.
+      const at = target === 'canvas' || r === undefined ? dwell.anchor : centreOf(r.rect);
+      actAt(at, t as MonoMs, '(dừng con trỏ)', '✓ Dừng con trỏ');
+      return null;
+    }
+    if (elapsed < DWELL_GRACE_MS) return null;
+    const point = target === 'canvas' ? dwell.anchor : cursor;
+    return { point, progress: (elapsed - DWELL_GRACE_MS) / (need - DWELL_GRACE_MS) };
   };
 
   const onFace = (f: FaceFrame): void => {
@@ -418,8 +545,9 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           // ASR runs only while drawing live in Voice mode: not during calibration, Rest, SafetyHold or Voice-Rest.
           const m = session.state();
           // A face flicker ('locked', ~120 ms) keeps the recogniser running so a sentence is not cut (agy v4 flows #8).
+          // In Rest it keeps listening for "tiếp tục" only (the session ignores everything else then, debate v5).
           const wantOn = m.inputMode === 'Voice' && m.screen === 'Voice Studio'
-            && (m.availability === 'live' || m.availability === 'locked');
+            && (m.availability === 'live' || m.availability === 'locked' || (m.availability === 'Rest' && face === 'ok'));
           if (spoken.enabled !== wantOn) spoken.setEnabled(wantOn);
           spoken.pushAudio(b);
         }
@@ -586,11 +714,28 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   function onControl(id: TargetId, gesture: boolean): void {
     const m = session.state();
     let action: UiAction | null = null;
+    const dock = parseDockTarget(id);
+    if (dock !== null) {
+      action = 'colour' in dock ? { kind: 'select-colour', colour: dock.colour } : { kind: 'select-width', widthPx: dock.widthPx };
+      dispatch({ type: 'native-action', action, tMs: mono() });
+      return;
+    }
+    const ph = m.draw.phase;
+    // A click on a tool while its own draft is open turns it off (back to Move), like the old Line toggle.
+    const toolAction = (tool: 'Line' | 'Circle' | 'Rect' | 'Free'): UiAction =>
+      ({ kind: 'select-tool', tool: ph.kind !== 'Move' && ph.tool === tool ? 'Move' : tool });
     switch (id) {
       case CONTROL.start: action = gesture ? { kind: 'start' } : null; break; // R12.2
       case CONTROL.stop: action = { kind: 'stop' }; break;
-      case CONTROL.line: action = { kind: 'select-tool', tool: m.draw.phase.kind === 'Move' ? 'Line' : 'Move' }; break;
-      case CONTROL.undo: action = { kind: 'undo' }; break;
+      case CONTROL.line: action = toolAction('Line'); break;
+      case CONTROL.circle: action = toolAction('Circle'); break;
+      case CONTROL.rect: action = toolAction('Rect'); break;
+      case CONTROL.free: action = toolAction('Free'); break;
+      case CONTROL.move: action = { kind: 'select-tool', tool: 'Move' }; break;
+      case CONTROL.redo: action = { kind: 'redo' }; break;
+      case CONTROL.lock: action = { kind: 'clutch' }; break;
+      // Hủy while a draft is open (debate v5), Undo otherwise: the same rule as a wink on this control.
+      case CONTROL.undo: action = ph.kind === 'Move' ? { kind: 'undo' } : { kind: 'select-tool', tool: 'Move' }; break;
       case CONTROL.export: action = { kind: 'export' }; break;
       case CONTROL.pause: action = { kind: m.availability === 'Rest' ? 'resume' : 'pause' }; break;
       case CONTROL.recentre: action = { kind: 'recentre' }; break;
@@ -602,7 +747,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // ---- resize: a new stage is a layout change (equal geometry is a no-op in the session) ----
   const onResize = (): void => {
     const m = session.state();
-    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap);
+    const layout = layoutSnapshot(m.screen, screens.stage(), MIN_TARGET_PX, m.layout.revision + 1, m.layout.previewSnap, PALETTE);
     dispatch({ type: 'layout-changed', layout, tMs: mono() });
   };
   // R12.5: page close stops every track and closes the audio context and the Vision_Runtime.
@@ -614,7 +759,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let raf = 0;
   // Interaction v3 overlay feedback (the H4 bench rings): centre target while Recentre measures, the latched point
   // while an utterance is recognised, what the recogniser hears, and why commands are blocked.
-  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag' | 'wordsCard'> => {
+  const overlayFeedback = (t: number): Pick<ScreenView, 'centre' | 'latch' | 'listening' | 'cursorTag' | 'wordsCard' | 'dwell'> => {
     const m = session.state();
     const { width, height } = m.layout.bounds;
     const centreView = centre === null ? null : {
@@ -636,23 +781,28 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       : m.availability === 'stopped' ? 'Bấm “Bật camera và micro” ở giữa màn hình.'
       : face === 'waiting' ? 'Không thấy khuôn mặt — hãy nhìn vào camera.'
         : face === 'locked' ? 'Lệnh tạm khoá — quay đầu về phía màn hình.'
-          : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
+          : m.availability === 'Rest' && m.restKind === 'manual'
+            ? 'Đang nghỉ — nháy mắt vào nút “Tiếp tục” (hoặc nói “tiếp tục”), hoặc quay đi rồi nhìn lại.'
+            : face === 'rest' || m.availability === 'Rest' ? 'Đang nghỉ — nhìn lại màn hình để tiếp tục.' : null;
     const ph = m.draw.phase;
     const check = eyeCheck.status(t);
     const pending = check !== null
       ? `Kiểm tra mắt ${check.step}/4: ${check.instruction} — còn ${Math.ceil(check.remainingMs / 1000)} s`
-      : m.pointer.kind === 'Held' ? 'ĐANG KHOÁ con trỏ — đầu di chuyển tự do. Nhắm hai mắt 3 lần hoặc nói “thả” để mở.'
+      : m.pointer.kind === 'Held' ? 'ĐANG KHOÁ con trỏ — đầu di chuyển tự do. Nhắm hai mắt 1 giây (hoặc nói “thả”) để mở.'
         : m.pointer.kind === 'Reanchor' ? 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.'
           : ph.kind !== 'Preview' ? null
-      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; “hủy” để bỏ nét.'
-        : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nói “hủy” để bỏ.';
+      : ph.tool === 'Free' ? 'Đang vẽ tự do: quay đầu để vẽ. Nháy một mắt (hoặc nói “xong”) để nhấc bút; nút “Hủy” để bỏ nét.'
+        : 'Quay đầu tới điểm thứ hai rồi nháy một mắt (hoặc nói “chốt”). Nút “Hủy” để bỏ.';
+    const armedHint = ph.kind === 'Armed'
+      ? (ph.tool === 'Free' ? 'Bút tự do: trỏ vào vùng vẽ rồi nháy một mắt để hạ bút.' : 'Trỏ tới điểm đầu tiên trong vùng vẽ rồi nháy một mắt.')
+      : null;
     const wordsCard = wordsHints() ? {
-      done, centreProgress: centreView?.progress ?? null, blocked, pending,
+      done, centreProgress: centreView?.progress ?? null, blocked, pending: pending ?? armedHint,
       eyes: eyesWanted && eyeLive !== null ? { ...eyeLive, on: DEFAULT_EYE_PARAMS.closedAbove } : null,
       eyeNote: eyeNote !== null && t < eyeNote.untilMs ? eyeNote.text : null,
       listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
     } : null;
-    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard };
+    return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard, dwell: stepDwell(t) };
   };
 
   // Session pointer state → pipeline lock (debate v4): Held freezes the cursor, Reanchor waits for a still head.
@@ -674,7 +824,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     syncLock();
     if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
     // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
-    if (eyesWanted && !eyeCheckOffered && eyeProfile === null && face === 'ok' && centred && wordsHints()
+    // A profile stored before debate v5 has no long-closure result: offer the check once more.
+    if (eyesWanted && !eyeCheckOffered && (eyeProfile === null || eyeProfile.longClose === undefined) && face === 'ok' && centred && wordsHints()
       && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({

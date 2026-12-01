@@ -50,6 +50,8 @@ export interface OverlayView {
   readonly previewHint?: string | null;
   /** Current ink: the cursor centre shows a dot of this colour and width (brush tip). */
   readonly ink?: Readonly<{ colour: string; widthPx: number }> | null;
+  /** Dwell selection in progress (debate v5): a filling ring at `point`. */
+  readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string): void {
@@ -207,6 +209,10 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
   removalPreview(g, v);
   if (v.centre) paintCentre(g, v.centre);
   if (v.latch) paintLatch(g, v.latch);
+  if (v.dwell) {
+    ring(g, v.dwell.point, 30, C.closed, 2, [3, 3]);
+    arc(g, v.dwell.point, 30, v.dwell.progress, C.open);
+  }
   const p = v.pointer;
   switch (p.kind) {
     case 'Held': {

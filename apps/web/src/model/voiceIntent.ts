@@ -16,7 +16,7 @@ export type ShapeIntent =
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'width-thick' | 'width-thin' | 'freehand' | 'eye-check';
+  | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -69,8 +69,12 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'chốt': 'place',
   // Finishes a two-point shape or a freehand stroke; acts only while one is pending (session).
   'xong': 'confirm',
-  // Stroke width (two presets) and the freehand brush.
-  'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét nhỏ': 'width-thin', 'nét mảnh': 'width-thin',
+  // Stroke width (four presets: mảnh 3, vừa 8, đậm 16, rất đậm 32 px) and the freehand brush.
+  'nét nhỏ': 'width-thin', 'nét mảnh': 'width-thin', 'nét vừa': 'width-medium',
+  'nét to': 'width-thick', 'nét dày': 'width-thick', 'nét đậm': 'width-thick',
+  'nét rất to': 'width-extra', 'nét rất đậm': 'width-extra',
+  // Rest and resume (debate v5). Two-word phrases: a lone "nghỉ" is too common in conversation.
+  'tạm nghỉ': 'rest', 'tiếp tục': 'resume',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',

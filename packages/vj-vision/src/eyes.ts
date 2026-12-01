@@ -112,12 +112,18 @@ export type EyeGesture =
   | Readonly<{ kind: 'long-close'; onsetMs: MonoMs; tMs: MonoMs }>;
 
 type Closure = Readonly<{
-  /** 'left' | 'right' while only that eye is closed so far; 'both' once both were closed together. */
+  /** Current closure: 'both' only while neither eye has reopened since both closed. */
   which: 'left' | 'right' | 'both';
   startMs: number;
-  /** When both eyes first closed together; a long closure is timed from here, not from a one-eye start (Codex v5 #9). */
+  /** Start of the continuous both-eye timer, including the initial CLOSE_STAGGER_MS allowance. */
   bothMs?: number;
-  /** False once the closure stopped being a clean one-eye wink (other eye closed or margin lost). */
+  /** Only the first both-eye episode may use the initial stagger allowance. */
+  bothSeen?: boolean;
+  /** Original one-eye side, retained across a brief closure of the other eye. */
+  winkSide?: 'left' | 'right';
+  /** Other eye crossed closedAbove; keep timing until it reopens below openBelow. */
+  otherClosedMs?: number;
+  /** False once the original eye opened, the other stayed closed too long, or the margin was lost outside a blip. */
   cleanWink: boolean;
   /** The hold already fired its click: nothing more from this closure. */
   fired?: boolean;
@@ -139,6 +145,9 @@ export interface EyeGestureState {
 
 /** The two eyes of one long closure may close this far apart and still count as one closure from the first. */
 export const CLOSE_STAGGER_MS = 100;
+
+/** Detector tolerance (not a gesture duration): a co-squint up to 150 ms may resume the original one-eye hold. */
+export const WINK_BLIP_MAX_MS = 150;
 
 export const INITIAL_EYE_STATE: EyeGestureState = Object.freeze({ closure: null, quietUntilMs: -Infinity });
 
@@ -179,42 +188,51 @@ export function stepEyes(
     const which = leftClosed && rightClosed ? 'both' : leftClosed ? 'left' : 'right';
     const margin = Math.abs(eyes.left - eyes.right) >= params.winkMargin;
     const closure: Closure = which === 'both'
-      ? { which, startMs: t, bothMs: t, cleanWink: false }
-      : { which, startMs: t, cleanWink: margin, otherOpen: (which === 'left' ? eyes.right : eyes.left) < params.otherOpenBelow };
+      ? { which, startMs: t, bothMs: t, bothSeen: true, cleanWink: false }
+      : { which, winkSide: which, startMs: t, cleanWink: margin, otherOpen: (which === 'left' ? eyes.right : eyes.left) < params.otherOpenBelow };
     return { state: { ...state, closure }, gesture: null };
   }
 
-  // Closure in progress: track whether it is still a clean wink, end it when both eyes are open again.
+  // The lock timer is independent of wink eligibility: either eye reopening resets it immediately.
   const nowBoth = leftClosed && rightClosed;
-  const which: Closure['which'] = c.which === 'both' || nowBoth ? 'both' : c.which;
-  const closedEye = c.which === 'left' ? eyes.left : eyes.right;
-  const otherEye = c.which === 'left' ? eyes.right : eyes.left;
-  const stillClosed = which === 'both' ? !(leftOpen && rightOpen) : closedEye >= params.openBelow;
-  // While the eye is fully closed the other eye must stay clearly more open; during the opening phase the margin
-  // naturally shrinks, so it is only required above `closedAbove`.
+  // A closure that began as a one-eye hold needs BOTH eyes above closedAbove for the whole lock timer: a co-squint
+  // that crosses closedAbove once and then rests in the hysteresis band (0.35–0.55) must not lock while the user is
+  // holding one eye for a click / Back (Kiro REPORT-lock-tests C1; owner 2026-12-01: left-eye hold locked by accident).
+  const strictBoth = c.winkSide !== undefined && !nowBoth;
+  const bothMs = leftOpen || rightOpen || strictBoth ? undefined : c.bothMs ?? (nowBoth
+    ? (!c.bothSeen && t - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : t) : undefined);
+  const which: Closure['which'] = bothMs !== undefined ? 'both'
+    : c.winkSide ?? (leftOpen ? 'right' : 'left');
+  const closedEye = c.winkSide === 'left' ? eyes.left : eyes.right;
+  const otherEye = c.winkSide === 'left' ? eyes.right : eyes.left;
+  const otherClosedMs = c.otherClosedMs ?? (otherEye > params.closedAbove ? t : undefined);
+  const blipOk = otherClosedMs === undefined || t - otherClosedMs <= WINK_BLIP_MAX_MS;
+  // Hysteresis keeps a blip pending until the other eye is clearly open; it cannot fire a wink in that interval.
+  const blipPending = otherClosedMs !== undefined && otherEye >= params.openBelow;
   const marginOk = closedEye - otherEye >= params.winkMargin || closedEye <= params.closedAbove;
-  // The other eye must never close during a wink (Codex v4 #6: staggered closures are not a wink).
-  const cleanWink = c.cleanWink && which !== 'both' && marginOk && otherEye <= params.closedAbove;
-  const bothMs = c.bothMs ?? (nowBoth ? t : undefined);
+  const cleanWink = c.cleanWink && c.winkSide !== undefined && closedEye >= params.openBelow
+    && blipOk && (blipPending || marginOk);
+  const stillClosed = c.which === 'both' || c.bothSeen ? !(leftOpen && rightOpen) : closedEye >= params.openBelow;
   if (stillClosed) {
-    const otherOpen = otherEye < params.otherOpenBelow;
-    // Both eyes held closed long enough: toggle the lock now, while still closed (once per closure).
-    if (which === 'both' && bothMs !== undefined && c.fired !== true) {
-      const from = bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : bothMs;
-      if (t - from >= params.longCloseHoldMs) {
-        return {
-          state: { ...state, closure: { which, startMs: c.startMs, bothMs, cleanWink: false, fired: true }, quietUntilMs: t + params.refractoryMs },
-          gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
-        };
-      }
+    const otherOpen = otherEye < params.otherOpenBelow && !blipPending;
+    const next: Closure = {
+      which, startMs: c.startMs, bothMs, bothSeen: c.bothSeen || nowBoth,
+      winkSide: c.winkSide, otherClosedMs: otherEye < params.openBelow ? undefined : otherClosedMs,
+      cleanWink, fired: c.fired, otherOpen,
+    };
+    // Both eyes held closed long enough: toggle once, while still closed.
+    if (bothMs !== undefined && c.fired !== true && t - bothMs >= params.longCloseHoldMs) {
+      return {
+        state: { ...state, closure: { ...next, fired: true }, quietUntilMs: t + params.refractoryMs },
+        gesture: { kind: 'long-close', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+      };
     }
-    const next: Closure = { which, startMs: c.startMs, bothMs, cleanWink, fired: c.fired, otherOpen };
     // One eye held long enough, the other clearly open: click now, while the eye is still closed. No refractory
     // check here: a hold already needs the eye to reopen first (review 7162930 #2).
     if (which !== 'both' && cleanWink && otherOpen && c.fired !== true && t - c.startMs >= params.winkHoldMs) {
       return {
         state: { ...state, closure: { ...next, fired: true }, quietUntilMs: t + params.refractoryMs },
-        gesture: { kind: 'wink', side: c.which as 'left' | 'right', onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
+        gesture: { kind: 'wink', side: c.winkSide!, onsetMs: c.startMs as MonoMs, tMs: t as MonoMs },
       };
     }
     return { state: { ...state, closure: next }, gesture: null };
@@ -251,6 +269,5 @@ export function lockProgress(state: EyeGestureState, params: EyeGestureParams = 
   const c = state.closure;
   const t = state.last?.tMs;
   if (c === null || t === undefined || c.which !== 'both' || c.bothMs === undefined || c.fired === true) return null;
-  const from = c.bothMs - c.startMs <= CLOSE_STAGGER_MS ? c.startMs : c.bothMs;
-  return Math.max(0, Math.min(1, (t - from) / params.longCloseHoldMs));
+  return Math.max(0, Math.min(1, (t - c.bothMs) / params.longCloseHoldMs));
 }

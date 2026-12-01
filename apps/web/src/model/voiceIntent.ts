@@ -23,7 +23,7 @@ export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
   | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
-  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off';
+  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -93,6 +93,9 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'tạm nghỉ': 'rest', 'tiếp tục': 'resume',
   // On-screen guide (owner 2026-12-01); handled by the shell, not the session.
   'bật hướng dẫn': 'guide-on', 'tắt hướng dẫn': 'guide-off',
+  // Symmetry drawing (v7); handled by the shell, not the session.
+  'đối xứng': 'symmetry-on', 'bật đối xứng': 'symmetry-on', 'vẽ đối xứng': 'symmetry-on',
+  'tắt đối xứng': 'symmetry-off',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
   'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
   'hình mẫu': 'shapes',
@@ -172,6 +175,8 @@ const SIMPLE_EN: Record<string, SimpleIntentKind> = {
   'resume': 'resume',
   'guide on': 'guide-on', 'show guide': 'guide-on', 'turn on guide': 'guide-on',
   'guide off': 'guide-off', 'hide guide': 'guide-off', 'turn off guide': 'guide-off',
+  'symmetry on': 'symmetry-on', 'mirror on': 'symmetry-on',
+  'symmetry off': 'symmetry-off', 'mirror off': 'symmetry-off',
   'pencil': 'freehand', 'freehand': 'freehand', 'draw freehand': 'freehand',
   'erase shape': 'erase-shape', 'delete shape': 'erase-shape', 'shape eraser': 'erase-shape',
   'erase stroke': 'erase-pen', 'eraser pen': 'erase-pen', 'pen eraser': 'erase-pen', 'eraser': 'erase-pen',

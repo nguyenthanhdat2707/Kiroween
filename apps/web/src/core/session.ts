@@ -12,6 +12,7 @@ import { initialDrawState, INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE } from '../dra
 import {
   discardPreview, ERASE_HIT_TOLERANCE_PX, isPathPen, placeDraw, selectDrawStyle, selectTool, topmostOperationAt,
 } from '../draw/model/operations.ts';
+import { commitWithSymmetry } from '../draw/model/symmetry.ts';
 import { CONTROL, hitTest, layoutSnapshot, parseDockTarget, sameGeometry, type Palette } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
 import type { CommandSource, Resolution } from './commandTable.ts';
@@ -157,7 +158,7 @@ function pause(mode: AppMode, tMs: MonoMs): Transition {
     ? { kind: 'Tracking', position: p.position, offset: { x: 0, y: 0 } } : p;
   const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'manual', pointer }), { reanchorFrom: null });
   // A freehand stroke in progress is lifted and kept (like faceRest); a two-point draft drops A.
-  const t = withDraw(rested, liftOrDiscard(mode.draw), tMs);
+  const t = withDraw(rested, liftOrDiscard(mode.draw, canvasAxisX(mode)), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
 
@@ -165,17 +166,17 @@ function pause(mode: AppMode, tMs: MonoMs): Transition {
  * Lift an open freehand stroke where it is and keep it (debate v5): too short to keep → Move, so a later wink does not
  * start a new stroke (agy #4). Anything else is returned unchanged.
  */
-function liftPen(d: DrawState): DrawState {
+function liftPen(d: DrawState, axisX?: number): DrawState {
   const ph = d.phase;
   if (ph.kind !== 'Preview' || !isPathPen(ph.tool)) return d;
   const pts = ph.points ?? [ph.a];
-  const lifted = placeDraw({ ink: d.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0);
+  const lifted = placeDraw({ ink: d.ink, phase: { ...ph, pointTimes: undefined } }, pts[pts.length - 1]!, 0, axisX);
   return lifted.phase.kind === 'Preview' ? { ink: d.ink, phase: MOVE_PHASE } : lifted;
 }
 
 /** Pause: keep a freehand stroke drawn so far, drop a pending point A. */
-const liftOrDiscard = (d: DrawState): DrawState =>
-  d.phase.kind === 'Preview' && isPathPen(d.phase.tool) ? liftPen(d) : discardPreview(d);
+const liftOrDiscard = (d: DrawState, axisX?: number): DrawState =>
+  d.phase.kind === 'Preview' && isPathPen(d.phase.tool) ? liftPen(d, axisX) : discardPreview(d);
 
 /**
  * Face lost or out of the work zone for FACE_REST_MS (agy v4 flows #3, #4). Unlike the explicit Pause, nothing the
@@ -189,7 +190,7 @@ function faceRest(mode: AppMode, tMs: MonoMs): Transition {
   const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'face', pointer }), { reanchorFrom: null });
   const ph = mode.draw.phase;
   if (ph.kind !== 'Preview' || !isPathPen(ph.tool)) return advanceContext(rested, tMs);
-  const t = withDraw({ ...rested, draftEndedMs: tMs }, liftPen(mode.draw), tMs);
+  const t = withDraw({ ...rested, draftEndedMs: tMs }, liftPen(mode.draw, canvasAxisX(mode)), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
 }
 
@@ -305,7 +306,7 @@ function openMenu(mode: AppMode, p: Point): Transition {
 
 function openShapes(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.overlay.kind !== 'None' || mode.pointer.kind !== 'Tracking' || mode.availability === 'Rest' || mode.availability === 'stopped') return same(mode);
-  return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => same({ ...m, overlay: { kind: 'Shapes' } }));
+  return chain(withDraw(mode, liftPen(mode.draw, canvasAxisX(mode)), tMs), (m) => same({ ...m, overlay: { kind: 'Shapes' } }));
 }
 
 function redoAction(mode: AppMode): Transition {
@@ -349,6 +350,9 @@ function toCanvas(mode: AppMode, p: Point): Point {
   return { x: p.x - mode.layout.canvas.x, y: p.y - mode.layout.canvas.y };
 }
 
+/** Vertical mirror axis (canvas-local x at canvas centre). */
+const canvasAxisX = (mode: AppMode): number => mode.layout.canvas.width / 2;
+
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (mode.overlay.kind === 'Shapes' && target !== CONTROL.stop && parseOverlayTarget(target)?.overlay !== 'Shapes') return same(mode);
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
@@ -359,7 +363,7 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
       const erased = eraseShapeOp(mode, idx);
       return withDraw(erased.mode, { ink: erased.mode.draw.ink, phase: MOVE_PHASE }, tMs);
     }
-    return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
+    return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX, canvasAxisX(mode)), tMs);
   }
   // The guide toggle lives in the shell; it never changes the drawing (not even lifting the pen).
   if (target === CONTROL.help) return same(mode);
@@ -367,7 +371,7 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
   // Hủy (the Undo control during a draft) drops it.
   const ph = mode.draw.phase;
   if (target !== CONTROL.undo && ph.kind === 'Preview' && isPathPen(ph.tool)) {
-    return chain(withDraw(mode, liftPen(mode.draw), tMs), (m) => activate(m, target, p, tMs, onsetMs));
+    return chain(withDraw(mode, liftPen(mode.draw, canvasAxisX(mode)), tMs), (m) => activate(m, target, p, tMs, onsetMs));
   }
   const dock = parseDockTarget(target);
   if (dock !== null) {
@@ -428,6 +432,7 @@ function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'na
 
 function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
   if (a.kind === 'set-shape-assist') return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, shapeAssist: a.enabled } }, tMs);
+  if (a.kind === 'set-symmetry') return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, symmetry: a.enabled } }, tMs);
   if (mode.overlay.kind === 'Shapes' && !['place', 'stop', 'cancel', 'undo', 'back'].includes(a.kind)) return same(mode);
   switch (a.kind) {
     case 'start': return start(mode, tMs);
@@ -452,7 +457,7 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     case 'history': return same(openHistoryOp(mode));
     case 'back-to-mark': return same(backToMarkOp(mode, a.index, tMs).mode);
     case 'lift-pen': {
-      const d = liftPen(mode.draw);
+      const d = liftPen(mode.draw, canvasAxisX(mode));
       return d === mode.draw ? same(mode) : withDraw({ ...mode, draftEndedMs: tMs }, d, tMs);
     }
     case 'words-only': {
@@ -588,7 +593,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     }
     case 'erase-shape': {
       if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
-      const lifted = liftPen(mode.draw);
+      const lifted = liftPen(mode.draw, canvasAxisX(mode));
       return withFeedback(
         withDraw(mode, selectTool(lifted, 'EraseShape'), tMs),
         `${heard}: tẩy hình — trỏ vào hình muốn xoá rồi nhắm giữ mắt phải hoặc nói “chốt”`,
@@ -597,7 +602,7 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
     }
     case 'erase-pen': {
       if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
-      const lifted = liftPen(mode.draw);
+      const lifted = liftPen(mode.draw, canvasAxisX(mode));
       if (!live || at === null || hitTest(at, mode.layout) !== 'canvas') {
         return withFeedback(
           withDraw(mode, selectTool(lifted, 'ErasePen'), tMs),
@@ -640,8 +645,23 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
         const armed = placeDraw({ ink: mode.draw.ink, phase: { kind: 'Armed', tool: r.tool } }, centre, SHAPE_MIN_PX);
         return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: chọn điểm cuối rồi chọn điểm uốn` : `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
       }
-      const drawn: DrawState = { ink: { ...mode.draw.ink, operations: [...mode.draw.ink.operations, r.op] }, phase: MOVE_PHASE };
+      const drawn: DrawState = {
+        ink: {
+          ...mode.draw.ink,
+          operations: commitWithSymmetry(mode.draw.ink.operations, r.op, mode.draw.ink.symmetry === true, canvasAxisX(mode)),
+        },
+        phase: MOVE_PHASE,
+      };
       return withFeedback(withDraw(mode, drawn, tMs), `${heard}: đã vẽ`, 'ok');
+    }
+    case 'symmetry-on':
+    case 'symmetry-off': {
+      const enabled = intent.kind === 'symmetry-on';
+      return withFeedback(
+        withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, symmetry: enabled } }, tMs),
+        enabled ? `${heard}: đã bật đối xứng` : `${heard}: đã tắt đối xứng`,
+        'ok',
+      );
     }
     default:
       return feedback(mode, `${heard}: lệnh này chưa hỗ trợ`, 'info');
@@ -663,13 +683,13 @@ function finishPreview(
     const times = ph.pointTimes;
     const keep = times && times.length === pts.length ? pts.filter((_, i) => i === 0 || times[i]! <= c.onsetMs) : pts;
     const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: keep, pointTimes: undefined } };
-    const done = placeDraw(trimmed, keep[keep.length - 1]!, 0);
+    const done = placeDraw(trimmed, keep[keep.length - 1]!, 0, canvasAxisX(mode));
     if (done === trimmed) return feedback(mode, `${heard}: nét quá ngắn — quay đầu rồi nhắm giữ mắt phải hoặc nói “xong”`, 'bad');
     return withFeedback(withDraw(mode, done, tMs), ph.tool === 'ErasePen' ? `${heard}: đã tẩy nét` : `${heard}: đã vẽ nét`, 'ok');
   }
   if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
   if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: điểm thứ hai phải nằm trong vùng vẽ`, 'bad');
-  const done = placeDraw(mode.draw, toCanvas(mode, at), SHAPE_MIN_PX);
+  const done = placeDraw(mode.draw, toCanvas(mode, at), SHAPE_MIN_PX, canvasAxisX(mode));
   if (done === mode.draw) return feedback(mode, `${heard}: hình quá nhỏ — quay đầu xa hơn rồi chốt`, 'bad');
   return withDraw(mode, done, tMs);
 }

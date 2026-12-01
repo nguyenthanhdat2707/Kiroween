@@ -1,0 +1,39 @@
+{
+  "task": "v7-lock-fix",
+  "timestamp": "20261201T195524",
+  "git_head": "fccd8d7",
+  "dirty_tree": true,
+  "verdict": "NOT_READY",
+  "reasons": [
+    "scope: fail",
+    "unit_property: fail"
+  ],
+  "steps": [
+    {
+      "step": "scope",
+      "required": true,
+      "status": "fail",
+      "seconds": 0.0
+    },
+    {
+      "step": "typecheck",
+      "required": true,
+      "status": "pass",
+      "seconds": 8.2
+    },
+    {
+      "step": "unit_property",
+      "required": true,
+      "status": "fail",
+      "seconds": 23.5
+    },
+    {
+      "step": "browser_harness",
+      "required": false,
+      "status": "skipped",
+      "seconds": 0.0
+    }
+  ],
+  "review_file": null,
+  "review_counts": null
+}

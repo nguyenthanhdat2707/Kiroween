@@ -38,7 +38,10 @@ export function operationAnchors(op: DrawOperation, centresOnly = false): readon
     if (op.tool !== 'Square') {
       const stamp = stampOf(op.tool)!;
       const corners = stamp.outline.every((part) => part.kind === 'move' || part.kind === 'line')
-        ? stamp.outline.map((part) => ({ x: box.x + part.to.x * box.width, y: box.y + part.to.y * box.height })) : [];
+        ? stamp.outline.map((part) => ({
+          x: box.x + (op.flipX ? 1 - part.to.x : part.to.x) * box.width,
+          y: box.y + part.to.y * box.height,
+        })) : [];
       return [op.a, ...corners];
     }
     return [op.a, { x: box.x, y: box.y }, { x: box.x + box.width, y: box.y },

@@ -64,13 +64,18 @@ export interface OverlayView {
    * closed eye's side fills up; `done` shows it full and green for a moment after the click.
    */
   readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
+  /** Vertical mirror symmetry active: draws a faint dashed axis through the canvas centre. */
+  readonly symmetry?: boolean;
 }
 
 type TagOptions = Readonly<{
   fill?: string;
-  border?: string;
+  border?: string | null;
   textColour?: string;
   bold?: boolean;
+  weight?: '400' | '600' | '700';
+  fontSize?: number;
+  alpha?: number;
   offsetY?: number;
 }>;
 
@@ -83,27 +88,35 @@ function stageBounds(g: CanvasRenderingContext2D): { width: number; height: numb
 }
 
 function tag(g: CanvasRenderingContext2D, p: Point, text: string, colour: string, opts?: TagOptions): void {
-  g.font = `${opts?.bold ? '700' : '600'} 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  const w = Math.ceil(g.measureText(text).width) + 16;
-  const h = 22;
+  const weight = opts?.weight ?? (opts?.bold ? '700' : '600');
+  const fontSize = opts?.fontSize ?? 12.5;
+  const padX = fontSize < 12 ? 7 : 8;
+  g.font = `${weight} ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const w = Math.ceil(g.measureText(text).width) + padX * 2;
+  const h = fontSize < 12 ? 20 : 22;
   const { width: stageW, height: stageH } = stageBounds(g);
   const x = Math.max(4, Math.min(stageW - w - 4, p.x + 18));
   let y = p.y + (opts?.offsetY ?? -34);
   if (y < 4) y = Math.min(stageH - h - 4, p.y + 22);
+  g.save();
+  if (opts?.alpha !== undefined) g.globalAlpha *= opts.alpha;
   g.setLineDash([]);
   g.beginPath();
   g.roundRect(x, y, w, h, 6);
   // Crisp white halo separates the badge from any drawing stroke underneath.
   g.strokeStyle = C.bg;
-  g.lineWidth = 3.5;
+  g.lineWidth = opts?.border === null ? 2 : 3.5;
   g.stroke();
   g.fillStyle = opts?.fill ?? C.bg;
   g.fill();
-  g.strokeStyle = opts?.border ?? colour;
-  g.lineWidth = 1.5;
-  g.stroke();
+  if (opts?.border !== null) {
+    g.strokeStyle = opts?.border ?? colour;
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
   g.fillStyle = opts?.textColour ?? colour;
-  g.fillText(text, x + 8, y + 15);
+  g.fillText(text, x + padX, y + (fontSize < 12 ? 14 : 15));
+  g.restore();
 }
 
 function ring(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, width: number, dash: readonly number[]): void {
@@ -119,6 +132,22 @@ function ring(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, 
 function haloRing(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, width: number, dash: readonly number[] = []): void {
   ring(g, p, r, C.bg, width + 3, []);
   ring(g, p, r, colour, width, dash);
+}
+
+function softRing(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, width = 1.5, alpha = 0.55): void {
+  g.save();
+  g.globalAlpha *= alpha;
+  ring(g, p, r, colour, width, []);
+  g.restore();
+}
+
+function centreDot(g: CanvasRenderingContext2D, p: Point, colour: string, r = 1.6): void {
+  g.save();
+  g.fillStyle = colour;
+  g.beginPath();
+  g.arc(p.x, p.y, r, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
 }
 
 function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number, colour: string, width = 4.5): void {
@@ -195,13 +224,24 @@ function paintHold(
 }
 
 function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void {
+  g.save();
   g.strokeStyle = colour;
-  g.fillStyle = colour;
-  g.lineWidth = 2;
+  g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  g.lineWidth = 1.4;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.setLineDash([]);
   g.beginPath();
-  g.arc(p.x, p.y - 3, 4, Math.PI, 0);
+  g.moveTo(p.x - 2.6, p.y - 2.5);
+  g.lineTo(p.x - 2.6, p.y - 4.5);
+  g.arc(p.x, p.y - 4.5, 2.6, Math.PI, 0);
+  g.lineTo(p.x + 2.6, p.y - 2.5);
   g.stroke();
-  g.fillRect(p.x - 6, p.y - 3, 12, 9);
+  g.beginPath();
+  g.roundRect(p.x - 4.5, p.y - 2.5, 9, 6.5, 1.8);
+  g.fill();
+  g.stroke();
+  g.restore();
 }
 
 function crosshair(g: CanvasRenderingContext2D, p: Point, colour: string): void {
@@ -354,7 +394,22 @@ function paintLatch(g: CanvasRenderingContext2D, p: Point): void {
   haloRing(g, p, 14, C.focus, 2.2, [4, 3]);
 }
 
+function paintSymmetryAxis(g: CanvasRenderingContext2D, canvas: Rect): void {
+  const x = canvas.x + canvas.width / 2;
+  g.save();
+  g.strokeStyle = C.closed;
+  g.globalAlpha = 0.35;
+  g.lineWidth = 1.25;
+  g.setLineDash([6, 6]);
+  g.beginPath();
+  g.moveTo(x, canvas.y);
+  g.lineTo(x, canvas.y + canvas.height);
+  g.stroke();
+  g.restore();
+}
+
 export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
+  if (v.symmetry) paintSymmetryAxis(g, v.canvas);
   removalPreview(g, v);
   paintEraseHover(g, v);
   if (v.centre) paintCentre(g, v.centre);
@@ -368,24 +423,38 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
   const p = v.pointer;
   switch (p.kind) {
     case 'Held': {
-      haloRing(g, p.position, 26, C.warn, 2, [4, 3]);
-      haloRing(g, p.position, 20, C.warn, 3);
-      crosshair(g, p.position, C.warn);
-      lockGlyph(g, p.position, C.warn);
-      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
-      tag(g, p.position, v.neckWarn ? 'ĐANG GIỮ · cổ quay gần hết mức' : 'ĐANG GIỮ', C.warn, {
-        fill: C.warnSoft, border: C.warn, textColour: C.warnInk, bold: true,
+      const warn = v.neckWarn;
+      const tone = warn ? C.warn : C.closed;
+      softRing(g, p.position, 18, warn ? C.warn : C.text, 1.5, warn ? 0.85 : 0.55);
+      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, warn);
+      lockGlyph(g, p.position, tone);
+      centreDot(g, p.position, tone);
+      tag(g, p.position, warn ? 'Đang giữ · cổ quay gần hết mức' : 'Đang giữ', tone, {
+        fill: warn ? C.warnSoft : C.focusSoft,
+        border: warn ? C.warn : null,
+        textColour: warn ? C.warnInk : C.closed,
+        weight: '400',
+        fontSize: 11.5,
+        alpha: warn ? 1 : 0.9,
       });
       return;
     }
     case 'Reanchor': {
-      haloRing(g, p.position, 20, C.open, 3);
-      crosshair(g, p.position, C.open);
-      ring(g, p.position, 28, C.bg, 7, []);
-      arc(g, p.position, 28, v.reanchorProgress ?? 0, C.open, 4.5);
-      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, v.neckWarn);
+      const warn = v.neckWarn;
+      const tone = warn ? C.warn : C.open;
+      softRing(g, p.position, 18, warn ? C.warn : C.text, 1.5, warn ? 0.85 : 0.45);
+      softRing(g, p.position, 23, C.edge, 2.5, 0.7);
+      arc(g, p.position, 23, v.reanchorProgress ?? 0, C.open, 3);
+      if (v.headDirection !== null) headVector(g, p.position, v.headDirection, warn);
+      centreDot(g, p.position, tone);
       const pct = v.reanchorProgress === null ? '' : ` ${Math.round(v.reanchorProgress * 100)}%`;
-      tag(g, p.position, `HOLD STILL${pct}`, C.open, { fill: C.openSoft, bold: true });
+      tag(g, p.position, `HOLD STILL${pct}`, C.open, {
+        fill: C.openSoft,
+        border: null,
+        textColour: C.open,
+        weight: '400',
+        fontSize: 11.5,
+      });
       return;
     }
     case 'SafetyHold': {

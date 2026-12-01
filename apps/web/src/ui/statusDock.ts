@@ -93,7 +93,12 @@ export function mountStatusDock(doc: Document, cb: DockCallbacks): StatusDock {
 
   undo.addEventListener('click', () => { if (view?.actionsEnabled) cb.onAction({ kind: 'undo' }); });
   redo.addEventListener('click', () => { if (view?.actionsEnabled) cb.onAction({ kind: 'redo' }); });
-  const previewLast = (): void => { const n = view?.operations.length ?? 0; cb.onPreview(n > 0 ? n - 1 : null); };
+  const previewLast = (): void => {
+    const ops = view?.operations;
+    const n = ops?.length ?? 0;
+    const pair = n >= 2 && ops![n - 1]!.pairId !== undefined && ops![n - 2]!.pairId === ops![n - 1]!.pairId;
+    cb.onPreview(n > 0 ? n - (pair ? 2 : 1) : null);
+  };
   undo.addEventListener('pointerenter', previewLast);
   undo.addEventListener('focus', previewLast);
   undo.addEventListener('pointerleave', () => cb.onPreview(selected === null ? null : selected));

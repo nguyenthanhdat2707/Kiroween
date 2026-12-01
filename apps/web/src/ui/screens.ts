@@ -101,6 +101,7 @@ export interface ScreenView {
   /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
   readonly invertX?: boolean;
   readonly shapeAssist?: boolean;
+  readonly symmetry?: boolean;
   /** Manual left/right eye swap (owner 2026-12-01): shown pressed on “Đổi mắt T/P”. */
   readonly eyeSwapFlip?: boolean;
   /** Spoken command language ('vi' | 'en'). */
@@ -124,6 +125,7 @@ export interface ScreenCallbacks {
   /** Flip horizontal head-to-cursor direction from the status band. */
   onToggleInvertX?(): void;
   onToggleShapeAssist?(): void;
+  onToggleSymmetry?(): void;
   onResetGuide?(): void;
   /** Swap which eye is left and which is right (escape hatch when a camera reports them mirrored). */
   onToggleEyeSwap?(): void;
@@ -199,6 +201,9 @@ transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms 
 .gb-tgt[aria-pressed="true"] .lbl{font-weight:700}
 .gb-tgt[aria-pressed="true"] .hint{color:var(--vj-accent-ink)}
 .gb-tgt[aria-pressed="true"]::after{content:"";position:absolute;left:26%;right:26%;bottom:3px;height:3px;border-radius:999px;background:var(--vj-accent)}
+.gb-tgt[data-id="control:clutch"][aria-pressed="true"],.gb-tgt[data-id="control:lock"][aria-pressed="true"]{background:var(--vj-focus-soft);color:var(--vj-text);border:1.5px solid var(--vj-focus);box-shadow:0 1px 3px rgb(37 99 235/.10)}
+.gb-tgt[data-id="control:clutch"][aria-pressed="true"] .hint,.gb-tgt[data-id="control:lock"][aria-pressed="true"] .hint{color:var(--vj-text-muted)}
+.gb-tgt[data-id="control:clutch"][aria-pressed="true"]::after,.gb-tgt[data-id="control:lock"][aria-pressed="true"]::after{background:var(--vj-focus)}
 .gb-tgt.pri{background:var(--vj-accent);color:var(--vj-on-accent);border:1.5px solid var(--vj-accent);font-weight:700}
 .gb-tgt.pri:hover:not(:disabled){background:#A93709;border-color:#A93709}
 .gb-tgt.pri .hint{color:var(--vj-on-accent)}
@@ -423,6 +428,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnAssist = el('button', { className: 'gb-band-toggle', text: 'Tự chỉnh hình' });
   btnAssist.title = 'Tự chỉnh nét bút và bắt dính hình (lưu trên trình duyệt)';
   btnAssist.addEventListener('click', () => cb.onToggleShapeAssist?.());
+  const btnSymmetry = el('button', { className: 'gb-band-toggle', text: 'Vẽ đối xứng' });
+  btnSymmetry.title = 'Vẽ đối xứng hai bên qua trục dọc giữa vùng vẽ (lưu trên trình duyệt)';
+  btnSymmetry.addEventListener('click', () => cb.onToggleSymmetry?.());
   const btnEyeSwap = el('button', { className: 'gb-band-toggle', text: 'Đổi mắt T/P' });
   btnEyeSwap.title = 'Đổi mắt trái / mắt phải nếu app nhận ngược (chuột / bàn phím)';
   btnEyeSwap.addEventListener('click', () => cb.onToggleEyeSwap?.());
@@ -441,7 +449,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   settingsList.hidden = true;
   btnSettings.setAttribute('aria-controls', settingsList.id);
   btnSettings.setAttribute('aria-expanded', 'false');
-  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnEyeSwap, btnRecal, btnDelete];
+  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnSymmetry, btnEyeSwap, btnRecal, btnDelete];
   for (const button of settingsButtons) {
     const item = el('li');
     item.append(button);
@@ -771,6 +779,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnInvert.disabled = cb.onToggleInvertX === undefined;
     btnAssist.setAttribute('aria-pressed', String(v.shapeAssist ?? true));
     btnAssist.disabled = cb.onToggleShapeAssist === undefined;
+    btnSymmetry.setAttribute('aria-pressed', String(v.symmetry ?? false));
+    btnSymmetry.disabled = cb.onToggleSymmetry === undefined;
     btnEyeSwap.setAttribute('aria-pressed', String(v.eyeSwapFlip ?? false));
     btnEyeSwap.disabled = cb.onToggleEyeSwap === undefined;
     btnResetGuide.disabled = cb.onResetGuide === undefined;
@@ -970,6 +980,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       ink: studio ? mode.draw.ink : null,
       dwell: studio ? v.dwell ?? null : null,
       hold: studio ? v.hold ?? null : null,
+      symmetry: studio && !shapesOpen && (v.symmetry ?? (mode.draw.ink.symmetry ?? false)),
       eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,
       previewHint: !v.words ? null
         : mode.draw.phase.kind === 'Preview' && (mode.draw.phase.tool === 'Free' || mode.draw.phase.tool === 'ErasePen')

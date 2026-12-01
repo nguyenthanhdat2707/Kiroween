@@ -353,11 +353,16 @@ describe('long close (owner 2026-12-01 after use: both eyes held closed 1.5 s = 
   });
 
   it('P-eye-long-close: a both-eye hold of >= 1500 ms fires exactly one long-close WHILE closed, onsetMs = closure start', () => {
+    // v7 lock fix (docs/build/v7/TASK-lock-fix.md, required behaviour 1): the lock timer runs only while BOTH eyes are
+    // continuously closed. The old fixture's lagged form ends with a one-eye frame ([OPEN, 0.9]); at n = LOCK_N that
+    // frame was the 1518 ms frame, so the old code fired the lock with the left eye already open (counterexample
+    // [47, true, 4]). Now a lagged closure needs one more frame so the firing frame is still both-eyes-closed.
     fc.assert(fc.property(
       fc.integer({ min: LOCK_N, max: 120 }), // from 1551 ms to 3.9 s: holding longer never fires a second one
       fc.boolean(),
       fc.integer({ min: 4, max: 12 }),
-      (n, lag, lead) => {
+      (n0, lag, lead) => {
+        const n = lag ? Math.max(n0, LOCK_N + 1) : n0;
         const frames = [...open(lead), ...closure(n, lag), ...open(8)];
         const hits = runAt(samplesOf(frames));
         expect(hits).toHaveLength(1);
@@ -366,7 +371,7 @@ describe('long close (owner 2026-12-01 after use: both eyes held closed 1.5 s = 
         expect(g.onsetMs).toBe(timeAt(lead)); // latched at the closure start
         expect(g.tMs).toBe(timeAt(lead + LOCK_FIRE_IDX)); // first frame with t - start >= 1500 ms
         expect(i).toBe(lead + LOCK_FIRE_IDX);
-        expect(i).toBeLessThan(lead + n); // fired before the eyes reopened
+        expect(i).toBeLessThan(lead + n - (lag ? 1 : 0)); // fired before either eye reopened
         expect(g.tMs - g.onsetMs).toBeGreaterThanOrEqual(DEFAULT_EYE_PARAMS.longCloseHoldMs);
       },
     ), FC);
@@ -514,7 +519,11 @@ describe('lockProgress (bar for the both-eye hold)', () => {
         const first = lag ? 1 : 0;
         const closedN = lag ? Math.max(2, n - 1) + 1 : n;
         let prev = -1;
-        for (let j = first; j < closedN; j++) {
+        // v7 lock fix (docs/build/v7/TASK-lock-fix.md, required behaviour 3): lockProgress follows the continuous
+        // both-eyes-closed timer, so the bar resets the moment either eye opens. The lag form's LAST frame is
+        // [OPEN, 0.9] (left already open); the old fixture expected non-null progress there (counterexample [1, true]).
+        const bothEnd = lag ? closedN - 1 : closedN;
+        for (let j = first; j < bothEnd; j++) {
           const p = lockProgress(states[lead + j]!);
           expect(p).not.toBeNull();
           expect(p!).toBeCloseTo((STEP * j) / DEFAULT_EYE_PARAMS.longCloseHoldMs, 12);
@@ -523,7 +532,8 @@ describe('lockProgress (bar for the both-eye hold)', () => {
           expect(p!).toBeGreaterThan(prev);
           prev = p!;
         }
-        // the closure ended with no toggle (a blink): nothing to show
+        // an eye already open (the lag form's last closed frame) and the closure ended with no toggle: nothing to show
+        if (lag) expect(lockProgress(states[lead + closedN - 1]!)).toBeNull();
         expect(lockProgress(states[lead + closedN]!)).toBeNull();
       },
     ), FC);

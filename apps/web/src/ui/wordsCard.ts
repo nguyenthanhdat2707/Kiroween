@@ -120,6 +120,8 @@ export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): stri
       case 'rest': return 'rest';
       case 'guide-on': return 'guide on';
       case 'guide-off': return 'guide off';
+      case 'symmetry-on': return 'symmetry on';
+      case 'symmetry-off': return 'symmetry off';
       case 'resume': return 'resume';
       default: return i.kind;
     }
@@ -162,6 +164,8 @@ export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): stri
     case 'rest': return 'tạm nghỉ';
     case 'guide-on': return 'bật hướng dẫn';
     case 'guide-off': return 'tắt hướng dẫn';
+    case 'symmetry-on': return 'bật đối xứng';
+    case 'symmetry-off': return 'tắt đối xứng';
     case 'resume': return 'tiếp tục';
     default: return i.kind;
   }

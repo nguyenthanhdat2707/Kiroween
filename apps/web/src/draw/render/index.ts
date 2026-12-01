@@ -32,7 +32,10 @@ export interface Canvas2DLike {
  * Chaikin corner cutting moved to `../model/operations.ts` so render and hit-testing share one path.
  */
 
-function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point, points?: readonly Point[], control?: Point, vertices?: readonly Point[]): void {
+function strokeShape(
+  g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Point,
+  points?: readonly Point[], control?: Point, vertices?: readonly Point[], flipX?: boolean,
+): void {
   g.beginPath();
   const stamp = stampOf(tool);
   if (vertices?.length) {
@@ -40,10 +43,11 @@ function strokeShape(g: Canvas2DLike, tool: Operation['tool'], a: Point, b: Poin
     for (const p of vertices.slice(1)) g.lineTo(p.x, p.y);
   } else if (stamp !== undefined) {
     const box = stampBounds(stamp.id, a, b);
+    const fx = (nx: number): number => box.x + (flipX ? 1 - nx : nx) * box.width;
     for (const path of outlinePaths(stamp.outline)) {
       const first = path[0]!;
-      g.moveTo(box.x + first.x * box.width, box.y + first.y * box.height);
-      for (const q of path.slice(1)) g.lineTo(box.x + q.x * box.width, box.y + q.y * box.height);
+      g.moveTo(fx(first.x), box.y + first.y * box.height);
+      for (const q of path.slice(1)) g.lineTo(fx(q.x), box.y + q.y * box.height);
     }
   } else if (tool === 'Curve') {
     // Sampling keeps Canvas2DLike compatible with every existing test double and export canvas.
@@ -93,7 +97,7 @@ function drawOperation(g: Canvas2DLike, op: Operation): void {
     g.strokeStyle = op.colour;
   }
   g.lineWidth = op.widthPx;
-  strokeShape(g, op.tool, op.a, op.b, op.points, op.control, op.vertices);
+  strokeShape(g, op.tool, op.a, op.b, op.points, op.control, op.vertices, op.flipX);
   if (prev !== undefined) g.globalCompositeOperation = prev;
 }
 
@@ -115,32 +119,35 @@ export function renderOperations(
   g.restore();
 }
 
-/** Draw the dashed preview on its own layer (R9.4); `null` clears it. */
+/** Draw one or more dashed preview shapes on their own layer (R9.4); `null` or `[]` clears it. */
 export function renderPreview(
-  g: Canvas2DLike, shape: PreviewShape | null, style: Pick<VoiceDrawState, 'colour' | 'widthPx'>,
+  g: Canvas2DLike, shape: PreviewShape | readonly PreviewShape[] | null, style: Pick<VoiceDrawState, 'colour' | 'widthPx'>,
   w: number, h: number, scale = 1,
 ): void {
   g.save();
   g.scale(scale, scale);
   g.clearRect(0, 0, w, h);
-  if (shape !== null) {
+  const shapes = shape === null ? [] : Array.isArray(shape) ? shape : [shape];
+  if (shapes.length > 0) {
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    if (shape.tool === 'ErasePen') {
-      const width = Math.max(ERASE_PEN_MIN_WIDTH_PX, style.widthPx);
-      g.strokeStyle = '#5F5F6B';
-      g.lineWidth = width + 2;
-      g.setLineDash([6, 4]);
-      strokeShape(g, shape.tool, shape.a, shape.b, shape.points, shape.control);
-      g.strokeStyle = '#FFFFFF';
-      g.lineWidth = width;
-      g.setLineDash([]);
-      strokeShape(g, shape.tool, shape.a, shape.b, shape.points, shape.control);
-    } else {
-      g.strokeStyle = style.colour;
-      g.lineWidth = style.widthPx;
-      g.setLineDash(shape.tool === 'Free' ? [] : [8, 6]); // a live freehand stroke looks like ink
-      strokeShape(g, shape.tool, shape.a, shape.b, shape.points, shape.control);
+    for (const item of shapes) {
+      if (item.tool === 'ErasePen') {
+        const width = Math.max(ERASE_PEN_MIN_WIDTH_PX, style.widthPx);
+        g.strokeStyle = '#5F5F6B';
+        g.lineWidth = width + 2;
+        g.setLineDash([6, 4]);
+        strokeShape(g, item.tool, item.a, item.b, item.points, item.control, item.vertices, item.flipX);
+        g.strokeStyle = '#FFFFFF';
+        g.lineWidth = width;
+        g.setLineDash([]);
+        strokeShape(g, item.tool, item.a, item.b, item.points, item.control, item.vertices, item.flipX);
+      } else {
+        g.strokeStyle = style.colour;
+        g.lineWidth = style.widthPx;
+        g.setLineDash(item.tool === 'Free' ? [] : [8, 6]); // a live freehand stroke looks like ink
+        strokeShape(g, item.tool, item.a, item.b, item.points, item.control, item.vertices, item.flipX);
+      }
     }
   }
   g.restore();

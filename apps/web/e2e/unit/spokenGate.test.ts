@@ -261,23 +261,45 @@ describe('who is not gated (SG2)', () => {
     expect(scores).toHaveLength(0);
   });
 
-  it('an unvoiced sound (shh: no voiced frames) is not gated, even with speakerOnly on', () => {
+  it('an unvoiced sound (shh: no voiced frames) is fail-closed gated with speakerOnly on, and not executed', () => {
+    // Validates: out-agyvoice.md / out-agyrevvoice.md "speaker gate fails closed": < 2 voiced frames with the
+    // "Chỉ nghe giọng tôi" gate on is ignored with gated = 'not-enough-voice'.
     const clip = wrap(shh(3, 450), 5);
     expect(segmentOf(clip).voicedMfccs.length).toBeLessThan(2); // fixture sanity
     const { emitted, scores } = play({ speakerProfile: PROFILE, speakerOnly: true }, { clip, final: asr('chốt') });
     expect(emitted).toHaveLength(1);
-    expect(emitted[0]!.gated).toBeUndefined();
-    expect(intentKind(emitted[0]!)).toBe('place');
+    expect(emitted[0]!.gated).toBe('not-enough-voice');
+    expect(intentKind(emitted[0]!)).toBeNull(); // no executable intent
     expect(scores).toHaveLength(0); // the speaker distance was never computed
   });
 
-  it('property: a clip with fewer than 2 voiced frames is never gated, for several noise seeds', () => {
+  it('control: the same unvoiced sound is NOT gated with speakerOnly off (the command goes through)', () => {
+    // Validates: out-agyvoice.md "Default false until at least one command is taught" (gate is opt-in).
+    const clip = wrap(shh(3, 450), 5);
+    const { emitted } = play({ speakerProfile: PROFILE, speakerOnly: false }, { clip, final: asr('chốt') });
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.gated).toBeUndefined();
+    expect(intentKind(emitted[0]!)).toBe('place');
+  });
+
+  it('property: a clip with fewer than 2 voiced frames is always fail-closed gated, for several noise seeds', () => {
+    // Validates: out-agyvoice.md "< 2 voiced frames are not gated by speaker distance" (updated: fail closed,
+    // gated = 'not-enough-voice', never executed, when speakerOnly is on).
+    let checked = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const clip = wrap(shh(seed, 400), seed);
       if (segmentOf(clip).voicedMfccs.length >= 2) continue; // only the < 2 voiced frames case is claimed
+      checked++;
       const { emitted } = play({ speakerProfile: PROFILE, speakerOnly: true }, { clip, final: asr('chốt') });
-      expect(emitted.every((c) => c.gated === undefined), `seed ${seed}`).toBe(true);
+      expect(emitted.length, `seed ${seed}`).toBeGreaterThan(0);
+      expect(emitted.every((c) => c.gated === 'not-enough-voice'), `seed ${seed}`).toBe(true);
+      expect(emitted.every((c) => intentKind(c) === null), `seed ${seed}`).toBe(true);
+      // Control: the same clip with the gate off goes through as place.
+      const off = play({ speakerProfile: PROFILE, speakerOnly: false }, { clip, final: asr('chốt') });
+      expect(off.emitted.every((c) => c.gated === undefined), `seed ${seed} (gate off)`).toBe(true);
+      expect(intentKind(off.emitted[0]!), `seed ${seed} (gate off)`).toBe('place');
     }
+    expect(checked).toBeGreaterThan(0); // the property must actually be exercised
   });
 });
 

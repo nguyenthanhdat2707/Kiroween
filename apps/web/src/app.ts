@@ -190,6 +190,13 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let offCanvasSince: number | null = null;
   const PEN_OFF_CANVAS_MS = 300;
   const HOVER_EXIT_PX = 12;
+  /** Highlighted target per pointer sample: an eye click acts on what was highlighted at its onset (Codex verify N2). */
+  let hoverHistory: { tMs: number; id: TargetId | null }[] = [];
+  const hoverAt = (tMs: number): TargetId | null => {
+    let best: TargetId | null = null;
+    for (const h of hoverHistory) { if (h.tMs <= tMs) best = h.id; else break; }
+    return best;
+  };
   let autoCentre = false; // set when media start without a profile; cleared when Recentre is requested
   const pipeline: RuntimePipeline = createRuntimePipeline(clock, {
     decision: (d) => {
@@ -201,6 +208,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     pointer: (p) => {
       // Hover uses the same hysteresis as dwell, so the highlighted target is the one that will act (agy v5 #6).
       if (p.position !== null) { cursor = p.position; hovered = stickyHit(p.position, session.state().layout, hovered, HOVER_EXIT_PX); }
+      hoverHistory.push({ tMs: p.tMs, id: p.position === null ? null : hovered });
+      if (hoverHistory.length > 0 && hoverHistory[0]!.tMs < p.tMs - 3000) hoverHistory = hoverHistory.filter((q) => q.tMs >= p.tMs - 2500);
       spoken?.pushPointer({ tMs: p.tMs, position: p.position });
       cursorHistory.push({ tMs: p.tMs, position: p.position });
       // Pruned by time, not count (agy v4 #5): at 60 fps 60 samples were only 1 s of history.
@@ -397,15 +406,20 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
    * One "click" by action (a wink, or a finished dwell) at a latched point (debate v5): a control (tool, action,
    * colour, width, Resume) is activated in every drawing phase; on the canvas it places a point or finishes the draft.
    */
-  const actAt = (latched: Point | null, onsetMs: MonoMs, text: string, note: string): void => {
+  const actAt = (latched: Point | null, onsetMs: MonoMs, text: string, note: string, held?: TargetId | null): void => {
     const m = session.state();
-    const target = latched === null ? null : hitTest(latched, m.layout);
+    // The target highlighted at the onset wins inside its hysteresis, so what was lit is what acts.
+    const prev = held !== undefined ? held : hoverAt(onsetMs - CONSTANTS.fusion.LATCH_LEAD_MS);
+    const target = latched === null ? null : stickyHit(latched, m.layout, prev, HOVER_EXIT_PX);
     // A wink must never stop the camera: Stop needs a deliberate click or voice.
     if (target === CONTROL.stop) { noteEyes('Nút “Stop” không nhận nháy mắt.'); return; }
     if (m.availability === 'Rest' && target !== CONTROL.pause) return;
     if (latched !== null && target !== null && target !== 'canvas') {
       noteEyes(`${note} → ${controlName(target)}`);
-      dispatch({ type: 'native-action', action: { kind: 'place', position: latched, onsetMs }, tMs: mono() });
+      // Act at the target's centre so the session's own hit test resolves the same target.
+      const r = m.layout.targets.find((x) => x.id === target);
+      const position = r === undefined ? latched : centreOf(r.rect);
+      dispatch({ type: 'native-action', action: { kind: 'place', position, onsetMs }, tMs: mono() });
       return;
     }
     noteEyes(`${note} → chốt`);
@@ -433,8 +447,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const DWELL_CANVAS_PX = 20;
   const DWELL_EXIT_PX = 12;
   const DWELL_GRACE_MS = 200;
-  const SLOW: ReadonlySet<TargetId> = new Set([CONTROL.undo, CONTROL.export, CONTROL.pause, CONTROL.lock]);
-  let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean; avail: string } | null = null;
+  const SLOW: ReadonlySet<TargetId> = new Set([CONTROL.undo, CONTROL.export, CONTROL.pause]);
+  let dwell: { target: TargetId; startMs: number; anchor: Point; fired: boolean } | null = null;
   const dwellOn = (): boolean => dwellParam === '1' || (dwellParam !== '0'
     && (eyeCheckFailed || (eyeProfile !== null && !eyeProfile.winkLeft && !eyeProfile.winkRight)));
   const stepDwell = (t: number): ScreenView['dwell'] => {
@@ -448,14 +462,15 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     let target = stickyHit(cursor, m.layout, dwell?.target ?? null, DWELL_EXIT_PX);
     if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause)) target = null;
     if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
-    // While locked only Mở khoá can be dwelt on (agy v5 #2): the parked cursor must not place points by itself.
-    if (m.pointer.kind === 'Held' && target !== CONTROL.lock) target = null;
+    // Dwell never acts on Lock, and nothing is dwelt on while locked (Codex verify #1, agy v5 #2): a lock by dwell
+    // parks the cursor on its own button, which then either unlocks by itself or can never be left. Lock/unlock by
+    // long closure, "giữ"/"thả", F9 or the mouse.
+    if (target === CONTROL.lock || m.pointer.kind === 'Held') target = null;
     if (target === null) { dwell = null; return null; }
     const moved = target === 'canvas' && dwell !== null && Math.hypot(cursor.x - dwell.anchor.x, cursor.y - dwell.anchor.y) > DWELL_CANVAS_PX;
-    // A new availability (Nghỉ → Tiếp tục on the same target) arms a new dwell (agy v5 #6).
-    if (dwell === null || dwell.target !== target || moved || dwell.avail !== m.availability) {
-      dwell = { target, startMs: t, anchor: { ...cursor }, fired: false, avail: m.availability };
-    }
+    // Nghỉ → Tiếp tục is the same target: the cursor must leave and come back, or the pause would end by itself
+    // (Codex verify N1).
+    if (dwell === null || dwell.target !== target || moved) dwell = { target, startMs: t, anchor: { ...cursor }, fired: false };
     if (dwell.fired) return null;
     const need = target === 'canvas' ? DWELL_CANVAS_MS : SLOW.has(target) ? DWELL_SLOW_MS : DWELL_MS;
     const elapsed = t - dwell.startMs;
@@ -464,7 +479,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       const r = m.layout.targets.find((x) => x.id === target);
       // A control acts at its centre (inside its hit area); the canvas at the point the user held still on.
       const at = target === 'canvas' || r === undefined ? dwell.anchor : centreOf(r.rect);
-      actAt(at, t as MonoMs, '(dừng con trỏ)', '✓ Dừng con trỏ');
+      actAt(at, t as MonoMs, '(dừng con trỏ)', '✓ Dừng con trỏ', target);
       return null;
     }
     if (elapsed < DWELL_GRACE_MS) return null;
@@ -857,7 +872,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.
     // A profile stored before debate v5 has no long-closure result: offer the check once more.
     if (eyesWanted && !eyeCheckOffered && (eyeProfile === null || eyeProfile.longClose === undefined) && face === 'ok'
-      && (centred || session.state().profile !== null) && session.state().screen === 'Voice Studio'
+      && (centred || session.state().profile !== null) && wordsHints()
       && session.state().availability === 'live') { eyeCheckOffered = true; startEyeCheck(); }
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({

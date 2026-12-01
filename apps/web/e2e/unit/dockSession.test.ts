@@ -3,7 +3,9 @@
 //            in every phase), §3 (Undo reads Hủy while a draft exists), §4 (freehand pen lift keeps the ink; Hủy drops it),
 //            §6 (Pause <-> Resume, voice "tạm nghỉ" / "tiếp tục"), R9.6 (a colour or width selection keeps point A),
 //            R9.9 (four preset widths 3/8/16/32).
-// Interface source: apps/web/src/core/session.ts (PALETTE, activate, undoOrCancel, liftPen, 'lift-pen', Rest rules),
+//            review v5 fixes (d9b1e86; docs/build/v5/out-codex.md, out-agy.md): Held + native place, onset ordering,
+//            draftEndedMs, dock Lock at the activation point, manual Pause releases a lock.
+// Interface source: apps/web/src/core/session.ts (PALETTE, activate, placeByAction, undoOrCancel, liftPen, 'lift-pen', Rest rules),
 //            layout/index.ts (CONTROL, colourTarget, widthTarget), model/voiceIntent.ts (rest, resume, widths).
 // Rig mirrors freehandSession.test.ts. Seeds: fast-check seed 42.
 
@@ -370,8 +372,9 @@ describe('manual Pause and Resume', () => {
     expect(r.s.state().restKind).toBe('manual');
   });
 
-  it("'locked' / 'live' / 'waiting' availability events do not end a manual Pause (property)", () => {
-    fc.assert(fc.property(fc.array(fc.constantFrom<Availability>('locked', 'live', 'waiting'), { minLength: 1, maxLength: 12 }), (events) => {
+  // Validates: debate v5 §6 (updated 2026-12-01; review v5 Codex #6): face events never end a manual Pause
+  it("every availability event ('Rest', 'live', 'locked', 'waiting') leaves a manual Pause in Rest (property)", () => {
+    fc.assert(fc.property(fc.array(fc.constantFrom<Availability>('Rest', 'locked', 'live', 'waiting'), { minLength: 1, maxLength: 12 }), (events) => {
       const r = pauseIt();
       for (const e of events) availability(r, e);
       expect(r.s.state().availability).toBe('Rest');
@@ -379,14 +382,25 @@ describe('manual Pause and Resume', () => {
     }), FC);
   });
 
-  // Validates: debate v5 §6 ("Turning away and back still resumes")
-  it("a 'Rest' event then 'live' ends a manual Pause", () => {
+  // Validates: debate v5 §6 (updated): turning away and back does NOT end a manual Pause (Codex v5 #6: the tracker may
+  // still see a turned face, so the session would flap); only Resume does.
+  it("a 'Rest' event then 'live' leaves a manual Pause in Rest", () => {
     const r = pauseIt();
     availability(r, 'Rest');
     expect(r.s.state().availability).toBe('Rest');
     availability(r, 'live');
-    expect(r.s.state().availability).toBe('live');
+    expect(r.s.state().availability).toBe('Rest');
+    expect(r.s.state().restKind).toBe('manual');
+  });
+
+  it("the 'resume' action is the other way to end a manual Pause, after any face events", () => {
+    const r = pauseIt();
+    availability(r, 'Rest');
+    availability(r, 'live');
+    act(r, { kind: 'resume' });
+    expect(r.s.state().availability).not.toBe('Rest');
     expect(r.s.state().restKind).toBeUndefined();
+    expect(r.s.state().pointer.kind).toBe('Tracking');
   });
 
   it("a face Rest (not a manual Pause) is ended by 'live' alone", () => {
@@ -526,5 +540,236 @@ describe('spoken stroke widths', () => {
     say(r, 'nét rất to');
     expect(phaseOf(r)).toEqual(draft);
     expect(inkOf(r).widthPx).toBe(32);
+  });
+});
+
+// ---- review v5 fixes (d9b1e86) ------------------------------------------------------------------
+
+/** Locks the cursor with the spoken "giữ" at a canvas point (the parked cursor). */
+function held(r: Rig, at: Point = inCanvas(r, 220, 140)): Point {
+  say(r, 'giữ', at);
+  expect(r.s.state().pointer).toEqual({ kind: 'Held', position: at });
+  return at;
+}
+
+describe('Held: native place (wink or dwell) on a control', () => {
+  // Validates: review v5 Codex #1 / agy #1: Held rejected every dock wink/dwell, including Mở khoá
+  it('a place on the Lock control unlocks: the pointer becomes Reanchor', () => {
+    const r = live();
+    held(r);
+    tap(r, CONTROL.lock);
+    expect(r.s.state().pointer.kind).toBe('Reanchor');
+  });
+
+  it('a place on another control activates it and the cursor stays Held at the parked point (property)', () => {
+    fc.assert(fc.property(paletteIdx, widthIdx, (ci, wi) => {
+      const r = live();
+      const at = held(r);
+      tap(r, CONTROL.line);
+      expect(phaseOf(r)).toEqual({ kind: 'Armed', tool: 'Line' });
+      tap(r, colourTarget(PALETTE.colours[ci]!));
+      expect(inkOf(r).colour).toBe(PALETTE.colours[ci]);
+      tap(r, widthTarget(PALETTE.widths[wi]!));
+      expect(inkOf(r).widthPx).toBe(PALETTE.widths[wi]);
+      expect(r.s.state().pointer).toEqual({ kind: 'Held', position: at });
+    }), FC);
+  });
+
+  it('a place on a control that is not the Lock changes the tool, so Free then Move works while Held', () => {
+    const r = live();
+    held(r);
+    tap(r, CONTROL.free);
+    expect(phaseOf(r)).toEqual({ kind: 'Armed', tool: 'Free' });
+    tap(r, CONTROL.move);
+    expect(phaseOf(r)).toEqual({ kind: 'Move' });
+  });
+
+  // Validates: agy v5 #1 (a wink on the canvas while Held must not commit a point)
+  it('a place on the canvas changes nothing (even with a tool armed)', () => {
+    const r = live();
+    held(r);
+    tap(r, CONTROL.line);
+    const before = r.s.state();
+    tapAt(r, inCanvas(r, 300, 300));
+    expect(r.s.state()).toBe(before);
+    expect(phaseOf(r)).toEqual({ kind: 'Armed', tool: 'Line' });
+    expect(opsOf(r)).toEqual([]);
+  });
+
+  it('a place on empty stage (no target) changes nothing', () => {
+    const r = live();
+    held(r);
+    const before = r.s.state();
+    tapAt(r, { x: 3, y: 400 });
+    expect(r.s.state()).toBe(before);
+  });
+});
+
+describe('dock Lock (Tracking)', () => {
+  // Validates: review v5 Codex #5: Lock locked at displayedPoint(mode), not at the activation point
+  it('a place on the Lock control locks at the activation point, not at the stale session position (property)', () => {
+    const lockRect = createSession(STAGE, true).state().layout.targets.find((t) => t.id === CONTROL.lock)!.rect;
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: Math.floor(lockRect.width) - 1 }), fc.integer({ min: 0, max: Math.floor(lockRect.height) - 1 }),
+      (dx, dy) => {
+        const r = live();
+        const p: Point = { x: lockRect.x + dx, y: lockRect.y + dy };
+        tapAt(r, p);
+        expect(r.s.state().pointer).toEqual({ kind: 'Held', position: p });
+      },
+    ), FC);
+  });
+});
+
+describe('native place ordering by onsetMs', () => {
+  // Validates: review v5 Codex #4: dock winks bypassed the stale-ASR ordering (lastCommandOnsetMs)
+  const sayOnset = (r: Rig, text: string, onset: number): void => {
+    r.s.dispatch({
+      type: 'spoken', tMs: r.now(),
+      value: { text, parse: parseVoiceCommand(text), latchedPosition: null, onsetMs: ms(onset) },
+    });
+  };
+  const placeOnset = (r: Rig, id: TargetId, onset: number): void => {
+    act(r, { kind: 'place', position: centreOf(rectOf(r, id)), onsetMs: ms(onset) });
+  };
+
+  it('a place whose onset is older than the last acted command is dropped; a newer one acts and becomes the latest', () => {
+    const r = live();
+    sayOnset(r, 'nét rất to', 9000);
+    expect(r.s.state().lastCommandOnsetMs).toBe(9000);
+    expect(inkOf(r).widthPx).toBe(32);
+
+    const before = r.s.state();
+    placeOnset(r, widthTarget(3), 5000); // older: dropped
+    expect(r.s.state()).toBe(before);
+    expect(inkOf(r).widthPx).toBe(32);
+
+    placeOnset(r, widthTarget(3), 9500); // newer: acts
+    expect(inkOf(r).widthPx).toBe(3);
+    expect(r.s.state().lastCommandOnsetMs).toBe(9500);
+  });
+
+  it('a spoken command older than a place that acted is dropped (the Codex #4 repro: two undos)', () => {
+    const r = live();
+    drawLine(r);
+    drawLine(r);
+    expect(opsOf(r)).toHaveLength(2);
+    placeOnset(r, CONTROL.undo, 1000); // the dock Undo wink acts
+    expect(opsOf(r)).toHaveLength(1);
+    sayOnset(r, 'hoàn tác', 500); // the slower, older utterance resolves afterwards
+    expect(opsOf(r)).toHaveLength(1);
+    sayOnset(r, 'hoàn tác', 1500); // a newer one still acts
+    expect(opsOf(r)).toHaveLength(0);
+  });
+
+  it('an onset equal to the latest one is accepted (only strictly older is stale); no onset is never ordered', () => {
+    const r = live();
+    placeOnset(r, widthTarget(16), 7000);
+    placeOnset(r, widthTarget(8), 7000);
+    expect(inkOf(r).widthPx).toBe(8);
+    tap(r, widthTarget(32)); // native place without onsetMs: not ordered against 7000
+    expect(inkOf(r).widthPx).toBe(32);
+    expect(r.s.state().lastCommandOnsetMs).toBe(7000);
+  });
+
+  it('a dropped older place leaves the latest onset and the ink unchanged (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 4000 }), (back) => {
+      const r = live();
+      sayOnset(r, 'nét rất to', 9000);
+      placeOnset(r, widthTarget(3), 9000 - back);
+      expect(r.s.state().lastCommandOnsetMs).toBe(9000);
+      expect(inkOf(r).widthPx).toBe(32);
+    }), FC);
+  });
+});
+
+describe('Hủy after the draft ended on its own (draftEndedMs)', () => {
+  // Validates: review v5 Codex #2: an automatic pen lift turned the pending Hủy wink into an undo of a finished shape
+  const undoAt = (r: Rig, onset: number): void => {
+    act(r, { kind: 'place', position: centreOf(rectOf(r, CONTROL.undo)), onsetMs: ms(onset) });
+  };
+
+  it("'lift-pen' records draftEndedMs; a place on Undo that started at or before it changes nothing (property)", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 0, max: 500 }), (k, back) => {
+      const r = live();
+      drawLine(r);
+      penDown(r, k);
+      act(r, { kind: 'lift-pen' });
+      const ended = r.s.state().draftEndedMs;
+      expect(ended).toBeDefined();
+      expect(phaseOf(r)).toEqual({ kind: 'Move' });
+      const ops = opsOf(r).length;
+      const before = r.s.state();
+      undoAt(r, ended! - back);
+      expect(r.s.state()).toBe(before);
+      expect(opsOf(r)).toHaveLength(ops);
+    }), FC);
+  });
+
+  it('a place on Undo that started after the draft ended undoes one shape (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 1, max: 500 }), (k, after) => {
+      const r = live();
+      drawLine(r);
+      penDown(r, k);
+      act(r, { kind: 'lift-pen' });
+      const ops = opsOf(r).length;
+      undoAt(r, r.s.state().draftEndedMs! + after);
+      expect(opsOf(r)).toHaveLength(ops - 1);
+    }), FC);
+  });
+
+  it('the Codex #2 repro: a short stroke is dropped by the lift, then the pending Hủy must not delete the earlier line', () => {
+    const r = live();
+    drawLine(r);
+    penDown(r, 0); // a single dot: too short to keep
+    act(r, { kind: 'lift-pen' });
+    expect(opsOf(r)).toHaveLength(1);
+    undoAt(r, r.s.state().draftEndedMs! - 10);
+    expect(opsOf(r)).toHaveLength(1);
+    expect(opsOf(r)[0]!.tool).toBe('Line');
+  });
+
+  it('without a place onset (mouse click) Undo still undoes after a lift', () => {
+    const r = live();
+    drawLine(r);
+    penDown(r, 4);
+    act(r, { kind: 'lift-pen' });
+    expect(opsOf(r)).toHaveLength(2);
+    tap(r, CONTROL.undo);
+    expect(opsOf(r)).toHaveLength(1);
+  });
+});
+
+describe('manual Pause while the cursor is locked', () => {
+  // Validates: debate v5 §6 (updated); review v5 agy #4: Held was parked as Rest, hiding the live cursor
+  it('Pause with a Held pointer gives Tracking at the parked point (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 20, max: 600 }), fc.integer({ min: 20, max: 300 }), (dx, dy) => {
+      const r = live();
+      const at = held(r, inCanvas(r, dx, dy));
+      tap(r, CONTROL.pause);
+      const m = r.s.state();
+      expect(m.availability).toBe('Rest');
+      expect(m.restKind).toBe('manual');
+      expect(m.pointer).toMatchObject({ kind: 'Tracking', position: at });
+    }), FC);
+  });
+
+  it('Pause from Reanchor also gives Tracking', () => {
+    const r = live();
+    held(r);
+    tap(r, CONTROL.lock); // unlock -> Reanchor
+    expect(r.s.state().pointer.kind).toBe('Reanchor');
+    act(r, { kind: 'pause' });
+    expect(r.s.state().availability).toBe('Rest');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
+  });
+
+  it('resuming after that Pause leaves a Tracking pointer', () => {
+    const r = live();
+    held(r);
+    act(r, { kind: 'pause' });
+    tap(r, CONTROL.pause);
+    expect(r.s.state().availability).not.toBe('Rest');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
   });
 });

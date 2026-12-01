@@ -138,12 +138,13 @@ describe('bottom row (with PALETTE)', () => {
     }), FC);
   });
 
-  // Validates: debate v5 §1 (hit areas reach the stage edge vertically)
-  it('hit areas of the bottom row reach y = stage.height and cover their rect (property)', () => {
+  // Validates: debate v5 §1 (hit areas reach the stage edge vertically); review v5 Codex #12: the head pointer clamps
+  // to exactly y = stage.height, and containment is half-open, so the hit area ends at stage.height + 1.
+  it('hit areas of the bottom row reach stage.height + 1 (the clamped edge point is inside) and cover their rect (property)', () => {
     fc.assert(fc.property(stageArb, (stage) => {
       for (const t of pick(studio(stage), BOTTOM_IDS)) {
         const h = hitRect(t);
-        expect(bottomOf(h), t.id).toBe(stage.height);
+        expect(bottomOf(h), t.id).toBe(stage.height + 1);
         expect(h.y, t.id).toBeLessThanOrEqual(t.rect.y);
         expect(h.x, t.id).toBeLessThanOrEqual(t.rect.x);
         expect(h.x + h.width, t.id).toBeGreaterThanOrEqual(t.rect.x + t.rect.width);
@@ -151,10 +152,24 @@ describe('bottom row (with PALETTE)', () => {
     }), FC);
   });
 
-  it('the last cell\'s hit area reaches the right stage edge (property)', () => {
+  // Validates: review v5 Codex #12 (the clamped x = stage.width must be inside the last cell)
+  it('the last cell\'s hit area reaches stage.width + 1 (the clamped right edge point is inside) (property)', () => {
     fc.assert(fc.property(stageArb, (stage) => {
       const last = byX(pick(studio(stage), BOTTOM_IDS)).at(-1)!;
-      expect(hitRect(last).x + hitRect(last).width).toBe(stage.width);
+      expect(hitRect(last).x + hitRect(last).width).toBe(stage.width + 1);
+    }), FC);
+  });
+
+  // Validates: review v5 Codex #12 (trigger: aim below the bottom row, the cursor clamps to y = height)
+  it('hitTest at the clamped edge (y = stage.height, x = stage.width) hits the bottom cells (property)', () => {
+    fc.assert(fc.property(stageArb, (stage) => {
+      const ts = studio(stage);
+      const cells = byX(pick(ts, BOTTOM_IDS));
+      for (const t of cells) {
+        expect(hitTest({ x: t.rect.x + 1, y: stage.height }, ts), t.id).toBe(t.id);
+      }
+      expect(hitTest({ x: stage.width, y: stage.height }, ts)).toBe(cells.at(-1)!.id);
+      expect(hitTest({ x: 0, y: stage.height }, ts)).toBe(cells[0]!.id);
     }), FC);
   });
 });

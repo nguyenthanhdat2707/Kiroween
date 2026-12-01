@@ -14,8 +14,9 @@ for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
    - Selected tool, colour and width are drawn as selected (outline + text, not colour alone).
 2. **Click = wink of either verified eye**, latched at onset. A wink whose latched point is on a row target activates
    that target in every drawing phase (Armed, Preview), instead of confirming the draft. While the cursor is locked
-   (Held), a wink or dwell on Mở khoá unlocks and a wink on another control under the parked cursor activates it; dwell
-   acts only on Mở khoá then. Eye clicks are ordered against spoken commands by onset (an older one is dropped).
+   (Held), a wink on Mở khoá unlocks, a wink on another control under the parked cursor activates it, and a wink on the
+   canvas places at the frozen point (a tremor-free click, seat 2). Eye clicks act on the target highlighted at their
+   onset and are ordered against spoken commands by onset (an older one is dropped).
 3. **Undo button reads "Hủy"** while a draft exists (Armed or Preview) and cancels the draft; otherwise it undoes.
 4. **Freehand:** Free → wink on canvas = pen down → wink = pen up. Cursor off the canvas for 300 ms lifts the pen
    and keeps the ink so far. Activating a row target while the pen is down lifts the pen first (keeps ink), except
@@ -30,7 +31,9 @@ for schedule reasons. Base: `out-seat5.md`; overrides are marked **[owner]**.
    "nghỉ" is too common in conversation).
 7. **Dwell fallback** when the eye check shows no wink (or the check failed): 1000 ms on row targets (1500 ms on
    Undo, Export, Pause), 1200 ms within 20 px on the canvas only while a tool is armed or a draft exists, never in Move,
-   never on Stop; progress ring; re-arm only after leaving the target. Long closure, if available, still locks.
+   never on Stop, never on Lock and never while locked (a lock by dwell would park the cursor on its own button);
+   progress ring; re-arm only after leaving the target (also Nghỉ → Tiếp tục). Long closure, if available, still locks.
+   A wink needs both eyes readable in the eye check; otherwise the user gets dwell.
 8. Not used: brow raise, mouth gestures, left/right eye roles, pie menu, Menu grid.
 
 ## Still needs a hand or voice (accepted)

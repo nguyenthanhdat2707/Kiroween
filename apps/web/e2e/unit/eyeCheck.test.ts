@@ -5,11 +5,18 @@
 //            'both' step, timed by the sample tMs) works (profile.longClose, replaces the v4 `triple`), and whether
 //            MediaPipe's left/right naming is mirrored; an unusable camera reading reports "camera" and enables
 //            nothing; a user with no wink is advised to dwell.
+//            Review v5 fixes (d9b1e86; docs/build/v5/out-agy.md #3): winks must be held >= WINK_CHECK_MS (100 ms by tMs,
+//            three frames without tMs) with mine >= 0.65 and other <= 0.35; usability is per eye (glare on one eye keeps
+//            the other's wink); longClose needs both eyes usable and one closure of LONG_CLOSE_CHECK_MS..
+//            LONG_CLOSE_CHECK_MAX_MS = 500..1700 ms (resting the eyes longer does not count).
 // Interface source: apps/web/src/calibration/eyeCheck.ts. Seeds: fast-check seed 42.
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { createEyeCheck, EYE_CHECK_STEPS, LONG_CLOSE_CHECK_MS, summarise, type EyeCheckPhase } from '../../src/calibration/eyeCheck.ts';
+import {
+  createEyeCheck, EYE_CHECK_STEPS, LONG_CLOSE_CHECK_MAX_MS, LONG_CLOSE_CHECK_MS, summarise, WINK_CHECK_MS,
+  type EyeCheckPhase,
+} from '../../src/calibration/eyeCheck.ts';
 
 const FC = { numRuns: 100, seed: 42 } as const;
 const LO = 0.1;
@@ -23,11 +30,15 @@ const timed = (samples: readonly Sample[], frameMs = FRAME_MS): Sample[] =>
 const rep = (n: number, s: Sample): Sample[] => Array.from({ length: n }, () => s);
 const s = (phase: EyeCheckPhase, l: number, r: number): Sample => ({ phase, l, r });
 
-/** 20 samples with two 4-sample closures of one channel (a wink attempt). `ch` = the MediaPipe channel that closes. */
-function winkPhase(phase: EyeCheckPhase, ch: 'l' | 'r' | 'both' | 'none'): Sample[] {
+/**
+ * Two closures of one channel (a wink attempt) of `len` samples each. `ch` = the MediaPipe channel that closes.
+ * The default 5 samples last 4 * 33 = 132 ms from the first to the last closed sample, over WINK_CHECK_MS (100 ms);
+ * 4 samples would last 99 ms and no longer count (review v5).
+ */
+function winkPhase(phase: EyeCheckPhase, ch: 'l' | 'r' | 'both' | 'none', len = 5): Sample[] {
   const closed = ch === 'l' ? s(phase, HI, LO) : ch === 'r' ? s(phase, LO, HI) : ch === 'both' ? s(phase, HI, HI) : s(phase, LO, LO);
   const rest = s(phase, LO, LO);
-  return [...rep(4, rest), ...rep(4, closed), ...rep(4, rest), ...rep(4, closed), ...rep(4, rest)];
+  return [...rep(4, rest), ...rep(len, closed), ...rep(4, rest), ...rep(len, closed), ...rep(4, rest)];
 }
 
 /**
@@ -43,6 +54,13 @@ function bothPhase(n: number, len = 20): Sample[] {
 const BLINKS = (): Sample[] => bothPhase(2, 4);
 
 const OPEN_PHASE = rep(10, s('open', LO, LO));
+
+/** Both-eye phase: 3 open samples, then one closure of each given length (in samples), each followed by 3 open samples. */
+function bothClosures(...lens: number[]): Sample[] {
+  const out: Sample[] = rep(3, s('both', LO, LO));
+  for (const len of lens) out.push(...rep(len, s('both', HI, HI)), ...rep(3, s('both', LO, LO)));
+  return out;
+}
 
 describe('summarise (eyeCheck.ts)', () => {
   // Validates: weakness #8: mirrored left/right naming is detected and swapped
@@ -139,6 +157,129 @@ describe('summarise (eyeCheck.ts)', () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 4 }), (n) => {
       expect(summarise([...rep(n, s('open', LO, LO)), ...rep(20, s('both', HI, HI))])).toBeNull();
       expect(summarise([...rep(20, s('open', LO, LO)), ...rep(n, s('both', HI, HI))])).toBeNull();
+    }), FC);
+  });
+});
+
+describe('summarise: review v5 fixes (per-eye usability, held winks, long-closure window)', () => {
+  // Validates: agy v5 #3 (docs/build/v5/out-agy.md): usable was an AND over both eyes, a wink was one frame, and a
+  // closure of any length counted as longClose.
+  const FULL = (len = 5): Sample[] => [
+    ...OPEN_PHASE, ...winkPhase('right', 'r', len), ...winkPhase('left', 'l', len), ...bothPhase(2),
+  ];
+  /** Glare on one channel: its range collapses to 0.5..0.6 (span 0.1 < 0.15) whatever the eye does. */
+  const glare = (ch: 'l' | 'r') => (x: Sample): Sample =>
+    ({ ...x, [ch]: x[ch] >= 0.5 ? 0.6 : 0.5 });
+
+  it('WINK_CHECK_MS is 100 ms and the long-closure window is 500..1700 ms', () => {
+    expect(WINK_CHECK_MS).toBe(100);
+    expect(LONG_CLOSE_CHECK_MS).toBe(500);
+    expect(LONG_CLOSE_CHECK_MAX_MS).toBe(1700);
+  });
+
+  // Validates: agy v5 #3 (one unusable eye keeps the other's wink; longClose needs both eyes)
+  it('P-eye-check-glare: glare on one eye (span < 0.15) keeps the other eye\'s wink and gives longClose false (property)', () => {
+    fc.assert(fc.property(fc.constantFrom<'l' | 'r'>('l', 'r'), (glared) => {
+      const r = summarise(timed(FULL().map(glare(glared))))!;
+      expect(r).not.toBeNull();
+      const p = r.profile;
+      // Not mirrored: channel l is the left eye, r the right eye.
+      expect(p.winkLeft).toBe(glared === 'r');
+      expect(p.winkRight).toBe(glared === 'l');
+      expect(p.longClose).toBe(false);
+      expect(p.swap).toBe(false);
+      expect(r.text).not.toContain('Camera');
+    }), FC);
+  });
+
+  it('glare on one eye of a mirrored user keeps the other eye\'s wink, with the swap inferred', () => {
+    // The user winks RIGHT on channel l (mirrored); channel r has glare, so only the right wink can be seen.
+    const samples = timed([...OPEN_PHASE, ...winkPhase('right', 'l'), ...winkPhase('left', 'r'), ...bothPhase(2)].map(glare('r')));
+    const p = summarise(samples)!.profile;
+    expect(p.swap).toBe(true);
+    expect(p.winkRight).toBe(true);
+    expect(p.winkLeft).toBe(false);
+    expect(p.longClose).toBe(false);
+  });
+
+  it('glare on both eyes still reports the camera and enables nothing', () => {
+    const r = summarise(timed(FULL().map(glare('l')).map(glare('r'))))!;
+    expect([r.profile.winkLeft, r.profile.winkRight, r.profile.longClose]).toEqual([false, false, false]);
+    expect(r.text).toContain('Camera');
+  });
+
+  // Validates: agy v5 #3 (one asymmetric blink frame must not count as a wink)
+  it('a wink needs WINK_CHECK_MS: closures of 1-4 samples (0-99 ms at 33 ms) do not count, 5 samples (132 ms) do (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 4 }), (len) => {
+      const p = summarise(timed(FULL(len)))!.profile;
+      expect([p.winkLeft, p.winkRight]).toEqual([false, false]);
+      expect(p.longClose).toBe(true); // the both-eye step is unaffected
+    }), FC);
+    const ok = summarise(timed(FULL(5)))!.profile;
+    expect([ok.winkLeft, ok.winkRight]).toEqual([true, true]);
+  });
+
+  it('a wink is timed by tMs, not by sample count: 5 samples 10 ms apart (40 ms) fail, 4 samples 40 ms apart (120 ms) pass', () => {
+    const slow = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r', 4), ...winkPhase('left', 'l', 4), ...bothPhase(2)], 40))!.profile;
+    expect([slow.winkLeft, slow.winkRight]).toEqual([true, true]);
+    const fast = summarise(timed(FULL(5), 10))!.profile;
+    expect([fast.winkLeft, fast.winkRight]).toEqual([false, false]);
+  });
+
+  it('without tMs a wink needs three consecutive frames: 2 do not count, 3 do', () => {
+    const run = (len: number) => summarise([...OPEN_PHASE, ...winkPhase('right', 'r', len), ...winkPhase('left', 'l', len), ...bothPhase(2)])!.profile;
+    expect([run(2).winkLeft, run(2).winkRight]).toEqual([false, false]);
+    expect([run(3).winkLeft, run(3).winkRight]).toEqual([true, true]);
+  });
+
+  it('a single closed frame in a stream of other frames never counts as a wink, but the one-frame blinks do not reset a later real wink', () => {
+    const lone = [...rep(4, s('right', LO, LO)), s('right', LO, HI), ...rep(4, s('right', LO, LO)), s('right', LO, HI), ...rep(4, s('right', LO, LO))];
+    const p = summarise(timed([...OPEN_PHASE, ...lone, ...winkPhase('left', 'l'), ...bothPhase(2)]))!.profile;
+    expect(p.winkRight).toBe(false);
+    expect(p.winkLeft).toBe(true);
+    const mixed = summarise(timed([...OPEN_PHASE, ...lone, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothPhase(2)]))!.profile;
+    expect(mixed.winkRight).toBe(true);
+  });
+
+  // Validates: agy v5 #3 margins: mine >= 0.65 and other <= 0.35 (normalised to the user's own range 0.1..0.9)
+  it('the margins are mine >= 0.65 and other <= 0.35 after normalising', () => {
+    const raw = (n: number): number => LO + (HI - LO) * n;
+    const leftPhase = (mine: number, other: number): Sample[] => {
+      const closed = s('left', raw(mine), raw(other));
+      const rest = s('left', LO, LO);
+      return [...rep(4, rest), ...rep(6, closed), ...rep(4, rest), ...rep(6, closed), ...rep(4, rest)];
+    };
+    const winkLeft = (mine: number, other: number): boolean =>
+      summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...leftPhase(mine, other), ...bothPhase(2)]))!.profile.winkLeft;
+    expect(winkLeft(0.7, 0.3)).toBe(true);
+    expect(winkLeft(0.6, 0.3)).toBe(false); // mine too low
+    expect(winkLeft(0.7, 0.4)).toBe(false); // other too high
+    expect(winkLeft(0.9, 0.1)).toBe(true);
+  });
+
+  // Validates: agy v5 #3 (a closure longer than the detector's 1500 ms is resting, not the lock gesture)
+  it('a 2000 ms rest closure alone gives longClose false; adding a 700 ms closure gives true', () => {
+    const profile = (...lens: number[]) =>
+      summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothClosures(...lens)]))!.profile;
+    expect(profile(61).longClose).toBe(false); // 61 * 33 = 2013 ms
+    expect(profile(61, 21).longClose).toBe(true); // + 693 ms
+    expect(profile(21, 61).longClose).toBe(true); // order does not matter
+  });
+
+  it('the long-closure window ends at LONG_CLOSE_CHECK_MAX_MS: 1683 ms counts, 1716 ms does not (boundary)', () => {
+    const profile = (len: number) =>
+      summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothClosures(len)]))!.profile;
+    expect(51 * FRAME_MS).toBeLessThanOrEqual(LONG_CLOSE_CHECK_MAX_MS);
+    expect(52 * FRAME_MS).toBeGreaterThan(LONG_CLOSE_CHECK_MAX_MS);
+    expect(profile(51).longClose).toBe(true);
+    expect(profile(52).longClose).toBe(false);
+  });
+
+  it('P-eye-check-window: a lone closure counts as longClose iff 500 ms <= its length <= 1700 ms (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 2, max: 80 }), (len) => {
+      const p = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothClosures(len)]))!.profile;
+      const ms = len * FRAME_MS;
+      expect(p.longClose).toBe(ms >= LONG_CLOSE_CHECK_MS && ms <= LONG_CLOSE_CHECK_MAX_MS);
     }), FC);
   });
 });

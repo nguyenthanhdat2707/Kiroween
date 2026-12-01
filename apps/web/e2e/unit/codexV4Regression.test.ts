@@ -130,27 +130,28 @@ describe('Codex v4 #1 (behaviour changed in 2e63783): Held, face lost (Rest), fa
     expect(r.s.state().pointer).toEqual({ kind: 'Held', position: held });
   });
 
-  // Validates: codex-v4-review #1 (explicit Pause still parks a lock in Rest; resuming restores Tracking) as changed
-  // by debate v5 DECISION.md item 6 / Q8: a manual Pause is ended only by Resume, or by the face leaving (availability
-  // 'Rest') and coming back (availability 'live'). A bare 'live' (a flicker or a still head) does not end it.
-  it('debate v5: explicit Pause with a Held pointer is ended by face Rest then live, not by a bare live', () => {
+  // Validates: codex-v4-review #1 as changed by debate v5 DECISION.md §6 (review v5, Codex #6 + agy #4): a manual Pause
+  // releases the lock (pointer Tracking, so the live cursor can aim at Tiếp tục) and is ended ONLY by Resume
+  // (native place on CONTROL.pause, 'resume' action, "tiếp tục"). Every availability event leaves it in Rest.
+  it('debate v5: explicit Pause with a Held pointer releases the lock and no availability event ends it; Resume does', () => {
     const r = live();
     const held = inCanvas(r, 220, 140);
     say(r, 'giữ', held);
     act(r, { kind: 'pause' });
     expect(r.s.state().availability).toBe('Rest');
-    expect(r.s.state().pointer.kind).toBe('Rest');
+    expect(r.s.state().restKind).toBe('manual');
+    expect(r.s.state().pointer.kind).toBe('Tracking');
 
-    availability(r, 'live'); // bare live: the Pause stays
-    expect(r.s.state().availability).toBe('Rest');
-    expect(r.s.state().pointer.kind).toBe('Rest');
-    availability(r, 'waiting');
-    expect(r.s.state().availability).toBe('Rest');
+    for (const e of ['live', 'waiting', 'locked', 'Rest', 'live', 'locked', 'live'] as const) {
+      availability(r, e);
+      expect(r.s.state().availability, e).toBe('Rest');
+      expect(r.s.state().restKind, e).toBe('manual');
+      expect(r.s.state().pointer.kind, e).toBe('Tracking');
+    }
 
-    availability(r, 'Rest'); // turning away turns the Pause into a face rest ...
-    expect(r.s.state().availability).toBe('Rest');
-    availability(r, 'live'); // ... and turning back resumes
-    expect(r.s.state().availability).toBe('live');
+    act(r, { kind: 'resume' }); // only Resume ends the Pause
+    expect(r.s.state().availability).not.toBe('Rest');
+    expect(r.s.state().restKind).toBeUndefined();
     expect(r.s.state().pointer.kind).toBe('Tracking');
     say(r, 'hình vuông bốn phân', inCanvas(r, 300, 200));
     expect(opsOf(r)).toHaveLength(1);

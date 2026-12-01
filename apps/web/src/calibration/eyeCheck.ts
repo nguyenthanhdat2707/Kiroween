@@ -15,11 +15,11 @@ export const EYE_CHECK_STEPS: readonly (readonly [EyeCheckPhase, number, string]
 type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number; tMs?: number }>;
 
 /** A both-eye closure in the check counts as the lock gesture from this long (a little under the detector's 600 ms). */
-export const LONG_CLOSE_CHECK_MS = 500;
+export const LONG_CLOSE_CHECK_MS = 600;
 /** …and up to this long (a little over the detector's 1500 ms): longer is resting, which the detector ignores. */
-export const LONG_CLOSE_CHECK_MAX_MS = 1700;
+export const LONG_CLOSE_CHECK_MAX_MS = 1500;
 /** A wink in the check must last this long (the detector needs 120 ms), so one asymmetric blink frame does not count. */
-export const WINK_CHECK_MS = 100;
+export const WINK_CHECK_MS = 120;
 
 export interface EyeCheckStatus {
   readonly phase: EyeCheckPhase;
@@ -68,16 +68,17 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   const peak = (p: EyeCheckPhase, ch: 'l' | 'r') => quantile(of(p).map((s) => s[ch]), 0.9);
   const closedA = Math.max(peak('both', 'l'), peak('right', 'l'), peak('left', 'l'));
   const closedB = Math.max(peak('both', 'r'), peak('right', 'r'), peak('left', 'r'));
-  // Each eye on its own (agy v5 #3): glare on one lens must not disable the other eye's wink.
+  // A wink needs BOTH eyes readable (Codex verify N3): with one eye unreadable (glare stuck high or low) the live
+  // detector cannot tell a wink from a blink, so that user gets dwell instead of a wink that never fires.
   const usableA = closedA - openA > 0.15;
   const usableB = closedB - openB > 0.15;
-  const usable = usableA || usableB;
+  const usable = usableA && usableB;
   const nA = (v: number) => (closedA - openA > 0.05 ? (v - openA) / (closedA - openA) : 0);
   const nB = (v: number) => (closedB - openB > 0.05 ? (v - openB) / (closedB - openB) : 0);
   // A clean one-eye closure in a phase: that channel high while the other stays low, held for WINK_CHECK_MS (three
   // frames without timestamps), with the detector's margin (agy v5 #3).
   const wink = (p: EyeCheckPhase, ch: 'l' | 'r'): boolean => {
-    if (!(ch === 'l' ? usableA : usableB)) return false;
+    if (!usable) return false;
     let from: number | null = null;
     let frames = 0;
     for (const s of of(p)) {

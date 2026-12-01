@@ -6,7 +6,7 @@
 import type { CandidateId, MonoMs } from '@vj/contracts';
 import type { AppMode, DrawState } from '../model/index.ts';
 import {
-  commit, confirmPanel, countAfter, historyFromOperations, lastRedoBatch, openPanel, operationsOf, redo, setPanelN, undoBatch,
+  commit, confirmPanel, countAfter, historyFromOperations, lastRedoBatch, openPanel, operationsOf, redo, removeAt, setPanelN, undoBatch,
   undoOne,
 } from '../draw/model/history.ts';
 import type { HistoryPanel, HistoryState, RedoBatch } from '../draw/model/history.ts';
@@ -85,6 +85,13 @@ export function redoOp<M extends StudioMode>(mode: M): HistoryOutcome<M> {
   const batch = lastRedoBatch(h);
   const next = redo(h);
   return next === h ? { mode, batch: null } : { mode: withHistory(mode, next), batch };
+}
+
+/** Delete the shape at `index` (Tẩy hình) onto the redo stack so Redo restores it. */
+export function eraseShapeOp<M extends StudioMode>(mode: M, index: number): HistoryOutcome<M> {
+  const h = studioOf(mode).history;
+  const next = removeAt(h, index);
+  return next === h ? { mode, batch: null } : { mode: withHistory(mode, next), batch: lastRedoBatch(next) };
 }
 
 /**

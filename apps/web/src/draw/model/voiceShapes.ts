@@ -3,6 +3,7 @@
 import type { Point } from '@vj/contracts';
 import type { ColourName, Length, ShapeIntent } from '../../model/voiceIntent.ts';
 import type { Operation } from './state.ts';
+import { STAMPS } from './stamps.ts';
 import { INK_COLOURS } from './state.ts';
 
 /** CSS absolute units: 1 in = 96 px = 2.54 cm. Document units, not physical screen size. */
@@ -63,7 +64,22 @@ export function sizedShape(intent: ShapeIntent, centre: Point, canvas: CanvasSiz
     kind: 'operation', op: { tool: toolOf(intent.shape), a, b, colour: style.colour, widthPx: style.widthPx },
   });
   const { x, y } = centre;
+  const stamp = STAMPS.find((s) => s.id.toLowerCase() === intent.shape);
+  if (stamp !== undefined && intent.shape !== 'circle' && intent.shape !== 'square' && intent.shape !== 'rect' && intent.shape !== 'line' && intent.shape !== 'curve') {
+    const sized = intent;
+    if (sized.size === undefined && sized.width === undefined && sized.height === undefined) return { kind: 'arm', tool: stamp.id };
+    const height = sized.height ?? sized.size;
+    const width = sized.width ?? sized.size;
+    if (height === undefined || (stamp.aspect === 'free' && width === undefined)) {
+      return { kind: 'rejected', reason: 'too-small', limitCm: MIN_SIZE_CM };
+    }
+    const h = lengthToPx(height) / 2;
+    const w = stamp.aspect === 'free' ? lengthToPx(width!) / 2 : h * stamp.ratio;
+    return check(2 * w, 2 * h) ?? { kind: 'operation', op: { tool: stamp.id, a: centre,
+      b: { x: x + (stamp.aspect === 'free' ? w : 0), y: y + h }, colour: style.colour, widthPx: style.widthPx } };
+  }
   switch (intent.shape) {
+    case 'curve': return { kind: 'arm', tool: 'Curve' };
     case 'circle': {
       if (intent.radius === undefined) return { kind: 'arm', tool: 'Circle' };
       const r = lengthToPx(intent.radius);
@@ -85,5 +101,6 @@ export function sizedShape(intent: ShapeIntent, centre: Point, canvas: CanvasSiz
       const h = lengthToPx(intent.length) / 2;
       return check(2 * h) ?? op({ x: x - h, y }, { x: x + h, y });
     }
+    default: return { kind: 'rejected', reason: 'too-small', limitCm: MIN_SIZE_CM };
   }
 }

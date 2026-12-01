@@ -1,6 +1,7 @@
 // Screen layout, hit testing and magnet snap (task 6.2, R7.3, R8.5, R8.8, R13.5). Pure, no DOM.
 import type { Bounds, Point, TargetId } from '@vj/contracts';
 import { TUNABLES } from '@vj/dsp';
+import { SHAPE_TOOLS, type Overlay, type ShapeTool } from '../model/index.ts';
 import type { LayoutSnapshot, Rect, Screen, TargetRect } from '../model/index.ts';
 
 /** Fixed_Controls. Each shares its effect with the matching Command (R8.5). */
@@ -17,6 +18,9 @@ export const CONTROL = Object.freeze({
   circle: 'control:tool:Circle',
   rect: 'control:tool:Rect',
   free: 'control:tool:Free',
+  eraseShape: 'control:tool:EraseShape',
+  erasePen: 'control:tool:ErasePen',
+  shapes: 'control:shapes',
   redo: 'control:redo',
   lock: 'control:clutch',
   // On-screen guide on/off (owner 2026-12-01): a head target too, so it can be toggled without hands or voice.
@@ -50,7 +54,7 @@ export type Palette = Readonly<{ colours: readonly string[]; widths: readonly nu
 /** Top row of the Voice Studio, left to right (debate v5 §1; Stop follows after its guard gap). */
 export const STUDIO_TOOLBAR: readonly ControlId[] = [
   CONTROL.recentre, CONTROL.move, CONTROL.line, CONTROL.circle, CONTROL.rect, CONTROL.free,
-  CONTROL.undo, CONTROL.redo, CONTROL.lock, CONTROL.export, CONTROL.pause, CONTROL.help,
+  CONTROL.shapes, CONTROL.undo, CONTROL.redo, CONTROL.lock, CONTROL.export, CONTROL.pause, CONTROL.help,
 ];
 const CALIBRATE_TOOLBAR: readonly ControlId[] = [CONTROL.start];
 
@@ -82,7 +86,7 @@ function row(
  * Voice Studio adds the canvas one `minTargetPx` below the toolbar and, with a `palette`, a bottom row of colour and
  * width cells (debate v5).
  */
-export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number, palette?: Palette): readonly TargetRect[] {
+export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number, palette?: Palette, overlay?: Overlay): readonly TargetRect[] {
   const studio = screen === 'Voice Studio';
   const toolbar = studio ? STUDIO_TOOLBAR : CALIBRATE_TOOLBAR;
   const pad = Math.floor(minTargetPx / 7);
@@ -98,7 +102,8 @@ export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number
   targets.push({ id: CONTROL.stop, rect: rect(stage.width - pad - width, pad, width, size) });
   if (studio) {
     const top = pad + size + minTargetPx; // R8.8: the canvas is a target too, keep it one Min_Target_Px below Stop
-    const cells: TargetId[] = palette === undefined ? [] : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget)];
+    const cells: TargetId[] = palette === undefined ? []
+      : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget), CONTROL.eraseShape, CONTROL.erasePen];
     let bottom = stage.height - pad;
     if (cells.length > 0) {
       const y = stage.height - pad - size;
@@ -108,17 +113,41 @@ export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number
     }
     targets.push({ id: 'canvas', rect: rect(pad, top, stage.width - 2 * pad, Math.max(size, bottom - top)) });
   }
-  return targets;
+  return studio && overlay?.kind === 'Shapes'
+    ? [...targets.filter((t) => t.id === CONTROL.stop), ...shapePanelTargets(stage, targets.find((t) => t.id === 'canvas')!.rect)]
+    : targets;
+}
+
+export const SHAPES_PREFIX = 'control:shapes:';
+export const shapeTarget = (tool: ShapeTool): TargetId => `${SHAPES_PREFIX}${tool}`;
+export const SHAPES_CLOSE: TargetId = `${SHAPES_PREFIX}close`;
+
+/** Pure panel geometry: five columns, three rows (13 stamps, Curve, Close). At 1366×768: 180×112 px cells. */
+export function shapePanelTargets(stage: Bounds, canvas: Rect): readonly TargetRect[] {
+  const ids = [...SHAPE_TOOLS.map(shapeTarget), SHAPES_CLOSE];
+  const gap = 12;
+  const columns = 5;
+  const rows = Math.ceil(ids.length / columns);
+  const width = Math.max(130, Math.min(180, Math.floor((stage.width - 48 - gap * (columns - 1)) / columns)));
+  const height = Math.max(100, Math.min(112, Math.floor((canvas.height - 80 - gap * (rows - 1)) / rows)));
+  const x = (stage.width - columns * width - (columns - 1) * gap) / 2;
+  // Leave space for the panel guide above the first row.
+  const y = canvas.y + Math.max(64, (canvas.height - rows * height - (rows - 1) * gap) / 2);
+  return ids.map((id, i) => {
+    const r = rect(x + (i % columns) * (width + gap), y + Math.floor(i / columns) * (height + gap), width, height);
+    return { id, rect: r, hit: rect(r.x - gap / 2, r.y - gap / 2, width + gap, height + gap) };
+  });
 }
 
 const EMPTY_CANVAS: Rect = Object.freeze(rect(0, 0, 0, 0));
 
 /** Full snapshot of a Screen; `previewSnap` is point A while a preview is pending. */
 export function layoutSnapshot(
-  screen: Screen, stage: Bounds, minTargetPx: number, revision: number, previewSnap: Point | null, palette?: Palette,
+  screen: Screen, stage: Bounds, minTargetPx: number, revision: number, previewSnap: Point | null, palette?: Palette, overlay?: Overlay,
 ): LayoutSnapshot {
-  const targets = layoutTargets(screen, stage, minTargetPx, palette);
-  const canvas = targets.find((t) => t.id === 'canvas')?.rect ?? EMPTY_CANVAS;
+  const base = layoutTargets(screen, stage, minTargetPx, palette);
+  const targets = overlay?.kind === 'Shapes' ? layoutTargets(screen, stage, minTargetPx, palette, overlay) : base;
+  const canvas = base.find((t) => t.id === 'canvas')?.rect ?? EMPTY_CANVAS;
   return {
     revision,
     bounds: { width: stage.width, height: stage.height },

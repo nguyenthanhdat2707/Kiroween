@@ -58,6 +58,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let layout: LayoutSnapshot = options.layout ?? EMPTY_LAYOUT;
   let cutoffMs = -Infinity;
   let tuning: TuningValues = options.tuning ?? defaultTuning();
+  let invertX = options.invertX ?? false;
   let profile: Profile | null = null;
   let neutral: Pose | null = null;
 
@@ -97,10 +98,11 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
           // pose beyond the stage edge would otherwise lose its overshoot and the cursor would jump on the next turn.
           const pose = headState.settle?.heldPose ?? headState.filteredPose;
           if (neutral !== null && pose) {
-            const p = headParams(tuning);
+            const p = headParams(tuning, invertX);
             const { width, height } = layout.bounds;
+            const sign = p.invertX ? -1 : 1;
             neutral = {
-              yawDeg: width > 0 ? pose.yawDeg - p.yawRangeDeg * ((2 * lock.position.x) / width - 1) : neutral.yawDeg,
+              yawDeg: width > 0 ? pose.yawDeg - sign * p.yawRangeDeg * ((2 * lock.position.x) / width - 1) : neutral.yawDeg,
               pitchDeg: height > 0
                 ? pose.pitchDeg - (p.pitchUpDeg - (lock.position.y / height) * (p.pitchUpDeg + p.pitchDownDeg))
                 : neutral.pitchDeg,
@@ -351,7 +353,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       if (neutral === null) {
         pointer = { context, layoutRevision: layout.revision, tMs: s.tMs, raw: null, aim: null, position: null, targetId: null, eligible: false };
       } else {
-        const step = stepHeadPointer(headState, s, neutral, layout.bounds, headParams(tuning));
+        const step = stepHeadPointer(headState, s, neutral, layout.bounds, headParams(tuning, invertX));
         headState = step.state;
         faceState = step.faceState;
         const aim = lockAim(step.aim, step.settled === true, s.tMs);
@@ -431,6 +433,12 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
         tracker?.reset();
         rebuildTracker();
       }
+    },
+
+    setInvertX(invert: boolean) {
+      if (invert === invertX) return;
+      invertX = invert;
+      headState = INITIAL_HEAD_STATE;
     },
 
     timer(kind: TimerKind, tMs: MonoMs) {

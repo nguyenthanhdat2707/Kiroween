@@ -7,9 +7,12 @@
 // the control faces, the calibration progress and the canvas painters.
 import type { Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { AppMode, Rect, UiAction } from '../model/index.ts';
+import type { AppMode, DrawTool, DrawOperation, Rect, UiAction } from '../model/index.ts';
+import type { VoiceLanguage } from '../model/voiceIntent.ts';
+import { SPEAKER_GATE_MIN_COMMANDS } from '../model/voiceTeach.ts';
 import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
 import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
+import { TEACH_CSS, mountTeachPanel, type TeachPanelCallbacks, type TeachPanelView } from './teachPanel.ts';
 import { WORDS_CSS, mountWordsCard, type WordsCardView } from './wordsCard.ts';
 import { paintOverlay } from './overlay.ts';
 import { isUserGesture } from './start.ts';
@@ -18,7 +21,7 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
 export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
-  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help';
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'eraseShape' | 'erasePen';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -27,6 +30,7 @@ export type ControlFace = Readonly<{
   swatch?: string;
   /** Bottom-row width cell: a stroke sample of this width (CSS px) replaces the icon. */
   stroke?: number;
+  thumbnail?: DrawTool;
 }>;
 
 /** Structural view of the calibration controller's progress. */
@@ -44,6 +48,7 @@ export interface CalibrationView {
 
 /** Canvas painters supplied by the shell (draw/render is not a ui/ import). */
 export interface Painters {
+  thumbnail?(g: CanvasRenderingContext2D, tool: DrawTool, width: number, height: number, dpr: number): void;
   ink(g: CanvasRenderingContext2D, width: number, height: number, dpr: number): void;
   /** Dashed preview toward `cursorLocal` (canvas-local); nothing when no point A is placed. */
   preview(g: CanvasRenderingContext2D, cursorLocal: Point, width: number, height: number, dpr: number): void;
@@ -65,6 +70,7 @@ export interface ScreenView {
   readonly labels: readonly [string, string, string];
   /** Face of each control target by id; a target without a face is not drawn. */
   readonly controls: ReadonlyMap<TargetId, ControlFace>;
+  readonly operationBounds?: (op: DrawOperation) => Rect;
   // ---- Day-2 feedback (task 10.4); all optional so a shell that does not supply them still renders ----
   /** Live "what is heard" state (hud/ heardStep); null or absent hides the listen card. */
   readonly heard?: ListenView | null;
@@ -74,7 +80,7 @@ export interface ScreenView {
   /** Words mode active: hints name spoken words instead of calibrated sounds. */
   readonly words?: boolean;
   /** Interaction v3 overlay feedback (see OverlayView). */
-  readonly centre?: Readonly<{ target: Point; progress: number }> | null;
+  readonly centre?: Readonly<{ target: Point; progress: number; label?: string }> | null;
   readonly latch?: Point | null;
   readonly listening?: string | null;
   readonly cursorTag?: Readonly<{ text: string; tone: 'warn' | 'error' | 'closed' }> | null;
@@ -88,6 +94,19 @@ export interface ScreenView {
   readonly jawProgress?: number | null;
   /** Dwell selection in progress (debate v5): where and how far, in [0, 1]. */
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
+  /** One-eye hold bar beside the cursor (see OverlayView.hold). */
+  readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' }> | null;
+  /** Shape under cursor while Tẩy hình is armed; highlighted on overlay. */
+  readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
+  /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
+  readonly invertX?: boolean;
+  /** Spoken command language ('vi' | 'en'). */
+  readonly language?: VoiceLanguage;
+  /** Only-my-voice speaker gate switch state and availability. */
+  readonly speakerOnly?: boolean;
+  readonly hasSpeakerProfile?: boolean;
+  readonly taughtCount?: number;
+  readonly teach?: TeachPanelView | null;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
 }
@@ -99,6 +118,12 @@ export interface ScreenCallbacks {
   /** Interaction v3: enter Voice Studio in Words mode without the vowel calibration. */
   onWordsOnly?(): void;
   onDeleteProfile(): void;
+  /** Flip horizontal head-to-cursor direction from the status band. */
+  onToggleInvertX?(): void;
+  onLanguage?(lang: VoiceLanguage): void;
+  onOpenTeach?(): void;
+  onToggleSpeakerOnly?(): void;
+  teach?: TeachPanelCallbacks;
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
   readonly paint: Painters;
@@ -122,75 +147,126 @@ export const NOT_CALIBRATED_BANNER = 'Calibration is not done. Voice and mouth c
 // ---- styles (light default; tokens copied from H4 v3b) ------------------------------------------------
 
 const CSS = `
-:root{color-scheme:light;--vj-bg:#FFFFFF;--vj-surface:#F6F6F9;--vj-surface-raised:#EDEDF2;--vj-border:#7C7C88;--vj-edge:#D6D6DE;
---hair:#D6D6DE;--vj-dot:#D9D9E1;--vj-hover:#E4E4EB;--vj-text:#1B1B1F;--vj-text-muted:#5F5F6B;--vj-accent:#C2410C;--vj-on-accent:#FFFFFF;
---vj-focus:#2563EB;--vj-state-open:#15803D;--vj-state-closed:#6B6B78;--vj-state-warn:#8A5700;--vj-state-error:#B91C1C;
+:root{color-scheme:light;--vj-bg:#FFFFFF;--vj-stage:#F3F3F7;--vj-surface:#FAFAFC;--vj-surface-raised:#EFEFF4;
+--vj-border:#6C6C78;--vj-edge:#D4D4DE;--hair:#D4D4DE;--vj-dot:#D4D4DF;--vj-hover:#E6E6EE;
+--vj-text:#18181C;--vj-text-muted:#52525E;
+--vj-accent:#C2410C;--vj-accent-ink:#9A3412;--vj-accent-soft:#FFF3EB;--vj-on-accent:#FFFFFF;
+--vj-focus:#2563EB;--vj-focus-soft:#EFF6FF;
+--vj-state-open:#15803D;--vj-state-open-soft:#F0FDF4;
+--vj-state-closed:#5E5E6B;
+--vj-state-warn:#8A5700;--vj-state-warn-soft:#FEF9EC;
+--vj-state-error:#B91C1C;--vj-state-error-soft:#FEF2F2;
 --vj-font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Liberation Sans",Arial,sans-serif;
---vj-shadow:0 0 0 1px var(--vj-edge),0 1px 2px rgb(27 27 31/.06),0 8px 24px rgb(27 27 31/.12);--r:10px;--r-sm:8px}
-@media (prefers-contrast:more){:root{--vj-border:#4A4A55;--vj-text-muted:#1B1B1F;--hair:#7C7C88;--vj-edge:#7C7C88}}
+--vj-shadow:0 0 0 1px var(--vj-edge),0 2px 4px rgb(24 24 28/.05),0 8px 22px rgb(24 24 28/.09);
+--vj-shadow-sm:0 0 0 1px var(--vj-edge),0 1px 2px rgb(24 24 28/.05);
+--r:12px;--r-sm:8px;--r-xs:6px}
+@media (prefers-contrast:more){:root{--vj-border:#40404B;--vj-text-muted:#18181C;--hair:#6C6C78;--vj-edge:#6C6C78}}
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
-body{color:var(--vj-text);background:radial-gradient(circle,var(--vj-dot) 1px,transparent 1.6px) 0 0/24px 24px,var(--vj-bg);
+body{color:var(--vj-text);background:radial-gradient(circle,var(--vj-dot) 1px,transparent 1.5px) 0 0/24px 24px,var(--vj-stage);
 font:14px/1.4 var(--vj-font-sans);-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--vj-focus);outline-offset:2px}
 #app{position:fixed;inset:0;overflow:hidden}
-.gb-startcta{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;padding:16px 28px;border-radius:12px}
+.gb-startcta{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);font-size:19px;padding:15px 28px;border-radius:12px;
+box-shadow:0 8px 24px rgb(194 65 12/.28)}
 .gb-startcta[hidden]{display:none}
 .gb-fl{position:absolute;z-index:20;background:var(--vj-surface);border-radius:var(--r);box-shadow:var(--vj-shadow)}
-.gb-ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.gb-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 button{font:inherit;color:var(--vj-text);background:var(--vj-surface-raised);border:1px solid var(--vj-border);border-radius:var(--r-sm);
-min-height:32px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+min-height:32px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease}
 button:hover:not(:disabled){background:var(--vj-hover)}
-button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.42;cursor:default}
 button.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
-.gb-tgt{position:absolute;z-index:25;margin:0;padding:4px;flex-direction:column;gap:2px;background:var(--vj-surface);
-border:1px solid transparent;box-shadow:var(--vj-shadow);border-radius:var(--r)}
-.gb-tgt .lbl{font-size:13px;line-height:1.15;text-align:center}
-.gb-tgt .hint{font-size:11px;line-height:1.2;color:var(--vj-text-muted)}
-.gb-tgt[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent)}
-.gb-tgt[aria-pressed="true"] .hint{color:var(--vj-on-accent)}
-.gb-tgt[aria-pressed="true"]::after{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:3px;border-radius:2px;background:var(--vj-on-accent)}
-.gb-tgt.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:var(--vj-accent);font-weight:700}
+button.pri:hover:not(:disabled){background:#A93709;border-color:#A93709}
+.gb-tgt{position:absolute;z-index:25;margin:0;padding:5px 4px;flex-direction:column;gap:2px;background:var(--vj-surface);
+border:1px solid var(--vj-edge);box-shadow:0 1px 2px rgb(24 24 28/.05);border-radius:10px;
+transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease,transform 120ms ease}
+.gb-tgt:hover:not(:disabled):not(.pri):not([aria-pressed="true"]):not(.stop){background:var(--vj-bg);border-color:var(--vj-border)}
+.gb-tgt[data-group-start="1"]:not(.hov)::before{content:"";position:absolute;left:-6px;top:14px;bottom:14px;width:1px;background:var(--vj-edge);pointer-events:none}
+.gb-tgt .lbl{font-size:12px;font-weight:600;line-height:1.1;letter-spacing:-0.02em;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-tgt:not(.shape-cell) .gb-ico{width:19px;height:19px}
+.gb-tgt .hint{font-size:10.5px;font-weight:400;letter-spacing:-0.03em;line-height:1.1;color:var(--vj-text-muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-tgt[aria-pressed="true"]{background:var(--vj-accent-soft);color:var(--vj-accent-ink);border:2px solid var(--vj-accent);box-shadow:0 1px 4px rgb(194 65 12/.12)}
+.gb-tgt[aria-pressed="true"] .lbl{font-weight:700}
+.gb-tgt[aria-pressed="true"] .hint{color:var(--vj-accent-ink)}
+.gb-tgt[aria-pressed="true"]::after{content:"";position:absolute;left:26%;right:26%;bottom:3px;height:3px;border-radius:999px;background:var(--vj-accent)}
+.gb-tgt.pri{background:var(--vj-accent);color:var(--vj-on-accent);border:1.5px solid var(--vj-accent);font-weight:700}
+.gb-tgt.pri:hover:not(:disabled){background:#A93709;border-color:#A93709}
 .gb-tgt.pri .hint{color:var(--vj-on-accent)}
-.gb-tgt.stop{border-color:var(--vj-state-error);color:var(--vj-state-error)}
-.gb-tgt.hov{outline:3px solid var(--vj-focus);outline-offset:1px}
-.gb-tgt .sw{width:60%;height:22px;border-radius:6px;border:1px solid var(--vj-border)}
-.gb-tgt .st{width:70%;border-radius:999px;background:currentColor}
-.gb-tgt.cell[aria-pressed="true"]{background:var(--vj-surface);color:var(--vj-text);border:3px solid var(--vj-text)}
+.gb-tgt.stop{background:#FFF8F8;border:1.5px solid #E2A3A3;color:var(--vj-state-error)}
+.gb-tgt.stop:hover:not(:disabled){background:var(--vj-state-error-soft);border-color:var(--vj-state-error)}
+.gb-tgt.hov{outline:3px solid var(--vj-focus);outline-offset:2px;z-index:28;transform:translateY(-1px);
+box-shadow:0 0 0 2px #FFFFFF,0 6px 16px rgb(37 99 235/.22)}
+.gb-tgt.hov:not(.pri):not([aria-pressed="true"]):not(.stop):not(.cell){background:var(--vj-focus-soft);border-color:var(--vj-focus)}
+.gb-tgt:disabled{opacity:.42;background:var(--vj-surface-raised);border-style:dashed;border-color:var(--vj-border);box-shadow:none}
+.gb-tgt .sw{width:74%;height:24px;border-radius:7px;border:1px solid rgb(24 24 28/.26);box-shadow:inset 0 1px 0 rgb(255 255 255/.24)}
+.gb-tgt .st-wrap{width:74%;height:24px;display:flex;align-items:center;justify-content:center;flex:none}
+.gb-tgt .st{width:100%;border-radius:999px;background:currentColor}
+.gb-tgt.cell[aria-pressed="true"]{background:var(--vj-bg);color:var(--vj-text);border:2.5px solid var(--vj-text);box-shadow:0 2px 8px rgb(24 24 28/.12)}
+.gb-tgt.cell[aria-pressed="true"] .lbl{font-weight:700}
 .gb-tgt.cell[aria-pressed="true"] .hint{color:var(--vj-text);font-weight:700}
-.gb-tgt.cell[aria-pressed="true"]::after{content:none}
-#gb-guide{position:absolute;z-index:22;pointer-events:none;padding:10px 16px;display:grid;gap:4px;
-background:rgb(255 255 255/.94);border-left:5px solid var(--vj-focus);max-width:760px}
-#gb-guide.warn{border-left-color:var(--vj-state-warn)}
-#gb-guide .gt{font-size:19px;font-weight:700;line-height:1.3}
-#gb-guide .gs{font-size:14px;color:var(--vj-text-muted);line-height:1.35}
-#gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border-radius:var(--r);box-shadow:var(--vj-shadow)}
+.gb-tgt.cell[aria-pressed="true"]::after{content:"✓";position:absolute;top:3px;right:5px;left:auto;bottom:auto;width:auto;height:auto;background:none;
+font-size:11px;font-weight:800;line-height:1;color:var(--vj-text)}
+.gb-shapes-bg{position:absolute;inset:0;z-index:21;background:rgb(243 243 247/.94)}
+.gb-tgt.shape-cell{background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r);padding:10px 8px;gap:4px;
+box-shadow:0 2px 8px rgb(24 24 28/.07)}
+.gb-tgt.shape-cell .thumb{width:96px;height:54px;flex:none}
+.gb-tgt.shape-cell .lbl{font-size:14px;font-weight:600}
+.gb-tgt.shape-cell .hint{font-size:11px}
+#gb-guide{position:absolute;z-index:22;pointer-events:none;padding:10px 14px;display:flex;align-items:flex-start;gap:11px;
+background:rgb(255 255 255/.96);border:1px solid var(--vj-edge);border-left:4px solid var(--vj-focus);border-radius:var(--r);
+box-shadow:0 4px 16px rgb(24 24 28/.08);max-width:760px;
+transition:opacity 180ms ease,transform 180ms ease,background-color 180ms ease,border-color 180ms ease}
+@starting-style{#gb-guide{opacity:0;transform:translateY(-4px)}}
+#gb-guide.warn{background:var(--vj-state-warn-soft);border-color:#E7C88B;border-left-color:var(--vj-state-warn)}
+#gb-guide .g-ico{width:28px;height:28px;padding:5px;border-radius:var(--r-sm);flex:none;fill:none;stroke:var(--vj-focus);stroke-width:2;
+stroke-linecap:round;stroke-linejoin:round;background:var(--vj-focus-soft);margin-top:1px}
+#gb-guide.warn .g-ico{stroke:var(--vj-state-warn);background:rgb(138 87 0/.12)}
+#gb-guide .g-body{display:grid;gap:2px;min-width:0;transition:opacity 160ms ease}
+#gb-guide .g-body.swap{opacity:.52;transition:none}
+#gb-guide .gt{font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-0.01em;color:var(--vj-text)}
+#gb-guide .gs{font-size:13px;color:var(--vj-text-muted);line-height:1.4}
+#gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r);box-shadow:0 2px 10px rgb(24 24 28/.06)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
-#gb-band{display:flex;align-items:center;gap:8px;padding:6px 10px;overflow:hidden;white-space:nowrap}
-.gb-chips{display:flex;gap:6px;flex-wrap:nowrap}
-.gb-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
-background:var(--vj-bg);font-size:13px;line-height:1}
-.gb-chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--vj-state-open);flex:none}
+#gb-band{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:hidden;white-space:nowrap}
+.gb-chips{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0;align-items:center}
+.gb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
+background:var(--vj-bg);font-size:12.5px;font-weight:500;line-height:1;color:var(--vj-text)}
+.gb-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--vj-state-open);flex:none}
 .gb-chip.live::before{background:var(--vj-state-error)}
 .gb-chip.off::before{background:transparent;border:2px solid var(--vj-state-closed)}
 .gb-chip.warn::before{background:var(--vj-state-warn);border-radius:2px}
 .gb-chip.bad::before{background:var(--vj-state-error);border-radius:2px;transform:rotate(45deg)}
-.gb-spacer{flex:1;min-width:8px}
-.gb-notice-med{font-size:12px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis}
-#gb-band button{min-height:28px;padding:2px 10px;font-size:13px}
-.gb-msg{font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
-.gb-msg.ok{color:var(--vj-state-open)}.gb-msg.warn{color:var(--vj-state-warn)}.gb-msg.bad{color:var(--vj-state-error)}.gb-msg.info{color:var(--vj-text-muted)}
-#gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:18px 22px;display:grid;gap:12px;overflow:auto}
-#gb-card h1{margin:0;font-size:22px;line-height:1.2}
-.gb-banner{padding:10px 12px;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:0 var(--r-sm) var(--r-sm) 0;
+.gb-sep{width:1px;height:20px;background:var(--vj-edge);flex:none}
+.gb-spacer{flex:1;min-width:6px}
+.gb-notice-med{font-size:11.5px;color:var(--vj-text-muted);overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1}
+#gb-band button{height:28px;min-height:28px;padding:0 10px;font-size:12.5px;font-weight:500;border-radius:var(--r-xs);
+background:var(--vj-bg);border:1px solid var(--vj-border);flex-shrink:0}
+#gb-band button:hover:not(:disabled):not([aria-pressed="true"]){background:var(--vj-hover)}
+#gb-band button.gb-band-toggle[aria-pressed="true"]{background:var(--vj-accent-soft);color:var(--vj-accent-ink);border:1.5px solid var(--vj-accent);font-weight:700}
+#gb-band button.gb-band-toggle[aria-pressed="true"]::before{content:"✓ ";font-weight:800}
+.gb-lang{display:inline-flex;border:1px solid var(--vj-border);border-radius:var(--r-xs);overflow:hidden;flex-shrink:0;background:var(--vj-bg)}
+#gb-band .gb-lang button{border:0;border-radius:0;height:26px;min-height:26px;padding:0 9px;background:transparent}
+#gb-band .gb-lang button+button{border-left:1px solid var(--vj-edge)}
+#gb-band .gb-lang button[aria-pressed="true"]{background:var(--vj-accent);color:var(--vj-on-accent);font-weight:700}
+.gb-msg{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:38ch;min-width:0;flex-shrink:1;
+padding:2px 8px;border-radius:var(--r-xs)}
+.gb-msg.ok{color:var(--vj-state-open);background:var(--vj-state-open-soft)}
+.gb-msg.warn{color:var(--vj-state-warn);background:var(--vj-state-warn-soft)}
+.gb-msg.bad{color:var(--vj-state-error);background:var(--vj-state-error-soft)}
+.gb-msg.info{color:var(--vj-text-muted)}
+#gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:20px 24px;display:grid;gap:12px;overflow:auto}
+#gb-card h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;line-height:1.2}
+.gb-banner{padding:10px 14px;border:1px solid #E7C88B;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:var(--r-sm);
 display:flex;align-items:center;gap:12px;justify-content:space-between}
 .gb-banner b{color:var(--vj-state-warn)}
 .gb-stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;list-style:none}
-.gb-stepper li{padding:6px 8px;border-radius:var(--r-sm);background:var(--vj-bg);border:1px solid var(--hair);font-size:13px;text-align:center;color:var(--vj-text-muted)}
-.gb-stepper li.act{border:2px solid var(--vj-accent);color:var(--vj-text);font-weight:700}
-.gb-stepper li.done{background:var(--vj-state-open);color:#fff;border-color:var(--vj-state-open)}
-.gb-say{font-size:26px;font-weight:700;line-height:1.25;min-height:2.5em}
+.gb-stepper li{padding:7px 8px;border-radius:var(--r-sm);background:var(--vj-bg);border:1px solid var(--hair);font-size:13px;text-align:center;color:var(--vj-text-muted)}
+.gb-stepper li.act{border:2px solid var(--vj-accent);background:var(--vj-accent-soft);color:var(--vj-accent-ink);font-weight:700}
+.gb-stepper li.done{background:var(--vj-state-open);color:#fff;border-color:var(--vj-state-open);font-weight:600}
+.gb-say{font-size:25px;font-weight:700;line-height:1.25;min-height:2.4em}
 .gb-dots{display:flex;gap:8px;align-items:center}
 .gb-dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--vj-border);background:var(--vj-bg)}
 .gb-dots i.on{background:var(--vj-state-open);border-color:var(--vj-state-open)}
@@ -199,21 +275,22 @@ display:flex;align-items:center;gap:12px;justify-content:space-between}
 .gb-warn{color:var(--vj-state-warn);font-size:13px}
 .gb-fail{color:var(--vj-state-error);font-weight:700}
 .gb-muted{color:var(--vj-text-muted);font-size:13px}
-.gb-sounds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.gb-sounds label{display:grid;gap:2px;font-size:12px;color:var(--vj-text-muted)}
-.gb-sounds input{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--vj-border);border-radius:var(--r-sm);background:var(--vj-bg);color:var(--vj-text);min-width:0}
+.gb-sounds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gb-sounds label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--vj-text-muted)}
+.gb-sounds input{font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--vj-border);border-radius:var(--r-sm);background:var(--vj-bg);color:var(--vj-text);min-width:0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 `;
 
 function installStyles(doc: Document): () => void {
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS);
+    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS);
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
   } catch {
     const el = doc.createElement('style');
-    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS;
+    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS;
     doc.head.append(el);
     return () => el.remove();
   }
@@ -222,6 +299,8 @@ function installStyles(doc: Document): () => void {
 // ---- icons (H4 sprite, one outline family) ----------------------------------------------------------
 
 const ICONS: Readonly<Record<IconName, string>> = {
+  shapes: '<path d="M4 10l5-7 5 7z"/><circle cx="17" cy="16" r="5"/><path d="M3 14h7v7H3z"/>',
+  curve: '<path d="M3 19Q12-8 21 19"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   line: '<path d="M6.5 17.5l11-11"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="5" r="1.7"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
@@ -239,6 +318,8 @@ const ICONS: Readonly<Record<IconName, string>> = {
   free: '<path d="M3.5 16c2.5-6 5-8 7-5s3.5 5 5.5 1.5S19 6 20.5 7"/>',
   unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".6"/>',
+  eraseShape: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="M14 14l6 6M20 14l-6 6"/>',
+  erasePen: '<path d="M7 20h13"/><path d="M4.5 14.5L13 6l5 5-8.5 8.5H6z"/><path d="M10 9l5 5"/>',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -296,24 +377,49 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   targets.setAttribute('role', 'toolbar');
   targets.setAttribute('aria-label', 'Controls');
 
-  // Status band between the toolbar and the canvas: device indicators, notice, profile actions (no head targets).
+  // Status band between the toolbar and the canvas: devices | voice | head/profile | messages | notice.
   const band = el('section', { id: 'gb-band', className: 'gb-fl' });
   band.setAttribute('aria-label', 'Status');
+  const sep = (): HTMLSpanElement => {
+    const s = el('span', { className: 'gb-sep' });
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
   const chips = el('div', { className: 'gb-chips' });
   const chipMic = el('span', { className: 'gb-chip off', text: 'Microphone off' });
   const chipCam = el('span', { className: 'gb-chip off', text: 'Camera off' });
   const chipFace = el('span', { className: 'gb-chip off', text: 'No face yet' });
   const chipCal = el('span', { className: 'gb-chip warn', text: 'Not calibrated' });
   chips.append(chipMic, chipCam, chipFace, chipCal);
-  const msg = el('span', { className: 'gb-msg info' });
-  msg.setAttribute('role', 'status');
-  const spacer = el('span', { className: 'gb-spacer' });
-  const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
+  const langGroup = el('span', { className: 'gb-lang' });
+  langGroup.setAttribute('role', 'group');
+  langGroup.setAttribute('aria-label', 'Tiếng Việt / English');
+  const btnLangVi = el('button', { className: 'gb-lang-btn', text: 'Tiếng Việt' });
+  const btnLangEn = el('button', { className: 'gb-lang-btn', text: 'English' });
+  btnLangVi.addEventListener('click', () => cb.onLanguage?.('vi'));
+  btnLangEn.addEventListener('click', () => cb.onLanguage?.('en'));
+  langGroup.append(btnLangVi, btnLangEn);
+  const btnTeach = el('button', { className: 'gb-band-toggle', text: 'Dạy giọng' });
+  btnTeach.title = 'Dạy 9 lệnh cốt lõi bằng chính giọng của bạn';
+  btnTeach.addEventListener('click', () => cb.onOpenTeach?.());
+  const btnSpeakerOnly = el('button', { className: 'gb-band-toggle', text: 'Chỉ nghe giọng tôi' });
+  btnSpeakerOnly.title = `Bỏ qua giọng nói của người khác (cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh để hồ sơ đủ nguyên âm)`;
+  btnSpeakerOnly.addEventListener('click', () => cb.onToggleSpeakerOnly?.());
+  const btnInvert = el('button', { className: 'gb-band-toggle', text: 'Đảo chiều' });
+  btnInvert.title = 'Đảo chiều ngang con trỏ theo đầu (chuột / bàn phím)';
+  btnInvert.addEventListener('click', () => cb.onToggleInvertX?.());
   const btnRecal = el('button', { text: 'Recalibrate' });
   const btnDelete = el('button', { text: 'Delete profile' });
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
   btnDelete.addEventListener('click', () => cb.onDeleteProfile());
-  band.append(chips, msg, spacer, medical, btnRecal, btnDelete);
+  const sepMsg = sep();
+  sepMsg.hidden = true;
+  const msg = el('span', { className: 'gb-msg info' });
+  msg.setAttribute('role', 'status');
+  msg.hidden = true;
+  const spacer = el('span', { className: 'gb-spacer' });
+  const medical = el('span', { className: 'gb-notice-med', text: NOT_MEDICAL_NOTICE });
+  band.append(chips, sep(), langGroup, btnTeach, btnSpeakerOnly, sep(), btnInvert, btnRecal, btnDelete, sepMsg, msg, spacer, medical);
 
   // Calibrate & Check card.
   const card = el('section', { id: 'gb-card', className: 'gb-fl' });
@@ -372,15 +478,28 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   // Day-2 panels: listen card (top right) and status dock (bottom left), both floating over the canvas.
   const listen = mountListenCard(doc);
   const words = mountWordsCard(doc);
+  const teach = cb.teach ? mountTeachPanel(doc, cb.teach) : null;
   // Voice Studio opened without live devices (e.g. Words mode remembered on reload): browsers only allow the camera
   // after a click, so show one big, obvious button instead of relying on the small toolbar Start.
   // Guide line (owner 2026-12-01): the next step in big text at the top of the canvas; never a pointer target.
+  const GUIDE_ICON_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 10.5v5.5"/><circle cx="12" cy="7.5" r=".7" fill="currentColor"/>';
+  const GUIDE_ICON_WARN = '<path d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.8" r=".7" fill="currentColor"/>';
   const guide = el('div', { id: 'gb-guide', className: 'gb-fl' });
   guide.setAttribute('role', 'status');
   guide.setAttribute('aria-live', 'polite');
+  const guideIcon = doc.createElementNS(SVG_NS, 'svg');
+  guideIcon.setAttribute('viewBox', '0 0 24 24');
+  guideIcon.setAttribute('class', 'g-ico');
+  guideIcon.setAttribute('aria-hidden', 'true');
+  guideIcon.setAttribute('focusable', 'false');
+  guideIcon.innerHTML = GUIDE_ICON_INFO;
+  let lastGuideWarn = false;
+  let guideSwapRaf = 0;
+  const guideBody = el('div', { className: 'g-body' });
   const guideText = el('div', { className: 'gt' });
   const guideSub = el('div', { className: 'gs' });
-  guide.append(guideText, guideSub);
+  guideBody.append(guideText, guideSub);
+  guide.append(guideIcon, guideBody);
   const startCta = el('button', { className: 'pri gb-startcta', text: 'Bật camera và micro' });
   startCta.addEventListener('click', (e) => cb.onControl('control:start' as TargetId, isUserGesture(e)));
   let removalFrom: number | null = null;
@@ -390,7 +509,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     onPreview: (from) => { removalFrom = from; },
   });
 
-  root.append(ink, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta);
+  const shapesBg = el('div', { className: 'gb-shapes-bg' });
+  shapesBg.hidden = true;
+  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta, ...(teach ? [teach.el] : []));
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -451,10 +572,14 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const dpr = win?.devicePixelRatio ?? 1;
     const layout = mode.layout;
     const studio = mode.screen === 'Voice Studio';
+    const shapesOpen = mode.overlay.kind === 'Shapes';
+    shapesBg.hidden = !shapesOpen;
+    band.inert = shapesOpen;
 
     // Targets.
     const live = new Set<TargetId>();
     let toolbarBottom = 0;
+    let prevTargetId = '';
     for (const t of layout.targets) {
       if (t.id === 'canvas') continue;
       const face = v.controls.get(t.id);
@@ -462,25 +587,46 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       live.add(t.id);
       const b = ensureButton(t.id);
       place(b, t.rect);
+      // Visual group separators inside the 10 px gap between logical tool/edit/session/width/eraser groups.
+      const isGroupStart = studio && !shapesOpen && (
+        t.id === 'control:tool:Move'
+        || t.id === 'control:undo'
+        || t.id === 'control:clutch'
+        || t.id === 'control:tool:EraseShape'
+        || (t.id.startsWith('control:width:') && prevTargetId.startsWith('control:colour:'))
+      );
+      if (isGroupStart) b.dataset.groupStart = '1';
+      else delete b.dataset.groupStart;
+      prevTargetId = t.id;
       // The status band sits under the top row only (the bottom row is below the canvas, debate v5).
       if (t.rect.y < layout.canvas.y || !studio) toolbarBottom = Math.max(toolbarBottom, t.rect.y + t.rect.height);
-      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}|${face.swatch ?? ''}|${face.stroke ?? ''}`;
+      const key = `${face.label}|${face.hint}|${face.icon}|${face.cls ?? ''}|${face.swatch ?? ''}|${face.stroke ?? ''}|${face.thumbnail ?? ''}|${face.thumbnail ? dpr : ''}`;
       if (b.dataset.key !== key) {
         b.dataset.key = key;
         const cell = face.swatch !== undefined || face.stroke !== undefined;
-        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}${cell ? ' cell' : ''}`;
+        b.className = `gb-tgt${face.cls ? ` ${face.cls}` : ''}${cell ? ' cell' : ''}${face.thumbnail ? ' shape-cell' : ''}`;
         let glyph: Element = icon(doc, face.icon);
-        if (face.swatch !== undefined) {
+        if (face.thumbnail !== undefined) {
+          const thumb = el('canvas', { className: 'thumb' });
+          thumb.setAttribute('aria-hidden', 'true');
+          sizeCanvas(thumb, 96, 54, dpr);
+          const ctx = thumb.getContext('2d');
+          if (ctx !== null) cb.paint.thumbnail?.(ctx, face.thumbnail, 96, 54, dpr);
+          glyph = thumb;
+        } else if (face.swatch !== undefined) {
           const sw = el('span', { className: 'sw' });
           sw.style.background = face.swatch;
           glyph = sw;
         } else if (face.stroke !== undefined) {
+          const stWrap = el('span', { className: 'st-wrap' });
           const st = el('span', { className: 'st' });
-          st.style.height = `${Math.min(face.stroke, 28)}px`;
-          glyph = st;
+          st.style.height = `${Math.min(face.stroke, 24)}px`;
+          stWrap.append(st);
+          glyph = stWrap;
         }
         b.replaceChildren(glyph, el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
         b.setAttribute('aria-label', face.label);
+        b.title = `${face.label}${face.hint ? ` · ${face.hint}` : ''}`;
       }
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
@@ -491,7 +637,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
     // Native Day-2 toolbar buttons (Lock/Release, Menu, Redo, History) in the free run before Stop's guard gap.
     lastView = v;
-    const extras = studio ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
+    const extras = studio && !shapesOpen ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
     const faces = extraFaces(mode, v.redoCount ?? 0, v.words ?? false);
     const liveExtra = new Set<ExtraId>();
     for (const t of extras) {
@@ -508,6 +654,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
         b.dataset.key = key;
         b.replaceChildren(icon(doc, face.icon), el('span', { className: 'lbl', text: face.label }), el('small', { className: 'hint', text: face.hint }));
         b.setAttribute('aria-label', face.label);
+        b.title = `${face.label}${face.hint ? ` · ${face.hint}` : ''}`;
       }
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
@@ -535,8 +682,26 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     setChip(chipCal, mode.profile === null ? 'Sound commands off' : 'Calibrated', '');
     if (v.face !== lastFaceKey) { lastFaceKey = v.face; if (v.face === 'locked' || v.face === 'rest') announce(faceText); }
     const note = v.notice;
-    msg.textContent = note?.text ?? '';
+    const noteText = note?.text ?? '';
+    msg.textContent = noteText;
     msg.className = `gb-msg ${note?.tone ?? 'info'}`;
+    msg.hidden = noteText === '';
+    sepMsg.hidden = noteText === '';
+    btnInvert.setAttribute('aria-pressed', String(v.invertX ?? false));
+    btnInvert.disabled = cb.onToggleInvertX === undefined;
+    const activeLang = v.language ?? 'vi';
+    btnLangVi.setAttribute('aria-pressed', String(activeLang === 'vi'));
+    btnLangEn.setAttribute('aria-pressed', String(activeLang === 'en'));
+    btnLangVi.disabled = cb.onLanguage === undefined;
+    btnLangEn.disabled = cb.onLanguage === undefined;
+    const teachOpen = v.teach?.open ?? false;
+    btnTeach.setAttribute('aria-pressed', String(teachOpen));
+    btnTeach.disabled = cb.onOpenTeach === undefined;
+    btnTeach.textContent = (v.taughtCount ?? 0) > 0 ? `Dạy giọng (${v.taughtCount}/9)` : 'Dạy giọng';
+    const canEnableSpeaker = (v.hasSpeakerProfile ?? false) && (v.taughtCount ?? 0) >= SPEAKER_GATE_MIN_COMMANDS;
+    btnSpeakerOnly.setAttribute('aria-pressed', String(v.speakerOnly ?? false));
+    btnSpeakerOnly.disabled = cb.onToggleSpeakerOnly === undefined || (!v.speakerOnly && !canEnableSpeaker);
+    if (teach && v.teach) teach.update(v.teach);
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;
     btnRecal.disabled = mode.availability === 'starting';
@@ -544,7 +709,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
     startCta.hidden = !(studio && mode.availability === 'stopped');
     // Words mode: the guide card replaces the sound card (interaction v3).
-    const wordsView = studio ? v.wordsCard ?? null : null;
+    const wordsView = studio && !shapesOpen ? v.wordsCard ?? null : null;
     words.el.hidden = wordsView === null;
     if (wordsView !== null) {
       words.el.style.top = `${bandTop + bandH + gap}px`;
@@ -552,9 +717,9 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       // Never over the bottom row (debate v5): scroll inside the card instead.
       words.el.style.maxHeight = `${Math.max(120, layout.canvas.y + layout.canvas.height - (bandTop + bandH + gap))}px`;
       words.el.style.overflowY = 'auto';
-      words.update(wordsView);
+      words.update({ ...wordsView, language: activeLang });
     }
-    const heard = wordsView === null ? v.heard ?? null : null;
+    const heard = wordsView === null && !shapesOpen ? v.heard ?? null : null;
     listen.el.hidden = heard === null;
     if (!listen.el.hidden) {
       listen.el.style.top = `${bandTop + bandH + gap}px`;
@@ -570,24 +735,39 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
     // Guide line: top-left of the canvas, clear of the words card on the right.
     const g0 = studio ? v.guide ?? null : null;
+    const wasHidden = guide.hidden;
     guide.hidden = g0 === null;
     if (g0 !== null) {
-      const right = words.el.hidden ? 12 : 300 + 2 * gap + 12;
+      const right = words.el.hidden ? 12 : 308 + 2 * gap + 12;
       guide.style.left = `${layout.canvas.x + 12}px`;
       guide.style.top = `${layout.canvas.y + 12}px`;
       guide.style.maxWidth = `${Math.max(240, Math.min(760, layout.canvas.width - right - 24))}px`;
-      if (guideText.textContent !== g0.text) guideText.textContent = g0.text;
       const sub = g0.sub ?? '';
+      const changed = guideText.textContent !== g0.text || guideSub.textContent !== sub;
+      if (guideText.textContent !== g0.text) guideText.textContent = g0.text;
       if (guideSub.textContent !== sub) guideSub.textContent = sub;
       guideSub.hidden = sub === '';
-      guide.classList.toggle('warn', g0.tone === 'warn');
+      const isWarn = g0.tone === 'warn';
+      guide.classList.toggle('warn', isWarn);
+      if (isWarn !== lastGuideWarn) {
+        lastGuideWarn = isWarn;
+        guideIcon.innerHTML = isWarn ? GUIDE_ICON_WARN : GUIDE_ICON_INFO;
+      }
+      if (changed && !wasHidden && win?.requestAnimationFrame) {
+        if (guideSwapRaf !== 0) win.cancelAnimationFrame(guideSwapRaf);
+        guideBody.classList.add('swap');
+        guideSwapRaf = win.requestAnimationFrame(() => {
+          guideSwapRaf = 0;
+          guideBody.classList.remove('swap');
+        });
+      }
     }
 
     // Status dock: history strip and voice-load HUD (Voice Studio only), inside the canvas above the bottom row.
     dock.el.style.bottom = `${Math.max(12, layout.bounds.height - (layout.canvas.y + layout.canvas.height) + 8)}px`;
     dock.el.style.left = `${layout.canvas.x + 8}px`;
     dock.render({
-      visible: studio,
+      visible: studio && !shapesOpen,
       operations: mode.draw.ink.operations,
       redoCount: v.redoCount ?? 0,
       chainRemainingMs: v.chainRemainingMs ?? null,
@@ -667,7 +847,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     if (g === null) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, ov.width, ov.height);
-    if (studio && v.cursor !== null) {
+    if (studio && !shapesOpen && v.cursor !== null) {
       const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
       g.save();
       g.translate(c.x * dpr, c.y * dpr);
@@ -685,13 +865,14 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     paintOverlay(g, {
       pointer: mode.pointer,
       cursor: v.cursor,
-      phase: mode.draw.phase,
+      phase: shapesOpen ? { kind: 'Move' } : mode.draw.phase,
+      operationBounds: v.operationBounds,
       canvas: c,
       headDirection: v.headDirection ?? null,
       neckWarn: v.neckWarn ?? false,
       reanchorProgress: v.reanchorProgress ?? null,
       jawProgress: v.jawProgress ?? null,
-      removal: studio && from !== null ? ops.slice(from) : [],
+      removal: studio && !shapesOpen && from !== null ? ops.slice(from) : [],
       removalFrom: (from ?? 0) + 1,
       centre: studio ? v.centre ?? null : null,
       latch: studio ? v.latch ?? null : null,
@@ -699,7 +880,12 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       cursorTag: studio ? v.cursorTag ?? null : null,
       ink: studio ? mode.draw.ink : null,
       dwell: studio ? v.dwell ?? null : null,
-      previewHint: !v.words ? null : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' ? 'nháy mắt / “xong”' : 'nháy mắt / “chốt”',
+      hold: studio ? v.hold ?? null : null,
+      eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,
+      previewHint: !v.words ? null
+        : mode.draw.phase.kind === 'Preview' && (mode.draw.phase.tool === 'Free' || mode.draw.phase.tool === 'ErasePen')
+          ? (v.language === 'en' ? 'wink / “done”' : 'nhắm mắt / “xong”')
+          : (v.language === 'en' ? 'wink / “click”' : 'nhắm mắt / “chốt”'),
     });
     g.restore();
   }
@@ -708,9 +894,11 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     render,
     stage,
     destroy() {
+      if (guideSwapRaf !== 0) win?.cancelAnimationFrame(guideSwapRaf);
       doc.removeEventListener('keydown', onKey);
       listen.destroy();
       words.destroy();
+      teach?.destroy();
       dock.destroy();
       root.replaceChildren();
       uninstall();

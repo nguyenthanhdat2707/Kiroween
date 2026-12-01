@@ -20,3 +20,4 @@ export * from './sweep.ts';
 export * from './dtw.ts';
 export * from './enrollment.ts';
 export * from './templateMatcher.ts';
+export * from './voiceProfile.ts';

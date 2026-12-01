@@ -19,8 +19,9 @@ function relativePose(pose: Pose, neutral: Pose): Pose {
 }
 
 function project(pose: Pose, bounds: Bounds, params: HeadPointerParams): Point {
+  const yaw = params.invertX ? -pose.yawDeg : pose.yawDeg;
   return {
-    x: bounds.width * (0.5 + pose.yawDeg / (2 * params.yawRangeDeg)),
+    x: bounds.width * (0.5 + yaw / (2 * params.yawRangeDeg)),
     y: bounds.height * ((params.pitchUpDeg - pose.pitchDeg) / (params.pitchUpDeg + params.pitchDownDeg)),
   };
 }

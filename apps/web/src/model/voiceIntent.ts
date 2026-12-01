@@ -1,6 +1,10 @@
+import type { StampTool } from './index.ts';
+
 // Spoken command parser (interaction v3, docs/spec-debate/INTERACTION-V3-DEBATE.md §2). Pure: no DOM, no clock.
 // Layer 2 of ASR text → intent → validation → command system. It never executes anything: it only returns a
 // typed intent or a reason it refused. Vocabulary is closed (the ASR grammar uses VOICE_VOCABULARY).
+
+export type VoiceLanguage = 'vi' | 'en';
 
 export type LengthUnit = 'cm' | 'mm' | 'px';
 export type Length = Readonly<{ value: number; unit: LengthUnit }>;
@@ -11,12 +15,15 @@ export type ShapeIntent =
   | Readonly<{ kind: 'shape'; shape: 'circle'; radius?: Length }>
   | Readonly<{ kind: 'shape'; shape: 'square'; side?: Length }>
   | Readonly<{ kind: 'shape'; shape: 'rect'; width?: Length; height?: Length }>
-  | Readonly<{ kind: 'shape'; shape: 'line'; length?: Length }>;
+  | Readonly<{ kind: 'shape'; shape: 'line'; length?: Length }>
+  | Readonly<{ kind: 'shape'; shape: Lowercase<StampTool>; size?: Length; width?: Length; height?: Length }>
+  | Readonly<{ kind: 'shape'; shape: 'curve' }>;
 
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check' | 'guide-on' | 'guide-off';
+  | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
+  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -48,7 +55,16 @@ const SHAPES: Record<string, ShapeIntent['shape']> = {
   'hình vuông': 'square',
   'hình chữ nhật': 'rect',
   'đường thẳng': 'line', 'đoạn thẳng': 'line',
+  'tam giác': 'triangle', 'elip': 'ellipse', 'bầu dục': 'ellipse',
+  'ngôi sao': 'star', 'trái tim': 'heart', 'hình thoi': 'diamond', 'lục giác': 'hexagon',
+  'mũi tên': 'arrow', 'mặt trăng': 'crescent', 'đám mây': 'cloud', 'bí ngô': 'pumpkin',
+  'quả bí ngô': 'pumpkin', 'con ma': 'ghost', 'quả táo': 'apple', 'quả cam': 'orange',
+  'đường cong': 'curve',
 };
+// Prefixed full phrases are included in the recogniser grammar as well as the parser.
+for (const [name, shape] of Object.entries(SHAPES)) {
+  if (!name.startsWith('hình ')) SHAPES[`hình ${name}`] = shape;
+}
 const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
   'đỏ': 'red', 'cam': 'orange', 'vàng': 'yellow',
   'xanh lá cây': 'green', 'xanh lá': 'green', 'lục': 'green',
@@ -77,7 +93,9 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'tạm nghỉ': 'rest', 'tiếp tục': 'resume',
   // On-screen guide (owner 2026-12-01); handled by the shell, not the session.
   'bật hướng dẫn': 'guide-on', 'tắt hướng dẫn': 'guide-off',
-  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
+  'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
+  'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
+  'hình mẫu': 'shapes',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',
   'căn giữa': 'recentre',
@@ -108,10 +126,100 @@ const TRAILING = new Set(['nhé', 'ạ', 'đi']);
 const FILLERS = new Set([...PREFIX, ...CONNECTORS, ...TRAILING]);
 export const UNKNOWN_TOKEN = '[unk]';
 
+// ---- English command tables (owner 2026-12-01, same intents as Vietnamese) -------------------------
+
+const SHAPES_EN: Record<string, ShapeIntent['shape']> = {
+  'circle': 'circle',
+  'square': 'square',
+  'rectangle': 'rect', 'rect': 'rect',
+  'line': 'line', 'straight line': 'line',
+  'curve': 'curve', 'curved line': 'curve',
+  'triangle': 'triangle',
+  'ellipse': 'ellipse', 'oval': 'ellipse',
+  'star': 'star',
+  'heart': 'heart',
+  'diamond': 'diamond',
+  'hexagon': 'hexagon',
+  'arrow': 'arrow',
+  'crescent': 'crescent', 'moon': 'crescent',
+  'cloud': 'cloud',
+  'pumpkin': 'pumpkin',
+  'ghost': 'ghost',
+  'apple': 'apple',
+  'orange': 'orange',
+};
+
+const EN_COLOUR_NAMES: Record<string, ColourName> = {
+  'red': 'red', 'orange': 'orange', 'yellow': 'yellow', 'green': 'green',
+  'blue': 'blue', 'purple': 'purple', 'black': 'black', 'pink': 'pink',
+};
+const COLOURS_EN: Record<string, ColourName> = Object.fromEntries(
+  Object.entries(EN_COLOUR_NAMES).flatMap(([k, v]) => [[`color ${k}`, v], [`colour ${k}`, v]]),
+);
+
+const SIMPLE_EN: Record<string, SimpleIntentKind> = {
+  'undo': 'undo', 'go back': 'undo',
+  'redo': 'redo',
+  'cancel': 'cancel',
+  'click': 'place', 'place': 'place',
+  'done': 'confirm', 'finish': 'confirm',
+  'thin line': 'width-thin', 'thin stroke': 'width-thin', 'thin width': 'width-thin',
+  'medium line': 'width-medium', 'medium stroke': 'width-medium', 'medium width': 'width-medium',
+  'thick line': 'width-thick', 'thick stroke': 'width-thick', 'thick width': 'width-thick',
+  'extra thick line': 'width-extra', 'extra thick stroke': 'width-extra', 'extra thick width': 'width-extra',
+  'very thick line': 'width-extra', 'very thick stroke': 'width-extra',
+  'rest': 'rest', 'pause': 'rest',
+  'resume': 'resume',
+  'guide on': 'guide-on', 'show guide': 'guide-on', 'turn on guide': 'guide-on',
+  'guide off': 'guide-off', 'hide guide': 'guide-off', 'turn off guide': 'guide-off',
+  'pencil': 'freehand', 'freehand': 'freehand', 'draw freehand': 'freehand',
+  'erase shape': 'erase-shape', 'delete shape': 'erase-shape', 'shape eraser': 'erase-shape',
+  'erase stroke': 'erase-pen', 'eraser pen': 'erase-pen', 'pen eraser': 'erase-pen', 'eraser': 'erase-pen',
+  'shapes': 'shapes', 'shape menu': 'shapes', 'preset shapes': 'shapes', 'more shapes': 'shapes',
+  'eye check': 'eye-check', 'check eyes': 'eye-check',
+  'hold': 'hold', 'lock': 'hold', 'lock cursor': 'hold',
+  'release': 'release', 'unlock': 'release', 'unlock cursor': 'release',
+  'recenter': 'recentre', 'recentre': 'recentre', 'center': 'recentre', 'centre': 'recentre',
+};
+
+const DIMS_EN: Record<string, Dim> = {
+  'radius': 'radius', 'diameter': 'diameter', 'side': 'side',
+  'width': 'width', 'wide': 'width',
+  'height': 'height', 'high': 'height', 'tall': 'height',
+  'length': 'long', 'long': 'long',
+};
+
+const UNITS_EN: Record<string, LengthUnit> = {
+  'centimeter': 'cm', 'centimeters': 'cm', 'centimetre': 'cm', 'centimetres': 'cm', 'cm': 'cm',
+  'millimeter': 'mm', 'millimeters': 'mm', 'millimetre': 'mm', 'millimetres': 'mm', 'mm': 'mm',
+  'pixel': 'px', 'pixels': 'px', 'px': 'px',
+};
+
+const EN_ONES: Record<string, number> = {
+  'zero': 0, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9,
+};
+const EN_TEENS: Record<string, number> = {
+  'ten': 10, 'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15,
+  'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19,
+};
+const EN_TENS: Record<string, number> = {
+  'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90,
+};
+const EN_PREFIX = new Set(['draw', 'select', 'choose', 'pick', 'change', 'set', 'switch', 'to', 'a', 'an', 'the', 'please']);
+const EN_CONNECTORS = new Set(['by', 'and', 'x', 'is', 'equals', 'of']);
+const EN_TRAILING = new Set(['please', 'now']);
+const EN_FILLERS = new Set([...EN_PREFIX, ...EN_CONNECTORS, ...EN_TRAILING]);
+
 /** Every word the ASR grammar may output (for the Vosk grammar list). */
 export const VOICE_VOCABULARY: readonly string[] = Object.freeze([...new Set(
   [SHAPES, COLOURS, SIMPLE, DIMS, UNITS, DIGITS, AFTER_TENS].flatMap((table) => Object.keys(table))
     .concat(['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS])
+    .flatMap((phrase) => phrase.split(' ')),
+)].sort());
+
+export const VOICE_VOCABULARY_EN: readonly string[] = Object.freeze([...new Set(
+  [SHAPES_EN, COLOURS_EN, SIMPLE_EN, DIMS_EN, UNITS_EN, EN_ONES, EN_TEENS, EN_TENS].flatMap((table) => Object.keys(table))
+    .concat(['hundred', 'point', 'half'], [...EN_FILLERS])
     .flatMap((phrase) => phrase.split(' ')),
 )].sort());
 
@@ -125,14 +233,40 @@ export const VOICE_GRAMMAR: readonly string[] = Object.freeze([...new Set(
     .concat(Object.keys(DIGITS), Object.keys(AFTER_TENS), ['mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi'], [...FILLERS]),
 )].sort());
 
-const PHRASES: readonly (readonly [readonly string[], Token])[] = [
-  ...Object.entries(SHAPES).map(([p, shape]) => [p, { t: 'head', head: { t: 'shape', shape } }] as const),
-  ...Object.entries(COLOURS).map(([p, colour]) => [p, { t: 'head', head: { t: 'colour', colour } }] as const),
-  ...Object.entries(SIMPLE).map(([p, kind]) => [p, { t: 'head', head: { t: 'simple', kind } }] as const),
-  ...Object.entries(DIMS).map(([p, dim]) => [p, { t: 'dim', dim }] as const),
-  ...Object.entries(UNITS).map(([p, unit]) => [p, { t: 'unit', unit }] as const),
-].map(([p, token]) => [p.split(' '), token] as const)
-  .sort((a, b) => b[0].length - a[0].length);
+export const VOICE_GRAMMAR_EN: readonly string[] = Object.freeze([...new Set(
+  [SHAPES_EN, COLOURS_EN, SIMPLE_EN, DIMS_EN, UNITS_EN].flatMap((table) => Object.keys(table))
+    .concat(Object.keys(EN_ONES), Object.keys(EN_TEENS), Object.keys(EN_TENS), ['hundred', 'point', 'half'], [...EN_FILLERS]),
+)].sort());
+
+export function voiceVocabularyFor(lang: VoiceLanguage): readonly string[] {
+  return lang === 'en' ? VOICE_VOCABULARY_EN : VOICE_VOCABULARY;
+}
+
+export function voiceGrammarFor(lang: VoiceLanguage): readonly string[] {
+  return lang === 'en' ? VOICE_GRAMMAR_EN : VOICE_GRAMMAR;
+}
+
+type PhraseTable = readonly (readonly [readonly string[], Token])[];
+
+function buildPhrases(
+  shapes: Record<string, ShapeIntent['shape']>,
+  colours: Record<string, ColourName | 'ambiguous'>,
+  simple: Record<string, SimpleIntentKind>,
+  dims: Record<string, Dim>,
+  units: Record<string, LengthUnit>,
+): PhraseTable {
+  return [
+    ...Object.entries(shapes).map(([p, shape]) => [p, { t: 'head', head: { t: 'shape', shape } }] as const),
+    ...Object.entries(colours).map(([p, colour]) => [p, { t: 'head', head: { t: 'colour', colour } }] as const),
+    ...Object.entries(simple).map(([p, kind]) => [p, { t: 'head', head: { t: 'simple', kind } }] as const),
+    ...Object.entries(dims).map(([p, dim]) => [p, { t: 'dim', dim }] as const),
+    ...Object.entries(units).map(([p, unit]) => [p, { t: 'unit', unit }] as const),
+  ].map(([p, token]) => [p.split(' '), token] as const)
+    .sort((a, b) => b[0].length - a[0].length);
+}
+
+const PHRASES: PhraseTable = buildPhrases(SHAPES, COLOURS, SIMPLE, DIMS, UNITS);
+const PHRASES_EN: PhraseTable = buildPhrases(SHAPES_EN, COLOURS_EN, SIMPLE_EN, DIMS_EN, UNITS_EN);
 
 export function normaliseText(text: string): string[] {
   return text.normalize('NFC').toLowerCase()
@@ -141,11 +275,11 @@ export function normaliseText(text: string): string[] {
     .split(/\s+/).filter((w) => w.length > 0);
 }
 
-function tokenise(words: readonly string[]): Token[] {
+function tokenise(words: readonly string[], phrases: PhraseTable): Token[] {
   const out: Token[] = [];
   let i = 0;
   while (i < words.length) {
-    const hit = PHRASES.find(([p]) => p.every((w, k) => words[i + k] === w));
+    const hit = phrases.find(([p]) => p.every((w, k) => words[i + k] === w));
     if (hit) {
       out.push(hit[1]);
       i += hit[0].length;
@@ -155,10 +289,6 @@ function tokenise(words: readonly string[]): Token[] {
     }
   }
   return out;
-}
-
-function isNumberWord(w: string): boolean {
-  return w in DIGITS || w in AFTER_TENS || ['mười', 'mươi', 'trăm', 'linh', 'lẻ'].includes(w) || /^\d/.test(w);
 }
 
 const word = (tokens: readonly Token[], i: number): string | undefined => {
@@ -220,14 +350,76 @@ function finish(tokens: readonly Token[], integer: number, at: number): { value:
   return { value, next: i };
 }
 
+function consumeEnglishHalf(tokens: readonly Token[], at: number): number {
+  if (word(tokens, at) === 'and' && word(tokens, at + 1) === 'a' && word(tokens, at + 2) === 'half') return at + 3;
+  if (word(tokens, at) === 'and' && word(tokens, at + 1) === 'half') return at + 2;
+  return at;
+}
+
+function parseEnglishNumberAt(tokens: readonly Token[], start: number): { value: number; next: number } | 'bad' | null {
+  let i = start;
+  const w0 = word(tokens, i);
+  if (w0 === undefined) return null;
+  const numeric = /^(\d+)(?:[.,](\d+))?$/.exec(w0);
+  let value = 0;
+  if (numeric) {
+    value = Number(`${numeric[1]}.${numeric[2] ?? '0'}`);
+    i += 1;
+  } else {
+    let any = false;
+    const one = (k: number) => EN_ONES[word(tokens, k) ?? ''];
+    if (one(i) !== undefined && one(i) !== 0 && word(tokens, i + 1) === 'hundred') {
+      value += 100 * one(i)!;
+      i += 2;
+      any = true;
+      if (word(tokens, i) === 'and' && word(tokens, i + 1) !== 'a' && word(tokens, i + 1) !== 'half') i += 1;
+    }
+    const cur = word(tokens, i) ?? '';
+    if (cur in EN_TEENS) {
+      value += EN_TEENS[cur]!;
+      i += 1;
+      any = true;
+    } else if (cur in EN_TENS) {
+      value += EN_TENS[cur]!;
+      i += 1;
+      any = true;
+      const u = one(i);
+      if (u !== undefined && u !== 0) { value += u; i += 1; }
+    } else if (one(i) !== undefined && (!any || one(i) !== 0)) {
+      value += one(i)!;
+      i += 1;
+      any = true;
+    }
+    if (!any) return word(tokens, i) === 'hundred' ? 'bad' : null;
+  }
+  if (word(tokens, i) === 'point') {
+    let digits = '';
+    i += 1;
+    while (EN_ONES[word(tokens, i) ?? ''] !== undefined) {
+      digits += String(EN_ONES[word(tokens, i)!]);
+      i += 1;
+    }
+    if (digits === '') return 'bad';
+    value = Number(`${value}.${digits}`);
+  }
+  const afterHalf = consumeEnglishHalf(tokens, i);
+  if (afterHalf !== i) { value += 0.5; i = afterHalf; }
+  return { value, next: i };
+}
+
 type Measured = { dim: Dim | null; length: Length };
 
-export function parseVoiceCommand(text: string): ParseResult {
+export function parseVoiceCommand(text: string, lang: VoiceLanguage = 'vi'): ParseResult {
   const words = normaliseText(text);
+  const phrases = lang === 'en' ? PHRASES_EN : PHRASES;
+  const fillers = lang === 'en' ? EN_FILLERS : FILLERS;
+  const prefix = lang === 'en' ? EN_PREFIX : PREFIX;
+  const trailing = lang === 'en' ? EN_TRAILING : TRAILING;
+  const connectors = lang === 'en' ? EN_CONNECTORS : CONNECTORS;
   // Out-of-vocabulary speech only before the command word is tolerated (hesitation "ờ … hình vuông").
-  const tokens = tokenise(words);
+  const tokens = tokenise(words, phrases);
   const heads = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.t === 'head');
-  const meaningful = tokens.filter((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || FILLERS.has(t.w))));
+  const meaningful = tokens.filter((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || fillers.has(t.w))));
   if (meaningful.length === 0) return { ok: false, reason: 'empty', text };
   if (heads.length === 0) return { ok: false, reason: 'unknown', text, detail: 'no command word' };
   const distinct = new Set(heads.map(([t]) => JSON.stringify(t)));
@@ -237,11 +429,11 @@ export function parseVoiceCommand(text: string): ParseResult {
   if (headToken.t !== 'head') return { ok: false, reason: 'unknown', text };
   // Before the command: only hesitation ([unk]) or a few filler words; anything else is a sentence, not a command.
   const before = tokens.slice(0, headAt);
-  if (before.some((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || PREFIX.has(t.w))))) {
+  if (before.some((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || prefix.has(t.w))))) {
     return { ok: false, reason: 'unknown', text, detail: 'speech before the command' };
   }
   let end = tokens.length;
-  while (end > headAt + 1 && tokens[end - 1]!.t === 'word' && TRAILING.has((tokens[end - 1] as { w: string }).w)) end -= 1;
+  while (end > headAt + 1 && tokens[end - 1]!.t === 'word' && trailing.has((tokens[end - 1] as { w: string }).w)) end -= 1;
   const rest = tokens.slice(headAt + 1, end);
   if (rest.some((t) => t.t === 'word' && t.w === UNKNOWN_TOKEN)) {
     return { ok: false, reason: 'unknown', text, detail: 'unrecognised speech after the command' };
@@ -260,17 +452,22 @@ export function parseVoiceCommand(text: string): ParseResult {
   for (let i = 0; i < rest.length;) {
     const t = rest[i]!;
     if (t.t === 'dim') { pendingDim = t.dim; i += 1; continue; }
-    const n = parseNumberAt(rest, i);
+    const n = lang === 'en' ? parseEnglishNumberAt(rest, i) : parseNumberAt(rest, i);
     if (n === 'bad') return { ok: false, reason: 'bad-number', text };
-    if (n === null && t.t === 'word' && CONNECTORS.has(t.w)) { i += 1; continue; }
+    if (n === null && t.t === 'word' && connectors.has(t.w)) { i += 1; continue; }
     if (n === null) return { ok: false, reason: 'unknown', text, detail: `unexpected "${describe(t)}"` };
     i = n.next;
     let unit: LengthUnit = 'cm';
     const u = rest[i];
     if (u?.t === 'unit') {
       unit = u.unit; i += 1;
-      const half = rest[i];
-      if (half?.t === 'word' && half.w === 'rưỡi') { n.value += 0.5; i += 1; }
+      if (lang === 'en') {
+        const afterHalf = consumeEnglishHalf(rest, i);
+        if (afterHalf !== i) { n.value += 0.5; i = afterHalf; }
+      } else {
+        const half = rest[i];
+        if (half?.t === 'word' && half.w === 'rưỡi') { n.value += 0.5; i += 1; }
+      }
     }
     measures.push({ dim: pendingDim, length: { value: n.value, unit } });
     pendingDim = null;
@@ -293,6 +490,21 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
   const fail = (detail: string): ParseResult => ({ ok: false, reason: 'missing-dimension', text, detail });
   const tooMany = (): ParseResult => ({ ok: false, reason: 'ambiguous', text, detail: 'too many sizes' });
   switch (shape) {
+    case 'curve':
+      return m.length === 0 ? { ok: true, intent: { kind: 'shape', shape }, text } : tooMany();
+    case 'triangle': case 'ellipse': case 'star': case 'heart': case 'diamond': case 'hexagon':
+    case 'arrow': case 'crescent': case 'cloud': case 'pumpkin': case 'ghost': case 'apple': case 'orange': {
+      if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
+      if (shape === 'ellipse' && m.length === 2) {
+        const width = m.find((q) => q.dim === 'width');
+        const height = m.find((q) => q.dim === 'height');
+        if (!width || !height) return fail('thiếu chiều rộng hoặc chiều cao');
+        return { ok: true, intent: { kind: 'shape', shape, width: width.length, height: height.length }, text };
+      }
+      if (m.length > 1) return tooMany();
+      if (m[0]!.dim !== null && m[0]!.dim !== 'height') return fail('thiếu chiều cao');
+      return { ok: true, intent: { kind: 'shape', shape, size: m[0]!.length }, text };
+    }
     case 'circle': {
       if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
       if (m.length > 1) return tooMany();

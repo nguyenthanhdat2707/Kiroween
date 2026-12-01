@@ -15,6 +15,8 @@ export interface HeadPointerParams {
   readonly leashPx: number;
   /** Adaptive settle (interaction v3 §1 B). Absent = disabled (Day-1 behaviour). */
   readonly settle?: SettleParams;
+  /** Invert horizontal head-to-cursor mapping (yaw sign). */
+  readonly invertX?: boolean;
 }
 
 export interface SettleParams {

@@ -13,7 +13,8 @@ import type { DrawOperation } from '../../model/index.ts';
 const { UNDO_CHAIN_MS, HISTORY_THUMBS } = CONSTANTS.feedback;
 
 export type ShapeId = number;
-export type HistoryEntry = Readonly<{ id: ShapeId; op: DrawOperation }>;
+/** `restoreAt`: set only on a shape removed by Tẩy hình, the z-order index Redo puts it back at (review v6 #2). */
+export type HistoryEntry = Readonly<{ id: ShapeId; op: DrawOperation; restoreAt?: number }>;
 export type RedoBatch = readonly HistoryEntry[];
 
 export interface HistoryState {
@@ -83,11 +84,24 @@ export function undoOne(h: HistoryState, tMs: MonoMs | null = null): HistoryStat
   return undoBatch(h, 1, h.revision, tMs);
 }
 
+/** Remove the shape at `index` (Tẩy hình) and push it onto `redo` as one step so Redo restores it. */
+export function removeAt(h: HistoryState, index: number): HistoryState {
+  if (index < 0 || index >= h.entries.length) return h;
+  const entry = h.entries[index]!;
+  const entries = [...h.entries.slice(0, index), ...h.entries.slice(index + 1)];
+  return { ...h, entries, operations: opsOf(entries), redo: [...h.redo, [{ ...entry, restoreAt: index }]], revision: h.revision + 1, chainUntilMs: null };
+}
+
 /** Restore the last removed batch at the end, same ids and order; nothing to redo changes nothing. */
 export function redo(h: HistoryState): HistoryState {
   const batch = h.redo[h.redo.length - 1];
   if (batch === undefined) return h;
-  const entries = [...h.entries, ...batch];
+  // A shape erased by Tẩy hình goes back to its own place in the z-order, not on top of newer shapes or erasers.
+  const one = batch.length === 1 ? batch[0]! : null;
+  const entries = one !== null && one.restoreAt !== undefined
+    ? [...h.entries.slice(0, Math.min(one.restoreAt, h.entries.length)), { id: one.id, op: one.op },
+      ...h.entries.slice(Math.min(one.restoreAt, h.entries.length))]
+    : [...h.entries, ...batch];
   return { ...h, entries, operations: opsOf(entries), redo: h.redo.slice(0, -1), revision: h.revision + 1, chainUntilMs: null };
 }
 

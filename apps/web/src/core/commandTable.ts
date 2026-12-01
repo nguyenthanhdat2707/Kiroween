@@ -3,13 +3,14 @@
 // "Bảng phân giải lệnh"), re-implemented as one total function: every row × `ah` (PLACE, voice), `ee` (CLUTCH),
 // `oo` (CANCEL) and the silent open–close confirm (PLACE, mouth) has exactly one result.
 import type { Command, TargetId } from '@vj/contracts';
-import type { AppMode, InputMode } from '../model/index.ts';
+import { SHAPE_TOOLS } from '../model/index.ts';
+import type { ShapeTool, AppMode, InputMode } from '../model/index.ts';
 import type { StudioMode } from './history.ts';
 
 /** Pointer row of the table. Reanchor remembers where it started: cancel goes back there. */
 export type PointerRow = 'Tracking' | 'Held' | 'ReanchorHeld' | 'ReanchorRest' | 'SafetyHold' | 'Rest' | 'Inactive';
 export type DrawRow = 'Move' | 'Armed' | 'Preview';
-export type OverlayRow = 'None' | 'Menu' | 'History';
+export type OverlayRow = 'None' | 'Menu' | 'History' | 'Shapes';
 export type CommandSource = 'voice' | 'mouth' | 'native';
 
 export type TableState = Readonly<{ pointer: PointerRow; draw: DrawRow; overlay: OverlayRow; inputMode: InputMode }>;
@@ -42,7 +43,7 @@ const NONE = (why: NoneReason): Resolution => ({ kind: 'none', why });
 
 // ---- overlay cells (shared with the toolbar/overlay UI, task 10.4) --------------------------------
 
-export const OVERLAY_PREFIX = Object.freeze({ menu: 'control:menu:', history: 'control:history:' } as const);
+export const OVERLAY_PREFIX = Object.freeze({ menu: 'control:menu:', history: 'control:history:', shapes: 'control:shapes:' } as const);
 
 /** Fixed toolbar controls added on Day 2 (the Day-1 ones live in layout CONTROL). */
 export const DAY2_CONTROL = Object.freeze({
@@ -53,6 +54,8 @@ export const DAY2_CONTROL = Object.freeze({
 } as const satisfies Record<string, TargetId>);
 
 export type OverlayCell =
+  | Readonly<{ overlay: 'Shapes'; cell: 'close' }>
+  | Readonly<{ overlay: 'Shapes'; cell: 'tool'; tool: ShapeTool }>
   | Readonly<{ overlay: 'Menu'; cell: 'close' | 'history' | 'export' | 'recentre' }>
   | Readonly<{ overlay: 'Menu'; cell: 'tool'; tool: 'Line' | 'Circle' | 'Move' }>
   | Readonly<{ overlay: 'Menu'; cell: 'colour'; colour: string }>
@@ -62,6 +65,7 @@ export type OverlayCell =
   | Readonly<{ overlay: 'History'; cell: 'mark'; index: number }>;
 
 export function overlayTarget(c: OverlayCell): TargetId {
+  if (c.overlay === 'Shapes') return `${OVERLAY_PREFIX.shapes}${c.cell === 'close' ? 'close' : c.tool}`;
   if (c.overlay === 'Menu') {
     switch (c.cell) {
       case 'tool': return `${OVERLAY_PREFIX.menu}tool:${c.tool}`;
@@ -82,6 +86,12 @@ const intOf = (s: string): number | null => (/^-?\d+$/.test(s) ? Number(s) : nul
 /** Parse an overlay cell id; anything else is null. */
 export function parseOverlayTarget(id: TargetId | null): OverlayCell | null {
   if (id === null) return null;
+  if (id.startsWith(OVERLAY_PREFIX.shapes)) {
+    const rest = id.slice(OVERLAY_PREFIX.shapes.length);
+    if (rest === 'close') return { overlay: 'Shapes', cell: 'close' };
+    const tool = SHAPE_TOOLS.find((t) => t === rest);
+    return tool === undefined ? null : { overlay: 'Shapes', cell: 'tool', tool };
+  }
   if (id.startsWith(OVERLAY_PREFIX.menu)) {
     const rest = id.slice(OVERLAY_PREFIX.menu.length);
     if (rest === 'close' || rest === 'history' || rest === 'export' || rest === 'recentre') {
@@ -118,6 +128,7 @@ function heard(mode: InputMode, source: CommandSource): boolean {
 function confirm(s: TableState, target: TargetId | null): Resolution {
   if (target === null) return NONE('no-target');
   if (s.overlay !== 'None') {
+    if (s.overlay === 'Shapes' && target === 'control:stop-camera-mic') return { kind: 'activate', target };
     // Every background target is inert while an overlay is open; only that overlay's cells act.
     const cell = parseOverlayTarget(target);
     return cell !== null && cell.overlay === s.overlay ? { kind: 'activate', target } : NONE('background-target');

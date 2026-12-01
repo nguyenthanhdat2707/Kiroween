@@ -1,9 +1,16 @@
 // Pure drawing transitions (task 6.1, R9.1–R9.9). No DOM, no clock.
 // credit: two-point Line/Circle with live preview follows the H4 bench (docs/experiments/h4/app.js addShape / Preview).
+import { CONSTANTS } from '@vj/dsp';
 import type { Point } from '@vj/contracts';
-import type { DrawState, VoiceDrawState } from '../../model/index.ts';
+import type { DrawState, VoiceDrawState, Rect } from '../../model/index.ts';
+import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
 import type { Operation, Phase, Tool } from './state.ts';
+
+export const ERASE_HIT_TOLERANCE_PX = 12;
+export const ERASE_PEN_MIN_WIDTH_PX = 16;
+
+export const isPathPen = (tool: Tool): boolean => tool === 'Free' || tool === 'ErasePen';
 
 export type PreviewShape = Omit<Operation, 'colour' | 'widthPx'>;
 export type PlaceResult = Readonly<{ state: VoiceDrawState; nextPhase: Phase }>;
@@ -11,6 +18,11 @@ export type PlaceResult = Readonly<{ state: VoiceDrawState; nextPhase: Phase }>;
 export function distance(a: Point, b: Point): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
+
+const ellipseEnd = (a: Point, b: Point, minimum: number): Point => ({
+  x: a.x + Math.max(minimum / 2, Math.abs(b.x - a.x)),
+  y: a.y + Math.max(minimum / 2, Math.abs(b.y - a.y)),
+});
 
 const copyPoint = (p: Point): Point => ({ x: p.x, y: p.y });
 
@@ -24,21 +36,28 @@ export function placeOnCanvas(
 ): PlaceResult {
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
+  if (t === 'EraseShape') return { state: s, nextPhase: phase };
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
   }
-  if (t === 'Free') {
-    // Freehand: the stroke is the recorded path plus the final point; a single dot is not a stroke.
+  if (isPathPen(t)) {
+    // Freehand / eraser pen: the stroke is the recorded path plus the final point; a single dot is not a stroke.
     const path = phase.points ?? [phase.a];
     const last = path[path.length - 1]!;
     // The lift point repeats the last recorded point when the pen is lifted in place: do not count it twice.
     const points = last.x === p.x && last.y === p.y ? [...path] : [...path, copyPoint(p)];
     if (points.length < 3) return { state: s, nextPhase: phase };
-    const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx: s.widthPx };
+    const widthPx = t === 'ErasePen' ? Math.max(ERASE_PEN_MIN_WIDTH_PX, s.widthPx) : s.widthPx;
+    const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
+    return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
+  }
+  if (t === 'Curve' && phase.b !== undefined) {
+    const op: Operation = { tool: t, a: phase.a, b: phase.b, control: copyPoint(p), colour: s.colour, widthPx: s.widthPx };
     return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
   }
   if (distance(phase.a, p) < shapeMinPx) return { state: s, nextPhase: phase };
-  const op: Operation = { tool: t, a: phase.a, b: copyPoint(p), colour: s.colour, widthPx: s.widthPx };
+  if (t === 'Curve') return { state: s, nextPhase: { ...phase, tool: t, b: copyPoint(p) } };
+  const op: Operation = { tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, p, shapeMinPx) : copyPoint(p), colour: s.colour, widthPx: s.widthPx };
   return { state: { ...s, operations: [...s.operations, op] }, nextPhase: MOVE_PHASE };
 }
 
@@ -49,8 +68,10 @@ export function previewGeometry(
   const phase: Phase = 'phase' in source ? source.phase : source;
   if (phase.kind !== 'Preview') return null;
   const t = tool ?? phase.tool;
-  if (t === 'Free') return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
-  return { tool: t, a: phase.a, b: copyPoint(cursor) };
+  if (t === 'EraseShape') return null;
+  if (isPathPen(t)) return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
+  if (t === 'Curve' && phase.b !== undefined) return { tool: t, a: phase.a, b: phase.b, control: copyPoint(cursor) };
+  return { tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, cursor, CONSTANTS.ui.SHAPE_MIN_PX) : copyPoint(cursor) };
 }
 
 /** Preset colour or width for later Operations only; anything else is ignored (R9.9). */
@@ -91,4 +112,133 @@ export function discardPreview(d: DrawState): DrawState {
 export function undoDraw(d: DrawState): DrawState {
   const ink = undo(d.ink);
   return ink === d.ink ? d : { ink, phase: d.phase };
+}
+
+/** Bounding box for history removal feedback; curve uses its control hull (a conservative bound). */
+export function operationBounds(op: Operation): Rect {
+  const stamp = stampOf(op.tool);
+  if (stamp) return stampBounds(stamp.id, op.a, op.b);
+  if (op.tool === 'Circle') {
+    const r = distance(op.a, op.b);
+    return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
+  }
+  if (op.tool === 'Square') {
+    const r = Math.max(Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y));
+    return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
+  }
+  const pts = isPathPen(op.tool) && op.points?.length ? op.points : [op.a, op.b, ...(op.control ? [op.control] : [])];
+  const xs = pts.map((p) => p.x); const ys = pts.map((p) => p.y);
+  const x = Math.min(...xs); const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/**
+ * Chaikin corner cutting (2 passes): a freehand head stroke is a polyline of jittery samples; this rounds it at render
+ * time only (the stored path is unchanged, so undo/export/tests see the same data). Endpoints are kept.
+ */
+export function smoothPath(points: readonly Point[], passes = 2): readonly Point[] {
+  // Moving average (window 5) first: removes head-tracking jitter; the endpoints stay where the user put them.
+  let pts: readonly Point[] = points.length < 5 ? points : points.map((p, i) => {
+    if (i === 0 || i === points.length - 1) return p;
+    const lo = Math.max(0, i - 2);
+    const hi = Math.min(points.length - 1, i + 2);
+    let x = 0; let y = 0;
+    for (let k = lo; k <= hi; k++) { x += points[k]!.x; y += points[k]!.y; }
+    return { x: x / (hi - lo + 1), y: y / (hi - lo + 1) };
+  });
+  for (let k = 0; k < passes && pts.length > 2; k++) {
+    const out: Point[] = [pts[0]!];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i]!;
+      const q = pts[i + 1]!;
+      out.push({ x: 0.75 * p.x + 0.25 * q.x, y: 0.75 * p.y + 0.25 * q.y });
+      out.push({ x: 0.25 * p.x + 0.75 * q.x, y: 0.25 * p.y + 0.75 * q.y });
+    }
+    out.push(pts[pts.length - 1]!);
+    pts = out;
+  }
+  return pts;
+}
+
+function distToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function minDistPolyline(p: Point, pts: readonly Point[]): number {
+  if (pts.length === 0) return Infinity;
+  if (pts.length === 1) return distance(p, pts[0]!);
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = distToSegment(p, pts[i]!, pts[i + 1]!);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/** Shortest Euclidean distance from `point` to the drawn centerline of `op`. */
+export function distanceToOperation(op: Operation, point: Point): number {
+  const stamp = stampOf(op.tool);
+  if (stamp !== undefined) {
+    const box = stampBounds(stamp.id, op.a, op.b);
+    let best = Infinity;
+    for (const path of outlinePaths(stamp.outline)) {
+      const scaled = path.map((q) => ({ x: box.x + q.x * box.width, y: box.y + q.y * box.height }));
+      const d = minDistPolyline(point, scaled);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  if (op.tool === 'Curve') {
+    const q = op.control ?? { x: (op.a.x + op.b.x) / 2, y: (op.a.y + op.b.y) / 2 };
+    const steps = Math.max(32, Math.min(512, Math.ceil((distance(op.a, q) + distance(q, op.b)) / 4)));
+    const pts: Point[] = [op.a];
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps; const u = 1 - t;
+      pts.push({
+        x: u * u * op.a.x + 2 * u * t * q.x + t * t * op.b.x,
+        y: u * u * op.a.y + 2 * u * t * q.y + t * t * op.b.y,
+      });
+    }
+    return minDistPolyline(point, pts);
+  }
+  if (op.tool === 'Free') return minDistPolyline(point, smoothPath(op.points ?? [op.a, op.b]));
+  if (op.tool === 'Line') return distToSegment(point, op.a, op.b);
+  if (op.tool === 'Square') {
+    const h = Math.max(Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y));
+    return minDistPolyline(point, [
+      { x: op.a.x - h, y: op.a.y - h }, { x: op.a.x + h, y: op.a.y - h },
+      { x: op.a.x + h, y: op.a.y + h }, { x: op.a.x - h, y: op.a.y + h },
+      { x: op.a.x - h, y: op.a.y - h },
+    ]);
+  }
+  if (op.tool === 'Rect') {
+    return minDistPolyline(point, [
+      { x: op.a.x, y: op.a.y }, { x: op.b.x, y: op.a.y },
+      { x: op.b.x, y: op.b.y }, { x: op.a.x, y: op.b.y },
+      { x: op.a.x, y: op.a.y },
+    ]);
+  }
+  if (op.tool === 'Circle') return Math.abs(distance(point, op.a) - distance(op.a, op.b));
+  return Infinity;
+}
+
+/** Index of the topmost shape whose drawn outline lies within `tolerancePx` of `point` (canvas-local), or null. */
+export function topmostOperationAt(
+  operations: readonly Operation[], point: Point, tolerancePx = ERASE_HIT_TOLERANCE_PX,
+): number | null {
+  for (let i = operations.length - 1; i >= 0; i--) {
+    const op = operations[i]!;
+    if (op.tool === 'ErasePen' || op.tool === 'EraseShape') continue;
+    if (distanceToOperation(op, point) > tolerancePx + op.widthPx / 2) continue;
+    // A later eraser stroke that covers this point already removed the shape here (review v6 #1): look below it.
+    const erased = operations.slice(i + 1).some((e) => e.tool === 'ErasePen'
+      && minDistPolyline(point, smoothPath(e.points ?? [e.a, e.b])) <= e.widthPx / 2);
+    if (!erased) return i;
+  }
+  return null;
 }

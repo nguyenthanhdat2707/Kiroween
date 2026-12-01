@@ -7,8 +7,8 @@ export type EyeCheckPhase = 'open' | 'right' | 'left' | 'both';
 
 export const EYE_CHECK_STEPS: readonly (readonly [EyeCheckPhase, number, string])[] = [
   ['open', 2000, 'Mở mắt bình thường, nhìn vào màn hình'],
-  ['right', 4000, 'Nháy mắt PHẢI 2 lần (chỉ mắt phải)'],
-  ['left', 4000, 'Nháy mắt TRÁI 2 lần (chỉ mắt trái)'],
+  ['right', 4000, 'Nhắm giữ mắt PHẢI khoảng 1 giây (mắt trái vẫn mở)'],
+  ['left', 4000, 'Nhắm giữ mắt TRÁI khoảng 1 giây (mắt phải vẫn mở)'],
   ['both', 5000, 'Nhắm CẢ HAI mắt khoảng 1 giây rồi mở — làm 2 lần'],
 ];
 
@@ -18,10 +18,13 @@ type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number; tMs?: numbe
 export const LONG_CLOSE_CHECK_MS = 600;
 /** …and up to this long (a little over the detector's 1500 ms): longer is resting, which the detector ignores. */
 export const LONG_CLOSE_CHECK_MAX_MS = 1500;
-/** A wink in the check must last this long (the detector needs 120 ms), so one asymmetric blink frame does not count. */
-export const WINK_CHECK_MS = 120;
-/** …and must not last longer than the detector's winkMaxMs. */
-export const WINK_CHECK_MAX_MS = 800;
+/**
+ * A one-eye hold in the check must last this long (a little under the detector's 500 ms winkHoldMs, owner
+ * 2026-12-01: hold one eye instead of a quick wink), so one asymmetric blink frame does not count. No upper limit:
+ * the detector fires during the hold.
+ */
+export const WINK_CHECK_MS = 400;
+export const WINK_CHECK_MAX_MS = Number.POSITIVE_INFINITY;
 
 export interface EyeCheckStatus {
   readonly phase: EyeCheckPhase;
@@ -87,7 +90,7 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
     let last: number | null = null;
     let frames = 0;
     const ok = (): boolean => (from !== null && last !== null
-      ? last - from >= WINK_CHECK_MS && last - from <= WINK_CHECK_MAX_MS : frames >= 3);
+      ? last - from >= WINK_CHECK_MS && last - from <= WINK_CHECK_MAX_MS : frames >= 12); // ~400 ms at 30 fps
     for (const s of of(p)) {
       const mine = ch === 'l' ? nA(s.l) : nB(s.r);
       const other = ch === 'l' ? nB(s.r) : nA(s.l);
@@ -117,10 +120,16 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
     : { left: { open: openA, closed: closedA }, right: { open: openB, closed: closedB } };
   const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap };
   const yes = (b: boolean) => (b ? '✓' : '✗');
+  const roleNote = !winkLeft && !winkRight
+    ? ' — chưa nhắm giữ được một mắt: để yên con trỏ trên nút ~1 giây để chọn.'
+    : winkLeft && !winkRight
+      ? ' — dùng mắt trái để chốt (không có nút Hủy bằng mắt).'
+      : winkRight && winkLeft
+        ? ' — mắt phải để chốt · mắt trái để hủy / hoàn tác.'
+        : ' — mắt phải để chốt.';
   const text = !usable
     ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dừng con trỏ trên nút để chọn, hoặc nói “chốt”.'
-    : `Nháy mắt phải ${yes(winkRight)} · nháy mắt trái ${yes(winkLeft)} · nhắm 1 giây để khoá ${yes(longClose)}`
-      + (winkLeft || winkRight ? '' : ' — chưa nháy được một mắt: dừng con trỏ trên nút để chọn.');
+    : `Nhắm giữ mắt phải ${yes(winkRight)} · mắt trái ${yes(winkLeft)} · nhắm 2 mắt 1 giây để khoá ${yes(longClose)}${roleNote}`;
   return { profile, text };
 }
 

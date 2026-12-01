@@ -1,6 +1,7 @@
 // Vosk adapter for Words mode (interaction v3 §2.2). vosk-browser (Apache-2.0) and the Vietnamese model are
 // self-hosted under /vendor/vosk/ like MediaPipe (ADR-013): the script runs Kaldi in a Web Worker; the model is
 // fetched from our own origin only. Audio never leaves the browser.
+import type { VoiceLanguage } from '../model/voiceIntent.ts';
 import type { AsrEngine, AsrResult } from './spoken.ts';
 
 /** The subset of the vosk-browser UMD global we use (dist/model.d.ts, v0.0.8). */
@@ -21,6 +22,11 @@ interface VoskGlobal { createModel(modelUrl: string, logLevel?: number): Promise
 
 export const VOSK_SCRIPT_URL = '/vendor/vosk/vosk.js';
 export const VOSK_MODEL_URL = '/vendor/vosk/vosk-model-small-vn-0.4.tgz'; // .tgz, not .tar.gz: static servers add Content-Encoding to .gz;
+export const VOSK_MODEL_URL_EN = '/vendor/vosk/vosk-model-small-en-us-0.15.tgz';
+
+export function voskModelUrl(lang: VoiceLanguage): string {
+  return lang === 'en' ? VOSK_MODEL_URL_EN : VOSK_MODEL_URL;
+}
 
 function loadScript(doc: Document, src: string): Promise<VoskGlobal> {
   const existing = (doc.defaultView as unknown as { Vosk?: VoskGlobal } | null)?.Vosk;
@@ -43,12 +49,14 @@ function loadScript(doc: Document, src: string): Promise<VoskGlobal> {
  * `vocabulary` plus `[unk]`: out-of-grammar speech decodes to `[unk]`, which the parser ignores.
  */
 export async function createVoskEngine(
-  doc: Document, vocabulary: readonly string[], sampleRate: number,
+  doc: Document, vocabulary: readonly string[], sampleRate: number, modelUrl = VOSK_MODEL_URL,
 ): Promise<AsrEngine> {
   const Vosk = await loadScript(doc, VOSK_SCRIPT_URL);
-  const model = await Vosk.createModel(VOSK_MODEL_URL, -1);
-  // Words missing from the small-vn lexicon (Vosk warns and drops them); kept in the parser for typed/digit input.
-  const OOV = new Set(['px', 'cm', 'mm', 'pixel', 'milimet', 'centimet', 'xentimet', 'x']);
+  const model = await Vosk.createModel(modelUrl, -1);
+  // Words missing from the small model lexicons (Vosk warns and drops them); kept in the parser for typed/digit input.
+  const OOV = modelUrl === VOSK_MODEL_URL_EN
+    ? new Set(['px', 'cm', 'mm', 'centimetre', 'centimetres', 'millimetre', 'millimetres', 'recentre'])
+    : new Set(['px', 'cm', 'mm', 'pixel', 'milimet', 'centimet', 'xentimet', 'x']);
   const grammar = JSON.stringify([...vocabulary.filter((w) => !w.split(' ').some((x) => OOV.has(x))), '[unk]']);
   const resultListeners: ((r: AsrResult) => void)[] = [];
   const partialListeners: ((t: string) => void)[] = [];

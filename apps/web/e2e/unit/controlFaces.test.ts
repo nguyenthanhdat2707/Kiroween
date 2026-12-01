@@ -160,24 +160,26 @@ describe('Undo face', () => {
 });
 
 describe('Lock face', () => {
-  // Validates: debate v5 §5 (Lock button; "Mở khoá" while the cursor is Held)
-  it('shows "Mở khoá" (pressed) while Held and a lock label otherwise', () => {
+  // Validates: debate v5 §5 (Lock button shows its unlock state while Held); docs/INTERACTION-FROZEN.md ("Giữ trỏ");
+  // v6 labels: "Giữ trỏ" when free, "Thả trỏ" (pressed) while Held.
+  it('shows "Thả trỏ" (pressed) while Held and "Giữ trỏ" otherwise', () => {
     const r = rig();
     const before = faceOf(r.mode(), CONTROL.lock);
-    expect(before.label).not.toBe('Mở khoá');
+    expect(before.label).toBe('Giữ trỏ');
+    expect(before.pressed).not.toBe(true);
     r.act({ kind: 'clutch' });
     expect(r.mode().pointer.kind).toBe('Held');
     const held = faceOf(r.mode(), CONTROL.lock);
-    expect(held.label).toBe('Mở khoá');
+    expect(held.label).toBe('Thả trỏ');
     expect(held.pressed).toBe(true);
     expect(held.label).not.toBe(before.label);
   });
 
-  it('shows "Mở khoá" in Held for both Words and sound hints', () => {
+  it('shows "Thả trỏ" in Held for both Words and sound hints', () => {
     for (const words of [false, true]) {
       const r = rig();
       r.act({ kind: 'clutch' });
-      expect(faceOf(r.mode(), CONTROL.lock, words).label).toBe('Mở khoá');
+      expect(faceOf(r.mode(), CONTROL.lock, words).label).toBe('Thả trỏ');
     }
   });
 });
@@ -325,11 +327,12 @@ describe('Stop face', () => {
 });
 
 describe('Lock face hint in Words mode', () => {
-  // Validates: owner request 2026-12-01 (Words mode names the gesture: "nhắm 1 giây")
-  it('is "nhắm 1 giây" in Words mode, locked or not; the sound hint "ee" otherwise', () => {
+  // Validates: owner request 2026-12-01 (Words mode names the gesture); v6 wording "nhắm 2 mắt" (both eyes closed,
+  // docs/INTERACTION-FROZEN.md "Lock / unlock the cursor").
+  it('is "nhắm 2 mắt" in Words mode, locked or not; the sound hint "ee" otherwise', () => {
     for (const where of ['live', 'held'] as const) {
       const m = modeAt(where);
-      expect(controlFaces(m, true, true).get(CONTROL.lock)!.hint).toBe('nhắm 1 giây');
+      expect(controlFaces(m, true, true).get(CONTROL.lock)!.hint).toBe('nhắm 2 mắt');
       expect(controlFaces(m, false, true).get(CONTROL.lock)!.hint).toBe('ee');
     }
   });

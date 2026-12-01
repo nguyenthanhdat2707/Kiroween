@@ -63,6 +63,17 @@ describe('wordsCard: describeIntent (v3 decided behaviour)', () => {
     expect(describeIntent({ kind: 'resume' })).toBe('tiếp tục');
   });
 
+  // Validates: owner request 2026-12-01 (describeIntent texts for the guide switch)
+  it('owner 2026-12-01: guide-on says "bật hướng dẫn" and guide-off says "tắt hướng dẫn"', () => {
+    expect(describeIntent({ kind: 'guide-on' })).toBe('bật hướng dẫn');
+    expect(describeIntent({ kind: 'guide-off' })).toBe('tắt hướng dẫn');
+  });
+
+  it('owner 2026-12-01: the heard phrases parse and show their description as an ok outcome', () => {
+    expect(outcomeOf(heard('bật hướng dẫn'))).toEqual({ text: 'bật hướng dẫn', cls: 'ok' });
+    expect(outcomeOf(heard('tắt hướng dẫn'))).toEqual({ text: 'tắt hướng dẫn', cls: 'ok' });
+  });
+
   it('freehand says "vẽ tự do (hạ bút)" and eye-check says "kiểm tra mắt"', () => {
     expect(describeIntent({ kind: 'freehand' })).toBe('vẽ tự do (hạ bút)');
     expect(describeIntent({ kind: 'eye-check' })).toBe('kiểm tra mắt');

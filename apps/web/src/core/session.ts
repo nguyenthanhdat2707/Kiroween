@@ -326,6 +326,8 @@ function toCanvas(mode: AppMode, p: Point): Point {
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
   if (target === 'canvas') return withDraw(mode, placeDraw(mode.draw, toCanvas(mode, p), SHAPE_MIN_PX), tMs);
+  // The guide toggle lives in the shell; it never changes the drawing (not even lifting the pen).
+  if (target === CONTROL.help) return same(mode);
   // Debate v5: a control reached while the freehand pen is down lifts the pen first and keeps the stroke; only
   // Hủy (the Undo control during a draft) drops it.
   const ph = mode.draw.phase;

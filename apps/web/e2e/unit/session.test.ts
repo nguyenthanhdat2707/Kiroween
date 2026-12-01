@@ -15,7 +15,7 @@ import { CONSTANTS } from '@vj/dsp';
 import type { AppEffect, AppEvent, AppMode, Tag, TimerKind, UiAction } from '../../src/model/index.ts';
 import { createSession, transition } from '../../src/core/session.ts';
 import type { Session } from '../../src/core/session.ts';
-import { CONTROL, centreOf, colourTarget, hitRect, hitTest, layoutSnapshot, widthTarget } from '../../src/layout/index.ts';
+import { CONTROL, STUDIO_TOOLBAR, centreOf, colourTarget, hitRect, hitTest, layoutSnapshot, widthTarget } from '../../src/layout/index.ts';
 import { INK_COLOURS, INK_WIDTHS_PX, INK_WIDTH_NAMES } from '../../src/draw/model/state.ts';
 
 const RUNS = { numRuns: 100, seed: 20261129 } as const;
@@ -97,13 +97,15 @@ const centreOfControl = (r: Rig, id: string): Point => {
 };
 /**
  * A stage point that no target's hit area contains (debate v5): the Stop guard gap at the top right, between the
- * Pause/Resume cell's hit area and Stop (hit areas now reach the stage edge, so (0, 0) is no longer empty).
+ * hit area of the LAST STUDIO_TOOLBAR cell (Help since 2026-12-01; derived, not hard-coded) and Stop (hit areas now
+ * reach the stage edge, so (0, 0) is no longer empty).
  */
 const emptyPoint = (r: Rig): Point => {
   const m = r.s.state();
-  const pause = m.layout.targets.find((t) => t.id === CONTROL.pause)!;
+  const lastId = STUDIO_TOOLBAR[STUDIO_TOOLBAR.length - 1]!;
+  const last = m.layout.targets.find((t) => t.id === lastId)!;
   const stop = m.layout.targets.find((t) => t.id === CONTROL.stop)!;
-  const p = { x: hitRect(pause).x + hitRect(pause).width + 5, y: 10 };
+  const p = { x: hitRect(last).x + hitRect(last).width + 5, y: 10 };
   if (p.x >= stop.rect.x) throw new Error('no Stop guard gap in this layout');
   if (hitTest(p, m.layout) !== null) throw new Error('the Stop guard gap point is not empty');
   return p;

@@ -31,6 +31,8 @@ export interface WordsCardView {
   readonly listening: string | null;
   readonly last: WordsHeard | null;
   readonly history: readonly WordsHeard[];
+  /** On-screen guide on (owner 2026-12-01): the example commands open; off collapses them (the user can still open). */
+  readonly guide?: boolean;
 }
 
 export interface WordsCard {
@@ -113,6 +115,8 @@ export function describeIntent(i: VoiceIntent): string {
     case 'release': return 'thả con trỏ';
     case 'recentre': return 'căn giữa con trỏ';
     case 'rest': return 'tạm nghỉ';
+    case 'guide-on': return 'bật hướng dẫn';
+    case 'guide-off': return 'tắt hướng dẫn';
     case 'resume': return 'tiếp tục';
     default: return i.kind;
   }
@@ -189,9 +193,11 @@ export function mountWordsCard(doc: Document): WordsCard {
   el.append(title, steps, blocked, next, eyeNote, eyeBox, box, histTitle, hist, help);
 
   let lastKey = '';
+  let lastGuide: boolean | undefined;
   return {
     el,
     update(v) {
+      if (v.guide !== undefined && v.guide !== lastGuide) { lastGuide = v.guide; help.open = v.guide; }
       // Eye bars update every frame (cheap style writes), the rest only when its text changes.
       eyeBox.hidden = !v.eyes;
       if (v.eyes) {

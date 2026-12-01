@@ -19,6 +19,8 @@ export const CONTROL = Object.freeze({
   free: 'control:tool:Free',
   redo: 'control:redo',
   lock: 'control:clutch',
+  // On-screen guide on/off (owner 2026-12-01): a head target too, so it can be toggled without hands or voice.
+  help: 'control:help',
 } as const satisfies Record<string, TargetId>);
 
 export type ControlId = (typeof CONTROL)[keyof typeof CONTROL];
@@ -48,7 +50,7 @@ export type Palette = Readonly<{ colours: readonly string[]; widths: readonly nu
 /** Top row of the Voice Studio, left to right (debate v5 §1; Stop follows after its guard gap). */
 export const STUDIO_TOOLBAR: readonly ControlId[] = [
   CONTROL.recentre, CONTROL.move, CONTROL.line, CONTROL.circle, CONTROL.rect, CONTROL.free,
-  CONTROL.undo, CONTROL.redo, CONTROL.lock, CONTROL.export, CONTROL.pause,
+  CONTROL.undo, CONTROL.redo, CONTROL.lock, CONTROL.export, CONTROL.pause, CONTROL.help,
 ];
 const CALIBRATE_TOOLBAR: readonly ControlId[] = [CONTROL.start];
 

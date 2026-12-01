@@ -205,3 +205,132 @@ describe('Pause face', () => {
     }), FC);
   });
 });
+
+// ---- v5-T5: on-screen guide (owner 2026-12-01) -----------------------------------------------------------------
+
+/** A mode before Start: availability 'stopped', so the Start face is the primary action. */
+const stoppedMode = (): AppMode => createSession(STAGE, true).state();
+const ALL_MODES = ['stopped', 'live', 'rest', 'held'] as const;
+function modeAt(where: (typeof ALL_MODES)[number]): AppMode {
+  if (where === 'stopped') return stoppedMode();
+  const r = rig();
+  if (where === 'rest') r.act({ kind: 'pause' });
+  if (where === 'held') r.act({ kind: 'clutch' });
+  return r.mode();
+}
+
+describe('Help face (guide on/off)', () => {
+  // Validates: owner request 2026-12-01 (guide switch is a head target): label, hint and pressed follow the guide flag
+  it('guide on (the default): label "Hướng dẫn", hint "đang bật", pressed', () => {
+    const m = rig().mode();
+    for (const f of [faceOf(m, CONTROL.help), controlFaces(m, false, true).get(CONTROL.help)!]) {
+      expect(f.label).toBe('Hướng dẫn');
+      expect(f.hint).toBe('đang bật');
+      expect(f.pressed).toBe(true);
+    }
+  });
+
+  it('guide off: label "Hướng dẫn", hint "đang tắt", not pressed', () => {
+    const f = controlFaces(rig().mode(), false, false).get(CONTROL.help)!;
+    expect(f.label).toBe('Hướng dẫn');
+    expect(f.hint).toBe('đang tắt');
+    expect(f.pressed).not.toBe(true);
+  });
+
+  it('Help is never disabled and is the last STUDIO_TOOLBAR id (property over mode, Words and guide)', () => {
+    expect(STUDIO_TOOLBAR.at(-1)).toBe(CONTROL.help);
+    fc.assert(fc.property(fc.constantFrom(...ALL_MODES), fc.boolean(), fc.boolean(), (where, words, guide) => {
+      const f = controlFaces(modeAt(where), words, guide).get(CONTROL.help)!;
+      expect(f.disabled).not.toBe(true);
+      expect(f.pressed === true).toBe(guide);
+      expect(f.hint).toBe(guide ? 'đang bật' : 'đang tắt');
+    }), FC);
+  });
+
+  it('every target of the Voice Studio layout still has a face with guide off', () => {
+    const m = rig().mode();
+    const faces = controlFaces(m, false, false);
+    for (const t of m.layout.targets) if (t.id !== 'canvas') expect(faces.has(t.id), t.id).toBe(true);
+  });
+});
+
+describe('guide off clears hints', () => {
+  const TOP: readonly TargetId[] = [...STUDIO_TOOLBAR, CONTROL.stop];
+
+  // Validates: owner request 2026-12-01 ("with guide = false every face except Help and Start has hint ''")
+  it('every top-row face except Help, and Stop, has hint "" with guide off (property over mode and Words)', () => {
+    fc.assert(fc.property(fc.constantFrom(...ALL_MODES), fc.boolean(), (where, words) => {
+      const faces = controlFaces(modeAt(where), words, false);
+      for (const id of TOP) {
+        if (id === CONTROL.help) continue;
+        expect(faces.get(id)!.hint, id).toBe('');
+      }
+    }), FC);
+  });
+
+  it('guide on gives a non-empty hint to every top-row face (so "off" is a real change) (property)', () => {
+    fc.assert(fc.property(fc.constantFrom(...ALL_MODES), fc.boolean(), (where, words) => {
+      const faces = controlFaces(modeAt(where), words, true);
+      for (const id of TOP) expect(faces.get(id)!.hint, id).not.toBe('');
+    }), FC);
+  });
+
+  it('the Start face keeps its hint with guide off, stopped ("camera + mic") and running ("running")', () => {
+    expect(controlFaces(stoppedMode(), false, false).get(CONTROL.start)!.hint).toBe('camera + mic');
+    expect(controlFaces(rig().mode(), false, false).get(CONTROL.start)!.hint).toBe('running');
+  });
+
+  it('guide off changes hints only: labels, pressed and disabled of every other face equal the guide-on faces (property)', () => {
+    fc.assert(fc.property(fc.constantFrom(...ALL_MODES), fc.boolean(), (where, words) => {
+      const m = modeAt(where);
+      const on = controlFaces(m, words, true);
+      const off = controlFaces(m, words, false);
+      expect([...off.keys()]).toEqual([...on.keys()]);
+      for (const [id, f] of on) {
+        if (id === CONTROL.help) continue; // Help's own state (hint, pressed) is the guide flag itself
+        const g = off.get(id)!;
+        expect(g.label, id).toBe(f.label);
+        expect(g.pressed, id).toBe(f.pressed);
+        expect(g.disabled, id).toBe(f.disabled);
+        expect(g.icon, id).toBe(f.icon);
+      }
+    }), FC);
+  });
+
+  // The implementation clears hints before it builds the colour and width cells, so those keep theirs. Their hints
+  // ("đang dùng", "<n> px") state the current ink rather than explain a control; this pins that behaviour.
+  it('colour and width cells keep their hints with guide off (they show the current ink, not a guide)', () => {
+    const m = rig().mode();
+    const on = controlFaces(m, false, true);
+    const off = controlFaces(m, false, false);
+    for (const id of [...COLOUR_IDS, ...WIDTH_IDS]) expect(off.get(id)!.hint, id).toBe(on.get(id)!.hint);
+  });
+});
+
+describe('Stop face', () => {
+  // Validates: owner request 2026-12-01 (short label "Stop", hint "camera + mic")
+  it('label "Stop", hint "camera + mic" with the guide on, in every mode (property)', () => {
+    fc.assert(fc.property(fc.constantFrom(...ALL_MODES), fc.boolean(), (where, words) => {
+      const f = controlFaces(modeAt(where), words, true).get(CONTROL.stop)!;
+      expect(f.label).toBe('Stop');
+      expect(f.hint).toBe('camera + mic');
+    }), FC);
+  });
+
+  it('keeps the label "Stop" with the guide off (the hint is cleared)', () => {
+    const f = controlFaces(rig().mode(), false, false).get(CONTROL.stop)!;
+    expect(f.label).toBe('Stop');
+    expect(f.hint).toBe('');
+  });
+});
+
+describe('Lock face hint in Words mode', () => {
+  // Validates: owner request 2026-12-01 (Words mode names the gesture: "nhắm 1 giây")
+  it('is "nhắm 1 giây" in Words mode, locked or not; the sound hint "ee" otherwise', () => {
+    for (const where of ['live', 'held'] as const) {
+      const m = modeAt(where);
+      expect(controlFaces(m, true, true).get(CONTROL.lock)!.hint).toBe('nhắm 1 giây');
+      expect(controlFaces(m, false, true).get(CONTROL.lock)!.hint).toBe('ee');
+    }
+  });
+});

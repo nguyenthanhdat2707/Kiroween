@@ -773,3 +773,72 @@ describe('manual Pause while the cursor is locked', () => {
     expect(r.s.state().pointer.kind).toBe('Tracking');
   });
 });
+
+// ---- v5-T5: the session ignores the guide control (owner 2026-12-01) -------------------------------------------
+
+describe('native place on the Help control (the shell toggles the guide, not the session)', () => {
+  // Validates: owner request 2026-12-01 ("The session ignores CONTROL.help: a native place on it changes nothing")
+  const helpAt = (r: Rig): Point => centreOf(rectOf(r, CONTROL.help));
+
+  it('changes nothing in the mode and emits no effect (Move phase, Tracking)', () => {
+    const r = live();
+    const before = r.s.state();
+    const fxBefore = r.fx.length;
+    tap(r, CONTROL.help);
+    expect(r.s.state()).toEqual(before);
+    expect(r.fx.length).toBe(fxBefore);
+  });
+
+  it('changes nothing with a tool armed, a point A placed, and after a finished shape (property)', () => {
+    fc.assert(fc.property(fc.constantFrom('armed', 'preview', 'done'), (step) => {
+      const r = live();
+      if (step === 'armed') tap(r, CONTROL.line);
+      if (step === 'preview') { tap(r, CONTROL.circle); tapAt(r, inCanvas(r, 200, 150)); }
+      if (step === 'done') drawLine(r);
+      const before = r.s.state();
+      tap(r, CONTROL.help);
+      expect(r.s.state().draw).toEqual(before.draw);
+      expect(r.s.state().pointer).toEqual(before.pointer);
+      expect(r.s.state().availability).toBe(before.availability);
+      expect(r.s.state().overlay).toEqual(before.overlay);
+    }), FC);
+  });
+
+  it('changes nothing while the freehand pen is down (pen stays down, no stroke committed)', () => {
+    const r = live();
+    penDown(r, 3);
+    const before = r.s.state();
+    expect(before.draw.phase.kind).toBe('Preview');
+    tap(r, CONTROL.help);
+    expect(r.s.state().draw).toEqual(before.draw);
+  });
+
+  it('changes nothing while the cursor is Held (the lock stays, nothing is activated)', () => {
+    const r = live();
+    tap(r, CONTROL.line);
+    act(r, { kind: 'clutch' });
+    expect(r.s.state().pointer.kind).toBe('Held');
+    const before = r.s.state();
+    tapAt(r, helpAt(r));
+    expect(r.s.state()).toEqual(before);
+  });
+
+  it('changes nothing in Rest, and Rest does not end', () => {
+    const r = live();
+    availability(r, 'live');
+    tap(r, CONTROL.pause);
+    expect(r.s.state().availability).toBe('Rest');
+    const before = r.s.state();
+    tap(r, CONTROL.help);
+    expect(r.s.state()).toEqual(before);
+    expect(r.s.state().availability).toBe('Rest');
+  });
+
+  it('a place at Help\'s hit-area edge (the overshoot band at y = 0) also changes nothing', () => {
+    const r = live();
+    const before = r.s.state();
+    const h = r.s.state().layout.targets.find((t) => t.id === CONTROL.help)!;
+    tapAt(r, { x: h.rect.x + 2, y: 0 });
+    expect(r.s.state()).toEqual(before);
+  });
+});

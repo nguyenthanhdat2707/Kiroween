@@ -16,7 +16,7 @@ export type ShapeIntent =
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
-  | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check';
+  | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand' | 'eye-check' | 'guide-on' | 'guide-off';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -75,6 +75,8 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'nét rất to': 'width-extra', 'nét rất đậm': 'width-extra',
   // Rest and resume (debate v5). Two-word phrases: a lone "nghỉ" is too common in conversation.
   'tạm nghỉ': 'rest', 'tiếp tục': 'resume',
+  // On-screen guide (owner 2026-12-01); handled by the shell, not the session.
+  'bật hướng dẫn': 'guide-on', 'tắt hướng dẫn': 'guide-off',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand',
   'kiểm tra mắt': 'eye-check',
   'giữ': 'hold', 'thả': 'release',

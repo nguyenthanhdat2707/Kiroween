@@ -370,3 +370,64 @@ describe('stickyHit (hover hysteresis)', () => {
     ), FC);
   });
 });
+
+// ---- v5-T5: on-screen guide control (owner 2026-12-01) ---------------------------------------------------------
+
+describe('Help cell (guide switch)', () => {
+  // Validates: owner request 2026-12-01 (Help is the last STUDIO_TOOLBAR cell, after Pause), R7.3, R8.8
+  it('is the last STUDIO_TOOLBAR id and comes right after Pause', () => {
+    expect(STUDIO_TOOLBAR.at(-1)).toBe(CONTROL.help);
+    expect(STUDIO_TOOLBAR.at(-2)).toBe(CONTROL.pause);
+    expect(CONTROL.help).toBe('control:help');
+  });
+
+  it('is the right-most top-row cell before Stop, on the same line (1366x768)', () => {
+    const top = byX(pick(studio(STAGE), TOP_IDS));
+    expect(top.at(-1)!.id).toBe(CONTROL.stop);
+    expect(top.at(-2)!.id).toBe(CONTROL.help);
+    expect(get(studio(STAGE), CONTROL.help).rect.y).toBe(get(studio(STAGE), CONTROL.stop).rect.y);
+  });
+
+  it('keeps the order ... Pause, Help, Stop for every stage >= 1366x768 (property)', () => {
+    fc.assert(fc.property(stageArb, (stage) => {
+      const top = byX(pick(studio(stage), TOP_IDS)).map((t) => t.id);
+      expect(top.slice(-3)).toEqual([CONTROL.pause, CONTROL.help, CONTROL.stop]);
+    }), FC);
+  });
+
+  // Validates: R8.8 (free gap of at least Min_Target_Px before Stop)
+  it('the free gap between Help\'s hit area and Stop is at least Min_Target_Px (property)', () => {
+    fc.assert(fc.property(stageArb, fc.boolean(), (stage, withPalette) => {
+      const ts = studio(stage, withPalette);
+      const help = get(ts, CONTROL.help);
+      const stop = get(ts, CONTROL.stop);
+      expect(gap(help.rect, stop.rect), 'drawn rects').toBeGreaterThanOrEqual(MIN);
+      expect(stop.rect.x - (hitRect(help).x + hitRect(help).width), 'hit area to Stop').toBeGreaterThanOrEqual(MIN);
+    }), FC);
+  });
+
+  it('a point inside the guard gap hits nothing; a point just inside Help\'s hit area hits Help', () => {
+    const ts = studio(STAGE);
+    const h = hitRect(get(ts, CONTROL.help));
+    const stop = get(ts, CONTROL.stop).rect;
+    expect(hitTest({ x: h.x + h.width + 5, y: 10 }, ts)).toBeNull();
+    expect(hitTest({ x: (h.x + h.width + stop.x) / 2, y: 10 }, ts)).toBeNull();
+    expect(hitTest({ x: h.x + h.width - 1, y: 10 }, ts)).toBe(CONTROL.help);
+    expect(hitTest({ x: h.x + 1, y: 0 }, ts)).toBe(CONTROL.help);
+  });
+
+  // Validates: R7.3 (every target >= Min_Target_Px)
+  it('is at least Min_Target_Px wide and tall, and reaches y = 0 like the other toolbar cells (property)', () => {
+    fc.assert(fc.property(stageArb, (stage) => {
+      const help = get(studio(stage), CONTROL.help);
+      expect(help.rect.width).toBeGreaterThanOrEqual(MIN);
+      expect(help.rect.height).toBeGreaterThanOrEqual(MIN);
+      expect(hitRect(help).y).toBe(0);
+    }), FC);
+  });
+
+  it('is not part of the Calibrate & Check screen (only Start)', () => {
+    const ts = layoutTargets('Calibrate & Check', STAGE, MIN);
+    expect(ts.some((t) => t.id === CONTROL.help)).toBe(false);
+  });
+});

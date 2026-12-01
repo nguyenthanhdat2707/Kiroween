@@ -58,11 +58,28 @@ const COLOUR_LABEL: Readonly<Record<string, string>> = {
   '#DC2626': 'Đỏ', '#2563EB': 'Xanh dương', '#CA8A04': 'Vàng', '#DB2777': 'Hồng',
 };
 
+/** What each control does, for the guide line while it is pointed at (owner 2026-12-01). `{c}` = the click verb. */
+const CONTROL_HELP: Readonly<Record<string, string>> = {
+  [CONTROL.recentre]: 'Căn giữa: nhìn thẳng vào giữa màn hình 1 giây để con trỏ về giữa',
+  [CONTROL.move]: 'Di chuyển: bỏ công cụ, con trỏ chỉ di chuyển, không vẽ',
+  [CONTROL.line]: 'Đường thẳng: chọn nút, {c} ở điểm đầu, quay đầu tới điểm cuối rồi {c} lần nữa',
+  [CONTROL.circle]: 'Hình tròn: chọn nút, {c} ở tâm, quay đầu ra xa rồi {c} lần nữa',
+  [CONTROL.rect]: 'Chữ nhật: chọn nút, {c} ở một góc, quay đầu tới góc đối diện rồi {c} lần nữa',
+  [CONTROL.free]: 'Vẽ tự do: chọn nút, {c} trong vùng vẽ để hạ bút, quay đầu để vẽ, {c} để nhấc bút',
+  [CONTROL.undo]: 'Hoàn tác: xoá hình vừa vẽ (khi đang vẽ dở, nút thành “Hủy” và chỉ bỏ nét dở)',
+  [CONTROL.redo]: 'Làm lại: đưa hình vừa hoàn tác trở lại',
+  [CONTROL.lock]: 'Khoá: giữ con trỏ đứng yên để bạn thả lỏng cổ; mở lại bằng nhắm hai mắt ~1 giây',
+  [CONTROL.export]: 'Xuất PNG: lưu bức vẽ thành ảnh trên máy',
+  [CONTROL.pause]: 'Nghỉ: tạm dừng mọi lệnh; muốn tiếp tục thì chọn lại nút này',
+  [CONTROL.help]: 'Hướng dẫn: bật / tắt các dòng chữ hướng dẫn này',
+  [CONTROL.stop]: 'Tắt camera và micro: chỉ bấm bằng chuột (nháy mắt không bấm nút này)',
+};
+
 /**
  * Face of every head-pointer target for the current mode (labels mirror the shared native operation). Debate v5:
  * every tool, action, colour and width is a target, so the whole studio works by head + wink (or dwell) alone.
  */
-export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId, ControlFace> {
+export function controlFaces(mode: AppMode, words = false, guide = true): ReadonlyMap<TargetId, ControlFace> {
   const stopped = mode.availability === 'stopped';
   const rest = mode.availability === 'Rest';
   // Hints name the spoken word in Words mode (interaction v3), the calibrated sound otherwise.
@@ -87,14 +104,20 @@ export function controlFaces(mode: AppMode, words = false): ReadonlyMap<TargetId
       : { label: `Hoàn tác (${mode.draw.ink.operations.length})`, hint: h('ah / oo', '“hoàn tác”'), icon: 'undo' }],
     [CONTROL.redo, { label: 'Làm lại', hint: h('redo', '“làm lại”'), icon: 'redo' }],
     [CONTROL.lock, held
-      ? { label: 'Mở khoá', hint: h('ee', 'nhắm 1 s / “thả”'), icon: 'unlock', pressed: true, disabled: stopped || rest }
-      : { label: 'Khoá', hint: h('ee', 'nhắm 1 s / “giữ”'), icon: 'lock', disabled: stopped || rest }],
+      ? { label: 'Mở khoá', hint: h('ee', 'nhắm 1 giây'), icon: 'unlock', pressed: true, disabled: stopped || rest }
+      : { label: 'Khoá', hint: h('ee', 'nhắm 1 giây'), icon: 'lock', disabled: stopped || rest }],
     [CONTROL.export, { label: 'Xuất PNG', hint: 'lưu ảnh', icon: 'image' }],
     [CONTROL.pause, rest
       ? { label: 'Tiếp tục', hint: h('ah → resume', 'nháy / “tiếp tục”'), icon: 'play', cls: 'pri' }
       : { label: 'Nghỉ', hint: h('ah → rest', '“tạm nghỉ”'), icon: 'pause', disabled: stopped }],
-    [CONTROL.stop, { label: 'Stop Camera and Mic', hint: 'ends capture', icon: 'stop', cls: 'stop' }],
+    [CONTROL.help, { label: 'Hướng dẫn', hint: guide ? 'đang bật' : 'đang tắt', icon: 'help', pressed: guide }],
+    // Short label: the top row is 86 px wide at 1366 px (R8.8 name kept in the hint and the guide line).
+    [CONTROL.stop, { label: 'Stop', hint: 'camera + mic', icon: 'stop', cls: 'stop' }],
   ]);
+  // Guide off (owner 2026-12-01): labels only on the top row, a calmer screen for a user who knows the tools.
+  if (!guide) {
+    for (const [id, f] of faces) if (id !== CONTROL.help && id !== CONTROL.start) faces.set(id, { ...f, hint: '' });
+  }
   for (const c of INK_COLOURS) {
     faces.set(colourTarget(c.value), {
       label: COLOUR_LABEL[c.value] ?? c.name, hint: mode.draw.ink.colour === c.value ? 'đang dùng' : '', icon: 'line',
@@ -188,6 +211,14 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
 
   let lastAvailability: string | null = null;
   let offCanvasSince: number | null = null;
+  // On-screen guide (owner 2026-12-01): on by default, remembered locally (one flag, nothing else).
+  const GUIDE_KEY = 'vj-guide';
+  let guideOn = (() => { try { return prefs?.getItem(GUIDE_KEY) !== '0'; } catch { return true; } })();
+  const setGuide = (on: boolean): void => {
+    guideOn = on;
+    try { prefs?.setItem(GUIDE_KEY, on ? '1' : '0'); } catch { /* storage unavailable: this page only */ }
+    noteEyes(on ? 'Đã bật hướng dẫn' : 'Đã tắt hướng dẫn');
+  };
   const PEN_OFF_CANVAS_MS = 300;
   const HOVER_EXIT_PX = 12;
   /** Highlighted target per pointer sample: an eye click acts on what was highlighted at its onset (Codex verify N2). */
@@ -413,7 +444,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const target = latched === null ? null : stickyHit(latched, m.layout, prev, HOVER_EXIT_PX);
     // A wink must never stop the camera: Stop needs a deliberate click or voice.
     if (target === CONTROL.stop) { noteEyes('Nút “Stop” không nhận nháy mắt.'); return; }
-    if (m.availability === 'Rest' && target !== CONTROL.pause) return;
+    if (m.availability === 'Rest' && target !== CONTROL.pause && target !== CONTROL.help) return;
+    if (target === CONTROL.help) { setGuide(!guideOn); return; }
     if (latched !== null && target !== null && target !== 'canvas') {
       noteEyes(`${note} → ${controlName(target)}`);
       // Act at the latched point when the session resolves the same target there (Lock keeps that exact point),
@@ -461,7 +493,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (!ok || cursor === null) { if (dwell !== null && !dwell.fired) dwell = null; return null; }
     // The highlighted target (same hysteresis as hover, agy v5 #6): what is lit is what dwell acts on.
     let target = hovered;
-    if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause)) target = null;
+    if (target === CONTROL.stop || (m.availability === 'Rest' && target !== CONTROL.pause && target !== CONTROL.help)) target = null;
     if (target === 'canvas' && m.draw.phase.kind === 'Move') target = null;
     // Dwell never acts on Lock, and nothing is dwelt on while locked (Codex verify #1, agy v5 #2): a lock by dwell
     // parks the cursor on its own button, which then either unlocks by itself or can never be left. Lock/unlock by
@@ -512,6 +544,11 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // Owner test T-asr: every recognised utterance and partial, kept in memory; key L downloads it (local only).
   const asrLog: unknown[] = [];
   doc.addEventListener('keydown', (e) => {
+    if (e.key !== 'h' && e.key !== 'H') return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
+    setGuide(!guideOn);
+  });
+  doc.addEventListener('keydown', (e) => {
     if (e.key !== 'l' && e.key !== 'L') return;
     if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.tagName === 'INPUT')) return;
     const blob = new Blob([JSON.stringify({ kind: 'vj-asr-log', version: 1, entries: asrLog })], { type: 'application/json' });
@@ -538,6 +575,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         emit: (value) => {
           listening = null;
           heardList = [{ text: value.text, parse: value.parse, unclear: value.unclear ?? false }, ...heardList].slice(0, 5);
+          if (value.parse.ok && (value.parse.intent.kind === 'guide-on' || value.parse.intent.kind === 'guide-off')) {
+            const on = value.parse.intent.kind === 'guide-on';
+            heardList[0] = { ...heardList[0]!, outcome: { text: on ? 'đã bật hướng dẫn' : 'đã tắt hướng dẫn', tone: 'ok' } };
+            setGuide(on);
+            return;
+          }
           if (value.parse.ok && value.parse.intent.kind === 'eye-check' && session.state().availability !== 'Rest') {
             heardList[0] = { ...heardList[0]!, outcome: { text: 'bắt đầu kiểm tra mắt', tone: 'ok' } };
             startEyeCheck();
@@ -761,6 +804,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
       if (session.state().draw.phase !== pen) { onControl(id, gesture); return; }
     }
+    if (id === CONTROL.help) { setGuide(!guideOn); return; }
     const dock = parseDockTarget(id);
     if (dock !== null) {
       action = 'colour' in dock ? { kind: 'select-colour', colour: dock.colour } : { kind: 'select-width', widthPx: dock.widthPx };
@@ -847,9 +891,56 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       done, centreProgress: centreView?.progress ?? null, blocked, pending: pending ?? armedHint,
       eyes: eyesWanted && eyeLive !== null ? { ...eyeLive, on: DEFAULT_EYE_PARAMS.closedAbove } : null,
       eyeNote: eyeNote !== null && t < eyeNote.untilMs ? eyeNote.text : null,
-      listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1),
+      listening: listening?.text ?? null, last: heardList[0] ?? null, history: heardList.slice(1), guide: guideOn,
     } : null;
     return { centre: centreView, latch: latchMarker, listening: listening?.text ?? null, cursorTag, wordsCard, dwell: stepDwell(t) };
+  };
+
+  /**
+   * The guide line (owner 2026-12-01): one sentence for the next step, in the user's own click (wink or dwell), plus
+   * what the pointed-at control does. Only states that need an action; null when the guide is off.
+   */
+  const guideLine = (t: number): ScreenView['guide'] => {
+    const m = session.state();
+    if (!guideOn || m.screen !== 'Voice Studio' || m.availability === 'stopped' || m.availability === 'starting') return null;
+    const dwelling = dwellOn();
+    const c = dwelling ? 'dừng con trỏ ~1 giây' : 'nháy MỘT mắt';
+    const say = wordsHints() && spoken !== null;
+    const check = eyeCheck.status(t);
+    if (check !== null) return { text: `Kiểm tra mắt (${check.step}/4): ${check.instruction}`, sub: `Còn ${Math.ceil(check.remainingMs / 1000)} giây` };
+    if (face === 'waiting' || face === 'off') return { text: 'Không thấy khuôn mặt — hãy ngồi trước camera, nhìn vào màn hình.', tone: 'warn' };
+    if (m.availability === 'Rest') {
+      return m.restKind === 'manual'
+        ? { text: `Đang nghỉ. Trỏ vào nút “Tiếp tục” (góc trên bên phải) rồi ${c}.`, sub: say ? 'Hoặc nói “tiếp tục”.' : undefined }
+        : { text: 'Đang nghỉ — nhìn lại vào màn hình để tiếp tục.' };
+    }
+    if (m.pointer.kind === 'Held') {
+      return { text: 'Con trỏ đang KHOÁ — đầu cử động tự do, con trỏ đứng yên.', sub: `Mở khoá: nhắm hai mắt khoảng 1 giây${say ? ' hoặc nói “thả”' : ''}.`, tone: 'warn' };
+    }
+    if (m.pointer.kind === 'Reanchor') return { text: 'Đang mở khoá — giữ đầu yên một chút, con trỏ sẽ đi tiếp từ chỗ khoá.' };
+    const ph = m.draw.phase;
+    const id = hovered;
+    if (id !== null && id !== 'canvas') {
+      const dock = parseDockTarget(id);
+      const what = dock !== null
+        ? ('colour' in dock ? `Màu ${COLOUR_LABEL[dock.colour] ?? dock.colour} cho nét tiếp theo` : `Độ dày nét ${dock.widthPx} px cho nét tiếp theo`)
+        : (CONTROL_HELP[id] ?? controlName(id)).replaceAll('{c}', dwelling ? 'dừng con trỏ' : 'nháy mắt');
+      return { text: what, sub: id === CONTROL.stop ? undefined : `${dwelling ? 'Giữ yên con trỏ trên nút ~1 giây' : 'Nháy MỘT mắt'} để chọn.` };
+    }
+    if (ph.kind === 'Armed') {
+      return ph.tool === 'Free'
+        ? { text: `Trỏ vào vùng vẽ rồi ${c} để hạ bút.`, sub: 'Bỏ: nút “Hủy”.' }
+        : { text: `Trỏ tới điểm đầu trong vùng vẽ rồi ${c}.`, sub: 'Bỏ: nút “Hủy”.' };
+    }
+    if (ph.kind === 'Preview') {
+      return ph.tool === 'Free'
+        ? { text: `Đang vẽ — quay đầu để vẽ, ${c} để nhấc bút.`, sub: 'Đưa con trỏ ra ngoài vùng vẽ cũng nhấc bút. Bỏ nét: nút “Hủy”.' }
+        : { text: `Quay đầu tới điểm thứ hai rồi ${c} để chốt hình.`, sub: 'Bỏ: nút “Hủy”.' };
+    }
+    return {
+      text: `Trỏ đầu vào một nút rồi ${c} để chọn.`,
+      sub: `Hàng trên: công cụ · Hàng dưới: màu và độ dày · Khoá con trỏ: nhắm hai mắt ~1 giây${say ? ' · Hoặc nói lệnh: “hình tròn”, “màu đỏ”…' : ''}`,
+    };
   };
 
   // Session pointer state → pipeline lock (debate v4): Held freezes the cursor, Reanchor waits for a still head.
@@ -878,8 +969,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     screens.render({
       mode: session.state(), cursor, hovered, micLive, cameraLive, face, calibration,
-      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints()), words: wordsHints(),
-      ...overlayFeedback(t),
+      calibrationRunning: controller.running(), notice, labels: [draftLabels[0], draftLabels[1], draftLabels[2]], controls: controlFaces(session.state(), wordsHints(), guideOn), words: wordsHints(),
+      ...overlayFeedback(t), guide: guideLine(t),
     });
     raf = win?.requestAnimationFrame(frame) ?? 0;
   };

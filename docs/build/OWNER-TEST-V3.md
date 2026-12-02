@@ -26,24 +26,23 @@ new settle filter and tune the thresholds from your real data instead of simulat
 
 Point at an empty spot on the canvas and say each command once, normally, with a short pause between them:
 
-| # | Say | Expected |
-|---|---|---|
-| 1 | hình tròn | Circle preview centred at the cursor; then say "chốt" to set the radius point |
-| 2 | chốt | Circle placed |
-| 3 | hình vuông bốn phân | 4 cm square centred at the cursor (no second point) |
-| 4 | hình tròn bán kính hai xăng ti mét | circle radius 2 cm |
-| 5 | hình chữ nhật rộng bốn xăng ti mét cao hai xăng ti mét | 4 × 2 cm rectangle |
-| 6 | đường thẳng năm phân | 5 cm horizontal line |
-| 7 | màu đỏ | ink becomes red (next shapes) |
-| 8 | hoàn tác | last shape removed |
-| 9 | làm lại | it comes back |
-| 10 | hình vuông hai mươi lăm mi li mét | 2.5 cm square |
-| 11 | màu xanh dương | blue |
-| 12 | hủy | cancels a preview / closes a menu |
-| 13 | giữ / thả | cursor holds / releases |
+| #   | Say                                                    | Expected                                                                      |
+| --- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 1   | hình tròn                                              | Circle preview centred at the cursor; then say "chốt" to set the radius point |
+| 2   | chốt                                                   | Circle placed                                                                 |
+| 3   | hình vuông bốn phân                                    | 4 cm square centred at the cursor (no second point)                           |
+| 4   | hình tròn bán kính hai xăng ti mét                     | circle radius 2 cm                                                            |
+| 5   | hình chữ nhật rộng bốn xăng ti mét cao hai xăng ti mét | 4 × 2 cm rectangle                                                            |
+| 6   | đường thẳng năm phân                                   | 5 cm horizontal line                                                          |
+| 7   | màu đỏ                                                 | ink becomes red (next shapes)                                                 |
+| 8   | hoàn tác                                               | last shape removed                                                            |
+| 9   | làm lại                                                | it comes back                                                                 |
+| 10  | hình vuông hai mươi lăm mi li mét                      | 2.5 cm square                                                                 |
+| 11  | màu xanh dương                                         | blue                                                                          |
+| 12  | hủy                                                    | cancels a preview / closes a menu                                             |
+| 13  | giữ / thả                                              | cursor holds / releases                                                       |
 
 Then talk normally for 1 minute (phone call voice, about anything). **Nothing should be drawn.**
-Press **L**: `asr-log-*.json` downloads (what was heard, when, what it did). Put it in `docs/evidence/owner/`.
 Please also note anything that felt slow (how long between finishing the sentence and seeing the shape).
 
 ## 3. T-comfort — 10 minutes of drawing

@@ -113,9 +113,16 @@ export interface ScreenView {
   readonly teach?: TeachPanelView | null;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
+  readonly projectStatus?: string;
+  readonly projectBusy?: boolean;
+  readonly projectUnreadable?: boolean;
 }
 
 export interface ScreenCallbacks {
+  onSaveProject?(): void;
+  onOpenProject?(file: File): void;
+  onRestoreProject?(): void;
+  onDiscardProject?(): void;
   /** `gesture` is true only for a trusted pointer/keyboard activation (R12.2: devices start only on one). */
   onControl(id: TargetId, gesture: boolean): void;
   onQuickCalibrate(gesture: boolean): void;
@@ -243,6 +250,9 @@ stroke-linecap:round;stroke-linejoin:round;background:var(--vj-focus-soft);margi
 #gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r);box-shadow:0 2px 10px rgb(24 24 28/.06)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
 #gb-band{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:visible;white-space:nowrap;z-index:26}
+#gb-project-status{position:absolute;z-index:27;box-sizing:border-box;padding:8px 12px;
+background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r-sm);
+white-space:normal;overflow-wrap:anywhere;font-size:12.5px;line-height:1.4;pointer-events:none}
 .gb-chips{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0;align-items:center}
 .gb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--hair);
 background:var(--vj-bg);font-size:12.5px;font-weight:500;line-height:1;color:var(--vj-text)}
@@ -450,11 +460,34 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   btnSettings.setAttribute('aria-controls', settingsList.id);
   btnSettings.setAttribute('aria-expanded', 'false');
   const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnSymmetry, btnEyeSwap, btnRecal, btnDelete];
+  const btnSaveProject = el('button', { text: 'Save Project' });
+  const btnOpenProject = el('button', { text: 'Open Project' });
+  const btnRestoreProject = el('button', { text: 'Restore previous drawing' });
+  const btnDiscardProject = el('button', { text: 'Discard unreadable autosave' });
+  const projectInput = el('input');
+  projectInput.type = 'file';
+  projectInput.accept = '.ghostbrush.json,application/json';
+  projectInput.setAttribute('aria-label', 'Open Project file');
+  projectInput.hidden = true;
+  btnSaveProject.addEventListener('click', () => cb.onSaveProject?.());
+  btnOpenProject.addEventListener('click', () => projectInput.click());
+  btnRestoreProject.addEventListener('click', () => cb.onRestoreProject?.());
+  btnDiscardProject.addEventListener('click', () => cb.onDiscardProject?.());
+  projectInput.addEventListener('change', () => {
+    const file = projectInput.files?.[0];
+    projectInput.value = '';
+    if (file) cb.onOpenProject?.(file);
+  });
+  settingsButtons.push(btnSaveProject, btnOpenProject, btnRestoreProject, btnDiscardProject);
   for (const button of settingsButtons) {
     const item = el('li');
     item.append(button);
     settingsList.append(item);
   }
+  settingsList.append(projectInput);
+  const projectStatus = el('span', { id: 'gb-project-status' });
+  projectStatus.setAttribute('role', 'status');
+  projectStatus.setAttribute('aria-live', 'polite');
   const closeSettings = (restoreFocus = false): void => {
     settingsList.hidden = true;
     btnSettings.setAttribute('aria-expanded', 'false');
@@ -597,7 +630,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
   const shapesBg = el('div', { className: 'gb-shapes-bg' });
   shapesBg.hidden = true;
-  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, ov, sr, startCta, ...(teach ? [teach.el] : []));
+  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, projectStatus, ov, sr, startCta, ...(teach ? [teach.el] : []));
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -658,6 +691,22 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const dpr = win?.devicePixelRatio ?? 1;
     const layout = mode.layout;
     const studio = mode.screen === 'Voice Studio';
+    const fileReady = studio && mode.draw.phase.kind === 'Move' && !v.projectBusy;
+    btnSaveProject.disabled = !fileReady || cb.onSaveProject === undefined;
+    btnOpenProject.disabled = mode.draw.phase.kind !== 'Move' || !!v.projectBusy || cb.onOpenProject === undefined;
+    btnRestoreProject.disabled = !fileReady || cb.onRestoreProject === undefined;
+    projectInput.disabled = btnOpenProject.disabled;
+    btnDiscardProject.hidden = !v.projectUnreadable;
+    btnDiscardProject.disabled = cb.onDiscardProject === undefined || !!v.projectBusy;
+    const fileHint = mode.draw.phase.kind !== 'Move' ? 'Finish or cancel the shape first' : '';
+    for (const button of [btnSaveProject, btnOpenProject, btnRestoreProject]) button.title = fileHint;
+    const projectText = [v.projectStatus, fileHint].filter(Boolean).join(' · ');
+    if (projectStatus.textContent !== projectText) projectStatus.textContent = projectText;
+    projectStatus.title = projectText;
+    projectStatus.hidden = !projectText;
+    projectStatus.style.left = `${studio ? layout.canvas.x + 12 : 12}px`;
+    projectStatus.style.bottom = `${studio ? layout.bounds.height - layout.canvas.y - layout.canvas.height + 12 : 12}px`;
+    projectStatus.style.width = `${Math.max(1, Math.min(720, (studio ? layout.canvas.width : layout.bounds.width) - 24))}px`;
     const shapesOpen = mode.overlay.kind === 'Shapes';
     shapesBg.hidden = !shapesOpen;
     band.inert = shapesOpen;

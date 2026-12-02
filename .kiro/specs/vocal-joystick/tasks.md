@@ -13,7 +13,7 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
 **Rules**
 - Each sub-task is tagged `[impl]` or `[test]`, cites requirement IDs, has one `Owns:` line; each `[impl]` has one `Paired:` test sub-task (several impl may share one). `[test]` sub-tasks own `packages/*/test/`, `apps/web/e2e/`, `tools/harness/`; impl never does.
 - Sub-tasks of one wave never share an `Owns:` path. A later wave edits an earlier file only if `Owns:` says `(extends N.M)`. Task 1.4 creates every module as a typed stub.
-- **Gate.** `scripts/gate.sh <sub-task>` checks changed files ⊆ `Owns:` and that the `Paired:` test files exist, runs scoped typecheck (no `any`) and tests, and writes READY or BLOCKED to `docs/evidence/gates/`. An impl sub-task is gated after its paired test sub-task. PENDING only for absent owner data (R4.9, R5.3–R5.5, R6.6). Agents never commit, push or deploy.
+- **Gate.** `scripts/gate.sh <sub-task>` checks changed files ⊆ `Owns:` and that the `Paired:` test files exist, runs scoped typecheck (no `any`) and tests, and writes READY or BLOCKED to `docs/evidence/gates/`. Vitest consumes paired `*.test.ts` files and Playwright consumes paired `*.spec.ts` files; a task with no paired browser spec keeps the full browser fallback. The optional `--browser-config PATH` runs Playwright with an existing system Chromium through a config override. Scope, typecheck and tests stay required in every case. `--no-review` is explicit and is recorded as not reviewed; neither its presence nor its absence is reported as an independent passing review, and no LLM review runs hidden inside the gate. An impl sub-task is gated after its paired test sub-task. PENDING only for absent owner data (R4.9, R5.3–R5.5, R6.6). Agents never commit, push or deploy.
 - Property tests: Vitest + fast-check, `numRuns: 100, seed: 20261129`, tag `// Feature: vocal-joystick, Property N: <title>`. `P<n>` = design.md numbering at writing time; new ones `P?-<topic>`. Only P1 work carries `*`.
 - `R?-<topic>` IDs are **pending requirements revision** (Traceability gaps). No audio-derived data leaves the device; only runtime dependency `@mediapipe/tasks-vision` (exact pin); no test-only hook in shipping code. Behaviour detail lives in design.md and the cd/km/ga findings.
 
@@ -242,6 +242,40 @@ Implements `requirements.md` (R1–R19) and `design.md`; module map and thin sli
     - **P52, P53, P54, P59** — R1.14, R1.18, R2.6, R2.8–R2.10, R8.7
     - **Edited: P28, P6** — R1.10, R1.11, R12.7, R14.5, R14.10
 
+- [ ] 22. Project files (R25; owner-authorised 2026-12-01, `docs/spec-debate/v6/DECISION-project-files.md`; task number 22 is free, R22 is Words mode)
+  - [ ] 22.1 Project document, store, load and autosave [impl]
+    - Owns: `apps/web/src/storage/project.ts`, `apps/web/src/model/index.ts` (extends 1.4), `apps/web/src/core/session.ts` (extends 6.2, 10.3, 21.3), `apps/web/src/app.ts` (extends 6.7, 21.3), `apps/web/src/ui/screens.ts` (extends 6.7, 10.4, 21.2), `apps/web/src/draw/model/operations.ts` (extends 6.1), `apps/web/src/ui/overlay.ts` (extends 10.4), `scripts/gate.sh` (Coordinator-owned; supporting fix for runner selection), `apps/web/e2e/unit/projectFiles.test.ts`, `apps/web/e2e/projectFiles.spec.ts`.
+    - Implements design "Project files (R25)": `ProjectDocument` with `draw: { ink: ProjectInk }`, `createProject`, `parseProject`, `serializeProject`, `createProjectStore` (with `discardUnreadable(): void`), keys `ghostbrush.project` and `ghostbrush.project.previous`, `PROJECT_LIMITS` (engineer-proposed guardrails), the `load-project` UiAction (`{ kind: 'load-project', draw: DrawState }`) and its reducer reset, the save, open, restore and autosave flows, the status texts and the settings-area controls. Amendments: `operations.ts` and `overlay.ts` compute bounds of large geometry by iteration (R25.6); Open Project is also wired in startup Settings and `load-project` has no screen precondition (R25.4, R25.12); autosave keeps failed work pending and re-arms it after a discard (R25.8, R25.10); the status panel wraps (R25.9). Limits are unchanged. The runner selection in the Rules section applies to this task. No sub-task is marked complete by this edit; the coordinator runs the gate. The reducer keeps imported Operations as the new undoable history. The UI never touches raw storage; it calls the store only. Owner-requested: the two test paths are listed in this Owns line only, so the gate sees the paired test change. Ownership of those paths stays with Kiro (`vj-test-builder`) under 22.2. Codex must never edit those two paths, and this implementation task must not edit them.
+    - Paired: 22.2 (the gate runs 22.1 only after 22.2 passes, so 22.2 is in the later wave 22). _Requirements: R12.7, R25.1–R25.12_
+  - [ ] 22.2 Project file tests [test]
+    - Owns: `apps/web/e2e/unit/projectFiles.test.ts`, `apps/web/e2e/projectFiles.spec.ts`.
+    - Acceptance conditions, each a test case:
+      - Round trip: `parseProject(serializeProject(p))` equals `p`, and serializing again gives the same string (property, `numRuns: 100`, seed 20261129).
+      - Parse totality: random strings and byte sequences never throw; each returns `ok` or an error naming a field (property).
+      - Limits at the boundary: 10 485 760 bytes accepted and 10 485 761 rejected; 10 000 Operations accepted and 10 001 rejected; 200 000 points accepted and 200 001 rejected, raw strokes counted; raw depth 1 accepted and depth 2 rejected.
+      - Rejected inputs with one named field each: `NaN`, `Infinity`, `1e400`, format other than `ghostbrush`, version 2, an unknown Operation kind, a colour outside R9.9, a width outside the presets.
+      - Failed open (any check) leaves the draw, history, autosave value and recovery value unchanged (snapshot compare).
+      - Open writes the recovery snapshot before `load-project`; a failing recovery write aborts the open.
+      - `load-project` sets Tool and Phase to Move, empties history and redo, clears overlay and preview, and a command issued before the load (old context) changes nothing.
+      - Imported coordinates equal the file's coordinates exactly; a canvas-size mismatch shows a warning naming both sizes.
+      - Save and Open are disabled in Armed and Preview, and enabled after cancel; the draft is not discarded. Restore is disabled in the same phases.
+      - Save shows "Download started" and never "Saved".
+      - Fake storage throws `QuotaExceededError`: `save` throws `quota`, and the UI status is not "saved".
+      - Unreadable stored value: `load` throws `unreadable`, the value is byte-for-byte unchanged, autosave writes nothing until `discardUnreadable()` runs after confirmation, and recovery is never written by autosave.
+      - A read error (`getItem` throws) throws `denied` or `unavailable`, never `null`.
+      - `load-project` with a document: one Undo removes the imported final shape; redo is empty; the imported Operations are the history after the load.
+      - `load-project` works with the camera off: the test runs in availability `stopped` and `waiting` on Voice Studio and expects the imported drawing in both.
+      - `load-project` keeps a pending `media` tag; it clears pending `centre` and `export`.
+      - Autosave during a draft: a committed Operation followed by a started Armed or Preview draft saves only the committed ink with phase Move; the draft samples and point A are not in the stored value, and the draft is still live after the save.
+      - A colour or width change during a draft keeps every completed Operation in the autosave and in the drawing.
+      - Startup with storage `null`: `load` returns `null` and `save` throws `unavailable`.
+      - Restore with no recovery value: nothing changes and the status is "No previous drawing".
+      - Debounce: five changes within 500 ms cause one write; `pagehide` flushes synchronously.
+      - Startup restore lands in Move with an empty redo.
+      - Negative control: changing one point of a stored stroke makes the comparison fail.
+      - Chromium spec: Save Project produces a download named `<name>.ghostbrush.json`; Open Project with a file restores the same Operations; reload restores the autosave; all controls reachable by keyboard without a camera; Fixed_Control labels and positions unchanged; zero non-same-origin requests during save and open.
+    - Covers 22.1. _Requirements: R12.7, R25.1–R25.12_
+
 - [ ] 15. Checkpoint - Day 2
   - Ensure all tests pass: `scripts/gate.sh` READY for 9.1–14.4 and 21.1–21.5; settings frozen before held-out scoring.
 
@@ -345,7 +379,9 @@ Module `packages/vj-dsp/src/constants.ts` (task 1.3). Initial values, unmeasured
     { "id": 17, "tasks": ["17.2", "19.1", "19.3"] },
     { "id": 18, "tasks": ["17.3", "19.2"] },
     { "id": 19, "tasks": ["19.4"] },
-    { "id": 20, "tasks": ["20"] }
+    { "id": 20, "tasks": ["20"] },
+    { "id": 21, "tasks": ["22.1"] },
+    { "id": 22, "tasks": ["22.2"] }
   ]
 }
 ```
@@ -382,5 +418,7 @@ Pending requirements revision; the requirements run should add or map these.
 | Slice test without probe hook; Owns on every sub-task, disjoint per wave; checkpoints without questions | review-mm #1, #6, #7, #13; ARCHITECTURE-v2 §5 |
 | Advanced range, WAV marker dropped | MULTIMODAL-REVISE3 size rule; cut order |
 | Sound enrollment: block 21 (21.1–21.5) between 14 and checkpoint 15 to keep IDs stable; later edits to earlier files through `(extends N.M)` Owns; constants group, `CAPTURE_TIMEOUT_MS` 15000, `TEACH_BURSTS` removed; Day-1 29 s bound superseded | AMEND-enrollment.md; DESIGN-sound-enrollment.md; requirements R1.6, R20, R21; design.md |
+| Project files: save as download, open with recovery snapshot, debounced local autosave; R25 (R22 taken by Words mode); block 22 | DECISION-project-files.md (owner 2026-12-01); requirements R12.7 exception |
+| Final R25 sync: startup Open Project, load without media, pending autosave retry and re-arm, other-tab autosave kept paused, iterative bounds, wrapping status panel, gate browser config and `--no-review` wording | SPEC-SYNC-PROPOSAL (docs/spec-debate/v6); owner instruction to finish the spec sync |
 
 **Sizes (estimates; the shell was unavailable, so nothing was measured).** tasks.md ≈ 36,000 bytes (±4,000, from line lengths; above the 30 KB aim because the constants manifest alone is ≈ 5 KB). requirements.md plus design.md ≈ 90,000 bytes (115,497 total in ARCHITECTURE-v2 minus the previous tasks.md, ≈ 25,000). Verify with `wc -c .kiro/specs/vocal-joystick/*.md`; the three files must total ≤ 90,000, so requirements.md and design.md must shrink to ≈ 54,000 together.

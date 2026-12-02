@@ -86,6 +86,57 @@ graph LR
 
 **Clocks (R3.6).** `audio/clock.ts` maps a worklet sample index to the monotonic clock as `t0 + index/16000`, with `t0` = `performance.now()` at the first block minus the block duration. Camera results use the capture time if the browser provides it, else the frame time plus the logged proxy offset.
 
+### Project files (R25, owner-authorised 2026-12-01)
+
+Source: `docs/spec-debate/v6/DECISION-project-files.md`. The file format is versioned JSON; no backend, no dependency.
+
+- **Module `apps/web/src/storage/project.ts` (task 22.1).** Pure `parseProject` and `serializeProject` (no DOM), `createProject`, and `createProjectStore(storage)`, where `storage` is a `StorageLike` (`getItem`, `setItem`, `removeItem`) or `null`.
+- **Types and keys.**
+  ```typescript
+  export interface ProjectInk { operations: readonly DrawOperation[]; colour: string; widthPx: number; shapeAssist?: boolean; symmetry?: boolean }
+  export interface ProjectDocument { format: 'ghostbrush'; version: 1; canvas: { width: number; height: number }; draw: { ink: ProjectInk } }
+  export type ProjectParseResult = { ok: true; project: ProjectDocument } | { ok: false; error: string };   // error = field path + reason
+  export const PROJECT_KEY = 'ghostbrush.project';
+  export const RECOVERY_KEY = 'ghostbrush.project.previous';
+  export const PROJECT_LIMITS = { maxBytes: 10485760, maxOperations: 10000, maxPoints: 200000, maxRawDepth: 1 } as const;   // engineer-proposed guardrails, not owner-measured
+  export const AUTOSAVE_DEBOUNCE_MS = 500;   // engineer-proposed
+  export type ProjectStorageReason = 'unavailable' | 'denied' | 'quota' | 'unreadable' | 'invalid';
+  export class ProjectStorageError extends Error { readonly reason: ProjectStorageReason }
+  export interface ProjectStore {
+    load(): ProjectDocument | null;          // throws ProjectStorageError; see Store semantics
+    save(p: ProjectDocument): void;          // autosave key only
+    recover(p: ProjectDocument): void;       // recovery key only
+    previous(): ProjectDocument | null;      // recovery key, same read rules as load()
+    discardUnreadable(): void;               // removes PROJECT_KEY only after load() threw 'unreadable'
+  }
+  ```
+  `PROJECT_LIMITS` lives in `storage/project.ts`, not in the constants manifest, because the 22.1 Owns list does not include `constants.ts`. Moving them there later needs an `(extends 1.3)` edit.
+  The `draw.ink` shape reuses `DrawOperation` and `VoiceDrawState` from `apps/web/src/model/index.ts`, unchanged. The document never stores `draw.phase`, `history` or `redo`.
+- **Document shape and operations.** `DrawOperation` (`model/index.ts`) is the stored Operation. Committable tools are `Line`, `Circle`, `Rect`, `Square`, `Free`, `ErasePen`, `Curve` and the ids in `STAMP_TOOLS`. `EraseShape` is never stored, because production deletes shapes by removal (`eraseShapeOp`). Geometry is required per tool as stated in R25.3 (e). Optional fields `control`, `points`, `vertices`, `rawStroke`, `assistName`, `flipX`, `pairId` are kept as produced. `ErasePen` widths follow `max(ERASE_PEN_MIN_WIDTH_PX, width)`, so they are presets (16 or 32). Raw-stroke records nest at most one level, and the record they hold must not have `rawStroke`. Point count = `a`, `b`, `control`, `points` items and `vertices` items, summed over all records including raw strokes. Operation count includes raw-stroke records.
+- **Validation order (first failure wins, error names the field path, e.g. `draw.ink.operations[12].colour`).** Byte size (UTF-8 byte length of the text or Blob size, before parsing), then `JSON.parse` in a try block, then format and version, canvas, ink fields, Operation count and kinds, per-tool geometry, finite numbers, point count, presets, nesting depth. Unknown keys on an Operation are rejected. Nothing is built until every check passes, so a failed open changes nothing.
+- **Store semantics.**
+  - `load()`: storage `null` returns `null`. Key absent returns `null`. `getItem` errors throw `denied` (SecurityError) or `unavailable`, and a read error is never treated as absent. An unparseable or invalid value throws `unreadable` and is left byte-for-byte unchanged. Per-document checks run first; failure is `unreadable`.
+  - `save(p)`: storage `null` throws `unavailable`. Serializes with the limits (`invalid` if over), refuses while the stored autosave is unreadable (`unreadable`, because the stored value must stay untouched until discarded), then calls `setItem`. `QuotaExceededError` maps to `quota`, `SecurityError` to `denied`. It never touches `RECOVERY_KEY`.
+  - `recover(p)` writes `RECOVERY_KEY` with the same serialization and error mapping. `previous()` reads it like `load()`.
+  - `discardUnreadable()` removes `PROJECT_KEY` only if the last `load()` threw `unreadable`. Otherwise it does nothing. The UI never calls `removeItem` directly, so raw storage stays behind the store.
+- **Reducer (`core/session.ts`).** `UiAction` `{ kind: 'load-project', draw: DrawState }`, with `draw` the validated state (`phase` Move, `ink` from the document). The reducer:
+  - sets `draw` and forces `phase` Move;
+  - rebuilds history with `historyFromOperations(draw.ink.operations)` (`core/history.ts`), so the last imported Operation is the newest entry and one Undo removes it through the normal undo path; redo is cleared;
+  - closes the overlay and the History panel, and clears any preview point;
+  - clears pending `centre` and `export` tags; `media` and `profile` tags are kept so a running device start or stop still resolves;
+  - advances the context counter, so delayed commands and timers from before the load are ignored.
+  It has no pointer, availability or screen precondition, so it works while the camera is off and from startup or calibration without starting media (R25.4).
+- **Flows (`app.ts`).**
+  - Save: allowed only in `phase.kind === 'Move'` (R25.7) and only on Voice Studio (R25.12). `createProject(draw, canvas)`, `serializeProject` (limits), download as `<name>.ghostbrush.json`, status "Download started". No storage write.
+  - Open: size check, read, `parseProject`, draft check, `recover(createProject(current))`, then `load-project`, then the canvas-size warning. Open is also offered on the startup Settings without a profile, autosave or media. A valid file opened with no sound profile enters the Words workflow with no hidden automatic sound calibration. A `recover` failure stops the open before `load-project`.
+  - Restore: `previous()`, then the Open path with the current drawing written to `RECOVERY_KEY` first. Voice Studio only (R25.12). Absent recovery shows "No previous drawing" and changes nothing.
+  - Autosave: each completed change (committed Operation, colour or width, shape-assist or symmetry change) schedules `save` of `{ ink, phase: Move }` after `AUTOSAVE_DEBOUNCE_MS`. A draft in progress is not written and not discarded. `pagehide` saves synchronously. A `ProjectStorageError` sets a persistent status and does not report success. An `unreadable` state pauses autosave until `discardUnreadable()` runs after the user confirms "Discard unreadable autosave". A failed write keeps the completed work pending, and autosave writes it again after the next successful save or at `pagehide`. A successful `discardUnreadable()` re-arms any completed work still waiting for a save. The autosave snapshot's `canvas` is the current display canvas size, not the size of a seeded or opened file. If a valid autosave from another tab appears before the discard, it is preserved, autosave stays paused until reload, and the status does not say it was removed. An unreadable recovery value does not pause autosave of a valid `ghostbrush.project`.
+  - Startup: `load()`, validate, dispatch `load-project`. `unreadable` shows the status and pauses autosave; `unavailable` or `denied` shows the status without pausing or writing.
+- **Status texts.** Idle, "Download started", "Autosaved in this browser (not a file backup)", "Restored previous drawing", "No previous drawing", "Finish or cancel the shape first", the canvas-size warning naming the imported size and the current display size, and one error per `ProjectStorageError.reason`. The text never says "saved to disk". Status text is shown in a non-interactive panel that wraps without ellipsis clipping and does not change toolbar geometry.
+- **Display canvas.** Operations are stored in the display canvas coordinate space (CSS pixels). Canvas size is not a physical size, and no rescaling or viewport fit is done. Multipage and zoom are not supported.
+- **Large geometry.** Bounds of point sets (`operations.ts`, and the fallback bounds in `overlay.ts`) are computed by a loop, never by spreading an array into `Math.min` or `Math.max`, so a 200 000-point document never throws a RangeError. `PROJECT_LIMITS` is unchanged.
+- **Tests.** Property and unit tests in `projectFiles.test.ts` use a fake `StorageLike` and seed 20261129. The Chromium spec `projectFiles.spec.ts` covers download, file input, reload and keyboard operation. Acceptance conditions are in task 22.2. Kiro test builder owns both files; Codex must never edit them.
+
 ## Constants module
 
 `packages/vj-dsp/src/constants.ts` exports `CONSTANTS` (groups `dsp`, `gate`, `burst`, `enroll`, `head`, `fusion`, `voiceRest`, `hud`, `ui`), `TUNABLES` (name → `{initial, min, max}`) and `TUNING_STEP`. No other file declares a numeric threshold. Values are **initial** (PROMPT-v2 or final-design §2; A1 values from `docs/spec-debate/DESIGN-sound-enrollment.md`) unless marked *fixed* or *proposed* (no source; reason given). Tuning steps: T1 performance and egress, T2 command accuracy, T3 pointer and click offset, T4 spurious commands, T5 task time and voice load, T6 fatigue; RT1–RT6 are the Robustness_Test steps of R19. A1 defines no further step.

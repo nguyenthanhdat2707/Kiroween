@@ -132,6 +132,7 @@ function ring(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, 
 
 function haloRing(g: CanvasRenderingContext2D, p: Point, r: number, colour: string, width: number, dash: readonly number[] = []): void {
   ring(g, p, r, C.bg, width + 3, []);
+  if (colour !== C.bg) ring(g, p, r, 'rgba(24, 24, 28, 0.24)', width + 0.9, dash);
   ring(g, p, r, colour, width, dash);
 }
 
@@ -242,6 +243,40 @@ function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void 
   g.roundRect(p.x - 4.5, p.y - 2.5, 9, 6.5, 1.8);
   g.fill();
   g.stroke();
+  g.restore();
+}
+
+function bucketGlyph(g: CanvasRenderingContext2D, p: Point, inkColour: string): void {
+  g.save();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.setLineDash([]);
+  const ox = p.x - 1;
+  const oy = p.y - 1;
+  const bucket = (): void => {
+    g.beginPath();
+    g.moveTo(ox - 5.5, oy + 0.5);
+    g.lineTo(ox - 0.5, oy - 5);
+    g.lineTo(ox + 4, oy - 0.5);
+    g.lineTo(ox - 1, oy + 5);
+    g.closePath();
+  };
+  bucket();
+  g.strokeStyle = C.bg;
+  g.lineWidth = 3.2;
+  g.stroke();
+  g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  g.fill();
+  g.strokeStyle = C.text;
+  g.lineWidth = 1.4;
+  g.stroke();
+  g.beginPath();
+  g.arc(ox + 5.5, oy + 3.5, 2, 0, Math.PI * 2);
+  g.strokeStyle = C.bg;
+  g.lineWidth = 2.4;
+  g.stroke();
+  g.fillStyle = inkColour;
+  g.fill();
   g.restore();
 }
 
@@ -523,13 +558,19 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     g.setLineDash([]);
   }
   const eraserPen = phase.kind !== 'Move' && phase.tool === 'ErasePen';
+  const eraseShape = phase.kind === 'Armed' && phase.tool === 'EraseShape';
+  const fillTool = phase.kind === 'Armed' && phase.tool === 'Fill';
+  const inkColour = v.ink ? v.ink.colour : colour;
+  const ringColour = eraserPen || eraseShape ? colour : inkColour;
   const tip = eraserPen
     ? (v.ink ? Math.max(16, v.ink.widthPx) / 2 : 8)
     : (v.ink ? Math.max(3, v.ink.widthPx / 2 + 1.5) : 3);
-  const cursorR = eraserPen ? Math.max(15, tip + 3) : 14;
-  haloRing(g, v.cursor, cursorR, colour, 2.8, phase.kind === 'Armed' && phase.tool === 'EraseShape' ? [4, 3] : []);
+  const cursorR = eraserPen
+    ? Math.max(15, tip + 3)
+    : v.ink ? Math.max(8, Math.min(26, tip + 5)) : 14;
+  haloRing(g, v.cursor, cursorR, ringColour, 2.8, eraseShape ? [4, 3] : []);
   // Brush tip: the next stroke's colour and width, with a white halo and subtle edge rim so it reads on any ink.
-  g.fillStyle = eraserPen ? C.bg : (v.ink ? v.ink.colour : colour);
+  g.fillStyle = eraserPen ? C.bg : inkColour;
   g.strokeStyle = C.bg;
   g.lineWidth = 2.5;
   g.beginPath();
@@ -545,6 +586,7 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     g.lineWidth = 1;
     g.stroke();
   }
+  if (fillTool) bucketGlyph(g, v.cursor, inkColour);
   if (v.jawProgress !== null) {
     ring(g, v.cursor, 21, C.bg, 6.5, []);
     arc(g, v.cursor, 21, v.jawProgress, C.focus, 4);
@@ -555,7 +597,7 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     tag(g, v.cursor, v.cursorTag.text, tone);
   } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus, { fill: C.focusSoft });
   else if (phase.kind === 'Armed') {
-    const armedTag = phase.tool === 'EraseShape' ? (v.eraseHover ? 'Xoá' : 'Tẩy hình') : phase.tool === 'ErasePen' ? 'Tẩy' : 'A';
+    const armedTag = phase.tool === 'EraseShape' ? (v.eraseHover ? 'Xoá' : 'Tẩy hình') : phase.tool === 'ErasePen' ? 'Tẩy' : phase.tool === 'Fill' ? 'Tô màu' : 'A';
     tag(g, v.cursor, armedTag, colour, { bold: true });
   } else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Điểm uốn' : 'B'), colour, {
     fill: C.accentSoft, bold: true,

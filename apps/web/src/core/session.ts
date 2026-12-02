@@ -6,7 +6,7 @@
 import type { Bounds, CommandEvent, MonoMs, Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
 import type {
-  AppEffect, AppEvent, AppMode, DrawState, LayoutSnapshot, Profile, Screen, Tag, TimerKind, Transition, UiAction,
+  AppEffect, AppEvent, AppMode, DrawOperation, DrawState, LayoutSnapshot, Profile, Screen, Tag, TimerKind, Transition, UiAction,
 } from '../model/index.ts';
 import { initialDrawState, INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE } from '../draw/model/state.ts';
 import {
@@ -23,7 +23,7 @@ import { colourValue, sizedShape } from '../draw/model/voiceShapes.ts';
 import type { SpokenCommand } from '../model/index.ts';
 import {
   alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, correctionUndoPending, eraseShapeOp, openHistoryOp, recordDraw, redoOp,
-  setHistoryNOp, undoOneOp, withStudio,
+  setHistoryNOp, studioOf, undoOneOp, withStudio,
 } from './history.ts';
 
 const { MIN_TARGET_PX, SHAPE_MIN_PX, PNG_SAVED_MS } = CONSTANTS.ui;
@@ -106,7 +106,14 @@ function withDraw(mode: AppMode, draw: DrawState, tMs: MonoMs): Transition {
     draw = { ...draw, phase: { ...draw.phase, pointTimes: [tMs],
       candidateHistory: [{ tMs, candidate: null }], completion: EMPTY_CANDIDATE } };
   }
-  const next: AppMode = { ...mode, draw, studio: recordDraw(mode, draw) } as AppMode;
+  const keepFillConfirm = draw.phase.kind === 'Armed' && draw.phase.tool === 'Fill'
+    && draw.ink.operations === mode.draw.ink.operations;
+  const next: AppMode = {
+    ...mode,
+    draw,
+    ...(keepFillConfirm ? {} : { fillConfirm: undefined }),
+    studio: recordDraw(mode, draw),
+  } as AppMode;
   const snap = previewPoint(draw, mode.layout.canvas);
   const old = mode.layout.previewSnap;
   const changed = snap === null || old === null ? snap !== old : snap.x !== old.x || snap.y !== old.y;
@@ -369,6 +376,41 @@ function drawAtOnset(mode: AppMode, onsetMs?: number): DrawState {
   return { ...mode.draw, phase: { ...ph, snap: snapshot?.snap } };
 }
 
+const FILL_CONFIRM_MS = 4000;
+const FILL_CONFIRM_RADIUS_PX = 48;
+
+function requestFill(mode: AppMode, point: Point, tMs: MonoMs): Transition {
+  const { width, height } = mode.layout.canvas;
+  if (width <= 0 || height <= 0) return same(mode);
+  const pending = mode.fillConfirm;
+  const rev = studioOf(mode).history.revision;
+  const validPending = pending != null
+    && tMs - pending.atMs >= 0
+    && tMs - pending.atMs <= FILL_CONFIRM_MS
+    && pending.historyLength === mode.draw.ink.operations.length
+    && pending.historyRevision === rev
+    && pending.canvas.width === width
+    && pending.canvas.height === height;
+  const confirmRegion = validPending ? pending.region : undefined;
+  const allowLarge = validPending && confirmRegion === undefined
+    && Math.hypot(point.x - pending.point.x, point.y - pending.point.y) <= FILL_CONFIRM_RADIUS_PX;
+  const tag = newTag(mode, 'fill', tMs);
+  return {
+    mode: withPending(mode, 'fill', tag),
+    effects: [{
+      type: 'fill-region',
+      tag,
+      point,
+      operations: mode.draw.ink.operations,
+      bounds: { width, height },
+      colour: mode.draw.ink.colour,
+      widthPx: mode.draw.ink.widthPx,
+      allowLarge,
+      ...(confirmRegion !== undefined ? { confirmRegion } : {}),
+    }],
+  };
+}
+
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (mode.overlay.kind === 'Shapes' && target !== CONTROL.stop && parseOverlayTarget(target)?.overlay !== 'Shapes') return same(mode);
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
@@ -378,6 +420,9 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
       if (idx === null) return same(mode);
       const erased = eraseShapeOp(mode, idx);
       return withDraw(erased.mode, { ink: erased.mode.draw.ink, phase: MOVE_PHASE }, tMs);
+    }
+    if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'Fill') {
+      return requestFill(mode, toCanvas(mode, p), tMs);
     }
     if (mode.draw.phase.kind === 'Preview' && isPathPen(mode.draw.phase.tool)) return finishPath(mode, tMs, onsetMs, toCanvas(mode, p));
     return withDraw(mode, placeDraw(drawAtOnset(mode, onsetMs), toCanvas(mode, p), SHAPE_MIN_PX, canvasAxisX(mode), mode.layout.canvas), tMs);
@@ -403,6 +448,7 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
     case CONTROL.circle: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Circle'), tMs);
     case CONTROL.rect: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Rect'), tMs);
     case CONTROL.free: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Free'), tMs);
+    case CONTROL.fill: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Fill'), tMs);
     case CONTROL.eraseShape: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'EraseShape'), tMs);
     case CONTROL.erasePen: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'ErasePen'), tMs);
     case CONTROL.shapes: return openShapes(mode, tMs);
@@ -622,6 +668,22 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       const pen: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: 'Free', a: start, points: [start] } };
       return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang vẽ — nói “xong” để nhấc bút`, 'info');
     }
+    case 'move': {
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      const lifted = liftPen(mode.draw, canvasAxisX(mode));
+      return withFeedback(withDraw(mode, selectTool(lifted, 'Move'), tMs), `${heard}: di chuyển (không vẽ)`, 'ok');
+    }
+    case 'fill': {
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      const lifted = liftPen(mode.draw, canvasAxisX(mode));
+      return withFeedback(
+        withDraw(mode, selectTool(lifted, 'Fill'), tMs),
+        `${heard}: tô màu — trỏ vào vùng kín rồi nhắm giữ mắt phải hoặc nói “chốt”`,
+        'info',
+      );
+    }
+    case 'export':
+      return withFeedback(exportInk(mode, tMs), `${heard}: xuất ảnh PNG`, 'ok');
     case 'erase-shape': {
       if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
       const lifted = liftPen(mode.draw, canvasAxisX(mode));
@@ -928,6 +990,50 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
       const tag: Tag = { ...e.tag, context: mode.context };
       return { mode: m, effects: [{ type: 'schedule-timer', timer: 'png-status', dueMs: at(tMs, PNG_SAVED_MS), tag }] };
     }
+    case 'fill-result': {
+      if (!sameTag(mode.pending.fill, e.tag)) return same(mode);
+      const m = withPending(mode, 'fill', null);
+      if (m.draw.phase.kind !== 'Armed' || m.draw.phase.tool !== 'Fill') {
+        return same({ ...m, fillConfirm: undefined });
+      }
+      if (e.result.ok) {
+        const op: DrawOperation = {
+          tool: 'Fill',
+          a: e.point,
+          b: e.point,
+          spans: e.result.spans,
+          canvasSize: e.bounds,
+          colour: e.colour,
+          widthPx: e.widthPx,
+        };
+        const nextDraw: DrawState = {
+          ink: { ...m.draw.ink, operations: [...m.draw.ink.operations, op] },
+          phase: { kind: 'Armed', tool: 'Fill' },
+        };
+        return withFeedback(withDraw({ ...m, fillConfirm: undefined }, nextDraw, tMs), 'Đã tô màu', 'ok');
+      }
+      if (e.result.reason === 'leak') {
+        return feedback(
+          {
+            ...m,
+            fillConfirm: {
+              point: e.point,
+              atMs: tMs,
+              historyLength: m.draw.ink.operations.length,
+              historyRevision: studioOf(m).history.revision,
+              canvas: e.bounds,
+              ...(e.region !== undefined ? { region: e.region } : {}),
+            },
+          },
+          'Vùng này rất lớn, có thể bị hở. Nối nét hở rồi tô lại, hoặc chốt lần nữa trong 4 giây để tô cả nền.',
+          'bad',
+        );
+      }
+      if (e.result.reason === 'on-line') {
+        return feedback({ ...m, fillConfirm: undefined }, 'Trỏ vào giữa vùng, không trỏ vào nét.', 'bad');
+      }
+      return feedback({ ...m, fillConfirm: undefined }, 'Hãy trỏ vào vùng vẽ.', 'bad');
+    }
   }
 }
 
@@ -940,6 +1046,17 @@ export function transition(mode: AppMode, e: AppEvent): Transition {
     || n.draw.ink.suggestions !== mode.draw.ink.suggestions || n.draw.ink.dotGrid !== mode.draw.ink.dotGrid;
   if ((unavailable && (n !== mode || e.type === 'stroke-point')) || settingsChanged || e.type === 'layout-changed') {
     result = { ...result, mode: clearCompletion(n, e.tMs) };
+  }
+  const fc = result.mode.fillConfirm;
+  if (fc != null && (
+    result.mode.draw.phase.kind !== 'Armed' || result.mode.draw.phase.tool !== 'Fill'
+    || result.mode.draw.ink.operations.length !== fc.historyLength
+    || studioOf(result.mode).history.revision !== fc.historyRevision
+    || result.mode.layout.canvas.width !== fc.canvas.width
+    || result.mode.layout.canvas.height !== fc.canvas.height
+    || result.mode.availability === 'stopped' || result.mode.availability === 'Rest'
+  )) {
+    result = { ...result, mode: { ...result.mode, fillConfirm: undefined } };
   }
   const opened = mode.overlay.kind === 'Shapes';
   const next = result.mode;

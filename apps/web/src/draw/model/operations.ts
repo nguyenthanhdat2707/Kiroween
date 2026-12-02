@@ -6,7 +6,7 @@ import type { DrawState, VoiceDrawState, Rect } from '../../model/index.ts';
 import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
 import type { Operation, Phase, Tool } from './state.ts';
-import { recognizeStroke, snapDrawPoint } from './assist.ts';
+import { closeFreehandEndpoints, recognizeStroke, snapDrawPoint } from './assist.ts';
 import { commitWithSymmetry } from './symmetry.ts';
 
 export const ERASE_HIT_TOLERANCE_PX = 12;
@@ -39,7 +39,7 @@ export function placeOnCanvas(
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
   p = snapDrawPoint({ ...phase, tool: t }, p, s.operations, s.shapeAssist !== false, { ...bounds, enabled: s.dotGrid === true });
-  if (t === 'EraseShape') return { state: s, nextPhase: phase };
+  if (t === 'EraseShape' || t === 'Fill') return { state: s, nextPhase: phase };
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
   }
@@ -52,14 +52,23 @@ export function placeOnCanvas(
     const path = phase.points ?? [phase.a];
     const last = path[path.length - 1]!;
     // The lift point repeats the last recorded point when the pen is lifted in place: do not count it twice.
-    const points = last.x === p.x && last.y === p.y ? [...path] : [...path, copyPoint(p)];
-    if (points.length < 3) return { state: s, nextPhase: phase };
+    const rawPoints = last.x === p.x && last.y === p.y ? [...path] : [...path, copyPoint(p)];
+    if (rawPoints.length < 3) return { state: s, nextPhase: phase };
     const widthPx = t === 'ErasePen' ? Math.max(ERASE_PEN_MIN_WIDTH_PX, s.widthPx) : s.widthPx;
-    const raw: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
-    const op = s.shapeAssist === false ? raw : phase.finishCandidate === null ? raw
-      : phase.finishCandidate ? { ...phase.finishCandidate, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw }
-        : recognizeStroke(raw) ?? raw;
-    return commit(op);
+    const raw: Operation = { tool: t, a: phase.a, b: copyPoint(p), points: rawPoints, colour: s.colour, widthPx };
+    if (t === 'ErasePen' || s.shapeAssist === false) return commit(raw);
+    if (phase.finishCandidate === null) return commit(raw);
+    if (phase.finishCandidate) {
+      return commit({ ...phase.finishCandidate, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw });
+    }
+    const closedPoints = closeFreehandEndpoints(rawPoints, s.operations, widthPx, true);
+    const didClose = closedPoints !== rawPoints;
+    const candidate: Operation = didClose
+      ? { ...raw, b: copyPoint(closedPoints[closedPoints.length - 1]!), points: closedPoints }
+      : raw;
+    const recognized = recognizeStroke(candidate);
+    if (recognized) return commit({ ...recognized, rawStroke: raw });
+    return commit(didClose ? { ...candidate, rawStroke: raw } : raw);
   }
   if (t === 'Curve' && phase.b !== undefined) {
     return commit({ tool: t, a: phase.a, b: phase.b, control: copyPoint(p), colour: s.colour, widthPx: s.widthPx });
@@ -78,7 +87,7 @@ export function previewGeometry(
   const t = tool ?? phase.tool;
   cursor = snapDrawPoint({ ...phase, tool: t }, cursor, 'phase' in source ? source.ink.operations : [],
     !('phase' in source) || source.ink.shapeAssist !== false, { ...bounds, enabled: 'phase' in source && source.ink.dotGrid === true });
-  if (t === 'EraseShape') return null;
+  if (t === 'EraseShape' || t === 'Fill') return null;
   if (isPathPen(t)) return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
   if (t === 'Curve' && phase.b !== undefined) return { tool: t, a: phase.a, b: phase.b, control: copyPoint(cursor) };
   return { tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, cursor, CONSTANTS.ui.SHAPE_MIN_PX) : copyPoint(cursor) };
@@ -144,6 +153,21 @@ function pointBounds(points: readonly Point[]): Rect {
 }
 
 export function operationBounds(op: Operation): Rect {
+  if (op.tool === 'Fill') {
+    if (!op.spans || op.spans.length < 3) return pointBounds([op.a, op.b]);
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    for (let i = 0; i + 2 < op.spans.length; i += 3) {
+      const y = op.spans[i]!;
+      const x0 = op.spans[i + 1]!;
+      const x1 = op.spans[i + 2]!;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (x0 < minX) minX = x0;
+      if (x1 > maxX) maxX = x1;
+    }
+    if (!Number.isFinite(minX)) return pointBounds([op.a, op.b]);
+    return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+  }
   if (op.vertices?.length) {
     return pointBounds(op.vertices);
   }
@@ -263,7 +287,7 @@ export function topmostOperationAt(
 ): number | null {
   for (let i = operations.length - 1; i >= 0; i--) {
     const op = operations[i]!;
-    if (op.tool === 'ErasePen' || op.tool === 'EraseShape') continue;
+    if (op.tool === 'ErasePen' || op.tool === 'EraseShape' || op.tool === 'Fill') continue;
     if (distanceToOperation(op, point) > tolerancePx + op.widthPx / 2) continue;
     // A later eraser stroke that covers this point already removed the shape here (review v6 #1): look below it.
     const erased = operations.slice(i + 1).some((e) => e.tool === 'ErasePen'

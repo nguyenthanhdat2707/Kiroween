@@ -9,7 +9,7 @@ import {
   INITIAL_DOUBLE_BLINK_STATE, stepDoubleBlink, type DoubleBlinkState,
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
-import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
+import type { AppEffect, AppEvent, FaceFrame, FillRegionSignature, Profile, Rect, Tag, TimerKind, UiAction } from './model/index.ts';
 import { createSession, PALETTE, type Session } from './core/session.ts';
 import { CONTROL, centreOf, colourTarget, confineToCanvas, hitTest, layoutSnapshot, parseDockTarget, shapeTarget, SHAPES_CLOSE, stickyHit, widthTarget } from './layout/index.ts';
 import { GUIDES } from './model/guideConstants.ts';
@@ -21,6 +21,8 @@ import {
 import { createAudioClock, createMicFrameSource, type AudioSource } from './audio/index.ts';
 import { createCameraSource, type CameraSource } from './camera/index.ts';
 import { renderOperations, renderPreview, renderCompletion, paintSnapTarget, renderThumbnail, exportCanvasPng } from './draw/render/index.ts';
+import { floodFill } from './draw/model/fillEngine.ts';
+import { rasterBarrier } from './draw/render/fillRaster.ts';
 import { STAMPS, stampOf } from './draw/model/stamps.ts';
 import { mirrorPreview } from './draw/model/symmetry.ts';
 import { parseOverlayTarget } from './core/commandTable.ts';
@@ -49,6 +51,31 @@ import type { WordsHeard, WordsStep } from './ui/wordsCard.ts';
 
 const { MIN_TARGET_PX } = CONSTANTS.ui;
 const { RECENTRE_HOLD_MS } = CONSTANTS.head;
+
+function fillRegionSignature(spans: readonly number[], area: number): FillRegionSignature {
+  let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+  let hash = 2166136261;
+  for (let i = 0; i + 2 < spans.length; i += 3) {
+    const y = spans[i]!; const x0 = spans[i + 1]!; const x1 = spans[i + 2]!;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (x0 < minX) minX = x0;
+    if (x1 > maxX) maxX = x1;
+    hash = Math.imul(hash ^ y, 16777619) >>> 0;
+    hash = Math.imul(hash ^ x0, 16777619) >>> 0;
+    hash = Math.imul(hash ^ x1, 16777619) >>> 0;
+  }
+  const bounds: Rect = Number.isFinite(minX)
+    ? { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 }
+    : { x: 0, y: 0, width: 0, height: 0 };
+  return { area, bounds, hash };
+}
+
+function sameRegionSignature(a: FillRegionSignature, b: FillRegionSignature): boolean {
+  return a.area === b.area && a.hash === b.hash
+    && a.bounds.x === b.bounds.x && a.bounds.y === b.bounds.y
+    && a.bounds.width === b.bounds.width && a.bounds.height === b.bounds.height;
+}
 
 export interface AppDeps {
   readonly storage?: StorageLike | null;
@@ -86,6 +113,7 @@ const CONTROL_HELP: Readonly<Record<string, string>> = {
   [CONTROL.circle]: 'Hình tròn: chọn nút, {c} ở tâm, quay đầu ra xa rồi {c} lần nữa',
   [CONTROL.rect]: 'Chữ nhật: chọn nút, {c} ở một góc, quay đầu tới góc đối diện rồi {c} lần nữa',
   [CONTROL.free]: 'Bút chì: chọn nút, {c} trong vùng vẽ để hạ bút, quay đầu để vẽ, {c} để nhấc bút',
+  [CONTROL.fill]: 'Tô màu: chọn nút, chọn màu ở hàng dưới rồi {c} vào vùng kín muốn tô',
   [CONTROL.eraseShape]: 'Tẩy hình: chọn nút rồi {c} vào hình muốn xoá trên vùng vẽ',
   [CONTROL.erasePen]: 'Tẩy nét: chọn nút, {c} trong vùng vẽ để hạ tẩy, quay đầu để tẩy, {c} để nhấc tẩy',
   [CONTROL.shapes]: 'Hình mẫu: mở bảng hình, chọn một ô rồi đặt tâm và kích thước; đường cong có ba điểm',
@@ -173,6 +201,9 @@ export function controlFaces(mode: AppMode, words = false, guide = true, lang: V
     faces.set(shapeTarget('Curve'), { label: 'Đường cong', hint: 'đầu · cuối · uốn', icon: 'curve', thumbnail: 'Curve' });
     faces.set(SHAPES_CLOSE, { label: 'Đóng', hint: lang === 'en' ? 'or say “cancel”' : 'hoặc nói “hủy”', icon: 'undo' });
   }
+  faces.set(CONTROL.fill, {
+    label: 'Tô màu', hint: h('đổ màu vùng', '“tô màu”', '“fill”'), icon: 'fill', pressed: tool === 'Fill',
+  });
   faces.set(CONTROL.eraseShape, {
     label: 'Tẩy hình', hint: h('xoá 1 hình', '“tẩy hình”', '“erase shape”'), icon: 'eraseShape', pressed: tool === 'EraseShape',
   });
@@ -301,6 +332,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let teachOpen = false;
   // Settings window (owner 2026-12-02): opened by voice or a deliberate double blink; head tilt scrolls it.
   let settingsOpen = false;
+  let settingsResumeTool: 'Free' | 'ErasePen' | null = null;
   let doubleBlink: DoubleBlinkState = INITIAL_DOUBLE_BLINK_STATE;
   let tiltLastMs: number | null = null;
   let lastSpeakerScore: SpeakerScore | null = null;
@@ -560,6 +592,19 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         eyeState = INITIAL_EYE_STATE;
         dwell = null;
         dispatch({ type: 'clear-completion', tMs: mono() });
+        const ph = session.state().draw.phase;
+        if (ph.kind === 'Preview' && isPathPen(ph.tool)) {
+          settingsResumeTool = ph.tool as 'Free' | 'ErasePen';
+          dispatch({ type: 'native-action', action: { kind: 'lift-pen' }, tMs: mono() });
+        } else {
+          settingsResumeTool = null;
+        }
+      } else if (settingsResumeTool !== null) {
+        const tool = settingsResumeTool;
+        settingsResumeTool = null;
+        if (session.state().draw.phase.kind === 'Move') {
+          dispatch({ type: 'native-action', action: { kind: 'select-tool', tool }, tMs: mono() });
+        }
       }
     },
     onOpenTeach: () => {
@@ -874,7 +919,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         if (ph.kind === 'Preview' && ph.tool === 'Free' && (ph.completion?.displayed || ph.completion?.pending || ph.completionHold)) {
           dispatch({ type: 'clear-completion', tMs: p.tMs });
         }
-      } else if (ph.kind !== 'Move') {
+      } else if (ph.kind !== 'Move' && !settingsOpen) {
         dispatch({ type: 'stroke-point', point: p.position, boundaryContact, tMs: p.tMs });
       }
     },
@@ -906,8 +951,8 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     // Project before the pipeline records its rings: Sounds-mode latches and Words/eye/dwell share this position.
     project: (aim, layout) => {
       const m = session.state(); const ph = m.draw.phase;
-      const drawing = m.screen === 'Voice Studio' && ph.kind !== 'Move' && ph.tool !== 'EraseShape'
-        && m.overlay.kind === 'None' && m.availability !== 'Rest' && m.availability !== 'stopped';
+      const drawing = m.screen === 'Voice Studio' && ph.kind !== 'Move' && ph.tool !== 'EraseShape' && ph.tool !== 'Fill'
+        && !settingsOpen && m.overlay.kind === 'None' && m.availability !== 'Rest' && m.availability !== 'stopped';
       const wasConfined = confined;
       if (!drawing) { confined = false; boundaryContact = false; }
       if (!drawing || m.pointer.kind === 'Held' || m.pointer.kind === 'Reanchor') {
@@ -1649,6 +1694,38 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
         say('Nhìn thẳng vào giữa màn hình 1 giây…', 'info');
         break;
       case 'export-ink': void exportInk(fx); break;
+      case 'fill-region': {
+        const w = Math.max(1, Math.round(fx.bounds.width));
+        const h = Math.max(1, Math.round(fx.bounds.height));
+        try {
+          const inkOps = fx.operations.filter((op) => op.tool !== 'Fill');
+          const barrier = rasterBarrier(inkOps, w, h, (g, ops) => renderOperations(g, { operations: ops }, w, h, 1));
+          let result = floodFill(barrier, w, h, fx.point, { allowLarge: fx.allowLarge });
+          let region: FillRegionSignature | undefined;
+          if (!result.ok && result.reason === 'leak') {
+            const probe = floodFill(barrier, w, h, fx.point, { allowLarge: true });
+            if (probe.ok) {
+              const sig = fillRegionSignature(probe.spans, probe.area);
+              if (fx.confirmRegion && sameRegionSignature(fx.confirmRegion, sig)) result = probe;
+              else region = sig;
+            }
+          }
+          dispatch({
+            type: 'fill-result',
+            tag: fx.tag,
+            point: fx.point,
+            bounds: { width: w, height: h },
+            colour: fx.colour,
+            widthPx: fx.widthPx,
+            ...(region !== undefined ? { region } : {}),
+            result,
+            tMs: mono(),
+          });
+        } catch {
+          say('Không thể tô màu lúc này.', 'bad');
+        }
+        break;
+      }
       case 'voice-feedback':
         say(fx.text, fx.tone);
         if (fx.text.startsWith('Đã chỉnh thành ')) correctionNotice = { text: fx.text, tone: fx.tone, untilMs: now() + GUIDES.correctionNoticeMs };
@@ -1687,7 +1764,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     }
     const ph = m.draw.phase;
     // A click on a tool while its own draft is open turns it off (back to Move), like the old Line toggle.
-    const toolAction = (tool: 'Line' | 'Circle' | 'Rect' | 'Free' | 'EraseShape' | 'ErasePen'): UiAction =>
+    const toolAction = (tool: 'Line' | 'Circle' | 'Rect' | 'Free' | 'Fill' | 'EraseShape' | 'ErasePen'): UiAction =>
       ({ kind: 'select-tool', tool: ph.kind !== 'Move' && ph.tool === tool ? 'Move' : tool });
     switch (id) {
       case CONTROL.start: action = gesture ? { kind: 'start' } : null; break; // R12.2
@@ -1697,6 +1774,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       case CONTROL.rect: action = toolAction('Rect'); break;
       case CONTROL.shapes: action = { kind: 'shapes' }; break;
       case CONTROL.free: action = toolAction('Free'); break;
+      case CONTROL.fill: action = toolAction('Fill'); break;
       case CONTROL.eraseShape: action = toolAction('EraseShape'); break;
       case CONTROL.erasePen: action = toolAction('ErasePen'); break;
       case CONTROL.move: action = { kind: 'select-tool', tool: 'Move' }; break;
@@ -1781,6 +1859,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       ? (ph.tool === 'Free' ? `Bút chì: trỏ vào vùng vẽ rồi nhắm giữ ${clickEye} để hạ bút.`
         : ph.tool === 'ErasePen' ? `Tẩy nét: trỏ vào vùng vẽ rồi nhắm giữ ${clickEye} để hạ tẩy.`
           : ph.tool === 'EraseShape' ? `Tẩy hình: trỏ vào hình muốn xoá (hiện khung đỏ) rồi nhắm giữ ${clickEye}.`
+            : ph.tool === 'Fill' ? `Tô màu: trỏ vào giữa vùng kín rồi nhắm giữ ${clickEye} để tô.`
             : `Trỏ tới điểm đầu tiên trong vùng vẽ rồi nhắm giữ ${clickEye}.`)
       : null;
     const context: GuideContext = {
@@ -1803,7 +1882,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
           : m.pointer.kind === 'Held' ? 'Nhắm hai mắt 1,5 giây để thả.'
             : m.pointer.kind === 'Reanchor' ? 'Giữ đầu yên để thả con trỏ.'
               : m.overlay.kind === 'Shapes' ? 'Chọn hình rồi chốt.'
-                : ph.kind === 'Armed' ? ph.tool === 'EraseShape' ? 'Trỏ vào nét muốn xoá rồi chốt.' : 'Chốt trong giấy để bắt đầu.'
+                : ph.kind === 'Armed' ? ph.tool === 'EraseShape' ? 'Trỏ vào nét muốn xoá rồi chốt.' : ph.tool === 'Fill' ? 'Trỏ vào giữa vùng rồi chốt để tô.' : 'Chốt trong giấy để bắt đầu.'
                   : ph.kind === 'Preview' ? ph.tool === 'Curve' && ph.b === undefined ? 'Chốt điểm cuối; tiếp theo: điểm uốn.'
                     : ph.tool === 'Free' || ph.tool === 'ErasePen' ? 'Quay đầu để vẽ / tẩy; chốt để nhấc.' : 'Quay đầu rồi chốt để xong hình.'
                     : 'Trỏ vào công cụ rồi chốt để chọn.';
@@ -1868,6 +1947,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       if (ph.tool === 'Free') return { text: `Trỏ vào vùng vẽ rồi ${c} để hạ bút.`, sub: cancelTip };
       if (ph.tool === 'ErasePen') return { text: `Trỏ vào vùng vẽ rồi ${c} để hạ tẩy.`, sub: cancelTip };
       if (ph.tool === 'EraseShape') return { text: `Trỏ vào hình muốn xoá rồi ${c}.`, sub: `Hình dưới con trỏ sẽ hiện khung đỏ. ${cancelTip}` };
+      if (ph.tool === 'Fill') return { text: `Trỏ vào giữa vùng kín rồi ${c} để tô.`, sub: `Đổi màu ở hàng dưới bất cứ lúc nào. ${cancelTip}` };
       return { text: `Trỏ tới ${stampOf(ph.tool) ? 'tâm hình' : 'điểm đầu'} trong vùng vẽ rồi ${c}.`, sub: cancelTip };
     }
     if (ph.kind === 'Preview') {
@@ -1928,20 +2008,26 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const AUTO_CENTRE_STILL_PX = 6;
   const AUTO_CENTRE_MAX_STEPS = 2;
   const AUTO_CENTRE_FRACTION = 0.6;
-  let autoCentreWatch: { untilMs: number; steps: number } | null = null;
-  let lastPhaseKind = 'Move';
+  let autoCentreWatch: { untilMs: number; steps: number; lastPullAtMs: number } | null = null;
+  let lastOpCount = session.state().draw.ink.operations.length;
   const autoCentreTick = (t: number): void => {
     const m = session.state();
     const kind = m.draw.phase.kind;
-    if (kind === 'Move' && lastPhaseKind !== 'Move') autoCentreWatch = { untilMs: t + AUTO_CENTRE_WINDOW_MS, steps: 0 };
-    lastPhaseKind = kind;
+    const opCount = m.draw.ink.operations.length;
+    if (opCount > lastOpCount) {
+      autoCentreWatch = kind === 'Move' ? { untilMs: t + AUTO_CENTRE_WINDOW_MS, steps: 0, lastPullAtMs: t } : null;
+    } else if (opCount < lastOpCount) {
+      autoCentreWatch = null;
+    }
+    lastOpCount = opCount;
     const w = autoCentreWatch;
     if (w === null) return;
     if (t > w.untilMs || w.steps >= AUTO_CENTRE_MAX_STEPS) { autoCentreWatch = null; return; }
-    if (kind !== 'Move' || centre !== null || m.availability !== 'live' || m.pointer.kind !== 'Tracking'
-      || m.overlay.kind !== 'None' || eyeState.closure !== null || dwell !== null
-      || cursor === null || (hovered !== null && hovered !== 'canvas')) return;
-    const recent = cursorHistory.filter((q) => q.position !== null && q.tMs >= t - AUTO_CENTRE_CALM_MS);
+    if (kind !== 'Move' || settingsOpen || teachOpen || centre !== null || m.availability !== 'live'
+      || m.pointer.kind !== 'Tracking' || m.overlay.kind !== 'None' || eyeState.closure !== null
+      || dwell !== null || cursor === null || (hovered !== null && hovered !== 'canvas')) return;
+    if (t - w.lastPullAtMs < AUTO_CENTRE_CALM_MS) return;
+    const recent = cursorHistory.filter((q) => q.position !== null && q.tMs > w.lastPullAtMs && q.tMs >= t - AUTO_CENTRE_CALM_MS);
     if (recent.length < 5 || recent[0]!.tMs > t - AUTO_CENTRE_CALM_MS + 120) return;
     const still = recent.every((q) => Math.hypot(q.position!.x - cursor!.x, q.position!.y - cursor!.y) <= AUTO_CENTRE_STILL_PX);
     if (!still) return;
@@ -1950,7 +2036,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const d = Math.hypot(target.x - cursor.x, target.y - cursor.y);
     // Already central, or so far off that the user is deliberately looking at that part of the canvas.
     if (d < 12 || d > 0.4 * Math.min(c.width, c.height)) return;
-    if (pipeline.pullCursorToward(target, AUTO_CENTRE_FRACTION)) w.steps += 1;
+    if (pipeline.pullCursorToward(target, AUTO_CENTRE_FRACTION)) {
+      w.steps += 1;
+      w.lastPullAtMs = Math.max(t, recent[recent.length - 1]!.tMs);
+    }
   };
 
   let alive = true;

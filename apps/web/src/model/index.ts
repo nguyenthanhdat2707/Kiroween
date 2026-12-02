@@ -55,7 +55,7 @@ export const STAMP_TOOLS = [
 export type StampTool = (typeof STAMP_TOOLS)[number];
 export const SHAPE_TOOLS = [...STAMP_TOOLS, 'Curve'] as const;
 export type ShapeTool = (typeof SHAPE_TOOLS)[number];
-export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | ShapeTool;
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | 'Fill' | ShapeTool;
 export interface StrokeCandidate {
   readonly family: 'line' | 'circle' | 'ellipse' | 'rectangle';
   readonly operation: DrawOperation;
@@ -119,6 +119,9 @@ export type DrawOperation = Readonly<{
   points?: readonly Point[];
   /** Clean polygon vertices (including closure) for recognized rectangles and triangles. */
   vertices?: readonly Point[];
+  /** Flat RLE spans [y, x0, x1] (x1 inclusive) and canvas dimensions, only for tool Fill. */
+  spans?: readonly number[];
+  canvasSize?: Readonly<{ width: number; height: number }>;
   /** Original pencil operation, consumed by the first undo of an assisted shape. */
   rawStroke?: DrawOperation;
   assistName?: string;
@@ -191,6 +194,12 @@ export type TimerKind =
   | 'face-lock' | 'face-rest' | 'audio-stall' | 'work-zone'
   | 'fusion-deadline' | 'latch-clear' | 'centre-deadline' | 'png-status';
 
+export type FillRegionSignature = Readonly<{
+  area: number;
+  bounds: Rect;
+  hash: number;
+}>;
+
 export interface AppMode {
   readonly screen: Screen;
   readonly inputMode: InputMode;
@@ -202,7 +211,16 @@ export interface AppMode {
   readonly layout: LayoutSnapshot;
   readonly context: ContextId;
   readonly generation: number;
-  readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export', Tag>>>;
+  readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export' | 'fill', Tag>>>;
+  /** Pending large-fill confirmation (point, timestamp, history state, canvas bounds, and optional region signature). */
+  readonly fillConfirm?: Readonly<{
+    point: Point;
+    atMs: MonoMs;
+    historyLength: number;
+    historyRevision: number;
+    canvas: Bounds;
+    region?: FillRegionSignature;
+  }> | null;
   /** Onset of the last spoken/eye command that acted; an older command arriving later is stale (Codex v4 #4). */
   readonly lastCommandOnsetMs?: MonoMs;
   /**
@@ -251,6 +269,18 @@ export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'media-result'; tag: Tag; result: TaskResult<'started' | 'stopped', DeviceError> }>
   | Readonly<{ type: 'centre-result'; tag: Tag; result: TaskResult<Pose, 'face-invalid' | 'timeout' | 'cancelled'> }>
   | Readonly<{ type: 'export-result'; tag: Tag; result: TaskResult<'saved', 'encode' | 'download'> }>
+  | Readonly<{
+    type: 'fill-result';
+    tag: Tag;
+    point: Point;
+    bounds: Bounds;
+    colour: string;
+    widthPx: number;
+    region?: FillRegionSignature;
+    result:
+      | Readonly<{ ok: true; spans: readonly number[]; area: number }>
+      | Readonly<{ ok: false; reason: 'on-line' | 'leak' | 'out-of-bounds' }>;
+  }>
 );
 
 export type AppEffect =
@@ -262,6 +292,17 @@ export type AppEffect =
   | Readonly<{ type: 'set-neutral'; pose: Pose; tag: Tag }>
   | Readonly<{ type: 'measure-centre'; tag: Tag; policy: 'screen-centre' | 'stable-return' }>
   | Readonly<{ type: 'export-ink'; tag: Tag; operations: readonly DrawOperation[]; bounds: Bounds; scale: number }>
+  | Readonly<{
+    type: 'fill-region';
+    tag: Tag;
+    point: Point;
+    operations: readonly DrawOperation[];
+    bounds: Bounds;
+    colour: string;
+    widthPx: number;
+    allowLarge: boolean;
+    confirmRegion?: FillRegionSignature;
+  }>
   /** Text feedback for a spoken command (what was heard and what happened or why not). */
   | Readonly<{ type: 'voice-feedback'; text: string; tone: 'ok' | 'info' | 'bad' }>;
 

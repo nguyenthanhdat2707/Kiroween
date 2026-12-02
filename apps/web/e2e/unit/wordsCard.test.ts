@@ -195,12 +195,13 @@ describe('wordsCard: mountWordsCard (contextual hands-free guide card: onboardin
   });
 
   // Validates: DECISION-guide-card.md rule 2 + selectGuideRows row ids: every row has a stable id for aria-labelledby
-  it('every table row has the id gb-how-<rowId> and the rows are the 17 GuideRowIds, each once', () => {
+  it('every table row has the id gb-how-<rowId> and the rows are the 18 GuideRowIds, each once', () => {
     const { root } = mount();
     const ids = [...rowsOf(root).values()].map((r) => r.id);
-    expect(ids).toHaveLength(17);
-    expect(new Set(ids).size).toBe(17);
-    expect(new Set(ids)).toEqual(new Set(['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'erase-shape',
+    expect(ids).toHaveLength(18);
+    expect(new Set(ids).size).toBe(18);
+    // v8 (PROPOSAL-fill-tool.md): 'fill' (Tô màu) is the row added after 'pencil'.
+    expect(new Set(ids)).toEqual(new Set(['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'fill', 'erase-shape',
       'erase-pen', 'style', 'rest', 'dwell', 'centre', 'redo', 'export', 'guide', 'stop']));
   });
 
@@ -215,6 +216,7 @@ describe('wordsCard: mountWordsCard (contextual hands-free guide card: onboardin
     expect(rows.get('Bút chì')).toContain('hạ bút');
     expect(rows.has('Hình mẫu')).toBe(true);
     expect(rows.has('Tẩy hình')).toBe(true);
+    expect(rows.has('Tô màu')).toBe(true);
     expect(rows.has('Tẩy nét')).toBe(true);
     expect([...rows.values()].join(' ')).not.toMatch(/nháy|Nháy|Tự do/);
   });
@@ -345,15 +347,16 @@ describe('wordsCard: mountWordsCard (contextual hands-free guide card: onboardin
     expect(p.current.attrs['aria-label']).toBe('Bút chì: Trỏ vào một công cụ để bắt đầu.');
   });
 
-  it('guide: the spoken example follows the language, and Stop / Export (mouse or eye only) have no spoken example', () => {
+  it('guide: the spoken example follows the language; Export has its example and Stop (mouse only) has none', () => {
     const { card, root } = mount();
     card.update(view({ presentation: 'guide', language: 'en', context: { ...CALM, hovered: 'control:tool:Circle' } }));
     expect(parts(root).example.textContent).toBe('Voice (optional): “circle … click”.');
-    for (const hovered of ['control:stop-camera-mic', 'control:export']) {
-      card.update(view({ presentation: 'guide', context: { ...CALM, hovered } }));
-      expect(parts(root).example.textContent, hovered).toBe('');
-      expect(parts(root).example.hidden, hovered).toBe(true);
-    }
+    card.update(view({ presentation: 'guide', context: { ...CALM, hovered: 'control:export' } }));
+    expect(parts(root).example.textContent).toBe('Nói (tuỳ chọn): “xuất ảnh / lưu ảnh”.');
+    expect(parts(root).example.hidden).toBe(false);
+    card.update(view({ presentation: 'guide', context: { ...CALM, hovered: 'control:stop-camera-mic' } }));
+    expect(parts(root).example.textContent).toBe('');
+    expect(parts(root).example.hidden).toBe(true);
   });
 
   // Validates: DECISION-guide-card.md rule 2: exactly one row is visible and highlighted, so nothing is scrolled
@@ -412,7 +415,7 @@ describe('wordsCard: mountWordsCard (contextual hands-free guide card: onboardin
 
 describe('guide: selectGuideRows (pure, DECISION-guide-card.md rule 2)', () => {
   const CALM: GuideContext = { hovered: null, phase: { kind: 'Move' }, pointer: 'Tracking', rest: false, shapesOpen: false, dwelling: false };
-  const ALL_ROWS: readonly GuideRowId[] = ['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'erase-shape',
+  const ALL_ROWS: readonly GuideRowId[] = ['point', 'click', 'back', 'hold', 'geometry', 'shapes', 'pencil', 'fill', 'erase-shape',
     'erase-pen', 'style', 'rest', 'dwell', 'centre', 'redo', 'export', 'guide', 'stop'];
   const pick = (extra: Partial<GuideContext>): GuideRowId => selectGuideRows({ ...CALM, ...extra }).focusedRowId;
 
@@ -425,7 +428,7 @@ describe('guide: selectGuideRows (pure, DECISION-guide-card.md rule 2)', () => {
     const table: ReadonlyArray<readonly [string, GuideRowId]> = [
       ['control:start', 'click'], ['control:recentre', 'centre'], ['control:tool:Move', 'point'],
       ['control:line', 'geometry'], ['control:tool:Circle', 'geometry'], ['control:tool:Rect', 'geometry'],
-      ['control:tool:Free', 'pencil'], ['control:tool:EraseShape', 'erase-shape'], ['control:tool:ErasePen', 'erase-pen'],
+      ['control:tool:Free', 'pencil'], ['control:tool:Fill', 'fill'], ['control:tool:EraseShape', 'erase-shape'], ['control:tool:ErasePen', 'erase-pen'],
       ['control:shapes', 'shapes'], ['control:undo', 'back'], ['control:redo', 'redo'], ['control:clutch', 'hold'],
       ['control:export', 'export'], ['control:pause', 'rest'], ['control:help', 'guide'], ['control:stop-camera-mic', 'stop'],
     ];
@@ -444,7 +447,7 @@ describe('guide: selectGuideRows (pure, DECISION-guide-card.md rule 2)', () => {
 
   it('an armed tool or a drawing in progress focuses that tool\'s row when no control is pointed at', () => {
     const tools: ReadonlyArray<readonly [DrawTool, GuideRowId]> = [
-      ['Free', 'pencil'], ['EraseShape', 'erase-shape'], ['ErasePen', 'erase-pen'], ['Line', 'geometry'], ['Circle', 'geometry'],
+      ['Free', 'pencil'], ['Fill', 'fill'], ['EraseShape', 'erase-shape'], ['ErasePen', 'erase-pen'], ['Line', 'geometry'], ['Circle', 'geometry'],
       ['Rect', 'geometry'], ['Square', 'geometry'], ['Curve', 'shapes'], ['Heart', 'shapes'], ['Pumpkin', 'shapes'],
     ];
     for (const [tool, row] of tools) {

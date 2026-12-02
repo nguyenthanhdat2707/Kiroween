@@ -4,6 +4,7 @@ import type { CandidateState, CandidateSnapshot, StrokeCandidate, DrawOperation,
 import { stampBounds, stampOf } from './stamps.ts';
 import { stepGridSnap, type SnapState, type GridOptions, type SnapAnchor } from './grid.ts';
 import { GUIDES } from '../../model/guideConstants.ts';
+import { closeEndpoints } from './fillEngine.ts';
 
 export const ASSIST = Object.freeze({
   anchorPx: GUIDES.anchorPx, angleDeg: 7, squareSnap: .10, equalAxes: .12, closure: .20,
@@ -15,7 +16,7 @@ const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y)
 
 /** Geometric anchors only: path ends, polygon corners, shape centres, never eraser paths. */
 export function operationAnchors(op: DrawOperation, centresOnly = false): readonly Point[] {
-  if (op.tool === 'ErasePen' || op.tool === 'EraseShape') return [];
+  if (op.tool === 'ErasePen' || op.tool === 'EraseShape' || op.tool === 'Fill') return [];
   if (op.vertices?.length) {
     const corners = op.vertices.slice(0, -1);
     const centre = { x: corners.reduce((s, p) => s + p.x, 0) / corners.length,
@@ -54,7 +55,7 @@ export function snapDrawPoint(
 ): Point {
   if (!enabled || phase.kind === 'Move') return p;
   const tool = phase.tool;
-  if (tool === 'Free' || tool === 'ErasePen' || tool === 'EraseShape' || tool === 'Curve') return p;
+  if (tool === 'Free' || tool === 'ErasePen' || tool === 'EraseShape' || tool === 'Fill' || tool === 'Curve') return p;
   if (phase.kind === 'Armed' || tool === 'Line' || tool === 'Rect') {
     const snap = stepDrawSnap(phase, p, operations, enabled, grid);
     if (snap.target) return snap.target.point;
@@ -541,10 +542,57 @@ const snapAnchors = (operations: readonly DrawOperation[], centresOnly = false):
 /** Shared by session samples, rendering and commit; circle/stamp radii and all raw paths stay unsnapped. */
 export function stepDrawSnap(phase: DrawPhase, p: Point, operations: readonly DrawOperation[], enabled: boolean,
   grid: GridOptions = { enabled: false }): SnapState {
-  if (!enabled || phase.kind === 'Move' || ['Free', 'ErasePen', 'EraseShape', 'Curve'].includes(phase.tool)
+  if (!enabled || phase.kind === 'Move' || ['Free', 'ErasePen', 'EraseShape', 'Fill', 'Curve'].includes(phase.tool)
     || (phase.kind === 'Preview' && phase.tool !== 'Line' && phase.tool !== 'Rect')) return { from: p, target: null };
   const centres = phase.kind === 'Armed' && (phase.tool === 'Circle' || phase.tool === 'Square' || stampOf(phase.tool) !== undefined);
   return stepGridSnap(phase.snap, p, snapAnchors(operations, centres), { ...grid, anchorPx: ASSIST.anchorPx });
+}
+
+/** Stroke endpoints and polygon corners used by pen-up endpoint closing ("làm nốt điểm"). */
+function endpointAnchors(op: DrawOperation): readonly Point[] {
+  if (op.tool === 'ErasePen' || op.tool === 'EraseShape' || op.tool === 'Fill' || op.tool === 'Circle') return [];
+  if (op.vertices?.length) return op.vertices.slice(0, -1);
+  const stamp = stampOf(op.tool);
+  if (stamp !== undefined) {
+    const box = stampBounds(stamp.id, op.a, op.b);
+    return stamp.outline.every((part) => part.kind === 'move' || part.kind === 'line')
+      ? stamp.outline.map((part) => ({
+        x: box.x + (op.flipX ? 1 - part.to.x : part.to.x) * box.width,
+        y: box.y + part.to.y * box.height,
+      })) : [];
+  }
+  if (op.tool === 'Square') {
+    const r = Math.max(Math.abs(op.b.x - op.a.x), Math.abs(op.b.y - op.a.y));
+    return [
+      { x: op.a.x - r, y: op.a.y - r }, { x: op.a.x + r, y: op.a.y - r },
+      { x: op.a.x + r, y: op.a.y + r }, { x: op.a.x - r, y: op.a.y + r },
+    ];
+  }
+  if (op.tool === 'Rect') return [op.a, op.b, { x: op.a.x, y: op.b.y }, { x: op.b.x, y: op.a.y }];
+  return [op.a, op.b];
+}
+
+/** Snap a freehand stroke's end onto its start or another stroke's endpoint when "Tự chỉnh hình" is enabled. */
+export function closeFreehandEndpoints(
+  points: readonly Point[],
+  operations: readonly DrawOperation[],
+  widthPx: number,
+  enabled: boolean,
+): readonly Point[] {
+  if (!enabled || points.length < 2) return points;
+  const closePx = Math.max(14, Math.min(24, 14 + widthPx / 2));
+  const anchors = operations.flatMap(endpointAnchors);
+  if (pathLength(points) < closePx) {
+    // Never self-close a short open stroke whose total length is below the snap radius; still allow snapping to other strokes' anchors.
+    if (anchors.length === 0) return points;
+    const last = points[points.length - 1]!;
+    const snapped = closeEndpoints([points[0]!, last], anchors, closePx);
+    if (snapped.length === 2 && (snapped[1]!.x !== last.x || snapped[1]!.y !== last.y)) {
+      return [...points.slice(0, -1), snapped[1]!];
+    }
+    return points;
+  }
+  return closeEndpoints(points, anchors, closePx);
 }
 
 export type { CandidateState, CandidateSnapshot, StrokeCandidate } from '../../model/index.ts';

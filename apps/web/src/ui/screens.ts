@@ -22,7 +22,7 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
 export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
-  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'eraseShape' | 'erasePen';
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'fill' | 'eraseShape' | 'erasePen';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -378,6 +378,7 @@ const ICONS: Readonly<Record<IconName, string>> = {
   free: '<path d="M3.5 16c2.5-6 5-8 7-5s3.5 5 5.5 1.5S19 6 20.5 7"/>',
   unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".6"/>',
+  fill: '<path d="M3 12l7.5-7.5 6.5 6.5-7.5 7.5z"/><path d="M7.5 7.5L6 3"/><path d="M4.5 11.5h11"/><path d="M19.5 14.5c1.2 1.5 1.7 2.5 1.7 3.3a1.7 1.7 0 01-3.4 0c0-.8.5-1.8 1.7-3.3z"/>',
   eraseShape: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="M14 14l6 6M20 14l-6 6"/>',
   erasePen: '<path d="M7 20h13"/><path d="M4.5 14.5L13 6l5 5-8.5 8.5H6z"/><path d="M10 9l5 5"/>',
 };
@@ -818,6 +819,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
         t.id === 'control:tool:Move'
         || t.id === 'control:undo'
         || t.id === 'control:clutch'
+        || t.id === 'control:tool:Fill'
         || t.id === 'control:tool:EraseShape'
         || (t.id.startsWith('control:width:') && prevTargetId.startsWith('control:colour:'))
       );

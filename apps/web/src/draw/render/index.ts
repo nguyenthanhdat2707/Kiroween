@@ -6,6 +6,7 @@ import { distance, ERASE_PEN_MIN_WIDTH_PX, isPathPen, smoothPath } from '../mode
 import type { PreviewShape } from '../model/operations.ts';
 import { outlinePaths, stampBounds, stampOf } from '../model/stamps.ts';
 import type { Operation } from '../model/state.ts';
+import { paintSpans } from './fillRaster.ts';
 
 import type { StrokeCandidate } from '../model/assist.ts';
 import { GUIDES } from '../../model/guideConstants.ts';
@@ -105,9 +106,25 @@ function drawOperation(g: Canvas2DLike, op: Operation): void {
   if (prev !== undefined) g.globalCompositeOperation = prev;
 }
 
+function createLayerCanvas(pixelW: number, pixelH: number): OffscreenCanvas | HTMLCanvasElement | null {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(pixelW, pixelH);
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = pixelW;
+    c.height = pixelH;
+    return c;
+  }
+  return null;
+}
+
 /**
  * Clear the drawing layer of `w` × `h` CSS px and draw every committed Operation with its commit-time
  * style (R9.9). `scale` is the device-pixel ratio of the backing bitmap.
+ *
+ * Coordinate & render-order policy:
+ * - Both vector operations and Fill spans use canvas-local CSS px (no rescaling on resize; clipped to `w × h`).
+ * - Fills sit beneath line art, while ErasePen only erases what was drawn before it: fills are composed chronologically
+ *   with subsequent erasers, and non-Fill line art is composed separately on top so earlier erasers never erase later fills.
  */
 export function renderOperations(
   g: Canvas2DLike, s: Pick<VoiceDrawState, 'operations'>, w: number, h: number, scale = 1,
@@ -119,7 +136,58 @@ export function renderOperations(
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.setLineDash([]);
-  for (const op of s.operations) drawOperation(g, op);
+  const hasFills = s.operations.some((op) => op.tool === 'Fill');
+  if (!hasFills) {
+    for (const op of s.operations) drawOperation(g, op);
+    g.restore();
+    return;
+  }
+  if ('rect' in g && typeof (g as Partial<CanvasRenderingContext2D>).rect === 'function'
+    && 'clip' in g && typeof (g as Partial<CanvasRenderingContext2D>).clip === 'function') {
+    const ctx = g as unknown as CanvasRenderingContext2D;
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+  }
+  // Pass 1 (colour layer): fills in history order, with only subsequent ErasePen operations erasing earlier fills.
+  let seenFill = false;
+  for (const op of s.operations) {
+    if (op.tool === 'Fill') {
+      seenFill = true;
+      if (op.spans && op.spans.length > 0 && 'fillRect' in g) {
+        paintSpans(g as unknown as CanvasRenderingContext2D, op.spans, op.colour);
+      }
+    } else if (op.tool === 'ErasePen' && seenFill) {
+      drawOperation(g, op);
+    }
+  }
+  // Pass 2 (line-art layer): all non-Fill ops in history order composed cleanly above colour.
+  const hasStrokes = s.operations.some((op) => op.tool !== 'Fill' && op.tool !== 'ErasePen');
+  if (hasStrokes && 'drawImage' in g && typeof (g as Partial<CanvasRenderingContext2D>).drawImage === 'function') {
+    const pw = Math.max(1, Math.round(w * scale));
+    const ph = Math.max(1, Math.round(h * scale));
+    const layer = createLayerCanvas(pw, ph);
+    const lg = layer?.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
+    if (layer && lg) {
+      const l2d = lg as unknown as CanvasRenderingContext2D;
+      l2d.save();
+      l2d.scale(scale, scale);
+      l2d.lineCap = 'round';
+      l2d.lineJoin = 'round';
+      l2d.setLineDash([]);
+      for (const op of s.operations) {
+        if (op.tool !== 'Fill') drawOperation(l2d, op);
+      }
+      l2d.restore();
+      const ctx = g as unknown as CanvasRenderingContext2D;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(layer as CanvasImageSource, 0, 0, w, h);
+    } else {
+      for (const op of s.operations) {
+        if (op.tool !== 'Fill') drawOperation(g, op);
+      }
+    }
+  }
   g.restore();
 }
 

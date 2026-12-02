@@ -1,7 +1,7 @@
 import type { AppMode, DrawPhase } from './index.ts';
 
 export type GuideRowId = 'point' | 'click' | 'back' | 'hold' | 'geometry' | 'shapes' | 'pencil'
-  | 'erase-shape' | 'erase-pen' | 'style' | 'rest' | 'dwell' | 'centre' | 'redo' | 'export' | 'guide' | 'stop';
+  | 'fill' | 'erase-shape' | 'erase-pen' | 'style' | 'rest' | 'dwell' | 'centre' | 'redo' | 'export' | 'guide' | 'stop';
 
 export interface GuideContext {
   readonly hovered: string | null;
@@ -15,7 +15,7 @@ export interface GuideContext {
 const CONTROL_ROWS: Readonly<Record<string, GuideRowId>> = {
   'control:start': 'click', 'control:recentre': 'centre', 'control:tool:Move': 'point',
   'control:line': 'geometry', 'control:tool:Circle': 'geometry', 'control:tool:Rect': 'geometry',
-  'control:tool:Free': 'pencil', 'control:tool:EraseShape': 'erase-shape', 'control:tool:ErasePen': 'erase-pen',
+  'control:tool:Free': 'pencil', 'control:tool:Fill': 'fill', 'control:tool:EraseShape': 'erase-shape', 'control:tool:ErasePen': 'erase-pen',
   'control:shapes': 'shapes', 'control:undo': 'back', 'control:redo': 'redo', 'control:clutch': 'hold',
   'control:export': 'export', 'control:pause': 'rest', 'control:help': 'guide', 'control:stop-camera-mic': 'stop',
 };
@@ -33,7 +33,7 @@ export function selectGuideRows(state: GuideContext): Readonly<{ focusedRowId: G
     else if (id?.startsWith('control:colour:') || id?.startsWith('control:width:')) focusedRowId = 'style';
     else if (state.phase.kind !== 'Move') {
       const tool = state.phase.tool;
-      focusedRowId = tool === 'Free' ? 'pencil' : tool === 'EraseShape' ? 'erase-shape' : tool === 'ErasePen' ? 'erase-pen'
+      focusedRowId = tool === 'Free' ? 'pencil' : tool === 'Fill' ? 'fill' : tool === 'EraseShape' ? 'erase-shape' : tool === 'ErasePen' ? 'erase-pen'
         : tool === 'Line' || tool === 'Circle' || tool === 'Rect' || tool === 'Square' ? 'geometry' : 'shapes';
     } else focusedRowId = state.dwelling ? 'dwell' : 'point';
   }

@@ -41,8 +41,11 @@ export interface ProjectStore {
 
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const tools: ReadonlySet<string> = new Set(['Line', 'Circle', 'Rect', 'Square', 'Free', 'ErasePen', 'Curve', ...STAMP_TOOLS]);
-const opKeys = new Set(['tool', 'a', 'b', 'control', 'points', 'vertices', 'rawStroke', 'assistName', 'flipX', 'pairId', 'colour', 'widthPx']);
+const tools: ReadonlySet<string> = new Set(['Line', 'Circle', 'Rect', 'Square', 'Free', 'ErasePen', 'Fill', 'Curve', ...STAMP_TOOLS]);
+const opKeys = new Set([
+  'tool', 'a', 'b', 'control', 'points', 'vertices', 'spans', 'canvasSize',
+  'rawStroke', 'assistName', 'flipX', 'pairId', 'colour', 'widthPx',
+]);
 function fail(path: string, reason: string): never { throw new Error(`${path}: ${reason}`); }
 
 /** Total parser: construct a fresh allowlisted document only after all geometry is validated. */
@@ -89,7 +92,8 @@ export function parseProject(json: string): ProjectParseResult {
         tool: v.tool as DrawOperation['tool'], a: point(v.a, `${path}.a`), b: point(v.b, `${path}.b`),
         colour: v.colour, widthPx: v.widthPx,
       };
-      const extras: { control?: Point; points?: Point[]; vertices?: Point[]; rawStroke?: DrawOperation;
+      const extras: { control?: Point; points?: Point[]; vertices?: Point[]; spans?: number[];
+        canvasSize?: { width: number; height: number }; rawStroke?: DrawOperation;
         assistName?: string; flipX?: boolean; pairId?: number } = {};
       if (v.tool === 'Curve' || v.control !== undefined) extras.control = point(v.control, `${path}.control`);
       for (const key of ['points', 'vertices'] as const) {
@@ -99,6 +103,28 @@ export function parseProject(json: string): ProjectParseResult {
         if (!Array.isArray(list) || list.length < 3) fail(`${path}.${key}`, 'expected at least three points');
         if (list.length + pointCount > PROJECT_LIMITS.maxPoints) fail(`${path}.${key}`, 'point limit exceeded');
         extras[key] = list.map((p: unknown, i: number) => point(p, `${path}.${key}[${i}]`));
+      }
+      if (v.tool === 'Fill' || v.spans !== undefined) {
+        const spans = v.spans;
+        if (!Array.isArray(spans) || spans.length % 3 !== 0) fail(`${path}.spans`, 'expected flat triples [y, x0, x1]');
+        const clean: number[] = [];
+        for (let i = 0; i < spans.length; i += 3) {
+          const y = spans[i]; const x0 = spans[i + 1]; const x1 = spans[i + 2];
+          if (!finite(y) || !Number.isSafeInteger(y) || y < 0
+            || !finite(x0) || !Number.isSafeInteger(x0) || x0 < 0
+            || !finite(x1) || !Number.isSafeInteger(x1) || x1 < x0) {
+            fail(`${path}.spans`, 'expected non-negative integer triples [y, x0, x1] with x0 <= x1');
+          }
+          clean.push(y, x0, x1);
+        }
+        extras.spans = clean;
+      }
+      if (v.tool === 'Fill' || v.canvasSize !== undefined) {
+        const cs = v.canvasSize;
+        if (!record(cs) || !finite(cs.width) || cs.width <= 0 || !finite(cs.height) || cs.height <= 0) {
+          fail(`${path}.canvasSize`, 'expected finite positive width and height');
+        }
+        extras.canvasSize = { width: cs.width, height: cs.height };
       }
       if (v.rawStroke !== undefined) {
         if (depth >= PROJECT_LIMITS.maxRawDepth) fail(`${path}.rawStroke`, 'nesting limit exceeded');

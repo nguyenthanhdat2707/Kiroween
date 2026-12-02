@@ -170,8 +170,13 @@ describe('voiceIntent: refusals (§2.4)', () => {
     expect(parseVoiceCommand('xanh')).toMatchObject({ ok: false, reason: 'unknown' });
   });
 
-  it('"màu xanh" is ambiguous (xanh lá or xanh dương)', () => {
-    expect(parseVoiceCommand('màu xanh')).toMatchObject({ ok: false, reason: 'ambiguous' });
+  // v8 (VOICE-COVERAGE.md, PROPOSAL-fill-tool.md): bare "xanh" after "màu" is xanh dương (blue); "xanh lá" stays green.
+  it('"màu xanh" parses to colour blue (v8: xanh dương)', () => {
+    expect(parseVoiceCommand('màu xanh')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: 'blue' } });
+  });
+
+  it('"màu xanh lá" parses to colour green (v8)', () => {
+    expect(parseVoiceCommand('màu xanh lá')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: 'green' } });
   });
 
   // Validates: INTERACTION-V3-DEBATE §2.3 (a colour word before a shape is not a valid utterance).

@@ -110,9 +110,12 @@ export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): stri
       case 'width-thick': return 'thick line (16 px)';
       case 'width-extra': return 'extra thick line (32 px)';
       case 'freehand': return 'pencil (pen down)';
+      case 'move': return 'move (no drawing)';
+      case 'fill': return 'fill (point and click)';
       case 'erase-shape': return 'erase shape (point and click)';
       case 'erase-pen': return 'erase stroke (eraser down)';
       case 'shapes': return 'open shapes panel';
+      case 'export': return 'export PNG';
       case 'eye-check': return 'eye check';
       case 'hold': return 'hold cursor';
       case 'release': return 'release cursor';
@@ -154,9 +157,12 @@ export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): stri
     case 'width-thick': return 'nét đậm (16 px)';
     case 'width-extra': return 'nét rất đậm (32 px)';
     case 'freehand': return 'bút chì (hạ bút)';
+    case 'move': return 'di chuyển (không vẽ)';
+    case 'fill': return 'tô màu (trỏ vào vùng rồi chốt)';
     case 'erase-shape': return 'tẩy hình (trỏ vào hình rồi chốt)';
     case 'erase-pen': return 'tẩy nét (hạ tẩy)';
     case 'shapes': return 'mở bảng hình mẫu';
+    case 'export': return 'xuất ảnh PNG';
     case 'eye-check': return 'kiểm tra mắt';
     case 'hold': return 'giữ con trỏ';
     case 'release': return 'thả con trỏ';
@@ -262,6 +268,7 @@ export function mountWordsCard(doc: Document): WordsCard {
     ['geometry', 'Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt để xong hình.'],
     ['shapes', 'Hình mẫu', 'Chọn hình → chốt tâm → quay đầu → chốt. Đường cong: đầu → cuối → uốn.'],
     ['pencil', 'Bút chì', 'Chốt Bút chì → chốt trong giấy để hạ bút → quay đầu vẽ → chốt để nhấc bút.'],
+    ['fill', 'Tô màu', 'Chốt Tô màu → trỏ vào vùng kín muốn tô → chốt để tô. Dùng Hủy để bỏ.'],
     ['erase-shape', 'Tẩy hình', 'Chốt Tẩy hình → trỏ vào nét (viền đỏ) → chốt để xoá. Làm lại để khôi phục.'],
     ['erase-pen', 'Tẩy nét', 'Chốt Tẩy nét → chốt trong giấy để hạ tẩy → quay đầu tẩy → chốt để nhấc tẩy.'],
     ['style', 'Màu, độ dày', 'Chốt ô màu hoặc độ dày ở hàng dưới.'],
@@ -335,13 +342,14 @@ export function mountWordsCard(doc: Document): WordsCard {
         point: ['căn giữa', 'recenter'], click: ['chốt', 'click'], back: ['hủy / hoàn tác', 'cancel / undo'],
         hold: ['giữ / thả', 'hold / release'], geometry: ['hình tròn … chốt', 'circle … click'],
         shapes: ['hình mẫu', 'shapes'], pencil: ['bút chì … xong', 'pencil … done'],
+        fill: ['tô màu / đổ màu', 'fill / paint bucket'],
         'erase-pen': ['tẩy nét … xong', 'erase stroke … done'], 'erase-shape': ['tẩy hình', 'erase shape'],
         style: ['màu đỏ / nét mảnh', 'color red / thin line'], rest: ['tạm nghỉ / tiếp tục', 'rest / resume'],
         dwell: ['chốt', 'click'], centre: ['căn giữa', 'recenter'], redo: ['làm lại', 'redo'],
-        export: ['chọn Xuất PNG bằng mắt', 'select Export PNG with eye'],
+        export: ['xuất ảnh / lưu ảnh', 'export png / save image'],
         guide: ['bật hướng dẫn / tắt hướng dẫn', 'guide on / guide off'], stop: ['chỉ bấm bằng chuột', 'mouse only'],
       };
-      example.textContent = selection.focusedRowId === 'stop' || selection.focusedRowId === 'export' ? ''
+      example.textContent = selection.focusedRowId === 'stop' ? ''
         : `${lang === 'en' ? 'Voice (optional)' : 'Nói (tuỳ chọn)'}: “${examples[selection.focusedRowId][lang === 'en' ? 1 : 0]}”.`;
       example.hidden = presentation !== 'guide' || example.textContent === '';
       current.setAttribute('aria-label', `${label}: ${current.textContent}`);

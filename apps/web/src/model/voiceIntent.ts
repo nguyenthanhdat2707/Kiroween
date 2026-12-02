@@ -21,9 +21,9 @@ export type ShapeIntent =
 
 export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
-  | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
+  | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest' | 'move' | 'export'
   | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
-  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off'
+  | 'fill' | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off'
   | 'settings-open' | 'settings-close' | 'settings-down' | 'settings-up'
   | 'set-guide-reset' | 'set-teach' | 'set-speaker' | 'set-invert' | 'set-assist' | 'set-suggest' | 'set-grid'
   | 'set-sensitivity' | 'set-eyeswap' | 'set-recal' | 'set-delete' | 'set-save';
@@ -56,7 +56,7 @@ type Token =
 const SHAPES: Record<string, ShapeIntent['shape']> = {
   'hình tròn': 'circle', 'vòng tròn': 'circle',
   'hình vuông': 'square',
-  'hình chữ nhật': 'rect',
+  'hình chữ nhật': 'rect', 'chữ nhật': 'rect',
   'đường thẳng': 'line', 'đoạn thẳng': 'line',
   'tam giác': 'triangle', 'elip': 'ellipse', 'bầu dục': 'ellipse',
   'ngôi sao': 'star', 'trái tim': 'heart', 'hình thoi': 'diamond', 'lục giác': 'hexagon',
@@ -74,7 +74,7 @@ const COLOUR_NAMES: Record<string, ColourName | 'ambiguous'> = {
   'xanh dương': 'blue', 'xanh nước biển': 'blue', 'xanh da trời': 'blue', 'lam': 'blue',
   // Only colours that have a preset (white, brown, grey would only fail later and compete in the ASR grammar).
   'tím': 'purple', 'đen': 'black', 'hồng': 'pink',
-  'xanh': 'ambiguous',
+  'xanh': 'blue',
 };
 /** Colours are commands only after "màu": "màu đỏ". */
 const COLOURS: Record<string, ColourName | 'ambiguous'> = Object.fromEntries(
@@ -100,8 +100,11 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'đối xứng': 'symmetry-on', 'bật đối xứng': 'symmetry-on', 'vẽ đối xứng': 'symmetry-on',
   'tắt đối xứng': 'symmetry-off',
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
+  'di chuyển': 'move',
+  'tô màu': 'fill', 'đổ màu': 'fill',
   'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
   'hình mẫu': 'shapes',
+  'xuất ảnh': 'export', 'lưu ảnh': 'export', 'xuất hình': 'export',
   'kiểm tra mắt': 'eye-check',
   // Settings window (owner 2026-12-02). Items are only acted on while the window is open; the shell handles them.
   'mở cài đặt': 'settings-open', 'cài đặt': 'settings-open',
@@ -111,7 +114,8 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'đảo chiều': 'set-invert', 'tự chỉnh hình': 'set-assist', 'gợi ý hoàn thiện': 'set-suggest', 'lưới chấm': 'set-grid',
   'độ nhạy': 'set-sensitivity', 'đổi mắt': 'set-eyeswap', 'hiệu chỉnh lại': 'set-recal', 'xóa hồ sơ': 'set-delete',
   'lưu bản vẽ': 'set-save',
-  'giữ': 'hold', 'thả': 'release',
+  'giữ': 'hold', 'giữ trỏ': 'hold', 'khóa con trỏ': 'hold', 'khoá con trỏ': 'hold',
+  'thả': 'release', 'thả trỏ': 'release', 'mở khóa': 'release', 'mở khoá': 'release',
   'căn giữa': 'recentre',
 };
 const DIMS: Record<string, Dim> = {
@@ -189,9 +193,12 @@ const SIMPLE_EN: Record<string, SimpleIntentKind> = {
   'symmetry on': 'symmetry-on', 'mirror on': 'symmetry-on',
   'symmetry off': 'symmetry-off', 'mirror off': 'symmetry-off',
   'pencil': 'freehand', 'freehand': 'freehand', 'draw freehand': 'freehand',
+  'move': 'move', 'move tool': 'move',
+  'fill': 'fill', 'paint bucket': 'fill',
   'erase shape': 'erase-shape', 'delete shape': 'erase-shape', 'shape eraser': 'erase-shape',
   'erase stroke': 'erase-pen', 'eraser pen': 'erase-pen', 'pen eraser': 'erase-pen', 'eraser': 'erase-pen',
   'shapes': 'shapes', 'shape menu': 'shapes', 'preset shapes': 'shapes', 'more shapes': 'shapes',
+  'export': 'export', 'export png': 'export', 'save image': 'export', 'export image': 'export',
   'eye check': 'eye-check', 'check eyes': 'eye-check',
   'open settings': 'settings-open', 'settings': 'settings-open',
   'close settings': 'settings-close', 'done settings': 'settings-close',

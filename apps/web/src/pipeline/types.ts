@@ -97,6 +97,11 @@ export interface RuntimePipeline {
   pushFace(frame: FaceFrame): void;
   setProfile(profile: Profile | null): void;
   setNeutral(pose: Pose): void;
+  /**
+   * Auto-centring (owner 2026-12-02): move the head's neutral so the cursor, which stays where the head is, ends
+   * `fraction` of the way to `target`. No-op while locked or before the first cursor. Returns whether it moved.
+   */
+  pullCursorToward(target: Point, fraction: number): boolean;
   setContext(context: number, cutoffMs: MonoMs, layout: LayoutSnapshot): void;
   /** Alias of setContext for the `sync-context` effect. */
   syncContext(context: number, cutoffMs: MonoMs, layout: LayoutSnapshot): void;

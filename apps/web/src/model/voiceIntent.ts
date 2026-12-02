@@ -23,7 +23,10 @@ export type SimpleIntentKind =
   | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest'
   | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
-  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off';
+  | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off'
+  | 'settings-open' | 'settings-close' | 'settings-down' | 'settings-up'
+  | 'set-guide-reset' | 'set-teach' | 'set-speaker' | 'set-invert' | 'set-assist' | 'set-suggest' | 'set-grid'
+  | 'set-sensitivity' | 'set-eyeswap' | 'set-recal' | 'set-delete' | 'set-save';
 
 export type VoiceIntent =
   | ShapeIntent
@@ -100,6 +103,14 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
   'hình mẫu': 'shapes',
   'kiểm tra mắt': 'eye-check',
+  // Settings window (owner 2026-12-02). Items are only acted on while the window is open; the shell handles them.
+  'mở cài đặt': 'settings-open', 'cài đặt': 'settings-open',
+  'đóng cài đặt': 'settings-close', 'xong cài đặt': 'settings-close',
+  'cuộn xuống': 'settings-down', 'cuộn lên': 'settings-up',
+  'xem lại hướng dẫn': 'set-guide-reset', 'dạy giọng': 'set-teach', 'chỉ nghe giọng tôi': 'set-speaker',
+  'đảo chiều': 'set-invert', 'tự chỉnh hình': 'set-assist', 'gợi ý hoàn thiện': 'set-suggest', 'lưới chấm': 'set-grid',
+  'độ nhạy': 'set-sensitivity', 'đổi mắt': 'set-eyeswap', 'hiệu chỉnh lại': 'set-recal', 'xóa hồ sơ': 'set-delete',
+  'lưu bản vẽ': 'set-save',
   'giữ': 'hold', 'thả': 'release',
   'căn giữa': 'recentre',
 };
@@ -182,6 +193,13 @@ const SIMPLE_EN: Record<string, SimpleIntentKind> = {
   'erase stroke': 'erase-pen', 'eraser pen': 'erase-pen', 'pen eraser': 'erase-pen', 'eraser': 'erase-pen',
   'shapes': 'shapes', 'shape menu': 'shapes', 'preset shapes': 'shapes', 'more shapes': 'shapes',
   'eye check': 'eye-check', 'check eyes': 'eye-check',
+  'open settings': 'settings-open', 'settings': 'settings-open',
+  'close settings': 'settings-close', 'done settings': 'settings-close',
+  'scroll down': 'settings-down', 'scroll up': 'settings-up',
+  'replay guide': 'set-guide-reset', 'teach voice': 'set-teach', 'only my voice': 'set-speaker',
+  'invert': 'set-invert', 'auto correct': 'set-assist', 'suggestions': 'set-suggest', 'dot grid': 'set-grid',
+  'sensitivity': 'set-sensitivity', 'swap eyes': 'set-eyeswap', 'recalibrate': 'set-recal',
+  'delete profile': 'set-delete', 'save drawing': 'set-save',
   'hold': 'hold', 'lock': 'hold', 'lock cursor': 'hold',
   'release': 'release', 'unlock': 'release', 'unlock cursor': 'release',
   'recenter': 'recentre', 'recentre': 'recentre', 'center': 'recentre', 'centre': 'recentre',

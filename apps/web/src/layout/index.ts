@@ -209,23 +209,43 @@ export function stickyHit(
   return hitTest(p, layout);
 }
 
+/** Controls pull the cursor from this far outside their edge (owner 2026-12-02: "hút" so a drifting cursor is easy). */
+export const CONTROL_PULL_PX = 56;
+/** Within this distance of a control's edge (or inside it) the cursor sits exactly on its centre. */
+export const CONTROL_LOCK_PX = 14;
+
+const rectGap = (p: Point, r: Rect): number => {
+  const dx = Math.max(r.x - p.x, 0, p.x - (r.x + r.width));
+  const dy = Math.max(r.y - p.y, 0, p.y - (r.y + r.height));
+  return Math.hypot(dx, dy);
+};
+
 /**
- * Snap to the nearest control centre or the preview point within `magnetPx` (never above the
- * MAGNET_PX tunable maximum, 24 px); the free canvas keeps continuous coordinates (R13.5).
+ * Magnet toward controls and the preview point. A control pulls the cursor from CONTROL_PULL_PX outside its edge:
+ * full snap to its centre within CONTROL_LOCK_PX (and inside it), a smooth blend toward the centre in between, so a
+ * drifting cursor slides onto the nearest button instead of jumping. The preview point still snaps within `magnetPx`
+ * (never above the MAGNET_PX tunable maximum, 24 px). The free canvas keeps continuous coordinates (R13.5).
  */
 export function magnetSnap(
   p: Point, targets: readonly TargetRect[], preview: Point | null, magnetPx: number,
 ): Point {
   const reach = Math.min(Math.max(magnetPx, 0), TUNABLES.MAGNET_PX.max);
-  const candidates: Point[] = targets.filter((t) => t.id !== 'canvas').map((t) => centreOf(t.rect));
-  if (preview !== null) candidates.push(preview);
-  let best: Point = p;
-  let bestD = Infinity;
-  for (const c of candidates) {
-    const d = Math.hypot(c.x - p.x, c.y - p.y);
-    if (d <= reach && d < bestD) { best = c; bestD = d; }
+  if (preview !== null && Math.hypot(preview.x - p.x, preview.y - p.y) <= reach) return { x: preview.x, y: preview.y };
+  if (reach <= 0) return p;
+  let best: TargetRect | null = null;
+  let bestGap = Infinity;
+  for (const t of targets) {
+    if (t.id === 'canvas') continue;
+    const gap = rectGap(p, hitRect(t));
+    if (gap < bestGap) { best = t; bestGap = gap; }
   }
-  return bestD === Infinity ? p : { x: best.x, y: best.y };
+  if (best === null || bestGap > CONTROL_PULL_PX) return p;
+  const c = centreOf(best.rect);
+  const w = bestGap <= CONTROL_LOCK_PX ? 1 : (() => {
+    const u = 1 - (bestGap - CONTROL_LOCK_PX) / (CONTROL_PULL_PX - CONTROL_LOCK_PX);
+    return u * u * (3 - 2 * u);
+  })();
+  return { x: p.x + (c.x - p.x) * w, y: p.y + (c.y - p.y) * w };
 }
 
 const sameRect = (a: Rect, b: Rect): boolean =>

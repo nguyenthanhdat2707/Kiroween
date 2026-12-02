@@ -29,6 +29,8 @@ import {
 import { createCalibrationController, DEFAULT_LABELS, type CalibrationProgress } from './calibration/controller.ts';
 import { median } from './calibration/silence.ts';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage/store.ts';
+import { AUTOSAVE_DEBOUNCE_MS, PROJECT_LIMITS, ProjectStorageError, createProject, createProjectStore,
+  parseProject, serializeProject, type ProjectDocument } from './storage/project.ts';
 import { createVoiceTeachStore, EMPTY_VOICE_TEACH, rebuildSpeakerProfile } from './storage/voiceTeachStore.ts';
 import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
 import type { TeachPanelView, TeachRecordingView } from './ui/teachPanel.ts';
@@ -228,6 +230,31 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
 
   const prefs: StorageLike | null = deps.storage !== undefined ? deps.storage
     : (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+  const projectStore = createProjectStore(prefs);
+  let projectStatus = '';
+  let projectUnreadable = false;
+  let projectPaused = false;
+  let projectBusy = false;
+  let projectAutosave = '';
+  let projectTimer: ReturnType<typeof setTimeout> | null = null;
+  let projectPending = false;
+  let projectRevision = 0;
+  let restoredProject: ProjectDocument | null = null;
+  const projectFailure = (e: unknown, autosave = false): void => {
+    const reason = e instanceof ProjectStorageError ? e.reason : 'unavailable';
+    if (reason === 'unreadable' && autosave) { projectUnreadable = true; projectPaused = true; }
+    projectStatus = '';
+    const messages = {
+      unavailable: 'Project storage is unavailable. Download a project file to keep your work.',
+      denied: 'Browser access to project storage was denied. Download a project file to keep your work.',
+      quota: 'Browser storage is full. Autosave failed; download a project file to keep your work.',
+      unreadable: autosave ? 'Unreadable autosave preserved. Autosave is paused until you confirm its removal.'
+        : 'Previous drawing is unreadable and has been preserved. Your current drawing and autosave are unchanged.',
+      invalid: `Project could not be saved: ${e instanceof Error ? e.message : 'invalid content'}`,
+    };
+    projectAutosave = messages[reason];
+  };
+  try { restoredProject = projectStore.load(); } catch (e) { projectFailure(e, true); }
   const ONBOARDING_KEY = 'vj-guide-onboarding';
   let onboarding = (() => {
     try {
@@ -452,6 +479,30 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   };
 
   const screens = mountScreens(root, {
+    onSaveProject: () => saveProjectFile(),
+    onOpenProject: (file) => { void openProjectFile(file); },
+    onRestoreProject: () => restoreProject(),
+    onDiscardProject: () => {
+      if (!projectUnreadable || win?.confirm('Discard unreadable autosave? This removes only the unreadable browser copy.') !== true) return;
+      try {
+        projectStore.discardUnreadable();
+        projectUnreadable = false;
+        projectAutosave = '';
+        if (projectStore.load() !== null) {
+          projectPaused = true;
+          projectStatus = '';
+          projectAutosave = 'Autosave changed in another tab and was preserved. Reload to open it; autosave remains paused.';
+          return;
+        }
+        projectPaused = false;
+        projectStatus = 'Unreadable autosave discarded. Future drawing changes will autosave in this browser.';
+        if (projectPending) {
+          if (projectTimer !== null) clearTimeout(projectTimer);
+          projectTimer = setTimeout(flushProject, AUTOSAVE_DEBOUNCE_MS);
+          projectStatus = 'Unreadable autosave discarded. Saving your completed drawing in this browser…';
+        }
+      } catch (e) { projectFailure(e); }
+    },
     onControl: (id, gesture) => onControl(id, gesture),
     onQuickCalibrate: (gesture) => quickCalibrate(gesture),
     onWordsOnly: () => {
@@ -550,17 +601,120 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   // `?words=0` overrides a remembered choice so a user is never stuck in Words mode (agy v4 flows #1).
   const wordsWanted = win?.location?.search.includes('words=0') !== true;
   const wordsChosen = wordsWanted && (() => { try { return prefs?.getItem(WORDS_KEY) === '1'; } catch { return false; } })();
-  const session = createSession(screens.stage(), initial !== null || wordsChosen, initial);
+  const session = createSession(screens.stage(), initial !== null || wordsChosen || restoredProject !== null, initial);
   session.dispatch({ type: 'native-action', action: { kind: 'set-shape-assist', enabled: assistOn }, tMs: mono() });
   session.dispatch({ type: 'native-action', action: { kind: 'set-suggestions', enabled: suggestionsOn }, tMs: mono() });
   session.dispatch({ type: 'native-action', action: { kind: 'set-dot-grid', enabled: gridOn }, tMs: mono() });
   session.dispatch({ type: 'native-action', action: { kind: 'set-symmetry', enabled: symmetryOn }, tMs: mono() });
+  if (restoredProject !== null) {
+    session.dispatch({ type: 'native-action', action: { kind: 'load-project',
+      draw: { ink: restoredProject.draw.ink, phase: { kind: 'Move' } } }, tMs: mono() });
+    projectStatus = 'Restored autosave from this browser (not a file backup).';
+    const canvas = session.state().layout.canvas;
+    if (canvas.width !== restoredProject.canvas.width || canvas.height !== restoredProject.canvas.height) {
+      projectStatus += ` Canvas ${restoredProject.canvas.width} × ${restoredProject.canvas.height}; current ${canvas.width} × ${canvas.height}. Coordinates are unchanged; some content may be outside the view.`;
+    }
+  }
+  let projectObservedInk = session.state().draw.ink;
+  const projectSnapshot = (): ProjectDocument => {
+    const canvas = session.state().layout.canvas;
+    return createProject(session.state().draw, canvas.width > 0 && canvas.height > 0 ? canvas : screens.stage());
+  };
+  const projectReady = (allowStudioEntry = false): boolean => {
+    if ((!allowStudioEntry && session.state().screen !== 'Voice Studio') || session.state().draw.phase.kind !== 'Move' || projectBusy) {
+      projectStatus = 'Finish or cancel the shape first';
+      return false;
+    }
+    return true;
+  };
+  const flushProject = (): void => {
+    if (projectTimer !== null) clearTimeout(projectTimer);
+    projectTimer = null;
+    if (!projectPending || projectPaused) return;
+    try {
+      projectStore.save(projectSnapshot());
+      projectPending = false;
+      projectAutosave = 'Autosaved in this browser (not a file backup)';
+    } catch (e) { projectFailure(e, true); }
+  };
+  const observeProject = (): void => {
+    const ink = session.state().draw.ink;
+    if (ink === projectObservedInk) return;
+    projectObservedInk = ink;
+    projectRevision++;
+    projectPending = true;
+    if (projectPaused) return;
+    if (projectTimer !== null) clearTimeout(projectTimer);
+    projectTimer = setTimeout(flushProject, AUTOSAVE_DEBOUNCE_MS);
+  };
+  const saveProjectFile = (): void => {
+    if (!projectReady()) return;
+    try {
+      const text = serializeProject(projectSnapshot());
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
+      const link = doc.createElement('a');
+      link.href = url;
+      link.download = 'ghostbrush.ghostbrush.json';
+      root.append(link);
+      try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      projectStatus = 'Download started';
+    } catch (e) { projectFailure(e); }
+  };
+  const installProject = (project: ProjectDocument, label: string): void => {
+    // No replacement until the old drawing has a recoverable, validated snapshot.
+    projectStore.recover(projectSnapshot());
+    if (session.state().profile === null) wordsMode = true;
+    calibrateAfterStart = false;
+    controller.cancel();
+    // Shell-owned centring/eye state must not complete an action begun on the previous document.
+    centre = null;
+    eyeState = INITIAL_EYE_STATE;
+    holdLayoutRev = null;
+    cursorHistory = [];
+    dispatch({ type: 'native-action', action: { kind: 'load-project',
+      draw: { ink: project.draw.ink, phase: { kind: 'Move' } } }, tMs: mono() });
+    projectStatus = label;
+    const canvas = session.state().layout.canvas;
+    if (canvas.width !== project.canvas.width || canvas.height !== project.canvas.height) {
+      projectStatus += ` Canvas ${project.canvas.width} × ${project.canvas.height}; current ${canvas.width} × ${canvas.height}. Coordinates are unchanged; some content may be outside the view.`;
+    }
+    observeProject();
+  };
+  const openProjectFile = async (file: File): Promise<void> => {
+    if (!projectReady(true)) return;
+    if (file.size > PROJECT_LIMITS.maxBytes) { projectStatus = 'bytes: project exceeds 10 MiB'; return; }
+    const ink = session.state().draw.ink;
+    const revision = projectRevision;
+    projectBusy = true;
+    try {
+      const parsed = parseProject(await file.text());
+      if (!alive) return;
+      if (!parsed.ok) { projectStatus = parsed.error; return; }
+      if (session.state().draw.ink !== ink || projectRevision !== revision || session.state().draw.phase.kind !== 'Move') {
+        projectStatus = 'Drawing changed while reading the file. Finish or cancel the shape and open the file again.';
+        return;
+      }
+      installProject(parsed.project, 'Opened project');
+    } catch (e) {
+      if (e instanceof ProjectStorageError) projectFailure(e);
+      else projectStatus = 'Could not read the project file. Your drawing is unchanged.';
+    }
+    finally { projectBusy = false; }
+  };
+  const restoreProject = (): void => {
+    if (!projectReady()) return;
+    try {
+      const previous = projectStore.previous();
+      if (previous === null) { projectStatus = 'No previous drawing'; return; }
+      installProject(previous, 'Restored previous drawing');
+    } catch (e) { projectFailure(e); }
+  };
   const setSymmetry = (enabled: boolean): void => {
     dispatch({ type: 'native-action', action: { kind: 'set-symmetry', enabled }, tMs: mono() });
     try { prefs?.setItem(SYMMETRY_KEY, enabled ? '1' : '0'); } catch { /* this page only */ }
     say(enabled ? 'Đã bật Vẽ đối xứng' : 'Đã tắt Vẽ đối xứng');
   };
-  let wordsMode = wordsChosen; // Words mode entered (this page or remembered): no automatic vowel calibration
+  let wordsMode = wordsChosen || (restoredProject !== null && initial === null);
 
   // ---- pipeline over the audio clock ----
   const audioClock = createAudioClock();
@@ -588,6 +742,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const prevOps = current.draw.ink.operations;
     const prevNotice = correctionNotice;
     session.dispatch(e);
+    observeProject();
     const m = session.state(); const after = m.draw.phase;
     if (correctionNotice === prevNotice && m.draw.ink.operations !== prevOps) correctionNotice = null;
     // A committed drawing counts even when placed by voice/mouse; redo and eraser operations do not.
@@ -1488,7 +1643,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     dispatch({ type: 'layout-changed', layout, tMs: mono() });
   };
   // R12.5: page close stops every track and closes the audio context and the Vision_Runtime.
-  const onPageHide = (): void => { controller.cancel(); mic.stop(); camera.stop(); };
+  const onPageHide = (): void => { observeProject(); flushProject(); controller.cancel(); mic.stop(); camera.stop(); };
   win?.addEventListener('resize', onResize);
   win?.addEventListener('pagehide', onPageHide);
 
@@ -1705,6 +1860,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     if (session.state().availability !== 'stopped') pipeline.tick(t as MonoMs);
     const m = session.state();
     const ph = m.draw.phase;
+    observeProject();
     let eraseHover: ScreenView['eraseHover'] = null;
     if (m.screen === 'Voice Studio' && m.overlay.kind === 'None' && ph.kind === 'Armed' && ph.tool === 'EraseShape'
       && cursor !== null && hitTest(cursor, m.layout) === 'canvas') {
@@ -1723,6 +1879,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       symmetry: m.draw.ink.symmetry === true,
       drawSensitivityLabel: drawGainPreset(drawGainId).label,
       language: voiceLang,
+      projectStatus: [projectStatus, projectAutosave].filter(Boolean).join(' · '), projectBusy, projectUnreadable,
       speakerOnly: effectiveSpeakerOnly(),
       hasSpeakerProfile: voiceTeach.speakerProfile !== null,
       taughtCount,

@@ -15,6 +15,7 @@ import {
 import { candidateAt, EMPTY_CANDIDATE, fitPartialStroke, stepCandidate, stepDrawSnap, validateCandidateSnapshot } from '../draw/model/assist.ts';
 import { GUIDES } from '../model/guideConstants.ts';
 import { commitWithSymmetry } from '../draw/model/symmetry.ts';
+import { historyFromOperations } from '../draw/model/history.ts';
 import { CONTROL, hitTest, layoutSnapshot, parseDockTarget, sameGeometry, type Palette } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
 import type { CommandSource, Resolution } from './commandTable.ts';
@@ -447,6 +448,17 @@ function place(mode: AppMode, p: Point, tMs: MonoMs, source: CommandSource = 'na
 }
 
 function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
+  if (a.kind === 'load-project') {
+    // Opening a local file must not require starting a camera or entering sound calibration.
+    if (mode.screen !== 'Voice Studio') return chain(relayout(mode, 'Voice Studio', tMs), (m) => nativeAction(m, a, tMs));
+    const draw: DrawState = { ink: a.draw.ink, phase: MOVE_PHASE };
+    const next = withStudio({ ...mode, draw, overlay: { kind: 'None' } as const,
+      lastCommandOnsetMs: tMs, draftEndedMs: tMs,
+      pending: { ...(mode.pending.media ? { media: mode.pending.media } : {}),
+        ...(mode.pending.profile ? { profile: mode.pending.profile } : {}) } },
+    { history: historyFromOperations(draw.ink.operations), panel: null, consumed: [], reanchorFrom: null });
+    return advanceContext(next, tMs, { ...mode.layout, previewSnap: null, revision: mode.layout.revision + 1 });
+  }
   if (a.kind === 'set-shape-assist' || a.kind === 'set-suggestions' || a.kind === 'set-dot-grid') {
     const key = a.kind === 'set-shape-assist' ? 'shapeAssist' : a.kind === 'set-suggestions' ? 'suggestions' : 'dotGrid';
     return withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, [key]: a.enabled } }, tMs);

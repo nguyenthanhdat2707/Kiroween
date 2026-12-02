@@ -134,11 +134,18 @@ export function undoDraw(d: DrawState): DrawState {
 }
 
 /** Bounding box for history removal feedback; curve uses its control hull (a conservative bound). */
+function pointBounds(points: readonly Point[]): Rect {
+  let x = Infinity; let y = Infinity; let right = -Infinity; let bottom = -Infinity;
+  for (const p of points) {
+    x = Math.min(x, p.x); y = Math.min(y, p.y);
+    right = Math.max(right, p.x); bottom = Math.max(bottom, p.y);
+  }
+  return { x, y, width: right - x, height: bottom - y };
+}
+
 export function operationBounds(op: Operation): Rect {
   if (op.vertices?.length) {
-    const xs = op.vertices.map((p) => p.x); const ys = op.vertices.map((p) => p.y);
-    const x = Math.min(...xs); const y = Math.min(...ys);
-    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+    return pointBounds(op.vertices);
   }
   const stamp = stampOf(op.tool);
   if (stamp) return stampBounds(stamp.id, op.a, op.b);
@@ -151,9 +158,7 @@ export function operationBounds(op: Operation): Rect {
     return { x: op.a.x - r, y: op.a.y - r, width: 2 * r, height: 2 * r };
   }
   const pts = isPathPen(op.tool) && op.points?.length ? op.points : [op.a, op.b, ...(op.control ? [op.control] : [])];
-  const xs = pts.map((p) => p.x); const ys = pts.map((p) => p.y);
-  const x = Math.min(...xs); const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  return pointBounds(pts);
 }
 
 /**

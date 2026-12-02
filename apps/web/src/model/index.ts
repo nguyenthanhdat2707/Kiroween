@@ -154,6 +154,7 @@ export type Screen = 'Calibrate & Check' | 'Voice Studio';
 export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked' | 'Rest';
 
 export type UiAction =
+  | Readonly<{ kind: 'load-project'; draw: DrawState }>
   | Readonly<{ kind: 'set-shape-assist' | 'set-suggestions' | 'set-dot-grid'; enabled: boolean }>
   | Readonly<{ kind: 'set-symmetry'; enabled: boolean }>
   | Readonly<{

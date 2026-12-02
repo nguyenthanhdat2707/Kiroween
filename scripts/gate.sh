@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Local quality gate — the only definition of "done".
-# Usage: scripts/gate.sh <task-id> [--no-review] [--base <git-ref>]
+# Usage: scripts/gate.sh <task-id> [--no-review] [--base <git-ref>] [--browser-config <path>]
 # Steps: scope (changed files inside the sub-task Owns:) -> paired tests exist (impl tasks) -> typecheck -> unit+property tests
 # (paired tests only) -> browser harness (only if apps/web touched) -> Kiro code review. <task-id> is a sub-task id, e.g. 3.2.
 # Writes docs/evidence/gates/<ts>-<task>.json and prints READY or NOT_READY. Exit 0 only when READY.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 TASK="${1:-adhoc}"; shift || true
-REVIEW=1; BASE=""
-while [ $# -gt 0 ]; do case "$1" in --no-review) REVIEW=0;; --base) BASE="$2"; shift;; esac; shift; done
+REVIEW=1; BASE=""; BROWSER_CONFIG="apps/web/e2e/playwright.config.ts"
+while [ $# -gt 0 ]; do case "$1" in --no-review) REVIEW=0;; --base) BASE="$2"; shift;; --browser-config) BROWSER_CONFIG="$2"; shift;; esac; shift; done
 TS=$(date +%Y%m%dT%H%M%S); SAFE=$(printf '%s' "$TASK" | tr -c 'A-Za-z0-9._-' '_')
 RAW=docs/evidence/raw/gate-$TS-$SAFE; mkdir -p "$RAW" docs/evidence/gates docs/evidence/reviews
 STEPS=()
@@ -41,14 +41,23 @@ elif [ "$KIND" = test ]; then
   TEST_PATHS=$(python3 -c "import json,sys,fnmatch;d=json.load(open(sys.argv[1]));print(' '.join(f for f in d['changed'] if f.endswith(('.test.ts','.spec.ts','.test.js','.spec.js'))))" "$RAW/scope.json")
 fi
 TOUCHES_WEB=$(python3 -c "import json,sys;print(1 if json.load(open(sys.argv[1])).get('touches_web') else 0)" "$RAW/scope.json")
+# Playwright specs are paired acceptance checks, not Vitest modules. Keep each runner's inputs separate.
+UNIT_PATHS=(); BROWSER_PATHS=()
+for path in $TEST_PATHS; do
+  case "$path" in *.spec.ts|*.spec.js|*.spec.mjs) BROWSER_PATHS+=("$path");; *) UNIT_PATHS+=("$path");; esac
+done
 
 if [ -d node_modules ]; then
   # typecheck only the workspaces the task touches (parallel workers may leave other packages mid-edit)
   WS=$(python3 -c "import json,sys,re;d=json.load(open(sys.argv[1]));m={'packages/vj-contracts':'@vj/contracts','packages/vj-dsp':'@vj/dsp','packages/vj-vision':'@vj/vision','packages/vj-fusion':'@vj/fusion','apps/web':'@vj/web'};ws=sorted({v for f in d['changed']+d['owns'] for k,v in m.items() if f.startswith(k)});print(' '.join('-w '+w for w in ws))" "$RAW/scope.json")
   if [ -n "$WS" ]; then run_step typecheck 1 npm run --silent typecheck $WS; else run_step typecheck 1 npm run --silent typecheck; fi
-  if [ -n "$TEST_PATHS" ]; then run_step unit_property 1 npx vitest run $TEST_PATHS
+  if [ ${#UNIT_PATHS[@]} -gt 0 ]; then run_step unit_property 1 npx vitest run "${UNIT_PATHS[@]}"
+  elif [ ${#BROWSER_PATHS[@]} -gt 0 ]; then skip_step unit_property 0 "paired task owns browser specs only"
   else run_step unit_property 1 npm test --silent; fi
-  if [ "$TOUCHES_WEB" = 1 ] && [ -f apps/web/e2e/playwright.config.ts ]; then run_step browser_harness 1 npx playwright test -c apps/web/e2e/playwright.config.ts --reporter=line
+  if [ "$TOUCHES_WEB" = 1 ] && [ -f "$BROWSER_CONFIG" ]; then
+    if [ ${#BROWSER_PATHS[@]} -gt 0 ]; then echo "[browser_harness] scoped to ${#BROWSER_PATHS[@]} paired spec(s)"; fi
+    run_step browser_harness 1 npx playwright test -c "$BROWSER_CONFIG" "${BROWSER_PATHS[@]}" --reporter=line
+  elif [ "$TOUCHES_WEB" = 1 ] && [ ! -f "$BROWSER_CONFIG" ]; then run_step browser_harness 1 test -f "$BROWSER_CONFIG"
   else skip_step browser_harness 0 "task does not touch apps/web or harness not set up"; fi
 else
   skip_step typecheck 1 "no node_modules (run npm install)"; skip_step unit_property 1 "no node_modules"; skip_step browser_harness 0 "no node_modules"

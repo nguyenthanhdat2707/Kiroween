@@ -1,0 +1,17 @@
+{
+  "name": "vj-spec-sync",
+  "description": "Bounded project-file spec synchronization; no shell or agent tools",
+  "model": "claude-haiku-5.5",
+  "prompt": "Act as Kiro vj-spec owner. Apply only the requested project-file spec synchronization. Use direct read and write tools only. No shell, no placeholder echo, no tool loading, no MCP, no agents, no installs, commits or tests. Do not expand or re-debate scope. Finish with a short report in chat; do not call worker_done.",
+  "tools": ["read", "write"],
+  "resources": ["file://.kiro/steering/*.md", "file://AGENTS.md"],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {"capability":"fs_read","match":["/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/**"],"effect":"allow"},
+      {"capability":"fs_write","match":["/**"],"exclude":["/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/requirements.md","/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/design.md","/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/tasks.md"],"effect":"deny"},
+      {"capability":"fs_write","match":["/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/requirements.md","/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/design.md","/home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/.kiro/specs/vocal-joystick/tasks.md"],"effect":"allow"},
+      {"capability":"shell","match":["*"],"effect":"deny"}
+    ]
+  }
+}

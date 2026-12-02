@@ -1,8 +1,14 @@
 // R25: editable drawing documents. No capture, calibration or session data is persisted here.
 import type { Point } from '@vj/contracts';
 import { STAMP_TOOLS, type DrawOperation, type DrawState, type VoiceDrawState } from '../model/index.ts';
-import { isPresetColour, isPresetWidth } from '../draw/model/state.ts';
 import type { StorageLike } from './store.ts';
+
+// Mirrors INK_COLOURS / INK_WIDTHS_PX in draw/model/state.ts. storage/ may only import model/ (imports.test.ts),
+// so the presets are repeated here; update both together.
+const PRESET_COLOURS: readonly string[] = ['#EA580C', '#7C3AED', '#16A34A', '#1B1B1F', '#DC2626', '#2563EB', '#CA8A04', '#DB2777'];
+const PRESET_WIDTHS_PX: readonly number[] = [3, 8, 16, 32];
+const isPresetColour = (colour: string): boolean => PRESET_COLOURS.includes(colour);
+const isPresetWidth = (widthPx: number): boolean => PRESET_WIDTHS_PX.includes(widthPx);
 
 export interface ProjectDocument {
   format: 'ghostbrush';

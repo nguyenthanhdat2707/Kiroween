@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "cd ../.. && npm ci --ignore-scripts",
-  "buildCommand": "npm run build",
+  "buildCommand": "bash ../../scripts/fetch-vosk.sh && npm run build",
   "outputDirectory": "dist",
   "headers": [
     {

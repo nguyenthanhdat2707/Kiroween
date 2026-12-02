@@ -8,7 +8,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "dev": "vite",
-    "build": "vite build",
+    "build": "test -f public/vendor/vosk/vosk.js || bash ../../scripts/fetch-vosk.sh; vite build",
     "preview": "vite preview"
   },
   "dependencies": {

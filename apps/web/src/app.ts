@@ -6,6 +6,7 @@ import type { MonoMs, Point, Pose, TargetId } from '@vj/contracts';
 import { buildTaughtWordTemplate, CONSTANTS, type Mfcc12, type SpeakerScore } from '@vj/dsp';
 import {
   DEFAULT_EYE_PARAMS, INITIAL_EYE_STATE, lockProgress, normaliseEyes, resolveEyeProfile, stepEyes, winkProgress, type EyeGestureState, type EyeProfile, type HeadSample,
+  INITIAL_DOUBLE_BLINK_STATE, stepDoubleBlink, type DoubleBlinkState,
 } from '@vj/vision';
 import { createEyeCheck } from './calibration/eyeCheck.ts';
 import type { AppEffect, AppEvent, FaceFrame, Profile, Tag, TimerKind, UiAction } from './model/index.ts';
@@ -32,7 +33,7 @@ import { createProfileStore, type ProfileStore, type StorageLike } from './stora
 import { AUTOSAVE_DEBOUNCE_MS, PROJECT_LIMITS, ProjectStorageError, createProject, createProjectStore,
   parseProject, serializeProject, type ProjectDocument } from './storage/project.ts';
 import { createVoiceTeachStore, EMPTY_VOICE_TEACH, rebuildSpeakerProfile } from './storage/voiceTeachStore.ts';
-import { mountScreens, type ControlFace, type ScreenView } from './ui/screens.ts';
+import { mountScreens, type ControlFace, type ScreenView, type SettingsItem } from './ui/screens.ts';
 import type { TeachPanelView, TeachRecordingView } from './ui/teachPanel.ts';
 import type { AppMode } from './model/index.ts';
 import { createSpokenController, positionAt, type PositionSample, type SpokenController } from './audio/spoken.ts';
@@ -298,6 +299,10 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   const voiceTeachStore = createVoiceTeachStore(prefs);
   let voiceTeach: VoiceTeachData = voiceTeachStore.load();
   let teachOpen = false;
+  // Settings window (owner 2026-12-02): opened by voice or a deliberate double blink; head tilt scrolls it.
+  let settingsOpen = false;
+  let doubleBlink: DoubleBlinkState = INITIAL_DOUBLE_BLINK_STATE;
+  let tiltLastMs: number | null = null;
   let lastSpeakerScore: SpeakerScore | null = null;
   let teachQueue: CoreVoiceCommand[] = [];
   let teachCmd: CoreVoiceCommand | null = null;
@@ -548,6 +553,15 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
       noteEyes(eyeSwapFlip ? 'Đã đổi mắt trái/phải' : 'Mắt trái/phải về mặc định', 3000);
     },
     onLanguage: (lang) => setLanguage(lang),
+    onSettingsToggle: (open) => {
+      settingsOpen = open;
+      tiltLastMs = null;
+      if (open) {
+        eyeState = INITIAL_EYE_STATE;
+        dwell = null;
+        dispatch({ type: 'clear-completion', tMs: mono() });
+      }
+    },
     onOpenTeach: () => {
       teachOpen = !teachOpen;
       if (teachOpen) { spoken?.setEnabled(false); dispatch({ type: 'clear-completion', tMs: mono() }); }
@@ -769,6 +783,48 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
   let fullGuideOpen = false;
   let guideRelevantKey = '';
   let guideChangedAt = 0;
+  const SETTINGS_VOICE_ITEMS: Readonly<Record<string, SettingsItem>> = {
+    'set-guide-reset': 'guide-reset', 'set-teach': 'teach', 'set-speaker': 'speaker', 'set-invert': 'invert',
+    'set-assist': 'assist', 'set-suggest': 'suggest', 'set-grid': 'grid', 'set-sensitivity': 'sensitivity',
+    'set-eyeswap': 'eyeswap', 'set-recal': 'recal', 'set-delete': 'delete', 'set-save': 'save',
+  };
+  /** Voice for the settings window. Returns true when the phrase was a settings phrase (handled or deliberately ignored). */
+  const handleSettingsVoice = (kind: string): boolean => {
+    if (kind !== 'settings-open' && kind !== 'settings-close' && kind !== 'settings-down' && kind !== 'settings-up'
+      && !(kind in SETTINGS_VOICE_ITEMS)) return false;
+    const outcome = (text: string, tone: 'ok' | 'info' = 'ok'): void => {
+      if (heardList[0] !== undefined) heardList[0] = { ...heardList[0], outcome: { text, tone } };
+    };
+    const m = session.state();
+    if (kind === 'settings-open') {
+      if (m.screen !== 'Voice Studio' || (m.availability !== 'live' && m.availability !== 'Rest')) return true;
+      screens.settings.open();
+      outcome('đã mở cài đặt');
+    } else if (!settingsOpen) {
+      // Item names only act while the window is open, so ordinary speech cannot flip a setting.
+      return true;
+    } else if (kind === 'settings-close') {
+      screens.settings.close();
+      outcome('đã đóng cài đặt');
+    } else if (kind === 'settings-down' || kind === 'settings-up') {
+      screens.settings.scrollBy(kind === 'settings-down' ? 220 : -220);
+      outcome(kind === 'settings-down' ? 'cuộn xuống' : 'cuộn lên');
+    } else {
+      const item = SETTINGS_VOICE_ITEMS[kind]!;
+      outcome(screens.settings.activate(item) ? 'đã chọn mục cài đặt' : 'mục này chưa dùng được', 'info');
+    }
+    return true;
+  };
+  /** Head tilt scrolls the settings window: look up = up, look down = down, after a 5 degree dead zone. */
+  const settingsTiltTick = (s: HeadSample): void => {
+    if (!settingsOpen || !s.faceFound) { tiltLastMs = null; return; }
+    const dt = tiltLastMs === null ? 0 : Math.min(0.1, (s.tMs - tiltLastMs) / 1000);
+    tiltLastMs = s.tMs;
+    const d = s.pitchDeg - neutralPose.pitchDeg; // positive = head up (cursor up)
+    const over = Math.abs(d) - 5;
+    if (over <= 0 || dt <= 0) return;
+    screens.settings.scrollBy(-Math.sign(d) * Math.min(over, 12) * 70 * dt);
+  };
   const setGuide = (on: boolean): void => {
     guideOn = on;
     fullGuideOpen = on && onboardingComplete();
@@ -793,7 +849,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     decision: (d) => {
       if (d.kind !== 'command') return;
       // Requirement C: while "Dạy giọng" is open no live command of any kind acts, including Sounds-mode pipeline decisions.
-      if (teachOpen) return;
+      if (teachOpen || settingsOpen) return;
       // Words mode and Sounds mode are exclusive (interaction v3 §7 #3): no voice burst acts while ASR is on.
       if (spoken?.enabled && d.event.source === 'voice') return;
       dispatch({ type: 'command', value: d.event, tMs: mono() });
@@ -1080,6 +1136,19 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const eye = activeEye();
     const eyes = s.eyes === undefined ? undefined : normaliseEyes(s.eyes, eye.profile, eye.swap);
     eyeLive = eyes === undefined || !s.faceFound ? null : { left: eyes.left, right: eyes.right };
+    if (eyes !== undefined) {
+      const usable = s.faceFound && Math.abs(s.yawDeg - neutralPose.yawDeg) <= 25
+        && Math.abs(s.pitchDeg - neutralPose.pitchDeg) <= 25 && s.jawOpen <= 0.35 && (eyes.smile ?? 0) <= 0.6;
+      const db = stepDoubleBlink(doubleBlink, { tMs: s.tMs, left: eyes.left, right: eyes.right, usable });
+      doubleBlink = db.state;
+      const sm = session.state();
+      if (db.fired && sm.screen === 'Voice Studio' && (sm.availability === 'live' || sm.availability === 'Rest')) {
+        if (settingsOpen) screens.settings.close();
+        else { screens.settings.open(); noteEyes('✓ Nháy đôi hai mắt → mở cài đặt', 3000); }
+        return;
+      }
+    }
+    if (settingsOpen) { eyeState = INITIAL_EYE_STATE; return; }
     const wasClosed = eyeState.closure !== null;
     const r = stepEyes(eyeState, eyes === undefined ? s : { ...s, eyes }, DEFAULT_EYE_PARAMS, neutralPose);
     eyeState = r.state;
@@ -1209,7 +1278,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     const releaseDwell = (): void => {
       dispatch({ type: 'completion-hold', source: 'dwell', onsetMs: null, tMs: t as MonoMs });
     };
-    if (!dwellOn() || m.screen !== 'Voice Studio' || teachOpen) { dwell = null; releaseDwell(); return null; }
+    if (!dwellOn() || m.screen !== 'Voice Studio' || teachOpen || settingsOpen) { dwell = null; releaseDwell(); return null; }
     // A face flicker, the eye check or a re-anchor pauses dwell but keeps a fired latch: it re-arms only when the
     // cursor leaves the target (Codex v5 #3).
     const ok = cursor !== null && !eyeCheck.running && (m.availability === 'live' || m.availability === 'Rest')
@@ -1259,6 +1328,7 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     controller.pushFace(f);
     onFaceForCentre(f.sample);
     onEyes(f.sample);
+    settingsTiltTick(f.sample);
   };
 
   // ---- Words mode (interaction v3): local Vosk ASR restricted to the command vocabulary ----
@@ -1339,6 +1409,12 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
             unclear: value.unclear ?? false,
             matchedBy: value.matchedBy,
           }, ...heardList].slice(0, 5);
+          if (value.parse.ok && handleSettingsVoice(value.parse.intent.kind)) return;
+          if (settingsOpen && !(value.parse.ok && (value.parse.intent.kind === 'symmetry-on' || value.parse.intent.kind === 'symmetry-off'
+            || value.parse.intent.kind === 'guide-on' || value.parse.intent.kind === 'guide-off'))) {
+            // The window covers the studio: drawing commands wait until it is closed.
+            return;
+          }
           if (value.parse.ok && (value.parse.intent.kind === 'guide-on' || value.parse.intent.kind === 'guide-off')) {
             const on = value.parse.intent.kind === 'guide-on';
             heardList[0] = { ...heardList[0]!, outcome: { text: on ? 'đã bật hướng dẫn' : 'đã tắt hướng dẫn', tone: 'ok' } };
@@ -1844,12 +1920,46 @@ export function createApp(root: HTMLElement, deps: AppDeps = {}): App {
     };
   };
 
+  // ---- auto-centring (owner 2026-12-02): after a stroke is finished the head posture has usually drifted, so the
+  // cursor sits off-centre. While the head is still, the cursor is over the canvas and nothing is being held, the
+  // neutral pose is pulled so the cursor slides toward the canvas centre (max 2 steps per finished stroke). ----
+  const AUTO_CENTRE_WINDOW_MS = 8000;
+  const AUTO_CENTRE_CALM_MS = 500;
+  const AUTO_CENTRE_STILL_PX = 6;
+  const AUTO_CENTRE_MAX_STEPS = 2;
+  const AUTO_CENTRE_FRACTION = 0.6;
+  let autoCentreWatch: { untilMs: number; steps: number } | null = null;
+  let lastPhaseKind = 'Move';
+  const autoCentreTick = (t: number): void => {
+    const m = session.state();
+    const kind = m.draw.phase.kind;
+    if (kind === 'Move' && lastPhaseKind !== 'Move') autoCentreWatch = { untilMs: t + AUTO_CENTRE_WINDOW_MS, steps: 0 };
+    lastPhaseKind = kind;
+    const w = autoCentreWatch;
+    if (w === null) return;
+    if (t > w.untilMs || w.steps >= AUTO_CENTRE_MAX_STEPS) { autoCentreWatch = null; return; }
+    if (kind !== 'Move' || centre !== null || m.availability !== 'live' || m.pointer.kind !== 'Tracking'
+      || m.overlay.kind !== 'None' || eyeState.closure !== null || dwell !== null
+      || cursor === null || (hovered !== null && hovered !== 'canvas')) return;
+    const recent = cursorHistory.filter((q) => q.position !== null && q.tMs >= t - AUTO_CENTRE_CALM_MS);
+    if (recent.length < 5 || recent[0]!.tMs > t - AUTO_CENTRE_CALM_MS + 120) return;
+    const still = recent.every((q) => Math.hypot(q.position!.x - cursor!.x, q.position!.y - cursor!.y) <= AUTO_CENTRE_STILL_PX);
+    if (!still) return;
+    const c = m.layout.canvas;
+    const target = { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+    const d = Math.hypot(target.x - cursor.x, target.y - cursor.y);
+    // Already central, or so far off that the user is deliberately looking at that part of the canvas.
+    if (d < 12 || d > 0.4 * Math.min(c.width, c.height)) return;
+    if (pipeline.pullCursorToward(target, AUTO_CENTRE_FRACTION)) w.steps += 1;
+  };
+
   let alive = true;
   const frame = (): void => {
     if (!alive) return;
     const t = now();
     controller.tick(t);
     finishCentreIfOverdue(t);
+    autoCentreTick(t);
     syncLock();
     if (eyeCheck.running && eyeCheck.status(t) === null) finishEyeCheck();
     // Offer the eye check once, the first time a live face is tracked in Words mode without an eye profile.

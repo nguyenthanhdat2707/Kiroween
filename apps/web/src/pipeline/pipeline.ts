@@ -425,6 +425,16 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       lastCursor = null;
     },
 
+    pullCursorToward(target, fraction) {
+      if (lock.kind !== 'tracking' || lastCursor === null || neutral === null) return false;
+      const f = Math.min(Math.max(fraction, 0), 1);
+      shiftNeutralToCursor({
+        x: lastCursor.x + (target.x - lastCursor.x) * f,
+        y: lastCursor.y + (target.y - lastCursor.y) * f,
+      });
+      return true;
+    },
+
     setLock(next) {
       if (next.kind === 'tracking') { lock = { kind: 'tracking' }; return; }
       if (next.kind === 'held') { lock = { kind: 'held', position: { ...next.position } }; return; }

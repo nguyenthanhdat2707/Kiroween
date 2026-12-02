@@ -144,6 +144,8 @@ export interface ScreenCallbacks {
   onResetGuide?(): void;
   /** Swap which eye is left and which is right (escape hatch when a camera reports them mirrored). */
   onToggleEyeSwap?(): void;
+  /** The settings window opened or closed (by click, voice, double blink or Escape). */
+  onSettingsToggle?(open: boolean): void;
   onLanguage?(lang: VoiceLanguage): void;
   onOpenTeach?(): void;
   onToggleSpeakerOnly?(): void;
@@ -158,10 +160,24 @@ export interface ScreenCallbacks {
   onAction?(action: UiAction): void;
 }
 
+export type SettingsItem =
+  | 'guide-reset' | 'teach' | 'speaker' | 'invert' | 'assist' | 'suggest' | 'grid' | 'sensitivity' | 'eyeswap'
+  | 'recal' | 'delete' | 'save';
+
 export interface ScreensHandle {
   render(v: ScreenView): void;
   /** Stage size the layout must use (the viewport). */
   stage(): Readonly<{ width: number; height: number }>;
+  /** Settings window controls for the shell (voice, double blink, head tilt). */
+  readonly settings: Readonly<{
+    isOpen(): boolean;
+    open(): void;
+    close(): void;
+    /** Presses the named item; false when the item is unavailable. */
+    activate(item: SettingsItem): boolean;
+    /** Scrolls the list by `px` (positive = down); returns whether it moved. */
+    scrollBy(px: number): boolean;
+  }>;
   destroy(): void;
 }
 
@@ -206,7 +222,7 @@ button.pri{background:var(--vj-accent);color:var(--vj-on-accent);border-color:va
 button.pri:hover:not(:disabled){background:#A93709;border-color:#A93709}
 .gb-tgt{position:absolute;z-index:25;margin:0;padding:5px 4px;flex-direction:column;gap:2px;background:var(--vj-surface);
 border:1px solid var(--vj-edge);box-shadow:0 1px 2px rgb(24 24 28/.05);border-radius:10px;
-transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease,transform 120ms ease}
+transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease,transform 120ms ease,scale 90ms ease-out}
 .gb-tgt:hover:not(:disabled):not(.pri):not([aria-pressed="true"]):not(.stop){background:var(--vj-bg);border-color:var(--vj-border)}
 .gb-tgt[data-group-start="1"]:not(.hov)::before{content:"";position:absolute;left:-6px;top:14px;bottom:14px;width:1px;background:var(--vj-edge);pointer-events:none}
 .gb-tgt .lbl{font-size:12px;font-weight:600;line-height:1.1;letter-spacing:-0.02em;text-align:center;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -290,10 +306,17 @@ padding:2px 8px;border-radius:var(--r-xs)}
 .gb-msg.bad{color:var(--vj-state-error);background:var(--vj-state-error-soft)}
 .gb-msg.info{color:var(--vj-text-muted)}
 .gb-settings{position:relative;flex:none}
-#gb-settings-list{position:absolute;right:0;top:calc(100% + 8px);width:244px;max-width:calc(100vw - 32px);
-max-height:min(400px,calc(100vh - 160px));overflow:auto;display:grid;gap:5px;padding:8px;margin:0;list-style:none;
-background:var(--vj-surface);border:1px solid var(--vj-edge);border-radius:var(--r-sm);box-shadow:var(--vj-shadow)}
-#gb-settings-list button{width:100%;height:auto;min-height:32px;justify-content:flex-start;white-space:normal;text-align:left}
+#gb-settings-backdrop{position:fixed;inset:0;z-index:60;background:rgb(24 24 28/.45)}
+#gb-settings-modal{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));
+max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--vj-surface);
+border:1px solid var(--vj-edge);border-radius:16px;box-shadow:var(--vj-shadow)}
+#gb-settings-modal[hidden],#gb-settings-backdrop[hidden]{display:none}
+#gb-settings-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#gb-settings-modal h2{margin:0;font-size:24px}
+#gb-settings-modal .gb-settings-tip{margin:0;font-size:14px;color:var(--vj-text-muted)}
+#gb-settings-list{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;padding:2px;margin:0;list-style:none;scroll-behavior:auto}
+#gb-settings-list button{width:100%;height:auto;min-height:56px;font-size:18px;justify-content:flex-start;white-space:normal;text-align:left}
+#gb-settings-list button .gb-say-hint{margin-left:auto;font-size:13px;color:var(--vj-text-muted)}
 #gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:20px 24px;display:grid;gap:12px;overflow:auto}
 #gb-card h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;line-height:1.2}
 .gb-banner{padding:10px 14px;border:1px solid #E7C88B;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:var(--r-sm);
@@ -370,6 +393,24 @@ function icon(doc: Document, name: IconName): SVGSVGElement {
   svg.innerHTML = ICONS[name];
   return svg;
 }
+
+/**
+ * Dock-style magnification (owner 2026-12-02): the control under the cursor grows to 1.3x and its neighbours grow a
+ * little less, falling off with the distance from the control's centre. Visual only: hit areas come from the layout.
+ */
+export function dockScale(r: Rect, cursor: Point | null): number {
+  if (cursor === null) return 1;
+  const reach = 1.5 * Math.max(r.width, r.height);
+  const d = Math.hypot(cursor.x - (r.x + r.width / 2), cursor.y - (r.y + r.height / 2));
+  if (d >= reach) return 1;
+  const k = Math.cos((d / reach) * Math.PI / 2);
+  return 1 + 0.3 * k * k;
+}
+const applyDock = (b: HTMLElement, r: Rect, cursor: Point | null, disabled: boolean): void => {
+  const s = disabled ? 1 : dockScale(r, cursor);
+  if (s === 1) b.style.removeProperty('scale');
+  else b.style.setProperty('scale', s.toFixed(3));
+};
 
 const place = (el: HTMLElement, r: Rect): void => {
   el.style.left = `${r.x}px`;
@@ -506,21 +547,41 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const projectStatus = el('span', { id: 'gb-project-status' });
   projectStatus.setAttribute('role', 'status');
   projectStatus.setAttribute('aria-live', 'polite');
+  const settingsBackdrop = el('div', { id: 'gb-settings-backdrop' });
+  settingsBackdrop.hidden = true;
+  const settingsModal = el('section', { id: 'gb-settings-modal' });
+  settingsModal.setAttribute('role', 'dialog');
+  settingsModal.setAttribute('aria-modal', 'true');
+  settingsModal.setAttribute('aria-label', 'Cài đặt');
+  settingsModal.hidden = true;
   const closeSettings = (restoreFocus = false): void => {
+    const wasOpen = !settingsModal.hidden;
     settingsList.hidden = true;
+    settingsModal.hidden = true;
+    settingsBackdrop.hidden = true;
     btnSettings.setAttribute('aria-expanded', 'false');
     if (restoreFocus) btnSettings.focus();
+    if (wasOpen) cb.onSettingsToggle?.(false);
   };
   const openSettings = (): void => {
+    const wasOpen = !settingsModal.hidden;
     settingsList.hidden = false;
+    settingsModal.hidden = false;
+    settingsBackdrop.hidden = false;
     btnSettings.setAttribute('aria-expanded', 'true');
+    if (!wasOpen) { settingsList.scrollTop = 0; cb.onSettingsToggle?.(true); }
+  };
+  const itemButtons: Record<SettingsItem, HTMLButtonElement> = {
+    'guide-reset': btnResetGuide, teach: btnTeach, speaker: btnSpeakerOnly, invert: btnInvert, assist: btnAssist,
+    suggest: btnSuggestions, grid: btnGrid, sensitivity: btnSensitivity, eyeswap: btnEyeSwap, recal: btnRecal,
+    delete: btnDelete, save: btnSaveProject,
   };
   const availableSettings = (): HTMLButtonElement[] => settingsButtons.filter((b) => !b.disabled && !b.hidden);
   btnSettings.addEventListener('click', () => {
     if (settingsList.hidden) openSettings();
     else closeSettings();
   });
-  settings.addEventListener('keydown', (e) => {
+  const onSettingsKey = (e: KeyboardEvent): void => {
     if (e.key === 'Escape' && !settingsList.hidden) {
       e.preventDefault();
       e.stopPropagation();
@@ -536,19 +597,30 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
           : (index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
       buttons[next]?.focus();
     }
-  });
+  };
+  settings.addEventListener('keydown', onSettingsKey);
+  settingsModal.addEventListener('keydown', onSettingsKey);
   // Close before an action opens another panel, so its own focus handling takes precedence.
   settingsList.addEventListener('click', (e) => {
     if ([btnResetGuide, btnTeach, btnRecal, btnDelete].some((b) => b === e.target)) closeSettings(true);
   }, true);
   const onSettingsOutside = (e: PointerEvent): void => {
-    if (!settings.contains(e.target as Node | null)) closeSettings();
+    const at = e.target as Node | null;
+    if (!settings.contains(at) && !settingsModal.contains(at)) closeSettings();
   };
-  settings.addEventListener('focusout', (e) => {
-    if (!settings.contains(e.relatedTarget as Node | null)) closeSettings();
-  });
+
   doc.addEventListener('pointerdown', onSettingsOutside);
-  settings.append(btnSettings, settingsList);
+  const btnSettingsClose = el('button', { text: 'Đóng' });
+  btnSettingsClose.title = 'Nói “đóng cài đặt”';
+  btnSettingsClose.addEventListener('click', () => closeSettings(true));
+  settingsBackdrop.addEventListener('click', () => closeSettings(true));
+  const settingsHead = el('header');
+  settingsHead.append(el('h2', { text: 'Cài đặt' }), btnSettingsClose);
+  settingsModal.append(settingsHead, el('p', {
+    className: 'gb-settings-tip',
+    text: 'Gật đầu lên / xuống để cuộn. Nói tên mục để bật tắt: “lưới chấm”, “đảo chiều”, “độ nhạy”… Nói “đóng cài đặt” để thoát.',
+  }), settingsList);
+  settings.append(btnSettings);
   const sepMsg = sep();
   sepMsg.hidden = true;
   const msg = el('span', { className: 'gb-msg info' });
@@ -648,7 +720,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
   const shapesBg = el('div', { className: 'gb-shapes-bg' });
   shapesBg.hidden = true;
-  root.append(ink, shapesBg, targets, band, card, listen.el, words.el, dock.el, guide, projectStatus, ov, sr, startCta, ...(teach ? [teach.el] : []));
+  root.append(ink, shapesBg, targets, band, settingsBackdrop, settingsModal, card, listen.el, words.el, dock.el, guide, projectStatus, ov, sr, startCta, ...(teach ? [teach.el] : []));
 
   const extraButtons = new Map<ExtraId, HTMLButtonElement>();
   const ensureExtra = (id: ExtraId): HTMLButtonElement => {
@@ -786,6 +858,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       else b.setAttribute('aria-pressed', String(face.pressed));
       b.disabled = face.disabled ?? false;
       b.classList.toggle('hov', v.hovered === t.id);
+      applyDock(b, t.rect, v.cursor, b.disabled);
     }
     for (const [id, b] of buttons) if (!live.has(id)) { b.remove(); buttons.delete(id); }
 
@@ -814,6 +887,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       else b.setAttribute('aria-pressed', String(face.pressed));
       b.disabled = (face.disabled ?? false) || cb.onAction === undefined;
       b.classList.toggle('hov', v.hovered === id);
+      applyDock(b, t.rect, v.cursor, b.disabled);
     }
     for (const [id, b] of extraButtons) if (!liveExtra.has(id)) { b.remove(); extraButtons.delete(id); }
 
@@ -1070,6 +1144,22 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   return {
     render,
     stage,
+    settings: {
+      isOpen: () => !settingsModal.hidden,
+      open: () => openSettings(),
+      close: () => closeSettings(),
+      activate: (item) => {
+        const b = itemButtons[item];
+        if (settingsModal.hidden || b.disabled || b.hidden) return false;
+        b.click();
+        return true;
+      },
+      scrollBy: (px) => {
+        const before = settingsList.scrollTop;
+        settingsList.scrollTop = before + px;
+        return settingsList.scrollTop !== before;
+      },
+    },
     destroy() {
       if (guideSwapRaf !== 0) win?.cancelAnimationFrame(guideSwapRaf);
       doc.removeEventListener('keydown', onKey);

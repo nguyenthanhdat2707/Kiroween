@@ -1,7 +1,7 @@
 // Pure drawing transitions (task 6.1, R9.1–R9.9). No DOM, no clock.
 // credit: two-point Line/Circle with live preview follows the H4 bench (docs/experiments/h4/app.js addShape / Preview).
 import { CONSTANTS } from '@vj/dsp';
-import type { Point } from '@vj/contracts';
+import type { Bounds, Point } from '@vj/contracts';
 import type { DrawState, VoiceDrawState, Rect } from '../../model/index.ts';
 import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
@@ -34,11 +34,11 @@ const copyPoint = (p: Point): Point => ({ x: p.x, y: p.y });
  * iff |pA| ≥ shapeMinPx, else nothing changes (R9.5). `tool` defaults to the Phase's tool.
  */
 export function placeOnCanvas(
-  s: VoiceDrawState, phase: Phase, p: Point, shapeMinPx: number, tool?: Tool, axisX?: number,
+  s: VoiceDrawState, phase: Phase, p: Point, shapeMinPx: number, tool?: Tool, axisX?: number, bounds?: Bounds,
 ): PlaceResult {
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
-  p = snapDrawPoint({ ...phase, tool: t }, p, s.operations, s.shapeAssist !== false);
+  p = snapDrawPoint({ ...phase, tool: t }, p, s.operations, s.shapeAssist !== false, { ...bounds, enabled: s.dotGrid === true });
   if (t === 'EraseShape') return { state: s, nextPhase: phase };
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
@@ -56,7 +56,9 @@ export function placeOnCanvas(
     if (points.length < 3) return { state: s, nextPhase: phase };
     const widthPx = t === 'ErasePen' ? Math.max(ERASE_PEN_MIN_WIDTH_PX, s.widthPx) : s.widthPx;
     const raw: Operation = { tool: t, a: phase.a, b: copyPoint(p), points, colour: s.colour, widthPx };
-    const op = s.shapeAssist !== false ? recognizeStroke(raw) ?? raw : raw;
+    const op = s.shapeAssist === false ? raw : phase.finishCandidate === null ? raw
+      : phase.finishCandidate ? { ...phase.finishCandidate, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw }
+        : recognizeStroke(raw) ?? raw;
     return commit(op);
   }
   if (t === 'Curve' && phase.b !== undefined) {
@@ -69,13 +71,13 @@ export function placeOnCanvas(
 
 /** The preview segment (Line) or circle (centre A, radius |A cursor|): a pure function of A and the cursor (R9.4). */
 export function previewGeometry(
-  source: DrawState | Phase, cursor: Point, tool?: Tool,
+  source: DrawState | Phase, cursor: Point, tool?: Tool, bounds?: Bounds,
 ): PreviewShape | null {
   const phase: Phase = 'phase' in source ? source.phase : source;
   if (phase.kind !== 'Preview') return null;
   const t = tool ?? phase.tool;
   cursor = snapDrawPoint({ ...phase, tool: t }, cursor, 'phase' in source ? source.ink.operations : [],
-    !('phase' in source) || source.ink.shapeAssist !== false);
+    !('phase' in source) || source.ink.shapeAssist !== false, { ...bounds, enabled: 'phase' in source && source.ink.dotGrid === true });
   if (t === 'EraseShape') return null;
   if (isPathPen(t)) return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
   if (t === 'Curve' && phase.b !== undefined) return { tool: t, a: phase.a, b: phase.b, control: copyPoint(cursor) };
@@ -116,8 +118,8 @@ export function selectDrawStyle(d: DrawState, colour?: string, widthPx?: number)
   return ink === d.ink ? d : { ink, phase: d.phase };
 }
 
-export function placeDraw(d: DrawState, p: Point, shapeMinPx: number, axisX?: number): DrawState {
-  const r = placeOnCanvas(d.ink, d.phase, p, shapeMinPx, undefined, axisX);
+export function placeDraw(d: DrawState, p: Point, shapeMinPx: number, axisX?: number, bounds?: Bounds): DrawState {
+  const r = placeOnCanvas(d.ink, d.phase, p, shapeMinPx, undefined, axisX, bounds);
   return r.state === d.ink && r.nextPhase === d.phase ? d : { ink: r.state, phase: r.nextPhase };
 }
 

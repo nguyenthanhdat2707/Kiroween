@@ -66,6 +66,7 @@ export interface OverlayView {
   readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
   /** Vertical mirror symmetry active: draws a faint dashed axis through the canvas centre. */
   readonly symmetry?: boolean;
+  readonly completionDwell?: boolean;
 }
 
 type TagOptions = Readonly<{
@@ -421,6 +422,12 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     ring(g, v.dwell.point, 28, C.edge, 4, []);
     arc(g, v.dwell.point, 28, v.dwell.progress, C.open, 4.5);
   }
+  if (v.phase.kind === 'Preview' && v.phase.tool === 'Free' && v.phase.completion?.displayed) {
+    const candidate = v.phase.completion.displayed;
+    tag(g, { x: v.canvas.x + candidate.operation.a.x, y: v.canvas.y + candidate.operation.a.y },
+      `Chốt để hoàn thiện: ${candidate.operation.assistName ?? ''}`, C.focus, { fill: C.bg, bold: true });
+  }
+  if (v.completionDwell && v.dwell) tag(g, v.dwell.point, 'Giữ yên sẽ chốt hình', C.focus, { fill: C.bg, offsetY: 24 });
   const p = v.pointer;
   switch (p.kind) {
     case 'Held': {

@@ -56,15 +56,57 @@ export type StampTool = (typeof STAMP_TOOLS)[number];
 export const SHAPE_TOOLS = [...STAMP_TOOLS, 'Curve'] as const;
 export type ShapeTool = (typeof SHAPE_TOOLS)[number];
 export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | ShapeTool;
+export interface StrokeCandidate {
+  readonly family: 'line' | 'circle' | 'ellipse' | 'rectangle';
+  readonly operation: DrawOperation;
+  readonly error: number;
+  readonly size: number;
+  readonly snap?: Readonly<{ from: Point; to: Point }>;
+}
+export interface CandidateState {
+  readonly displayed: StrokeCandidate | null;
+  readonly pending: StrokeCandidate | null;
+  readonly sinceMs: number;
+}
+export interface CandidateSnapshot {
+  readonly tMs: number;
+  readonly candidate: StrokeCandidate | null;
+}
+export interface SnapAnchor {
+  readonly owner: DrawOperation;
+  readonly index: number;
+  readonly point: Point;
+}
+export interface SnapState {
+  readonly from: Point;
+  readonly target: Readonly<{ kind: 'anchor'; anchor: SnapAnchor; point: Point } | { kind: 'grid'; point: Point }> | null;
+}
+
+export interface CompletionHold {
+  readonly source: 'eye' | 'dwell';
+  readonly onsetMs: number;
+  readonly candidate: StrokeCandidate | null;
+}
+
 export type DrawPhase =
   | Readonly<{ kind: 'Move' }>
-  | Readonly<{ kind: 'Armed'; tool: DrawTool }>
+  | Readonly<{ kind: 'Armed'; tool: DrawTool; snap?: SnapState; snapHistory?: readonly Readonly<{ tMs: number; snap: SnapState }>[] }>
   | Readonly<{
     kind: 'Preview'; tool: DrawTool; a: Point;
+    snap?: SnapState;
+    snapHistory?: readonly Readonly<{ tMs: number; snap: SnapState }>[];
     /** Curve endpoint after the second click; the next click sets the control point. */
     b?: Point; points?: readonly Point[];
     /** Time of each freehand point (same index as `points`), to cut the tail recorded while a command was spoken. */
     pointTimes?: readonly number[];
+    completion?: CandidateState;
+    candidateHistory?: readonly CandidateSnapshot[];
+    completionHold?: CompletionHold;
+    completionHolds?: Readonly<Partial<Record<'eye' | 'dwell', CompletionHold>>>;
+    evidenceStart?: number;
+    boundaryTimes?: readonly number[];
+    /** Undefined: legacy pen-up recognition. Null: explicitly preserve raw. Otherwise accept exact snapshot. */
+    finishCandidate?: DrawOperation | null;
   }>;
 
 export type DrawOperation = Readonly<{
@@ -91,6 +133,8 @@ export type DrawOperation = Readonly<{
 export interface VoiceDrawState {
   /** Owner decision A/B: enabled unless explicitly disabled; persisted by the shell. */
   readonly shapeAssist?: boolean;
+  readonly suggestions?: boolean;
+  readonly dotGrid?: boolean;
   /** Vertical mirror symmetry across the canvas centre; default false, persisted by the shell. */
   readonly symmetry?: boolean;
   readonly operations: readonly DrawOperation[];
@@ -111,7 +155,7 @@ export type Availability = 'stopped' | 'starting' | 'waiting' | 'live' | 'locked
 
 export type UiAction =
   | Readonly<{ kind: 'load-project'; draw: DrawState }>
-  | Readonly<{ kind: 'set-shape-assist'; enabled: boolean }>
+  | Readonly<{ kind: 'set-shape-assist' | 'set-suggestions' | 'set-dot-grid'; enabled: boolean }>
   | Readonly<{ kind: 'set-symmetry'; enabled: boolean }>
   | Readonly<{
       kind: 'start' | 'stop' | 'pause' | 'resume' | 'recentre' | 'clutch'
@@ -193,8 +237,10 @@ export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'command'; value: CommandEvent }>
   | Readonly<{ type: 'spoken'; value: SpokenCommand }>
   /** Head pointer position while a freehand stroke is drawn (stage coordinates). */
-  | Readonly<{ type: 'stroke-point'; point: Point }>
+  | Readonly<{ type: 'stroke-point'; point: Point; boundaryContact?: boolean }>
   /** The pipeline finished (or abandoned) a reanchor after "thả" (debate v4 cursor lock). */
+  | Readonly<{ type: 'completion-hold'; source: 'eye' | 'dwell'; onsetMs: number | null; progress?: number }>
+  | Readonly<{ type: 'clear-completion' }>
   | Readonly<{ type: 'lock-event'; event: 'reanchored' | 'reanchor-timeout'; position: Point }>
   | Readonly<{ type: 'native-action'; action: UiAction }>
   | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>

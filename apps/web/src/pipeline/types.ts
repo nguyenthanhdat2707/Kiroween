@@ -73,6 +73,8 @@ export interface PipelineSinks {
   /** Reanchor finished (head still → tracking resumes from the held point) or timed out (back to held). */
   /** `neutral` is the shifted head neutral after a reanchor, so other pose consumers (eye gestures) follow it. */
   readonly lock?: (event: 'reanchored' | 'reanchor-timeout', position: Point, tMs: MonoMs, neutral?: Pose) => void;
+  /** Emitted when leaving fine drawing mode shifts `neutral`, so eye gestures stay aligned. */
+  readonly neutral?: (pose: Pose) => void;
 }
 
 export interface PipelineOptions {
@@ -85,6 +87,8 @@ export interface PipelineOptions {
   readonly tuning?: TuningValues;
   /** Invert horizontal head-to-cursor direction. */
   readonly invertX?: boolean;
+  /** Cursor gain while fine drawing (confined on canvas); defaults to DRAW_GAIN (0.5). */
+  readonly drawGain?: number;
 }
 
 export interface RuntimePipeline {
@@ -100,6 +104,10 @@ export interface RuntimePipeline {
   setTuning(values: TuningValues): void;
   /** Flip horizontal head-to-cursor mapping. */
   setInvertX?(invert: boolean): void;
+  /** Set cursor gain used while fine drawing (canvas-confined). */
+  setDrawGain?(gain: number): void;
+  /** Enter or exit fine drawing mode (no jump on entry or exit). */
+  setFineMode?(active: boolean, cursor?: Point): void;
   /** Advance time from the shell's tick; resolves due deadlines even when streams stop. */
   tick(nowMs: MonoMs): void;
   timer(kind: TimerKind, tMs: MonoMs): void;

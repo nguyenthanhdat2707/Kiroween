@@ -5,6 +5,7 @@
 // Styles go in through a constructed stylesheet (CSSOM), so the CSP needs no inline-style allowance for them.
 // Import rule (ARCHITECTURE-v2 §3): ui/ reads only model/ and public package APIs; the shell (app.ts) hands it
 // the control faces, the calibration progress and the canvas painters.
+import { GUIDES } from '../model/guideConstants.ts';
 import type { Point, TargetId } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
 import type { AppMode, DrawTool, DrawOperation, Rect, UiAction } from '../model/index.ts';
@@ -101,7 +102,11 @@ export interface ScreenView {
   /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
   readonly invertX?: boolean;
   readonly shapeAssist?: boolean;
+  readonly suggestions?: boolean;
+  readonly dotGrid?: boolean;
   readonly symmetry?: boolean;
+  /** Fine-drawing sensitivity label shown in Cài đặt ▾ (Thấp / Vừa / Như thường). */
+  readonly drawSensitivityLabel?: string;
   /** Manual left/right eye swap (owner 2026-12-01): shown pressed on “Đổi mắt T/P”. */
   readonly eyeSwapFlip?: boolean;
   /** Spoken command language ('vi' | 'en'). */
@@ -132,7 +137,10 @@ export interface ScreenCallbacks {
   /** Flip horizontal head-to-cursor direction from the status band. */
   onToggleInvertX?(): void;
   onToggleShapeAssist?(): void;
+  onToggleSuggestions?(): void;
+  onToggleDotGrid?(): void;
   onToggleSymmetry?(): void;
+  onCycleDrawSensitivity?(): void;
   onResetGuide?(): void;
   /** Swap which eye is left and which is right (escape hatch when a camera reports them mirrored). */
   onToggleEyeSwap?(): void;
@@ -247,7 +255,9 @@ stroke-linecap:round;stroke-linejoin:round;background:var(--vj-focus-soft);margi
 #gb-guide .g-body.swap{opacity:.52;transition:none}
 #gb-guide .gt{font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-0.01em;color:var(--vj-text)}
 #gb-guide .gs{font-size:13px;color:var(--vj-text-muted);line-height:1.4}
-#gb-ink{position:absolute;z-index:1;background:var(--vj-bg);border:1px solid var(--vj-edge);border-radius:var(--r);box-shadow:0 2px 10px rgb(24 24 28/.06)}
+#gb-ink[data-grid="off"]{background-image:none}
+[data-theme="dark"] #gb-ink{--vj-grid-dot:${GUIDES.dotDark}}
+#gb-ink{position:absolute;z-index:1;background-color:var(--vj-bg);border:0;outline:1px solid var(--vj-edge);background-origin:content-box;background-clip:content-box;background-image:radial-gradient(circle at center,var(--vj-grid-dot,${GUIDES.dotLight}) ${GUIDES.dotRadiusPx}px,transparent ${GUIDES.dotRadiusPx}px);background-size:${GUIDES.spacingPx}px ${GUIDES.spacingPx}px;background-position:${-GUIDES.spacingPx / 2}px ${-GUIDES.spacingPx / 2}px;border-radius:var(--r);box-shadow:0 2px 10px rgb(24 24 28/.06)}
 #gb-ov{position:absolute;inset:0;z-index:90;pointer-events:none}
 #gb-band{display:flex;align-items:center;gap:8px;padding:0 12px;overflow:visible;white-space:nowrap;z-index:26}
 #gb-project-status{position:absolute;z-index:27;box-sizing:border-box;padding:8px 12px;
@@ -438,9 +448,17 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const btnAssist = el('button', { className: 'gb-band-toggle', text: 'Tự chỉnh hình' });
   btnAssist.title = 'Tự chỉnh nét bút và bắt dính hình (lưu trên trình duyệt)';
   btnAssist.addEventListener('click', () => cb.onToggleShapeAssist?.());
+  const btnSuggestions = el('button', { text: 'Gợi ý hoàn thiện' });
+  btnSuggestions.title = 'Gợi ý hình từ nét đang vẽ; chốt rồi Hoàn tác để giữ nét tay';
+  btnSuggestions.addEventListener('click', () => cb.onToggleSuggestions?.());
+  const btnGrid = el('button', { text: 'Lưới chấm' });
+  btnGrid.addEventListener('click', () => cb.onToggleDotGrid?.());
   const btnSymmetry = el('button', { className: 'gb-band-toggle', text: 'Vẽ đối xứng' });
   btnSymmetry.title = 'Vẽ đối xứng hai bên qua trục dọc giữa vùng vẽ (lưu trên trình duyệt)';
   btnSymmetry.addEventListener('click', () => cb.onToggleSymmetry?.());
+  const btnSensitivity = el('button', { text: 'Độ nhạy khi vẽ: Vừa' });
+  btnSensitivity.title = 'Giảm độ nhạy đầu khi vẽ trong vùng vẽ: Thấp / Vừa / Như thường (lưu trên trình duyệt)';
+  btnSensitivity.addEventListener('click', () => cb.onCycleDrawSensitivity?.());
   const btnEyeSwap = el('button', { className: 'gb-band-toggle', text: 'Đổi mắt T/P' });
   btnEyeSwap.title = 'Đổi mắt trái / mắt phải nếu app nhận ngược (chuột / bàn phím)';
   btnEyeSwap.addEventListener('click', () => cb.onToggleEyeSwap?.());
@@ -459,7 +477,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   settingsList.hidden = true;
   btnSettings.setAttribute('aria-controls', settingsList.id);
   btnSettings.setAttribute('aria-expanded', 'false');
-  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnSymmetry, btnEyeSwap, btnRecal, btnDelete];
+  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnSuggestions, btnGrid, btnSymmetry, btnSensitivity, btnEyeSwap, btnRecal, btnDelete];
   const btnSaveProject = el('button', { text: 'Save Project' });
   const btnOpenProject = el('button', { text: 'Open Project' });
   const btnRestoreProject = el('button', { text: 'Restore previous drawing' });
@@ -828,8 +846,15 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnInvert.disabled = cb.onToggleInvertX === undefined;
     btnAssist.setAttribute('aria-pressed', String(v.shapeAssist ?? true));
     btnAssist.disabled = cb.onToggleShapeAssist === undefined;
+    btnSuggestions.setAttribute('aria-pressed', String(v.suggestions ?? true));
+    btnSuggestions.disabled = cb.onToggleSuggestions === undefined;
+    btnGrid.setAttribute('aria-pressed', String(v.dotGrid ?? true));
+    btnGrid.disabled = cb.onToggleDotGrid === undefined;
     btnSymmetry.setAttribute('aria-pressed', String(v.symmetry ?? false));
     btnSymmetry.disabled = cb.onToggleSymmetry === undefined;
+    const sensText = `Độ nhạy khi vẽ: ${v.drawSensitivityLabel ?? 'Vừa'}`;
+    if (btnSensitivity.textContent !== sensText) btnSensitivity.textContent = sensText;
+    btnSensitivity.disabled = cb.onCycleDrawSensitivity === undefined;
     btnEyeSwap.setAttribute('aria-pressed', String(v.eyeSwapFlip ?? false));
     btnEyeSwap.disabled = cb.onToggleEyeSwap === undefined;
     btnResetGuide.disabled = cb.onResetGuide === undefined;
@@ -974,6 +999,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
 
     // Drawing layer (canvas-local Operations) — only redrawn when the ink or geometry changes.
     ink.hidden = !studio;
+    ink.dataset.grid = mode.draw.ink.dotGrid === false ? 'off' : 'on';
     const c = layout.canvas;
     if (studio) {
       place(ink, c);
@@ -1028,6 +1054,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       cursorTag: studio ? v.cursorTag ?? null : null,
       ink: studio ? mode.draw.ink : null,
       dwell: studio ? v.dwell ?? null : null,
+      completionDwell: studio && mode.draw.phase.kind === 'Preview'
+        && mode.draw.phase.completionHold?.source === 'dwell' && mode.draw.phase.completion?.displayed != null,
       hold: studio ? v.hold ?? null : null,
       symmetry: studio && !shapesOpen && (v.symmetry ?? (mode.draw.ink.symmetry ?? false)),
       eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,

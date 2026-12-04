@@ -1,0 +1,2571 @@
+{
+  "started": "2026-12-04T07:54:04.696Z",
+  "errors": [],
+  "viewports": {
+    "1280x900": {
+      "empty": {
+        "label": "empty-scene",
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "regions": {
+          "toolbarIsland": {
+            "x": 369,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "toolbarContainer": {
+            "x": 369,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "topLeft": {
+            "x": 16,
+            "y": 16,
+            "w": 36,
+            "h": 60
+          },
+          "topRight": {
+            "x": 960,
+            "y": 16,
+            "w": 304,
+            "h": 36
+          },
+          "footerLeft": {
+            "x": 16,
+            "y": 848,
+            "w": 177.6,
+            "h": 36
+          },
+          "footerRight": {
+            "x": 1228,
+            "y": 848,
+            "w": 36,
+            "h": 36
+          },
+          "propPanel": null
+        },
+        "slots": [
+          {
+            "selector": "[data-testid=\"main-menu-trigger\"]",
+            "tag": "button",
+            "testid": "main-menu-trigger",
+            "ariaLabel": null,
+            "title": null,
+            "text": "",
+            "className": "dropdown-menu-button main-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "top-left",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-lock\"]",
+            "tag": "button",
+            "testid": "toolbar-lock",
+            "ariaLabel": "Keep selected tool active after drawing",
+            "title": "Keep selected tool active after drawing — Q",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 373,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-hand\"]",
+            "tag": "button",
+            "testid": "toolbar-hand",
+            "ariaLabel": "Hand (panning tool)",
+            "title": "Hand (panning tool) — H",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 422,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-selection\"]",
+            "tag": "button",
+            "testid": "toolbar-selection",
+            "ariaLabel": "Selection",
+            "title": "Selection — V or 1",
+            "text": "V",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 462,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-rectangle\"]",
+            "tag": "button",
+            "testid": "toolbar-rectangle",
+            "ariaLabel": "Rectangle",
+            "title": "Rectangle — R or 2",
+            "text": "R",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 502,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-diamond\"]",
+            "tag": "button",
+            "testid": "toolbar-diamond",
+            "ariaLabel": "Diamond",
+            "title": "Diamond — D or 3",
+            "text": "D",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 542,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-ellipse\"]",
+            "tag": "button",
+            "testid": "toolbar-ellipse",
+            "ariaLabel": "Ellipse",
+            "title": "Ellipse — O or 4",
+            "text": "O",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 582,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-arrow\"]",
+            "tag": "button",
+            "testid": "toolbar-arrow",
+            "ariaLabel": "Arrow",
+            "title": "Arrow — A or 5",
+            "text": "A",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 622,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-line\"]",
+            "tag": "button",
+            "testid": "toolbar-line",
+            "ariaLabel": "Line",
+            "title": "Line — L or 6",
+            "text": "L",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 662,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-freedraw\"]",
+            "tag": "button",
+            "testid": "toolbar-freedraw",
+            "ariaLabel": "Draw",
+            "title": "Draw — P or 7",
+            "text": "P",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 702,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-text\"]",
+            "tag": "button",
+            "testid": "toolbar-text",
+            "ariaLabel": "Text",
+            "title": "Text — T or 8",
+            "text": "T",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 742,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-stickynote\"]",
+            "tag": "button",
+            "testid": "toolbar-stickynote",
+            "ariaLabel": "Sticky note",
+            "title": "Sticky note — N",
+            "text": "N",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 782,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-eraser\"]",
+            "tag": "button",
+            "testid": "toolbar-eraser",
+            "ariaLabel": "Eraser",
+            "title": "Eraser — E or 0",
+            "text": "E",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 822,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"dropdown-menu-button\"]",
+            "tag": "button",
+            "testid": "dropdown-menu-button",
+            "ariaLabel": null,
+            "title": "More tools",
+            "text": "",
+            "className": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "toolbar",
+            "rect": {
+              "x": 871,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "a.plus-banner",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Try Excalidraw+14-day free trial",
+            "className": "plus-banner",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1025.1,
+              "y": 16,
+              "w": 146.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.collab-button",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": "Live collaboration...",
+            "text": "",
+            "className": "excalidraw-button collab-button",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1180,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.sidebar-trigger__label-element",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Library",
+            "title": "Library",
+            "text": "",
+            "className": "sidebar-trigger__label-element",
+            "parentClass": "layer-ui__wrapper__top-right zen-mode-transition",
+            "region": "top-right",
+            "rect": {
+              "x": 1228,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"zoom-menu-trigger\"]",
+            "tag": "button",
+            "testid": "zoom-menu-trigger",
+            "ariaLabel": "Zoom: 100%",
+            "title": null,
+            "text": "100%",
+            "className": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 16,
+              "y": 848,
+              "w": 60,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-minimap\"]",
+            "tag": "button",
+            "testid": "button-minimap",
+            "ariaLabel": "Minimap",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 76,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-undo\"]",
+            "tag": "button",
+            "testid": "button-undo",
+            "ariaLabel": "Undo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 121.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "[data-testid=\"button-redo\"]",
+            "tag": "button",
+            "testid": "button-redo",
+            "ariaLabel": "Redo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 157.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "a[aria-label=\"Blog post on end-to-end encryption in Excalidraw\"]",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": "Blog post on end-to-end encryption in Excalidraw",
+            "title": null,
+            "text": "",
+            "className": "encrypted-icon tooltip",
+            "parentClass": "",
+            "region": "footer",
+            "rect": {
+              "x": 1189.6,
+              "y": 856.4,
+              "w": 19.2,
+              "h": 19.2
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.help-icon",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Help",
+            "title": null,
+            "text": "",
+            "className": "help-icon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-right",
+            "rect": {
+              "x": 1228,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.disable-zen-mode",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Exit zen mode",
+            "className": "disable-zen-mode",
+            "parentClass": "layer-ui__wrapper__footer App-menu App-menu_bottom",
+            "region": "footer",
+            "rect": {
+              "x": 1172.1,
+              "y": 850,
+              "w": 91.9,
+              "h": 34
+            },
+            "disabled": false
+          }
+        ]
+      },
+      "afterDraw": {
+        "label": "after-draw-selection",
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "regions": {
+          "toolbarIsland": {
+            "x": 369,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "toolbarContainer": {
+            "x": 369,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "topLeft": {
+            "x": 16,
+            "y": 16,
+            "w": 36,
+            "h": 60
+          },
+          "topRight": {
+            "x": 960,
+            "y": 16,
+            "w": 304,
+            "h": 36
+          },
+          "footerLeft": {
+            "x": 16,
+            "y": 848,
+            "w": 177.6,
+            "h": 36
+          },
+          "footerRight": {
+            "x": 1228,
+            "y": 848,
+            "w": 36,
+            "h": 36
+          },
+          "propPanel": {
+            "x": 16,
+            "y": 76,
+            "w": 195,
+            "h": 610
+          }
+        },
+        "slots": [
+          {
+            "selector": "[data-testid=\"main-menu-trigger\"]",
+            "tag": "button",
+            "testid": "main-menu-trigger",
+            "ariaLabel": null,
+            "title": null,
+            "text": "",
+            "className": "dropdown-menu-button main-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "top-left",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-lock\"]",
+            "tag": "button",
+            "testid": "toolbar-lock",
+            "ariaLabel": "Keep selected tool active after drawing",
+            "title": "Keep selected tool active after drawing — Q",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 373,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-hand\"]",
+            "tag": "button",
+            "testid": "toolbar-hand",
+            "ariaLabel": "Hand (panning tool)",
+            "title": "Hand (panning tool) — H",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 422,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-selection\"]",
+            "tag": "button",
+            "testid": "toolbar-selection",
+            "ariaLabel": "Selection",
+            "title": "Selection — V or 1",
+            "text": "V",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 462,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-rectangle\"]",
+            "tag": "button",
+            "testid": "toolbar-rectangle",
+            "ariaLabel": "Rectangle",
+            "title": "Rectangle — R or 2",
+            "text": "R",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 502,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-diamond\"]",
+            "tag": "button",
+            "testid": "toolbar-diamond",
+            "ariaLabel": "Diamond",
+            "title": "Diamond — D or 3",
+            "text": "D",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 542,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-ellipse\"]",
+            "tag": "button",
+            "testid": "toolbar-ellipse",
+            "ariaLabel": "Ellipse",
+            "title": "Ellipse — O or 4",
+            "text": "O",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 582,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-arrow\"]",
+            "tag": "button",
+            "testid": "toolbar-arrow",
+            "ariaLabel": "Arrow",
+            "title": "Arrow — A or 5",
+            "text": "A",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 622,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-line\"]",
+            "tag": "button",
+            "testid": "toolbar-line",
+            "ariaLabel": "Line",
+            "title": "Line — L or 6",
+            "text": "L",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 662,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-freedraw\"]",
+            "tag": "button",
+            "testid": "toolbar-freedraw",
+            "ariaLabel": "Draw",
+            "title": "Draw — P or 7",
+            "text": "P",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 702,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-text\"]",
+            "tag": "button",
+            "testid": "toolbar-text",
+            "ariaLabel": "Text",
+            "title": "Text — T or 8",
+            "text": "T",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 742,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-stickynote\"]",
+            "tag": "button",
+            "testid": "toolbar-stickynote",
+            "ariaLabel": "Sticky note",
+            "title": "Sticky note — N",
+            "text": "N",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 782,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-eraser\"]",
+            "tag": "button",
+            "testid": "toolbar-eraser",
+            "ariaLabel": "Eraser",
+            "title": "Eraser — E or 0",
+            "text": "E",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 822,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"dropdown-menu-button\"]",
+            "tag": "button",
+            "testid": "dropdown-menu-button",
+            "ariaLabel": null,
+            "title": "More tools",
+            "text": "",
+            "className": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "toolbar",
+            "rect": {
+              "x": 871,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "a.plus-banner",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Try Excalidraw+14-day free trial",
+            "className": "plus-banner",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1025.1,
+              "y": 16,
+              "w": 146.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.collab-button",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": "Live collaboration...",
+            "text": "",
+            "className": "excalidraw-button collab-button",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1180,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.sidebar-trigger__label-element",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Library",
+            "title": "Library",
+            "text": "",
+            "className": "sidebar-trigger__label-element",
+            "parentClass": "layer-ui__wrapper__top-right zen-mode-transition",
+            "region": "top-right",
+            "rect": {
+              "x": 1228,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"zoom-menu-trigger\"]",
+            "tag": "button",
+            "testid": "zoom-menu-trigger",
+            "ariaLabel": "Zoom: 100%",
+            "title": null,
+            "text": "100%",
+            "className": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 16,
+              "y": 848,
+              "w": 60,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-minimap\"]",
+            "tag": "button",
+            "testid": "button-minimap",
+            "ariaLabel": "Minimap",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 76,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-undo\"]",
+            "tag": "button",
+            "testid": "button-undo",
+            "ariaLabel": "Undo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 121.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-redo\"]",
+            "tag": "button",
+            "testid": "button-redo",
+            "ariaLabel": "Redo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 157.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "a[aria-label=\"Blog post on end-to-end encryption in Excalidraw\"]",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": "Blog post on end-to-end encryption in Excalidraw",
+            "title": null,
+            "text": "",
+            "className": "encrypted-icon tooltip",
+            "parentClass": "",
+            "region": "footer",
+            "rect": {
+              "x": 1189.6,
+              "y": 856.4,
+              "w": 19.2,
+              "h": 19.2
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.help-icon",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Help",
+            "title": null,
+            "text": "",
+            "className": "help-icon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-right",
+            "rect": {
+              "x": 1228,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.disable-zen-mode",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Exit zen mode",
+            "className": "disable-zen-mode",
+            "parentClass": "layer-ui__wrapper__footer App-menu App-menu_bottom",
+            "region": "footer",
+            "rect": {
+              "x": 1172.1,
+              "y": 850,
+              "w": 91.9,
+              "h": 34
+            },
+            "disabled": false
+          }
+        ]
+      },
+      "collab": {
+        "label": "in-collab-room",
+        "viewport": {
+          "w": 1280,
+          "h": 900
+        },
+        "regions": {
+          "toolbarIsland": {
+            "x": 347,
+            "y": 16,
+            "w": 586,
+            "h": 44
+          },
+          "toolbarContainer": {
+            "x": 347,
+            "y": 16,
+            "w": 586,
+            "h": 44
+          },
+          "topLeft": {
+            "x": 16,
+            "y": 16,
+            "w": 36,
+            "h": 60
+          },
+          "topRight": {
+            "x": 960,
+            "y": 16,
+            "w": 304,
+            "h": 36
+          },
+          "footerLeft": {
+            "x": 16,
+            "y": 848,
+            "w": 177.6,
+            "h": 36
+          },
+          "footerRight": {
+            "x": 1228,
+            "y": 848,
+            "w": 36,
+            "h": 36
+          },
+          "propPanel": {
+            "x": 16,
+            "y": 76,
+            "w": 195,
+            "h": 610
+          }
+        },
+        "slots": [
+          {
+            "selector": "[data-testid=\"main-menu-trigger\"]",
+            "tag": "button",
+            "testid": "main-menu-trigger",
+            "ariaLabel": null,
+            "title": null,
+            "text": "",
+            "className": "dropdown-menu-button main-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "top-left",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-lock\"]",
+            "tag": "button",
+            "testid": "toolbar-lock",
+            "ariaLabel": "Keep selected tool active after drawing",
+            "title": "Keep selected tool active after drawing — Q",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 351,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-hand\"]",
+            "tag": "button",
+            "testid": "toolbar-hand",
+            "ariaLabel": "Hand (panning tool)",
+            "title": "Hand (panning tool) — H",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 400,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-selection\"]",
+            "tag": "button",
+            "testid": "toolbar-selection",
+            "ariaLabel": "Selection",
+            "title": "Selection — V or 1",
+            "text": "V",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 440,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-rectangle\"]",
+            "tag": "button",
+            "testid": "toolbar-rectangle",
+            "ariaLabel": "Rectangle",
+            "title": "Rectangle — R or 2",
+            "text": "R",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 480,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-diamond\"]",
+            "tag": "button",
+            "testid": "toolbar-diamond",
+            "ariaLabel": "Diamond",
+            "title": "Diamond — D or 3",
+            "text": "D",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 520,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-ellipse\"]",
+            "tag": "button",
+            "testid": "toolbar-ellipse",
+            "ariaLabel": "Ellipse",
+            "title": "Ellipse — O or 4",
+            "text": "O",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 560,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-arrow\"]",
+            "tag": "button",
+            "testid": "toolbar-arrow",
+            "ariaLabel": "Arrow",
+            "title": "Arrow — A or 5",
+            "text": "A",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 600,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-line\"]",
+            "tag": "button",
+            "testid": "toolbar-line",
+            "ariaLabel": "Line",
+            "title": "Line — L or 6",
+            "text": "L",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 640,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-freedraw\"]",
+            "tag": "button",
+            "testid": "toolbar-freedraw",
+            "ariaLabel": "Draw",
+            "title": "Draw — P or 7",
+            "text": "P",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 680,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-text\"]",
+            "tag": "button",
+            "testid": "toolbar-text",
+            "ariaLabel": "Text",
+            "title": "Text — T or 8",
+            "text": "T",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 720,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-stickynote\"]",
+            "tag": "button",
+            "testid": "toolbar-stickynote",
+            "ariaLabel": "Sticky note",
+            "title": "Sticky note — N",
+            "text": "N",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 760,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-eraser\"]",
+            "tag": "button",
+            "testid": "toolbar-eraser",
+            "ariaLabel": "Eraser",
+            "title": "Eraser — E or 0",
+            "text": "E",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 800,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"dropdown-menu-button\"]",
+            "tag": "button",
+            "testid": "dropdown-menu-button",
+            "ariaLabel": null,
+            "title": "More tools",
+            "text": "",
+            "className": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "toolbar",
+            "rect": {
+              "x": 849,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-LaserPointer\"]",
+            "tag": "button",
+            "testid": "toolbar-LaserPointer",
+            "ariaLabel": "Laser pointer",
+            "title": "Laser pointer",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_small ToolIcon__LaserPointer is-mobile",
+            "parentClass": "Island",
+            "region": "toolbar",
+            "rect": {
+              "x": 901,
+              "y": 22,
+              "w": 32,
+              "h": 32
+            },
+            "disabled": false
+          },
+          {
+            "selector": "a.plus-banner",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Try Excalidraw+14-day free trial",
+            "className": "plus-banner",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1025.1,
+              "y": 16,
+              "w": 146.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.collab-button",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": "Live collaboration...",
+            "text": "",
+            "className": "excalidraw-button collab-button active",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1180,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.sidebar-trigger__label-element",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Library",
+            "title": "Library",
+            "text": "",
+            "className": "sidebar-trigger__label-element",
+            "parentClass": "layer-ui__wrapper__top-right zen-mode-transition",
+            "region": "top-right",
+            "rect": {
+              "x": 1228,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"zoom-menu-trigger\"]",
+            "tag": "button",
+            "testid": "zoom-menu-trigger",
+            "ariaLabel": "Zoom: 100%",
+            "title": null,
+            "text": "100%",
+            "className": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 16,
+              "y": 848,
+              "w": 60,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-minimap\"]",
+            "tag": "button",
+            "testid": "button-minimap",
+            "ariaLabel": "Minimap",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 76,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-undo\"]",
+            "tag": "button",
+            "testid": "button-undo",
+            "ariaLabel": "Undo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 121.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-redo\"]",
+            "tag": "button",
+            "testid": "button-redo",
+            "ariaLabel": "Redo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 157.6,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "a[aria-label=\"Blog post on end-to-end encryption in Excalidraw\"]",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": "Blog post on end-to-end encryption in Excalidraw",
+            "title": null,
+            "text": "",
+            "className": "encrypted-icon tooltip",
+            "parentClass": "",
+            "region": "footer",
+            "rect": {
+              "x": 1189.6,
+              "y": 856.4,
+              "w": 19.2,
+              "h": 19.2
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.help-icon",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Help",
+            "title": null,
+            "text": "",
+            "className": "help-icon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-right",
+            "rect": {
+              "x": 1228,
+              "y": 848,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.disable-zen-mode",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Exit zen mode",
+            "className": "disable-zen-mode",
+            "parentClass": "layer-ui__wrapper__footer App-menu App-menu_bottom",
+            "region": "footer",
+            "rect": {
+              "x": 1172.1,
+              "y": 850,
+              "w": 91.9,
+              "h": 34
+            },
+            "disabled": false
+          }
+        ]
+      }
+    },
+    "1920x1080": {
+      "empty": {
+        "label": "empty-scene",
+        "viewport": {
+          "w": 1920,
+          "h": 1080
+        },
+        "regions": {
+          "toolbarIsland": {
+            "x": 689,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "toolbarContainer": {
+            "x": 689,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "topLeft": {
+            "x": 16,
+            "y": 16,
+            "w": 36,
+            "h": 60
+          },
+          "topRight": {
+            "x": 1306.7,
+            "y": 16,
+            "w": 597.3,
+            "h": 36
+          },
+          "footerLeft": {
+            "x": 16,
+            "y": 1028,
+            "w": 177.6,
+            "h": 36
+          },
+          "footerRight": {
+            "x": 1868,
+            "y": 1028,
+            "w": 36,
+            "h": 36
+          },
+          "propPanel": null
+        },
+        "slots": [
+          {
+            "selector": "[data-testid=\"main-menu-trigger\"]",
+            "tag": "button",
+            "testid": "main-menu-trigger",
+            "ariaLabel": null,
+            "title": null,
+            "text": "",
+            "className": "dropdown-menu-button main-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "top-left",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-lock\"]",
+            "tag": "button",
+            "testid": "toolbar-lock",
+            "ariaLabel": "Keep selected tool active after drawing",
+            "title": "Keep selected tool active after drawing — Q",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 693,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-hand\"]",
+            "tag": "button",
+            "testid": "toolbar-hand",
+            "ariaLabel": "Hand (panning tool)",
+            "title": "Hand (panning tool) — H",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 742,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-selection\"]",
+            "tag": "button",
+            "testid": "toolbar-selection",
+            "ariaLabel": "Selection",
+            "title": "Selection — V or 1",
+            "text": "V",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 782,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-rectangle\"]",
+            "tag": "button",
+            "testid": "toolbar-rectangle",
+            "ariaLabel": "Rectangle",
+            "title": "Rectangle — R or 2",
+            "text": "R",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 822,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-diamond\"]",
+            "tag": "button",
+            "testid": "toolbar-diamond",
+            "ariaLabel": "Diamond",
+            "title": "Diamond — D or 3",
+            "text": "D",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 862,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-ellipse\"]",
+            "tag": "button",
+            "testid": "toolbar-ellipse",
+            "ariaLabel": "Ellipse",
+            "title": "Ellipse — O or 4",
+            "text": "O",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 902,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-arrow\"]",
+            "tag": "button",
+            "testid": "toolbar-arrow",
+            "ariaLabel": "Arrow",
+            "title": "Arrow — A or 5",
+            "text": "A",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 942,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-line\"]",
+            "tag": "button",
+            "testid": "toolbar-line",
+            "ariaLabel": "Line",
+            "title": "Line — L or 6",
+            "text": "L",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 982,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-freedraw\"]",
+            "tag": "button",
+            "testid": "toolbar-freedraw",
+            "ariaLabel": "Draw",
+            "title": "Draw — P or 7",
+            "text": "P",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1022,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-text\"]",
+            "tag": "button",
+            "testid": "toolbar-text",
+            "ariaLabel": "Text",
+            "title": "Text — T or 8",
+            "text": "T",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1062,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-stickynote\"]",
+            "tag": "button",
+            "testid": "toolbar-stickynote",
+            "ariaLabel": "Sticky note",
+            "title": "Sticky note — N",
+            "text": "N",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1102,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-eraser\"]",
+            "tag": "button",
+            "testid": "toolbar-eraser",
+            "ariaLabel": "Eraser",
+            "title": "Eraser — E or 0",
+            "text": "E",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1142,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"dropdown-menu-button\"]",
+            "tag": "button",
+            "testid": "dropdown-menu-button",
+            "ariaLabel": null,
+            "title": "More tools",
+            "text": "",
+            "className": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "toolbar",
+            "rect": {
+              "x": 1191,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "a.plus-banner",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Try Excalidraw+14-day free trial",
+            "className": "plus-banner",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1647.2,
+              "y": 16,
+              "w": 146.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.collab-button",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": "Live collaboration...",
+            "text": "Share",
+            "className": "excalidraw-button collab-button",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1802.1,
+              "y": 16,
+              "w": 53.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.sidebar-trigger__label-element",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Library",
+            "title": "Library",
+            "text": "",
+            "className": "sidebar-trigger__label-element",
+            "parentClass": "layer-ui__wrapper__top-right zen-mode-transition",
+            "region": "top-right",
+            "rect": {
+              "x": 1868,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"zoom-menu-trigger\"]",
+            "tag": "button",
+            "testid": "zoom-menu-trigger",
+            "ariaLabel": "Zoom: 100%",
+            "title": null,
+            "text": "100%",
+            "className": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 16,
+              "y": 1028,
+              "w": 60,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-minimap\"]",
+            "tag": "button",
+            "testid": "button-minimap",
+            "ariaLabel": "Minimap",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 76,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-undo\"]",
+            "tag": "button",
+            "testid": "button-undo",
+            "ariaLabel": "Undo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 121.6,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "[data-testid=\"button-redo\"]",
+            "tag": "button",
+            "testid": "button-redo",
+            "ariaLabel": "Redo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 157.6,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "a[aria-label=\"Blog post on end-to-end encryption in Excalidraw\"]",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": "Blog post on end-to-end encryption in Excalidraw",
+            "title": null,
+            "text": "",
+            "className": "encrypted-icon tooltip",
+            "parentClass": "",
+            "region": "footer",
+            "rect": {
+              "x": 1829.6,
+              "y": 1036.4,
+              "w": 19.2,
+              "h": 19.2
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.help-icon",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Help",
+            "title": null,
+            "text": "",
+            "className": "help-icon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-right",
+            "rect": {
+              "x": 1868,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.disable-zen-mode",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Exit zen mode",
+            "className": "disable-zen-mode",
+            "parentClass": "layer-ui__wrapper__footer App-menu App-menu_bottom",
+            "region": "footer",
+            "rect": {
+              "x": 1812.1,
+              "y": 1030,
+              "w": 91.9,
+              "h": 34
+            },
+            "disabled": false
+          }
+        ]
+      },
+      "afterDraw": {
+        "label": "after-draw-selection",
+        "viewport": {
+          "w": 1920,
+          "h": 1080
+        },
+        "regions": {
+          "toolbarIsland": {
+            "x": 689,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "toolbarContainer": {
+            "x": 689,
+            "y": 16,
+            "w": 542,
+            "h": 44
+          },
+          "topLeft": {
+            "x": 16,
+            "y": 16,
+            "w": 36,
+            "h": 60
+          },
+          "topRight": {
+            "x": 1306.7,
+            "y": 16,
+            "w": 597.3,
+            "h": 36
+          },
+          "footerLeft": {
+            "x": 16,
+            "y": 1028,
+            "w": 177.6,
+            "h": 36
+          },
+          "footerRight": {
+            "x": 1868,
+            "y": 1028,
+            "w": 36,
+            "h": 36
+          },
+          "propPanel": {
+            "x": 16,
+            "y": 76,
+            "w": 195,
+            "h": 610
+          }
+        },
+        "slots": [
+          {
+            "selector": "[data-testid=\"main-menu-trigger\"]",
+            "tag": "button",
+            "testid": "main-menu-trigger",
+            "ariaLabel": null,
+            "title": null,
+            "text": "",
+            "className": "dropdown-menu-button main-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "top-left",
+            "rect": {
+              "x": 16,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-lock\"]",
+            "tag": "button",
+            "testid": "toolbar-lock",
+            "ariaLabel": "Keep selected tool active after drawing",
+            "title": "Keep selected tool active after drawing — Q",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium ToolIcon__lock",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 693,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-hand\"]",
+            "tag": "button",
+            "testid": "toolbar-hand",
+            "ariaLabel": "Hand (panning tool)",
+            "title": "Hand (panning tool) — H",
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 742,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-selection\"]",
+            "tag": "button",
+            "testid": "toolbar-selection",
+            "ariaLabel": "Selection",
+            "title": "Selection — V or 1",
+            "text": "V",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 782,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-rectangle\"]",
+            "tag": "button",
+            "testid": "toolbar-rectangle",
+            "ariaLabel": "Rectangle",
+            "title": "Rectangle — R or 2",
+            "text": "R",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 822,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-diamond\"]",
+            "tag": "button",
+            "testid": "toolbar-diamond",
+            "ariaLabel": "Diamond",
+            "title": "Diamond — D or 3",
+            "text": "D",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 862,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-ellipse\"]",
+            "tag": "button",
+            "testid": "toolbar-ellipse",
+            "ariaLabel": "Ellipse",
+            "title": "Ellipse — O or 4",
+            "text": "O",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 902,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-arrow\"]",
+            "tag": "button",
+            "testid": "toolbar-arrow",
+            "ariaLabel": "Arrow",
+            "title": "Arrow — A or 5",
+            "text": "A",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 942,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-line\"]",
+            "tag": "button",
+            "testid": "toolbar-line",
+            "ariaLabel": "Line",
+            "title": "Line — L or 6",
+            "text": "L",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 982,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-freedraw\"]",
+            "tag": "button",
+            "testid": "toolbar-freedraw",
+            "ariaLabel": "Draw",
+            "title": "Draw — P or 7",
+            "text": "P",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1022,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-text\"]",
+            "tag": "button",
+            "testid": "toolbar-text",
+            "ariaLabel": "Text",
+            "title": "Text — T or 8",
+            "text": "T",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1062,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-stickynote\"]",
+            "tag": "button",
+            "testid": "toolbar-stickynote",
+            "ariaLabel": "Sticky note",
+            "title": "Sticky note — N",
+            "text": "N",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1102,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"toolbar-eraser\"]",
+            "tag": "button",
+            "testid": "toolbar-eraser",
+            "ariaLabel": "Eraser",
+            "title": "Eraser — E or 0",
+            "text": "E",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+            "parentClass": "Stack Stack_horizontal",
+            "region": "toolbar",
+            "rect": {
+              "x": 1142,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"dropdown-menu-button\"]",
+            "tag": "button",
+            "testid": "dropdown-menu-button",
+            "ariaLabel": null,
+            "title": "More tools",
+            "text": "",
+            "className": "dropdown-menu-button App-toolbar__extra-tools-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "toolbar",
+            "rect": {
+              "x": 1191,
+              "y": 20,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "a.plus-banner",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Try Excalidraw+14-day free trial",
+            "className": "plus-banner",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1647.2,
+              "y": 16,
+              "w": 146.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.collab-button",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": "Live collaboration...",
+            "text": "Share",
+            "className": "excalidraw-button collab-button",
+            "parentClass": "excalidraw-ui-top-right",
+            "region": "top-right",
+            "rect": {
+              "x": 1802.1,
+              "y": 16,
+              "w": 53.9,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.sidebar-trigger__label-element",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Library",
+            "title": "Library",
+            "text": "",
+            "className": "sidebar-trigger__label-element",
+            "parentClass": "layer-ui__wrapper__top-right zen-mode-transition",
+            "region": "top-right",
+            "rect": {
+              "x": 1868,
+              "y": 16,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"zoom-menu-trigger\"]",
+            "tag": "button",
+            "testid": "zoom-menu-trigger",
+            "ariaLabel": "Zoom: 100%",
+            "title": null,
+            "text": "100%",
+            "className": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+            "parentClass": "dropdown-menu-event-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 16,
+              "y": 1028,
+              "w": 60,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-minimap\"]",
+            "tag": "button",
+            "testid": "button-minimap",
+            "ariaLabel": "Minimap",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium minimap-toggle-button",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 76,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-undo\"]",
+            "tag": "button",
+            "testid": "button-undo",
+            "ariaLabel": "Undo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 121.6,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "[data-testid=\"button-redo\"]",
+            "tag": "button",
+            "testid": "button-redo",
+            "ariaLabel": "Redo",
+            "title": null,
+            "text": "",
+            "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-left",
+            "rect": {
+              "x": 157.6,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": true
+          },
+          {
+            "selector": "a[aria-label=\"Blog post on end-to-end encryption in Excalidraw\"]",
+            "tag": "a",
+            "testid": null,
+            "ariaLabel": "Blog post on end-to-end encryption in Excalidraw",
+            "title": null,
+            "text": "",
+            "className": "encrypted-icon tooltip",
+            "parentClass": "",
+            "region": "footer",
+            "rect": {
+              "x": 1829.6,
+              "y": 1036.4,
+              "w": 19.2,
+              "h": 19.2
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.help-icon",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": "Help",
+            "title": null,
+            "text": "",
+            "className": "help-icon",
+            "parentClass": "excalidraw-tooltip-wrapper",
+            "region": "footer-right",
+            "rect": {
+              "x": 1868,
+              "y": 1028,
+              "w": 36,
+              "h": 36
+            },
+            "disabled": false
+          },
+          {
+            "selector": "button.disable-zen-mode",
+            "tag": "button",
+            "testid": null,
+            "ariaLabel": null,
+            "title": null,
+            "text": "Exit zen mode",
+            "className": "disable-zen-mode",
+            "parentClass": "layer-ui__wrapper__footer App-menu App-menu_bottom",
+            "region": "footer",
+            "rect": {
+              "x": 1812.1,
+              "y": 1030,
+              "w": 91.9,
+              "h": 34
+            },
+            "disabled": false
+          }
+        ]
+      }
+    }
+  },
+  "styles": {
+    "cssVars": {
+      "--color-primary": "#6965db",
+      "--color-primary-darker": "#5b57d1",
+      "--color-primary-darkest": "#4a47b1",
+      "--color-primary-light": "#e3e2fe",
+      "--color-primary-hover": "#5753d0",
+      "--color-selection": "#6965db",
+      "--island-bg-color": "#ffffff",
+      "--default-border-radius": "",
+      "--button-bg": "",
+      "--button-hover-bg": "#f1f0ff",
+      "--button-gray-1": "#e9ecef",
+      "--button-gray-2": "#ced4da",
+      "--color-surface-high": "#f1f0ff",
+      "--color-surface-low": "#ececf4",
+      "--color-surface-mid": "#f6f6f9",
+      "--shadow-island": "0px 0px 1px 0px rgba(0, 0, 0, .17), 0px 0px 3px 0px rgba(0, 0, 0, .08), 0px 7px 14px 0px rgba(0, 0, 0, .05)",
+      "--icon-fill-color": "#1b1b1f",
+      "--color-on-surface": "#1b1b1f",
+      "--space-factor": ".25rem"
+    },
+    "propPanel": {
+      "className": "Island App-menu__left",
+      "rect": {
+        "x": 16,
+        "y": 76,
+        "w": 195,
+        "h": 610
+      },
+      "backgroundColor": "rgb(255, 255, 255)",
+      "border": "0px none rgb(27, 27, 31)",
+      "borderRadius": "8px",
+      "boxShadow": "rgba(0, 0, 0, 0.17) 0px 0px 1px 0px, rgba(0, 0, 0, 0.08) 0px 0px 3px 0px, rgba(0, 0, 0, 0.05) 0px 7px 14px 0px",
+      "padding": "12px",
+      "gap": "normal"
+    },
+    "toolbarIsland": {
+      "className": "Island App-toolbar",
+      "rect": {
+        "x": 369,
+        "y": 16,
+        "w": 542,
+        "h": 44
+      },
+      "backgroundColor": "rgb(255, 255, 255)",
+      "border": "0px none rgb(27, 27, 31)",
+      "borderRadius": "8px",
+      "boxShadow": "rgba(0, 0, 0, 0.17) 0px 0px 1px 0px, rgba(0, 0, 0, 0.08) 0px 0px 3px 0px, rgba(0, 0, 0, 0.05) 0px 7px 14px 0px",
+      "padding": "4px",
+      "gap": "normal"
+    },
+    "toolBtnChecked": {
+      "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable ToolIcon--checked",
+      "rect": {
+        "x": 462,
+        "y": 20,
+        "w": 36,
+        "h": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgb(27, 27, 31)",
+      "borderRadius": "8px",
+      "boxShadow": "none",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    "toolBtnNormal": {
+      "className": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium fillable",
+      "rect": {
+        "x": 502,
+        "y": 20,
+        "w": 36,
+        "h": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgb(27, 27, 31)",
+      "borderRadius": "8px",
+      "boxShadow": "none",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    "undoBtn": {
+      "className": "ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show ToolIcon",
+      "rect": {
+        "x": 121.6,
+        "y": 848,
+        "w": 36,
+        "h": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "border": "0px none rgb(0, 0, 0)",
+      "borderRadius": "8px 0px 0px 8px",
+      "boxShadow": "none",
+      "padding": "0px",
+      "gap": "normal"
+    },
+    "collabBtn": {
+      "className": "excalidraw-button collab-button",
+      "rect": {
+        "x": 1180,
+        "y": 16,
+        "w": 36,
+        "h": 36
+      },
+      "backgroundColor": "rgb(105, 101, 219)",
+      "border": "1px solid rgb(105, 101, 219)",
+      "borderRadius": "8px",
+      "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 1px",
+      "padding": "10px",
+      "gap": "normal"
+    },
+    "swatch": {
+      "className": "color-picker__button top-picks-dnd__pick active",
+      "rect": {
+        "x": 28,
+        "y": 113,
+        "w": 22,
+        "h": 22
+      },
+      "backgroundColor": "rgb(30, 30, 30)",
+      "border": "0px none rgb(0, 0, 0)",
+      "borderRadius": "4px",
+      "boxShadow": "none",
+      "padding": "0px",
+      "gap": "normal"
+    }
+  }
+}

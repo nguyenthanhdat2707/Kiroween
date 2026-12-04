@@ -1,0 +1,1 @@
+const frame=document.createElement('iframe');frame.id='vj-capture-spike';frame.src=chrome.runtime.getURL('panel.html');frame.allow='camera; microphone';frame.style='position:fixed;right:12px;top:90px;width:360px;height:360px;z-index:2147483647;background:white;border:3px solid purple';document.body.append(frame);

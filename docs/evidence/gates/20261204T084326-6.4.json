@@ -1,0 +1,45 @@
+{
+  "task": "6.4",
+  "timestamp": "20261204T084326",
+  "git_head": "db03b33",
+  "dirty_tree": true,
+  "verdict": "NOT_READY",
+  "reasons": [
+    "scope: fail",
+    "browser_harness: fail"
+  ],
+  "steps": [
+    {
+      "step": "scope",
+      "required": true,
+      "status": "fail",
+      "seconds": 0.0
+    },
+    {
+      "step": "paired_tests",
+      "required": true,
+      "status": "pass",
+      "seconds": 0.0
+    },
+    {
+      "step": "typecheck",
+      "required": true,
+      "status": "pass",
+      "seconds": 3.8
+    },
+    {
+      "step": "unit_property",
+      "required": true,
+      "status": "pass",
+      "seconds": 7.2
+    },
+    {
+      "step": "browser_harness",
+      "required": true,
+      "status": "fail",
+      "seconds": 17.8
+    }
+  ],
+  "review_file": null,
+  "review_counts": null
+}

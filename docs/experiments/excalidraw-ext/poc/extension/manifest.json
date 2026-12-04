@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Ghostbrush Excalidraw PoC",
+  "version": "0.1.0",
+  "description": "Opt-in local head/eye controller for Excalidraw live collaboration.",
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [{ "matches": ["https://excalidraw.com/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "web_accessible_resources": [{ "resources": ["app/*"], "matches": ["https://excalidraw.com/*"] }],
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}

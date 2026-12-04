@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Ghostbrush Excalidraw PoC",
+  "name": "Unbound for Excalidraw (PoC)",
   "version": "0.1.0",
   "description": "Opt-in local head/eye controller for Excalidraw live collaboration.",
   "background": { "service_worker": "worker.js" },

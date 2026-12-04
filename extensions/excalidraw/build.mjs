@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, '../../../../..');
+const root = resolve(here, '../..');
 const outDir = resolve(here, 'app');
 
 // Build directly into the extension: no downloads, npm lifecycle scripts or app dist changes.

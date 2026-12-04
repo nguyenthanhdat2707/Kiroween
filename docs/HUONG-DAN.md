@@ -1,8 +1,8 @@
-# Hướng dẫn dùng Ghostbrush (không cần tay)
+# Hướng dẫn dùng Unbound (không cần tay)
 
-## 1. Ghostbrush là gì?
+## 1. Unbound là gì?
 
-Ghostbrush là phần mềm vẽ trên trình duyệt dành cho người không dùng được tay. Bạn điều khiển con trỏ bằng cách quay đầu, chọn nút bằng cách nhắm giữ một mắt (hoặc dừng con trỏ), và có thể nói thêm lệnh tiếng Việt nếu muốn. Mọi xử lý hình ảnh và giọng nói chạy ngay trên máy của bạn, không gửi ra ngoài.
+Unbound là phần mềm vẽ trên trình duyệt dành cho người không dùng được tay. Bạn điều khiển con trỏ bằng cách quay đầu, chọn nút bằng cách nhắm giữ một mắt (hoặc dừng con trỏ), và có thể nói thêm lệnh tiếng Việt nếu muốn. Mọi xử lý hình ảnh và giọng nói chạy ngay trên máy của bạn, không gửi ra ngoài.
 
 ## 2. Chuẩn bị (người giúp làm)
 

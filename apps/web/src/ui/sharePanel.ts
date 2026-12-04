@@ -212,7 +212,7 @@ export function mountSharePanel(doc: Document, deps: SharePanelDeps): SharePanel
   btnShare.addEventListener('click', () => {
     if (file === null || busy) return;
     setBusy(true);
-    void shareFile(deps.nav, file, 'My Ghostbrush drawing').then((r) => {
+    void shareFile(deps.nav, file, 'My Unbound drawing').then((r) => {
       if (r === 'shared') say('Sent to the app you chose.', 'ok');
       else if (r === 'cancelled') say('Sharing cancelled. Nothing was sent.', 'info');
       else if (r === 'unsupported') say('This browser or this kind of click cannot open the share sheet. Use Telegram, WhatsApp or Copy image.', 'warn');

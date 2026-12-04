@@ -216,7 +216,7 @@ export interface ScreensHandle {
   destroy(): void;
 }
 
-export const NOT_MEDICAL_NOTICE = 'Not a medical device. Ghostbrush makes no clinical or efficacy claim.';
+export const NOT_MEDICAL_NOTICE = 'Not a medical device. Unbound makes no clinical or efficacy claim.';
 export const NOT_CALIBRATED_BANNER = 'Calibration is not done. Voice and mouth commands are off until you calibrate.';
 
 // ---- styles (light default; tokens copied from H4 v3b) ------------------------------------------------

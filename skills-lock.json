@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "huashu-art-motion": {
+      "commit": "9febcecee7e146cc2785beead188a5ae0e21eb65",
+      "computedHash": "63aeef6c951597de595992f405428e6a8e9297716c9ae203dfbee45b9e0c5af8",
+      "skillPath": "SKILL.md",
+      "source": "alchaincyf/huashu-art-motion",
+      "sourceType": "github"
+    },
+    "huashu-motion": {
+      "commit": "f4f38bfe295a3f768753857be9236cc3277c7dad",
+      "computedHash": "82bef6c4bb4d044667ae86f5ddc91ee7f7866e84c3691558b9ff7cfa85539cbd",
+      "skillPath": "skills/huashu-motion/SKILL.md",
+      "source": "alchaincyf/huashu-motion",
+      "sourceType": "github"
+    },
+    "hyperframes-registry": {
+      "commit": "d9140658f49838e5f694fc7adc1c9f496257dca3",
+      "computedHash": "8d9e1402bb396199a727c7bc7507f4fdfea099d082ef0049e1a259545ce98f1f",
+      "skillPath": "skills/hyperframes-registry/SKILL.md",
+      "source": "heygen-com/hyperframes",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

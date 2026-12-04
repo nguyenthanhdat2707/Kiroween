@@ -250,7 +250,7 @@ describe('chatter is refused (VE4)', () => {
   // Validates: INTERACTION-V3-DEBATE.md §2.4 anti-chatter rule (spike 2026-11-30): a grammar-restricted ASR maps
   // ordinary speech onto command words, so the parser accepts only a lone command (+ size) with a few fillers.
   const CHATTER = [
-    'i think we should go to the store', 'the red car is nice', 'what a nice day', 'hello circle',
+    'i think we should go to the store', 'the red car is nice', 'what a nice day',
     'circle is round', 'the star is bright', 'draw the circle and the square', 'undo redo', 'click undo',
     'cancel the meeting', 'undo five', 'color red circle', 'rest now and resume', 'hold on a second',
     'please', '[unk]', 'circle [unk]', 'square [unk] four', 'banana',
@@ -273,13 +273,25 @@ describe('chatter is refused (VE4)', () => {
     }), FC);
   });
 
-  it('property: an ordinary word before a command refuses it; a filler before it does not (seeded)', () => {
+  it('property: one ordinary word before a one-word command is accepted; two or more refuse it (seeded)', () => {
+    // Validates: owner decision 2026-12-04: in a two-word utterance one stray word next to a command is dropped;
+    // three or more words get no stray-word drop.
     const ORDINARY = ['weather', 'tomorrow', 'coffee', 'meeting', 'banana', 'hello', 'dog'];
-    const HEADS = ['circle', 'square', 'undo', 'redo', 'pencil', 'rest', 'resume', 'color red', 'hold', 'release'];
-    fc.assert(fc.property(fc.constantFrom(...ORDINARY), fc.constantFrom(...HEADS), (junk, head) => {
-      expect(en(`${junk} ${head}`).ok).toBe(false);
+    const HEADS = ['circle', 'square', 'undo', 'redo', 'pencil', 'rest', 'resume', 'hold', 'release'];
+    fc.assert(fc.property(fc.constantFrom(...ORDINARY), fc.constantFrom(...ORDINARY), fc.constantFrom(...HEADS), (junk, junk2, head) => {
+      fc.pre(junk !== junk2); // a repeated word collapses to one, which is the one-word case
+      expect(en(`${junk} ${head}`)).toMatchObject({ ok: true, intent: (en(head) as { intent: VoiceIntent }).intent });
+      expect(en(`${junk} ${junk2} ${head}`).ok).toBe(false);
       expect(en(`draw ${head}`).ok).toBe(true); // "draw" is a tolerated filler before any command
       expect(en(head).ok).toBe(true);
+    }), FC);
+  });
+
+  it('property: one ordinary word before a two-word command ("color red") is three words and is refused (seeded)', () => {
+    const ORDINARY = ['weather', 'tomorrow', 'coffee', 'meeting', 'banana', 'hello', 'dog'];
+    fc.assert(fc.property(fc.constantFrom(...ORDINARY), (junk) => {
+      expect(en(`${junk} color red`).ok).toBe(false);
+      expect(en('color red').ok).toBe(true);
     }), FC);
   });
 

@@ -6,10 +6,10 @@ import { DEFAULT_EYE_SWAP, type EyeProfile } from '@vj/vision';
 export type EyeCheckPhase = 'open' | 'right' | 'left' | 'both';
 
 export const EYE_CHECK_STEPS: readonly (readonly [EyeCheckPhase, number, string])[] = [
-  ['open', 2000, 'Mở mắt bình thường, nhìn vào màn hình'],
-  ['right', 4000, 'Nhắm giữ mắt PHẢI khoảng 1 giây (mắt trái vẫn mở)'],
-  ['left', 4000, 'Nhắm giữ mắt TRÁI khoảng 1 giây (mắt phải vẫn mở)'],
-  ['both', 5000, 'Nhắm CẢ HAI mắt khoảng 1 giây rồi mở — làm 2 lần'],
+  ['open', 2000, 'Keep both eyes open normally, looking at the screen'],
+  ['right', 4000, 'Hold your RIGHT eye closed for ~1 s (keep left eye open)'],
+  ['left', 4000, 'Hold your LEFT eye closed for ~1 s (keep right eye open)'],
+  ['both', 5000, 'Close BOTH eyes for ~1 s then open — repeat twice'],
 ];
 
 type Sample = Readonly<{ phase: EyeCheckPhase; l: number; r: number; tMs?: number }>;
@@ -126,15 +126,15 @@ export function summarise(samples: readonly Sample[]): EyeCheckSummary | null {
   const profile: EyeProfile = { ...user, winkLeft, winkRight, longClose, swap, swapMeasured };
   const yes = (b: boolean) => (b ? '✓' : '✗');
   const roleNote = !winkLeft && !winkRight
-    ? ' — chưa nhắm giữ được một mắt: để yên con trỏ trên nút ~1 giây để chọn.'
+    ? ' — one-eye hold not detected: keep the cursor still on a button for ~1 s to select.'
     : winkLeft && !winkRight
-      ? ' — dùng mắt trái để chốt (không có nút Hủy bằng mắt).'
+      ? ' — use left eye to click (no eye-back).'
       : winkRight && winkLeft
-        ? ' — mắt phải để chốt · mắt trái để hủy / hoàn tác.'
-        : ' — mắt phải để chốt.';
+        ? ' — right eye to click · left eye for back / undo.'
+        : ' — right eye to click.';
   const text = !usable
-    ? 'Camera chưa đọc được mắt rõ (ánh sáng, kính, khoảng cách). Dừng con trỏ trên nút để chọn, hoặc nói “chốt”.'
-    : `Nhắm giữ mắt phải ${yes(winkRight)} · mắt trái ${yes(winkLeft)} · nhắm 2 mắt 1 giây để khoá ${yes(longClose)}${roleNote}`;
+    ? 'Camera could not read your eyes clearly (lighting, glasses, distance). Hold cursor still on a button to select, or say “click”.'
+    : `Hold right eye ${yes(winkRight)} · left eye ${yes(winkLeft)} · close both eyes 1 s to lock ${yes(longClose)}${roleNote}`;
   return { profile, text };
 }
 

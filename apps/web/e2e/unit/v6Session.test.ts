@@ -29,17 +29,17 @@ const ms = (n: number): MonoMs => n as MonoMs;
 
 // ---- harness ---------------------------------------------------------------------------------------------
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; last(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; last(): MonoMs; skipTo(t: number): void }
 
 function rig(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  return { s, fx, now: () => ms((t += 10)), last: () => ms(t) };
+  return { s, fx, now: () => ms((t += 10)), last: () => ms(t), skipTo: (to) => { t = Math.max(t, to); } };
 }
 
-const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); settlePenDown(r); };
 
 function mediaTag(r: Rig): Tag {
   for (let i = r.fx.length - 1; i >= 0; i--) {
@@ -49,11 +49,22 @@ function mediaTag(r: Rig): Tag {
   throw new Error('no start-media effect');
 }
 
+/** v9 A: Pencil / eraser pen-down waits PEN_DOWN_DELAY_MS. Advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m = r.s.state();
+  const tag = m.pending.penDown;
+  if (m.penDown == null || tag === undefined) return;
+  r.skipTo(m.penDown.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: m.penDown.dueMs });
+}
+
 /** Started session: availability waiting, pointer Tracking at the stage centre, Voice Studio, Move phase. */
 function live(): Rig {
   const r = rig();
   act(r, { kind: 'start' });
   r.s.dispatch({ type: 'media-result', tMs: r.now(), tag: mediaTag(r), result: { ok: true, value: 'started' } });
+  // v9 A: a pen-down countdown commits only while the face is tracked, so the fixture reports availability live.
+  r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: r.s.state().generation, context: r.s.state().context, request: 0 } });
   return r;
 }
 
@@ -63,6 +74,7 @@ function say(r: Rig, text: string, at: Point | null): void {
     value: { text, parse: parseVoiceCommand(text), latchedPosition: at, onsetMs: r.now() },
   };
   r.s.dispatch(event);
+  settlePenDown(r);
 }
 
 const stroke = (r: Rig, point: Point): void => { r.s.dispatch({ type: 'stroke-point', tMs: r.now(), point }); };
@@ -645,18 +657,18 @@ describe('controlFaces: "Giữ trỏ" and the two erasers', () => {
     return f;
   };
 
-  // Validates: INTERACTION-FROZEN "Lock / unlock the cursor": button "Giữ trỏ"; "Thả trỏ" while held
-  it('the lock control reads "Giữ trỏ" while tracking and "Thả trỏ" (pressed) while held', () => {
+  // Validates: INTERACTION-FROZEN "Lock / unlock the cursor" (English labels since v9 D): button "Lock"; "Release" while held
+  it('the lock control reads "Lock" while tracking and "Release" (pressed) while held', () => {
     const r = live();
     expect(CONTROL.lock).toBe('control:clutch');
     const idle = faceOf(mode(r), CONTROL.lock);
-    expect(idle.label).toBe('Giữ trỏ');
+    expect(idle.label).toBe('Lock');
     expect(idle.pressed).not.toBe(true);
 
     say(r, 'giữ', inCanvas(r, 200, 150));
     expect(mode(r).pointer.kind).toBe('Held');
     const held = faceOf(mode(r), CONTROL.lock);
-    expect(held.label).toBe('Thả trỏ');
+    expect(held.label).toBe('Release');
     expect(held.pressed).toBe(true);
   });
 
@@ -672,8 +684,8 @@ describe('controlFaces: "Giữ trỏ" and the two erasers', () => {
   // Validates: INTERACTION-FROZEN bottom row: Tẩy hình, Tẩy nét
   it('the eraser faces are labelled and pressed only while their tool is armed or down', () => {
     const r = live();
-    expect(faceOf(mode(r), CONTROL.eraseShape).label).toBe('Tẩy hình');
-    expect(faceOf(mode(r), CONTROL.erasePen).label).toBe('Tẩy nét');
+    expect(faceOf(mode(r), CONTROL.eraseShape).label).toBe('Erase shape');
+    expect(faceOf(mode(r), CONTROL.erasePen).label).toBe('Eraser pen');
     expect(faceOf(mode(r), CONTROL.eraseShape).pressed).not.toBe(true);
     expect(faceOf(mode(r), CONTROL.erasePen).pressed).not.toBe(true);
 
@@ -684,14 +696,15 @@ describe('controlFaces: "Giữ trỏ" and the two erasers', () => {
     act(r, { kind: 'select-tool', tool: 'ErasePen' });
     expect(faceOf(mode(r), CONTROL.eraseShape).pressed).not.toBe(true);
     expect(faceOf(mode(r), CONTROL.erasePen).pressed).toBe(true);
-    act(r, { kind: 'place', position: inCanvas(r, 100, 100) }); // pen down: still the eraser tool
+    act(r, { kind: 'place', position: inCanvas(r, 100, 100) }); // pen down (after the v9 countdown): still the eraser tool
+    expect(mode(r).draw.phase.kind).toBe('Preview');
     expect(faceOf(mode(r), CONTROL.erasePen).pressed).toBe(true);
   });
 
   it('the eraser faces name the spoken words in Words mode', () => {
     const r = live();
-    expect(faceOf(mode(r), CONTROL.eraseShape, true).hint).toContain('tẩy hình');
-    expect(faceOf(mode(r), CONTROL.erasePen, true).hint).toContain('tẩy nét');
+    expect(faceOf(mode(r), CONTROL.eraseShape, true).hint).toContain('erase shape');
+    expect(faceOf(mode(r), CONTROL.erasePen, true).hint).toContain('erase stroke');
   });
 
   it('every bottom-row cell of the layout has a face, erasers included', () => {
@@ -703,11 +716,11 @@ describe('controlFaces: "Giữ trỏ" and the two erasers', () => {
     }
   });
 
-  it('the Hủy face appears while an eraser is armed (a draft exists)', () => {
+  it('the Cancel face appears while an eraser is armed (a draft exists)', () => {
     const r = live();
     act(r, { kind: 'select-tool', tool: 'EraseShape' });
-    expect(faceOf(mode(r), CONTROL.undo).label).toBe('Hủy');
+    expect(faceOf(mode(r), CONTROL.undo).label).toBe('Cancel');
     act(r, { kind: 'back' });
-    expect(faceOf(mode(r), CONTROL.undo).label).toMatch(/^Hoàn tác/);
+    expect(faceOf(mode(r), CONTROL.undo).label).toMatch(/^Undo/);
   });
 });

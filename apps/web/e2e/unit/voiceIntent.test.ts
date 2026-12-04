@@ -4,7 +4,7 @@
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { VOICE_GRAMMAR, VOICE_VOCABULARY, normaliseText, parseVoiceCommand } from '../../src/core/voiceIntent.ts';
+import { VOICE_GRAMMAR, VOICE_GRAMMAR_EN, VOICE_VOCABULARY, VOICE_VOCABULARY_EN, normaliseText, parseVoiceCommand } from '../../src/core/voiceIntent.ts';
 
 const SEED = { seed: 42 };
 
@@ -376,5 +376,130 @@ describe('voiceIntent: robustness and vocabulary (§2.4)', () => {
   it('VOICE_VOCABULARY is sorted and duplicate-free', () => {
     expect([...VOICE_VOCABULARY]).toEqual([...VOICE_VOCABULARY].sort());
     expect(new Set(VOICE_VOCABULARY).size).toBe(VOICE_VOCABULARY.length);
+  });
+});
+
+// ---- English colour aliases (owner request 2026-12-04) --------------------------------------------------------------
+
+describe('English colour phrases accept both word orders and both spellings', () => {
+  // Validates: docs/spec-debate/VOICE-COMMAND-USABILITY.md "Accept both orders with `color` and `colour` for all eight
+  // supported English preset colours; include the same aliases in the ASR grammar." The owner saw `blue color` heard but
+  // not executed. Pure parser/grammar tests; they say nothing about how well a real ASR recognises these phrases.
+  const COLOURS_8 = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black', 'pink'] as const;
+  const aliases = (name: string): string[] => [`color ${name}`, `colour ${name}`, `${name} color`, `${name} colour`];
+  const ALL = COLOURS_8.flatMap((name) => aliases(name).map((phrase) => [name, phrase] as const));
+
+  it('covers exactly the eight preset colours (32 phrases)', () => {
+    expect(COLOURS_8).toHaveLength(8);
+    expect(ALL).toHaveLength(32);
+  });
+
+  it.each(ALL)('"%s" parses from "%s" in English as that colour', (name, phrase) => {
+    expect(parseVoiceCommand(phrase, 'en')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: name } });
+  });
+
+  it.each(ALL)('"%s": the phrase "%s" is in the English ASR grammar', (_name, phrase) => {
+    expect(VOICE_GRAMMAR_EN).toContain(phrase);
+  });
+
+  it('the English vocabulary contains the words "color" and "colour"', () => {
+    expect(VOICE_VOCABULARY_EN).toContain('color');
+    expect(VOICE_VOCABULARY_EN).toContain('colour');
+  });
+
+  it('"blue color" with filler words and punctuation still parses as blue', () => {
+    expect(parseVoiceCommand('Please select, Blue Color!', 'en')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: 'blue' } });
+  });
+
+  it('a bare colour word, a lone "color", or a colour with extra words is still refused', () => {
+    for (const t of ['blue', 'color', 'colour', 'blue color red', 'color blue red', 'white color', 'color white']) {
+      expect(parseVoiceCommand(t, 'en').ok, t).toBe(false);
+    }
+  });
+
+  it('bare "orange" is still the pumpkin-orange stamp; "orange color" is the colour', () => {
+    expect(parseVoiceCommand('orange', 'en')).toMatchObject({ ok: true, intent: { kind: 'shape' } });
+    expect(parseVoiceCommand('orange color', 'en')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: 'orange' } });
+  });
+
+  it('Vietnamese grammar is unchanged: it does not gain the English order phrases', () => {
+    expect(VOICE_GRAMMAR).not.toContain('blue color');
+    expect(parseVoiceCommand('blue color', 'vi').ok).toBe(false);
+    expect(VOICE_VOCABULARY).not.toContain('blue');
+  });
+
+  it('"pencil" is a freehand command in English and is in the grammar', () => {
+    expect(parseVoiceCommand('pencil', 'en')).toMatchObject({ ok: true, intent: { kind: 'freehand' } });
+    expect(VOICE_GRAMMAR_EN).toContain('pencil');
+  });
+});
+
+describe('lenient retry (owner request 2026-12-04, item 5)', () => {
+  // Validates: parseVoiceCommand retries once with hesitations removed and a phrase said twice collapsed.
+  it('"circle circle" parses as the circle shape', () => {
+    expect(parseVoiceCommand('circle circle', 'en')).toMatchObject({ ok: true, intent: { kind: 'shape', shape: 'circle' } });
+  });
+
+  it('"blue color blue color" parses as the colour blue', () => {
+    expect(parseVoiceCommand('blue color blue color', 'en')).toMatchObject({ ok: true, intent: { kind: 'colour', colour: 'blue' } });
+  });
+
+  it('"um click" parses as place (a hesitation before the command is ignored)', () => {
+    expect(parseVoiceCommand('um click', 'en')).toMatchObject({ ok: true, intent: { kind: 'place' } });
+  });
+
+  it('the original text is kept on a leniently parsed result', () => {
+    const r = parseVoiceCommand('circle circle', 'en');
+    expect(r.text).toBe('circle circle');
+  });
+
+  it.each(['hundred blue', 'blue', 'okay circle'])('"%s" is still refused', (text) => {
+    // "okay circle" is asserted refused as the owner request says "if it was refused before"; if this fails, the
+    // implementation now accepts it (see report).
+    expect(parseVoiceCommand(text, 'en').ok).toBe(false);
+  });
+});
+
+describe('stray-word drop in two-word utterances (owner decision 2026-12-04)', () => {
+  // Validates: parseVoiceCommand drops one stray word next to a command in a two-word utterance ("high click" is click).
+  // A word is stray when it is not [unk], not a number/colour word or a command on its own, and, if a size word,
+  // the other word is a non-shape command.
+  it.each(['high click', 'click high', 'hi click', 'hello circle', 'high circle'])('"%s" is accepted', (text) => {
+    expect(parseVoiceCommand(text, 'en').ok).toBe(true);
+  });
+
+  it('"high click" and "click high" give the same intent as "click"; the text is kept', () => {
+    const click = parseVoiceCommand('click', 'en');
+    expect(click).toMatchObject({ ok: true, intent: { kind: 'place' } });
+    for (const t of ['high click', 'click high', 'hi click']) {
+      const r = parseVoiceCommand(t, 'en');
+      expect(r).toMatchObject({ ok: true, intent: { kind: 'place' }, text: t });
+    }
+  });
+
+  it('"hello circle" and "high circle" give the circle shape', () => {
+    for (const t of ['hello circle', 'high circle']) {
+      expect(parseVoiceCommand(t, 'en')).toMatchObject({ ok: true, intent: { kind: 'shape', shape: 'circle' } });
+    }
+  });
+
+  it.each([
+    'hundred blue', 'click undo', 'okay circle', 'undo five', 'blue circle', 'circle [unk]', 'circle radius',
+  ])('"%s" is still refused', (text) => {
+    expect(parseVoiceCommand(text, 'en').ok).toBe(false);
+  });
+
+  it('"đỏ hình vuông" is still refused in Vietnamese (a colour word is never stray)', () => {
+    expect(parseVoiceCommand('đỏ hình vuông', 'vi').ok).toBe(false);
+  });
+
+  it('"circle radius" fails as a missing size, not as an unknown word dropped', () => {
+    expect(parseVoiceCommand('circle radius', 'en').ok).toBe(false);
+  });
+
+  it('three or more words get no stray-word drop: "high high click" collapses a repeat, "hello high click" is refused', () => {
+    expect(parseVoiceCommand('hello high click', 'en').ok).toBe(false);
+    expect(parseVoiceCommand('weather hello circle', 'en').ok).toBe(false);
+    expect(parseVoiceCommand('high high click', 'en')).toMatchObject({ ok: true, intent: { kind: 'place' } }); // repeat collapse
   });
 });

@@ -111,6 +111,12 @@ export interface RuntimePipeline {
   setInvertX?(invert: boolean): void;
   /** Set cursor gain used while fine drawing (canvas-confined). */
   setDrawGain?(gain: number): void;
+  /** v11 A: stop hold-to-drift (Settings / Teach / pen-down countdown); it eases out. */
+  setDriftSuppressed?(suppressed: boolean): void;
+  /** v11 A: drop all drift state (tool change); a new drift needs a fresh hold. */
+  resetDrift?(): void;
+  /** v11 A: live drift readout for the overlay and diagnostics. */
+  driftView?(): import('./pipeline.ts').DriftView;
   /** Enter or exit fine drawing mode (no jump on entry or exit). */
   setFineMode?(active: boolean, cursor?: Point): void;
   /** Advance time from the shell's tick; resolves due deadlines even when streams stop. */

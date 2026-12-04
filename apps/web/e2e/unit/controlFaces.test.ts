@@ -1,6 +1,6 @@
 // v5-T2 [test] - controlFaces: what each head-pointer target shows (pure function of the session mode).
 // Validates: debate v5 (docs/spec-debate/v5/DECISION.md) §1 (selected tool, colour and width are drawn as selected,
-//            "outline + text, not colour alone": `pressed` plus a label), §3 (Undo reads "Hủy" while a draft exists),
+//            "outline + text, not colour alone": `pressed` plus a label), §3 (Undo reads "Cancel" while a draft exists),
 //            §5 (Lock button shows its unlock state), §6 (the Pause target becomes Resume in Rest), R7.3 (every
 //            target of the layout that the shell draws has a face).
 // Interface source: apps/web/src/app.ts (controlFaces, exported), layout/index.ts, core/session.ts (PALETTE).
@@ -125,31 +125,37 @@ describe('selected tool', () => {
 describe('Undo face', () => {
   const canvasPoint = (r: Rig, dx: number, dy: number) => ({ x: r.mode().layout.canvas.x + dx, y: r.mode().layout.canvas.y + dy });
 
-  // Validates: debate v5 §3 (Hủy iff a draft exists)
-  it('reads "Hủy" iff a draft exists: Armed and Preview yes, Move and a committed shape no (property)', () => {
+  // Validates: debate v5 §3 (Cancel iff a draft exists; v9 D: English labels)
+  it('reads "Cancel" iff a draft exists: Armed, a pen-down countdown and Preview yes, Move and a committed shape no (property)', () => {
     fc.assert(fc.property(fc.constantFrom<'Line' | 'Circle' | 'Rect' | 'Free'>('Line', 'Circle', 'Rect', 'Free'), (tool) => {
       const r = rig();
       const label = () => faceOf(r.mode(), CONTROL.undo).label;
-      expect(label()).not.toBe('Hủy');
+      expect(label()).not.toBe('Cancel');
       r.act({ kind: 'select-tool', tool });
       expect(r.mode().draw.phase.kind).toBe('Armed');
-      expect(label()).toBe('Hủy');
+      expect(label()).toBe('Cancel');
       r.act({ kind: 'place', position: canvasPoint(r, 100, 100) });
-      expect(r.mode().draw.phase.kind).toBe('Preview');
-      expect(label()).toBe('Hủy');
+      if (tool === 'Free') {
+        // v9 A: the click starts the pen-down countdown; the pen is still Armed (a draft) until PEN_DOWN_DELAY_MS passes.
+        expect(r.mode().draw.phase.kind).toBe('Armed');
+        expect(r.mode().penDown).toBeTruthy();
+      } else {
+        expect(r.mode().draw.phase.kind).toBe('Preview');
+      }
+      expect(label()).toBe('Cancel');
       if (tool !== 'Free') {
         r.act({ kind: 'place', position: canvasPoint(r, 420, 280) });
         expect(r.mode().draw.ink.operations).toHaveLength(1);
         expect(r.mode().draw.phase.kind).toBe('Move');
-        expect(label()).not.toBe('Hủy');
+        expect(label()).not.toBe('Cancel');
       } else {
         r.act({ kind: 'select-tool', tool: 'Move' });
-        expect(label()).not.toBe('Hủy');
+        expect(label()).not.toBe('Cancel');
       }
     }), FC);
   });
 
-  it('the Hoàn tác face shows how many operations an undo would remove', () => {
+  it('the Undo face shows how many operations an undo would remove', () => {
     const r = rig();
     expect(faceOf(r.mode(), CONTROL.undo).label).toContain('0');
     r.act({ kind: 'select-tool', tool: 'Line' });
@@ -160,41 +166,41 @@ describe('Undo face', () => {
 });
 
 describe('Lock face', () => {
-  // Validates: debate v5 §5 (Lock button shows its unlock state while Held); docs/INTERACTION-FROZEN.md ("Giữ trỏ");
-  // v6 labels: "Giữ trỏ" when free, "Thả trỏ" (pressed) while Held.
-  it('shows "Thả trỏ" (pressed) while Held and "Giữ trỏ" otherwise', () => {
+  // Validates: debate v5 §5 (Lock button shows its unlock state while Held); v9 D (English UI):
+  // "Lock" when free, "Release" (pressed) while Held.
+  it('shows "Release" (pressed) while Held and "Lock" otherwise', () => {
     const r = rig();
     const before = faceOf(r.mode(), CONTROL.lock);
-    expect(before.label).toBe('Giữ trỏ');
+    expect(before.label).toBe('Lock');
     expect(before.pressed).not.toBe(true);
     r.act({ kind: 'clutch' });
     expect(r.mode().pointer.kind).toBe('Held');
     const held = faceOf(r.mode(), CONTROL.lock);
-    expect(held.label).toBe('Thả trỏ');
+    expect(held.label).toBe('Release');
     expect(held.pressed).toBe(true);
     expect(held.label).not.toBe(before.label);
   });
 
-  it('shows "Thả trỏ" in Held for both Words and sound hints', () => {
+  it('shows "Release" in Held for both Words and sound hints', () => {
     for (const words of [false, true]) {
       const r = rig();
       r.act({ kind: 'clutch' });
-      expect(faceOf(r.mode(), CONTROL.lock, words).label).toBe('Thả trỏ');
+      expect(faceOf(r.mode(), CONTROL.lock, words).label).toBe('Release');
     }
   });
 });
 
 describe('Pause face', () => {
   // Validates: debate v5 §6 (the Pause target becomes Resume and accepts a wink in Rest)
-  it('is "Tiếp tục" in Rest and not in any other state', () => {
+  it('is "Resume" in Rest and not in any other state', () => {
     const r = rig();
-    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Tiếp tục');
+    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Resume');
     r.act({ kind: 'pause' });
     expect(r.mode().availability).toBe('Rest');
-    expect(faceOf(r.mode(), CONTROL.pause).label).toBe('Tiếp tục');
+    expect(faceOf(r.mode(), CONTROL.pause).label).toBe('Resume');
     expect(faceOf(r.mode(), CONTROL.pause).disabled).not.toBe(true);
     r.act({ kind: 'resume' });
-    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Tiếp tục');
+    expect(faceOf(r.mode(), CONTROL.pause).label).not.toBe('Resume');
   });
 
   it('Resume stays enabled for Words and sound hints alike (property)', () => {
@@ -202,7 +208,7 @@ describe('Pause face', () => {
       const r = rig();
       r.act({ kind: 'pause' });
       const f = faceOf(r.mode(), CONTROL.pause, words);
-      expect(f.label).toBe('Tiếp tục');
+      expect(f.label).toBe('Resume');
       expect(f.disabled).not.toBe(true);
     }), FC);
   });
@@ -223,19 +229,19 @@ function modeAt(where: (typeof ALL_MODES)[number]): AppMode {
 
 describe('Help face (guide on/off)', () => {
   // Validates: owner request 2026-12-01 (guide switch is a head target): label, hint and pressed follow the guide flag
-  it('guide on (the default): label "Hướng dẫn", hint "đang bật", pressed', () => {
+  it('guide on (the default): label "Guide", hint "on", pressed', () => {
     const m = rig().mode();
     for (const f of [faceOf(m, CONTROL.help), controlFaces(m, false, true).get(CONTROL.help)!]) {
-      expect(f.label).toBe('Hướng dẫn');
-      expect(f.hint).toBe('đang bật');
+      expect(f.label).toBe('Guide');
+      expect(f.hint).toBe('on');
       expect(f.pressed).toBe(true);
     }
   });
 
-  it('guide off: label "Hướng dẫn", hint "đang tắt", not pressed', () => {
+  it('guide off: label "Guide", hint "off", not pressed', () => {
     const f = controlFaces(rig().mode(), false, false).get(CONTROL.help)!;
-    expect(f.label).toBe('Hướng dẫn');
-    expect(f.hint).toBe('đang tắt');
+    expect(f.label).toBe('Guide');
+    expect(f.hint).toBe('off');
     expect(f.pressed).not.toBe(true);
   });
 
@@ -245,7 +251,7 @@ describe('Help face (guide on/off)', () => {
       const f = controlFaces(modeAt(where), words, guide).get(CONTROL.help)!;
       expect(f.disabled).not.toBe(true);
       expect(f.pressed === true).toBe(guide);
-      expect(f.hint).toBe(guide ? 'đang bật' : 'đang tắt');
+      expect(f.hint).toBe(guide ? 'on' : 'off');
     }), FC);
   });
 
@@ -300,7 +306,7 @@ describe('guide off clears hints', () => {
   });
 
   // The implementation clears hints before it builds the colour and width cells, so those keep theirs. Their hints
-  // ("đang dùng", "<n> px") state the current ink rather than explain a control; this pins that behaviour.
+  // ("active", "<n> px") state the current ink rather than explain a control; this pins that behaviour.
   it('colour and width cells keep their hints with guide off (they show the current ink, not a guide)', () => {
     const m = rig().mode();
     const on = controlFaces(m, false, true);
@@ -327,12 +333,12 @@ describe('Stop face', () => {
 });
 
 describe('Lock face hint in Words mode', () => {
-  // Validates: owner request 2026-12-01 (Words mode names the gesture); v6 wording "nhắm 2 mắt" (both eyes closed,
-  // docs/INTERACTION-FROZEN.md "Lock / unlock the cursor").
-  it('is "nhắm 2 mắt" in Words mode, locked or not; the sound hint "ee" otherwise', () => {
+  // Validates: owner request 2026-12-01 (Words mode names the gesture); v9 D: the English wording "close 2 eyes"
+  // (both eyes closed, docs/INTERACTION-FROZEN.md "Lock / unlock the cursor").
+  it('is "close 2 eyes" in Words mode, locked or not; the sound hint "ee" otherwise', () => {
     for (const where of ['live', 'held'] as const) {
       const m = modeAt(where);
-      expect(controlFaces(m, true, true).get(CONTROL.lock)!.hint).toBe('nhắm 2 mắt');
+      expect(controlFaces(m, true, true).get(CONTROL.lock)!.hint).toBe('close 2 eyes');
       expect(controlFaces(m, false, true).get(CONTROL.lock)!.hint).toBe('ee');
     }
   });

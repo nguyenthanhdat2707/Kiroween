@@ -4,9 +4,9 @@
 // out-of-sync value is rebuilt from `draw.ink.operations` (the drawing stays the single visible truth).
 // Native controls and voice commands call the same functions here.
 import type { CandidateId, MonoMs } from '@vj/contracts';
-import type { AppMode, DrawState } from '../model/index.ts';
+import type { AppMode, DrawOperation, DrawState } from '../model/index.ts';
 import {
-  commit, confirmPanel, countAfter, historyFromOperations, lastRedoBatch, openPanel, operationsOf, redo, removeAt, setPanelN, undoBatch,
+  commit, confirmPanel, countAfter, editShape, historyFromOperations, lastRedoBatch, openPanel, operationsOf, redo, removeAt, setPanelN, undoBatch,
   undoOne,
 } from '../draw/model/history.ts';
 import type { HistoryPanel, HistoryState, RedoBatch } from '../draw/model/history.ts';
@@ -100,6 +100,13 @@ export function redoOp<M extends StudioMode>(mode: M): HistoryOutcome<M> {
 export function eraseShapeOp<M extends StudioMode>(mode: M, index: number): HistoryOutcome<M> {
   const h = studioOf(mode).history;
   const next = removeAt(h, index);
+  return next === h ? { mode, batch: null } : { mode: withHistory(mode, next), batch: lastRedoBatch(next) };
+}
+
+/** Edit tool: replace the shape at `index` by its reshaped copy (one undo step). */
+export function editShapeOp<M extends StudioMode>(mode: M, index: number, op: DrawOperation): HistoryOutcome<M> {
+  const h = studioOf(mode).history;
+  const next = editShape(h, index, op);
   return next === h ? { mode, batch: null } : { mode: withHistory(mode, next), batch: lastRedoBatch(next) };
 }
 

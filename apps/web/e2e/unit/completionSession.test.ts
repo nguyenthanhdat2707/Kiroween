@@ -3,7 +3,7 @@
 // covered by the other v7 test file; this file only exercises the session wiring.
 //
 // Validates (DECISION-v7 §4 and docs/build/v7/REPORT-completion-grid.md §5 "Session flows" items 1-3):
-//   1. exact ghost -> commit through mouse / eye wink / dwell / voice "xong", the "Đã chỉnh thành … — Hủy để giữ nét tay"
+//   1. exact ghost -> commit through mouse / eye wink / dwell / voice "xong", the "Auto-corrected to … — Undo to keep hand stroke"
 //      notice, and Undo -> raw -> Undo -> removed -> Redo, by native undo, voice "hủy" and left-eye back
 //      (risk 5: Back/Hủy while drawing drops the draft; finish, then Undo restores the raw stroke).
 //   2. onset freeze (risk 7: freeze at eye-hold progress >= 0.10; risk 8: voice tail trim): the committed geometry is
@@ -39,8 +39,8 @@ const FC = { numRuns: 12, seed: SEED } as const;
 const STAGE: Bounds = { width: 1366, height: 768 };
 const ms = (n: number): MonoMs => n as MonoMs;
 
-const CORRECTED = 'Đã chỉnh thành hình tròn — Hủy để giữ nét tay';
-const INVALID = 'Gợi ý lúc bắt đầu chốt không còn hợp lệ — đã giữ nét tay';
+const CORRECTED = 'Auto-corrected to circle — Undo to keep hand stroke';
+const INVALID = 'Suggestion at click start is no longer valid — kept hand stroke';
 
 // ---- deterministic synthetic strokes -------------------------------------------------------------------------------
 
@@ -128,10 +128,19 @@ const pendingOf = (r: Rig): StrokeCandidate | null => {
 const feedbackSince = (r: Rig, mark: number): Feedback[] =>
   r.fx.slice(mark).filter((e): e is Feedback => e.type === 'voice-feedback');
 
-/** Pencil tool, then PLACE at the first point (stroke start). */
+/** Pencil tool, then PLACE at the first point; the stroke starts when the pen-down countdown ends (v9 A). */
 function startStroke(r: Rig, first: Point, tool: 'Free' | 'ErasePen' = 'Free'): void {
   act(r, { kind: 'select-tool', tool });
   act(r, { kind: 'place', position: inCanvas(r, first) });
+  settlePenDown(r);
+}
+/** v9 A: the pen goes down PEN_DOWN_DELAY_MS after the click. Advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m = r.s.state();
+  const tag = m.pending.penDown;
+  if (m.penDown == null || tag === undefined) return;
+  r.t = Math.max(r.t, m.penDown.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: ms(r.t) });
 }
 function strokeAt(r: Rig, p: Point, tMs: number, boundaryContact = false): void {
   r.t = tMs;
@@ -192,7 +201,7 @@ function expectGhostCommitted(r: Rig, G: StrokeCandidate, rawPoints: readonly Po
   const { rawStroke, ...shape } = op;
   expect(shape).toEqual(G.operation);
   expect(op.tool).toBe('Circle');
-  expect(op.assistName).toBe('hình tròn');
+  expect(op.assistName).toBe('circle');
   expect(rawStroke?.tool).toBe('Free');
   expect(rawStroke?.points).toEqual(rawPoints);
   return op;
@@ -246,7 +255,7 @@ describe('1. ghost appearance (stability and sweep boundaries)', () => {
     const mark = r.fx.length;
     act(r, { kind: 'place', position: inCanvas(r, pts.at(-1)!) });
     if (shown) {
-      expect(opsOf(r)[0]!.assistName).toBe('hình tròn');
+      expect(opsOf(r)[0]!.assistName).toBe('circle');
     } else {
       expectRawKept(r);
       expect(feedbackSince(r, mark)).toHaveLength(0);
@@ -295,7 +304,7 @@ describe('1. finishing channels commit exactly the displayed ghost', () => {
         break;
     }
     expectGhostCommitted(r, G, before);
-    const notices = feedbackSince(r, mark).filter((f) => f.text.startsWith('Đã chỉnh thành'));
+    const notices = feedbackSince(r, mark).filter((f) => f.text.startsWith('Auto-corrected to'));
     expect(notices).toEqual([{ type: 'voice-feedback', text: CORRECTED, tone: 'ok' }]);
     expect(feedbackSince(r, mark).some((f) => f.text === INVALID)).toBe(false);
   });
@@ -357,7 +366,7 @@ describe('1. Undo -> raw -> remove -> Redo', () => {
     const { r } = corrected();
     const mark = r.fx.length;
     say(r, 'hủy', null);
-    expect(feedbackSince(r, mark).at(-1)).toEqual({ type: 'voice-feedback', text: '“hủy”: đã giữ nét tay', tone: 'ok' });
+    expect(feedbackSince(r, mark).at(-1)).toEqual({ type: 'voice-feedback', text: '“hủy”: kept hand stroke', tone: 'ok' });
   });
 });
 
@@ -548,7 +557,7 @@ describe('2. invalid or missing onset snapshot', () => {
     const op = opsOf(r)[0]!;
     expect(opsOf(r)).toHaveLength(1);
     expect(op.tool).toBe('Circle');
-    expect(op.assistName).toBe('hình tròn');
+    expect(op.assistName).toBe('circle');
     expect(op.rawStroke?.tool).toBe('Free');
     const texts = feedbackSince(r, mark).map((f) => f.text);
     expect(texts).toEqual([CORRECTED]);
@@ -650,12 +659,20 @@ describe('3. lifecycle exclusions', () => {
     const before = preview(r).points!;
     const mark = r.fx.length;
     if (how === 'manual pause') act(r, { kind: 'pause' });
-    else if (how === 'face rest') setAvailability(r, 'Rest');
+    else if (how === 'face rest') {
+      // v11 B: the face loss waits FACE_GRACE_MS (stroke open, ghost cleared); the lift happens when the grace expires.
+      setAvailability(r, 'Rest');
+      expect(r.s.state().availability).toBe('locked');
+      expect(r.s.state().draw.phase.kind).toBe('Preview');
+      const e = [...r.fx].reverse().find((x): x is Extract<AppEffect, { type: 'schedule-timer' }> => x.type === 'schedule-timer' && x.timer === 'face-grace')!;
+      r.t = e.dueMs;
+      r.s.dispatch({ type: 'timer', timer: 'face-grace', tag: e.tag, tMs: e.dueMs });
+    }
     else act(r, { kind: 'shapes' });
     if (how === 'Shapes panel') expect(r.s.state().overlay.kind).toBe('Shapes');
     else expect(r.s.state().availability).toBe('Rest');
     expectRawKept(r, before);
-    expect(feedbackSince(r, mark).filter((f) => f.text.startsWith('Đã chỉnh'))).toHaveLength(0);
+    expect(feedbackSince(r, mark).filter((f) => f.text.startsWith('Auto-corrected'))).toHaveLength(0);
     expect(pts.length).toBe(before.length);
   });
 
@@ -747,7 +764,7 @@ describe('3. lifecycle exclusions', () => {
     act(r, { kind: 'place', position: inCanvas(r, full.at(-1)!) });
     expect(opsOf(r)).toHaveLength(1);
     expect(opsOf(r)[0]!.tool).toBe('Circle');
-    expect(opsOf(r)[0]!.assistName).toBe('hình tròn');
+    expect(opsOf(r)[0]!.assistName).toBe('circle');
     expect(opsOf(r)[0]!.rawStroke?.tool).toBe('Free');
   });
 

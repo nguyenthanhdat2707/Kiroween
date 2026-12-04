@@ -20,17 +20,17 @@ const FC = { numRuns: 100, seed: 42 } as const;
 const STAGE: Bounds = { width: 1366, height: 768 };
 const ms = (n: number): MonoMs => n as MonoMs;
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(t: number): void }
 
 function rig(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  return { s, fx, now: () => ms((t += 10)) };
+  return { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
 }
 
-const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); settlePenDown(r); };
 
 function mediaTag(r: Rig): Tag {
   for (let i = r.fx.length - 1; i >= 0; i--) {
@@ -40,11 +40,22 @@ function mediaTag(r: Rig): Tag {
   throw new Error('no start-media effect');
 }
 
+/** v9 A: Pencil / eraser pen-down waits PEN_DOWN_DELAY_MS. Advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m = r.s.state();
+  const tag = m.pending.penDown;
+  if (m.penDown == null || tag === undefined) return;
+  r.skipTo(m.penDown.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: m.penDown.dueMs });
+}
+
 /** Started session: availability waiting, pointer Tracking at the stage centre, Voice Studio. */
 function live(): Rig {
   const r = rig();
   act(r, { kind: 'start' });
   r.s.dispatch({ type: 'media-result', tMs: r.now(), tag: mediaTag(r), result: { ok: true, value: 'started' } });
+  // v9 A: a pen-down countdown commits only while the face is tracked, so the fixture reports availability live.
+  r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: r.s.state().generation, context: r.s.state().context, request: 0 } });
   // v6 shape assist (DECISION-assist.md B) is on by default and would turn these straight test strokes into Lines.
   // This file tests raw freehand and plain two-point behaviour, so the assist is off here; assist.test.ts and
   // confine.test.ts cover it switched on.
@@ -58,6 +69,7 @@ function say(r: Rig, text: string, at: Point | null): void {
     value: { text, parse: parseVoiceCommand(text), latchedPosition: at, onsetMs: r.now() },
   };
   r.s.dispatch(event);
+  settlePenDown(r);
 }
 
 const stroke = (r: Rig, point: Point): void => { r.s.dispatch({ type: 'stroke-point', tMs: r.now(), point }); };

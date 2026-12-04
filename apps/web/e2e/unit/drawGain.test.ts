@@ -112,15 +112,15 @@ const lastNeutral = (h: Harness): Pose => {
 const delta = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 
 describe('gain presets (pipeline/gain.ts)', () => {
-  // Validates: TASK required behaviour 1 (named DRAW_GAIN = 0.5) and 4 (Thấp / Vừa / Như thường = 0.35 / 0.5 / 1.0, default Vừa).
-  it('DRAW_GAIN is the provisional 0.5 and is the "Vừa" preset', () => {
+  // Validates: TASK required behaviour 1 (named DRAW_GAIN = 0.5) and 4 (Low / Medium / Normal = 0.35 / 0.5 / 1.0, default Medium; English labels since v9 D).
+  it('DRAW_GAIN is the provisional 0.5 and is the "Medium" preset', () => {
     expect(DRAW_GAIN).toBe(0.5);
-    expect(drawGainPreset('medium')).toMatchObject({ id: 'medium', label: 'Vừa', gain: 0.5 });
+    expect(drawGainPreset('medium')).toMatchObject({ id: 'medium', label: 'Medium', gain: 0.5 });
   });
 
-  it('the cycle order and values are Thấp 0.35, Vừa 0.5, Như thường 1.0', () => {
+  it('the cycle order and values are Low 0.35, Medium 0.5, Normal 1.0', () => {
     expect(DRAW_GAIN_PRESETS.map((p) => [p.id, p.label, p.gain])).toEqual([
-      ['low', 'Thấp', 0.35], ['medium', 'Vừa', 0.5], ['normal', 'Như thường', 1.0],
+      ['low', 'Low', 0.35], ['medium', 'Medium', 0.5], ['normal', 'Normal', 1.0],
     ]);
   });
 
@@ -329,18 +329,21 @@ describe('fine mode: no jump on exit, neutral shift and sink', () => {
     expect(near(mapPose(6, 0, lastNeutral(h)), confined, TOL)).toBe(true);
   });
 
-  it("gain 1.0 ('Như thường'): entry and exit are bypassed - no neutral change, no sink call, absolute mapping as before v7", () => {
-    // Validates: REPORT section 1 item 2 "When drawGain === 1.0, scaling and neutral-shift are bypassed".
+  it("gain 1.0 ('Normal') (v10): fine mode runs through the anchor too - interior motion is 1.0x, and exit shifts the neutral once with no jump", () => {
+    // v10 A.1: edge-assist runs in every preset including 1.0, so there is no bypass any more.
     const h = harness({ drawGain: 1 });
     const C0 = h.settleAt(0, 0);
     h.setFine(true, C0);
-    h.settleAt(6, -1.5);
-    h.setFine(false);
     expect(h.neutrals).toEqual([]);
-    h.still(SEC, 6, -1.5);
-    const a = lastAim(h.samples);
-    expect(Math.abs(a.x - mapPose(6, -1.5).x)).toBeLessThan(TOL_NORMAL);
-    expect(Math.abs(a.y - mapPose(6, -1.5).y)).toBeLessThan(TOL_NORMAL);
+    const C1 = h.settleAt(2, -0.5); // stays in the interior: no edge ramp
+    expect(Math.abs(C1.x - (C0.x + 2 * PX_PER_DEG_X))).toBeLessThan(TOL_NORMAL);
+    expect(Math.abs(C1.y - (C0.y + 0.5 * PX_PER_DEG_Y))).toBeLessThan(TOL_NORMAL);
+    h.setFine(false);
+    expect(h.neutrals).toHaveLength(1);
+    expect(near(mapPose(2, -0.5, lastNeutral(h)), C1, TOL)).toBe(true);
+    const from = h.samples.length;
+    h.still(SEC, 2, -0.5);
+    for (const s of h.samples.slice(from)) expect(near(s.aim!, C1, 1e-6)).toBe(true);
   });
 
   it('drift accumulates over strokes and Recentre resets it: three strokes of +4 deg shift the neutral by about 3 x (1 - gain) x 4', () => {
@@ -533,18 +536,22 @@ describe('setDrawGain mid-stroke', () => {
     expect(Math.abs(C2.y - (C1.y + to * 1 * PX_PER_DEG_Y))).toBeLessThan(tol);
   });
 
-  it('switching to 1.0 mid-stroke shifts the neutral (so leaving fine mode later is a no-op) and 1.0 -> g re-anchors without a neutral call', () => {
+  it('switching to 1.0 mid-stroke re-anchors at the current cursor (v10): no jump, no neutral call, 1.0x afterwards, and 1.0 -> g also re-anchors', () => {
     const h = harness({ drawGain: 0.5 });
     const C0 = h.settleAt(0, 0);
     h.setFine(true, C0);
     const C1 = h.settleAt(6, 0);
     h.setGain(1);
-    expect(h.neutrals).toHaveLength(1);
-    expect(near(mapPose(6, 0, lastNeutral(h)), C1, TOL)).toBe(true);
-    h.setFine(false); // gain is 1.0 now: nothing more to shift
-    expect(h.neutrals).toHaveLength(1);
-    h.setFine(true);
+    expect(h.neutrals).toHaveLength(0);
+    h.still(SEC, 6, 0);
+    expect(near(lastAim(h.samples), C1, 1e-6)).toBe(true);
+    const C2 = h.settleAt(6 + 2, 0);
+    expect(Math.abs(C2.x - (C1.x + 2 * PX_PER_DEG_X))).toBeLessThan(TOL_NORMAL);
     h.setGain(0.35);
+    expect(h.neutrals).toHaveLength(0);
+    h.still(SEC, 8, 0);
+    expect(near(lastAim(h.samples), C2, 1e-6)).toBe(true);
+    h.setFine(false); // the only neutral shift happens on exit
     expect(h.neutrals).toHaveLength(1);
   });
 

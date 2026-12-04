@@ -4,6 +4,7 @@
 // between the last layout target and Stop's guard gap, each at least MIN_TARGET_PX and never nearer than
 // MIN_TARGET_PX to Stop (R8.8). A button that does not fit is left out rather than overlapping a target.
 import type { TargetId } from '@vj/contracts';
+import type { VoiceLanguage } from '../model/voiceIntent.ts';
 import type { AppMode, Rect, TargetRect, UiAction } from '../model/index.ts';
 
 export const EXTRA = Object.freeze({
@@ -50,14 +51,14 @@ export type ExtraFace = Readonly<{
 }>;
 
 /** Faces derived from the mode; `redoCount` comes from the history model when the shell provides it. */
-export function extraFaces(m: AppMode, redoCount: number, words = false): ReadonlyMap<ExtraId, ExtraFace> {
+export function extraFaces(m: AppMode, redoCount: number, words = false, lang: VoiceLanguage = 'en'): ReadonlyMap<ExtraId, ExtraFace> {
   const live = m.screen === 'Voice Studio' && m.availability !== 'stopped' && m.availability !== 'starting';
   const held = m.pointer.kind === 'Held' || m.pointer.kind === 'Reanchor';
   const canLock = live && (held || m.pointer.kind === 'Tracking') && m.overlay.kind === 'None';
   return new Map<ExtraId, ExtraFace>([
-    [EXTRA.lock, { label: held ? 'Release' : 'Lock', hint: words ? (held ? '“thả” / F9' : '“giữ” / F9') : '“ee” / F9', icon: 'lock', pressed: held, disabled: !canLock }],
+    [EXTRA.lock, { label: held ? 'Release' : 'Lock', hint: words ? (held ? (lang === 'vi' ? '“thả” / F9' : '“release” / F9') : (lang === 'vi' ? '“giữ” / F9' : '“hold” / F9')) : '“ee” / F9', icon: 'lock', pressed: held, disabled: !canLock }],
     [EXTRA.menu, { label: 'Menu', hint: 'tools', icon: 'menu', pressed: m.overlay.kind === 'Menu', disabled: !live }],
-    [EXTRA.redo, { label: redoCount > 0 ? `Redo (${redoCount})` : 'Redo', hint: words ? '“làm lại”' : 'button', icon: 'redo', disabled: redoCount === 0 }],
+    [EXTRA.redo, { label: redoCount > 0 ? `Redo (${redoCount})` : 'Redo', hint: words ? (lang === 'vi' ? '“làm lại”' : '“redo”') : 'button', icon: 'redo', disabled: redoCount === 0 }],
     [EXTRA.history, { label: 'History', hint: 'back to mark', icon: 'history', pressed: m.overlay.kind === 'History', disabled: m.screen !== 'Voice Studio' }],
   ]);
 }

@@ -14,7 +14,10 @@ import { SPEAKER_GATE_MIN_COMMANDS } from '../model/voiceTeach.ts';
 import { DOCK_CSS, mountStatusDock } from './statusDock.ts';
 import { LISTEN_CSS, mountListenCard, type ListenView } from './listen.ts';
 import { TEACH_CSS, mountTeachPanel, type TeachPanelCallbacks, type TeachPanelView } from './teachPanel.ts';
+import { SHARE_CSS } from './sharePanel.ts';
+import { TOAST_CSS } from './toast.ts';
 import { WORDS_CSS, mountWordsCard, type WordsCardView } from './wordsCard.ts';
+import { createModalNav, HEAD_FOCUS_CLASS } from './modalNav.ts';
 import { paintOverlay } from './overlay.ts';
 import { isUserGesture } from './start.ts';
 import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type ExtraId } from './toolbar.ts';
@@ -22,7 +25,7 @@ import { EXTRA_ORDER, extraAction, extraFaces, keyAction, placeExtras, type Extr
 const { TEACH_BURSTS } = CONSTANTS.calibration;
 
 export type IconName = 'play' | 'line' | 'undo' | 'image' | 'pause' | 'target' | 'stop' | 'lock' | 'menu' | 'redo' | 'history'
-  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'fill' | 'eraseShape' | 'erasePen';
+  | 'move' | 'circle' | 'rect' | 'free' | 'unlock' | 'help' | 'shapes' | 'curve' | 'fill' | 'eraseShape' | 'erasePen' | 'edit';
 
 /** What a head-pointer target shows; the shell derives it from the mode (Start/Resume, Undo count, ...). */
 export type ControlFace = Readonly<{
@@ -97,34 +100,54 @@ export interface ScreenView {
   readonly dwell?: Readonly<{ point: Point; progress: number }> | null;
   /** One-eye hold bar beside the cursor (see OverlayView.hold). */
   readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
-  /** Shape under cursor while Tẩy hình is armed; highlighted on overlay. */
+  /** Pen-down countdown progress in [0, 1] for Pencil / Eraser pen (v9 section A). */
+  readonly penDown?: Readonly<{ progress: number }> | null;
+  /** Shape under cursor while Erase shape is armed; highlighted on overlay. */
   readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
-  /** Horizontal head-to-cursor invert flag (shown on Đảo chiều in status band). */
+  /** Edit tool: the shape and handle a click would grab (or is holding). */
+  readonly editHover?: Readonly<{ op: DrawOperation; handles: readonly Point[]; grab: Point; holding: boolean }> | null;
+  /** v11 A: hold-to-drift in progress (direction signs and speed level 0..1); arrow plus bar beside the cursor. */
+  readonly drift?: Readonly<{ dirX: number; dirY: number; level: number }> | null;
+  /** v11 C: diagnostics line toggled by key D. */
+  readonly debugLine?: string | null;
+  /** Horizontal head-to-cursor invert flag. */
   readonly invertX?: boolean;
   readonly shapeAssist?: boolean;
   readonly suggestions?: boolean;
   readonly dotGrid?: boolean;
   readonly symmetry?: boolean;
-  /** Fine-drawing sensitivity label shown in Cài đặt ▾ (Thấp / Vừa / Như thường). */
+  /** Fine-drawing sensitivity label shown in Settings (Low / Medium / Normal). */
   readonly drawSensitivityLabel?: string;
-  /** Manual left/right eye swap (owner 2026-12-01): shown pressed on “Đổi mắt T/P”. */
+  /** Manual left/right eye swap. */
   readonly eyeSwapFlip?: boolean;
   /** Spoken command language ('vi' | 'en'). */
   readonly language?: VoiceLanguage;
   /** Only-my-voice speaker gate switch state and availability. */
   readonly speakerOnly?: boolean;
   readonly hasSpeakerProfile?: boolean;
+  readonly speakerMargin?: number;
+  readonly baseThreshold?: number | null;
   readonly taughtCount?: number;
   readonly teach?: TeachPanelView | null;
   /** On-screen guide line at the top of the canvas (owner 2026-12-01): what to do next; null hides it. */
   readonly guide?: Readonly<{ text: string; sub?: string; tone?: 'info' | 'warn' }> | null;
   readonly projectStatus?: string;
   readonly projectBusy?: boolean;
+  /** Telegram bot saved: the Settings button sends at once instead of opening setup. */
+  readonly telegramReady?: boolean;
+  readonly telegramBusy?: boolean;
   readonly projectUnreadable?: boolean;
 }
 
 export interface ScreenCallbacks {
   onSaveProject?(): void;
+  /** Open the Send drawing dialog (PNG to WhatsApp, Telegram or any app). */
+  onSendDrawing?(): void;
+  /** Send the drawing to the saved Telegram bot with no dialog (works from head, eye or voice select). */
+  onSendTelegram?(): void;
+  /** Save an editable .excalidraw file of the drawing. */
+  onExportExcalidraw?(): void;
+  onNewProject?(): void;
   onOpenProject?(file: File): void;
   onRestoreProject?(): void;
   onDiscardProject?(): void;
@@ -149,6 +172,7 @@ export interface ScreenCallbacks {
   onLanguage?(lang: VoiceLanguage): void;
   onOpenTeach?(): void;
   onToggleSpeakerOnly?(): void;
+  onSpeakerMarginStep?(delta: number): void;
   teach?: TeachPanelCallbacks;
   /** The user typed a sound or word for a Command (R1.1); index 0 PLACE, 1 CLUTCH, 2 CANCEL. */
   onLabel(index: 0 | 1 | 2, label: string): void;
@@ -161,14 +185,14 @@ export interface ScreenCallbacks {
 }
 
 export type SettingsItem =
-  | 'guide-reset' | 'teach' | 'speaker' | 'invert' | 'assist' | 'suggest' | 'grid' | 'sensitivity' | 'eyeswap'
+  | 'guide-reset' | 'teach' | 'speaker' | 'threshold' | 'invert' | 'assist' | 'suggest' | 'grid' | 'sensitivity' | 'eyeswap'
   | 'recal' | 'delete' | 'save';
 
 export interface ScreensHandle {
   render(v: ScreenView): void;
   /** Stage size the layout must use (the viewport). */
   stage(): Readonly<{ width: number; height: number }>;
-  /** Settings window controls for the shell (voice, double blink, head tilt). */
+  /** Settings window controls for the shell (voice, double blink, head navigation). */
   readonly settings: Readonly<{
     isOpen(): boolean;
     open(): void;
@@ -177,6 +201,17 @@ export interface ScreensHandle {
     activate(item: SettingsItem): boolean;
     /** Scrolls the list by `px` (positive = down); returns whether it moved. */
     scrollBy(px: number): boolean;
+    /** Moves the head-navigation focus ring (or steps threshold left/right when focused). */
+    moveFocus(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean;
+    /** Activates the currently focused item. */
+    activateFocused(): boolean;
+    /** Current focused item metadata + stage center for overlay bars. */
+    focusedTarget(): Readonly<{ item: SettingsItem | null; center: Point | null; isThreshold: boolean }>;
+  }>;
+  readonly teach?: Readonly<{
+    moveFocus(dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean;
+    activateFocused(): boolean;
+    focusedCenter(): Point | null;
   }>;
   destroy(): void;
 }
@@ -307,16 +342,21 @@ padding:2px 8px;border-radius:var(--r-xs)}
 .gb-msg.info{color:var(--vj-text-muted)}
 .gb-settings{position:relative;flex:none}
 #gb-settings-backdrop{position:fixed;inset:0;z-index:60;background:rgb(24 24 28/.45)}
-#gb-settings-modal{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));
+#gb-settings-modal{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(740px,calc(100vw - 32px));
 max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--vj-surface);
 border:1px solid var(--vj-edge);border-radius:16px;box-shadow:var(--vj-shadow)}
 #gb-settings-modal[hidden],#gb-settings-backdrop[hidden]{display:none}
 #gb-settings-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #gb-settings-modal h2{margin:0;font-size:24px}
 #gb-settings-modal .gb-settings-tip{margin:0;font-size:14px;color:var(--vj-text-muted)}
-#gb-settings-list{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;padding:2px;margin:0;list-style:none;scroll-behavior:auto}
-#gb-settings-list button{width:100%;height:auto;min-height:56px;font-size:18px;justify-content:flex-start;white-space:normal;text-align:left}
-#gb-settings-list button .gb-say-hint{margin-left:auto;font-size:13px;color:var(--vj-text-muted)}
+#gb-settings-list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px;margin:0;list-style:none;scroll-behavior:auto}
+@media (max-width:560px){#gb-settings-list{grid-template-columns:1fr}}
+#gb-settings-list li.gb-settings-full{grid-column:1 / -1}
+#gb-settings-list button{width:100%;height:auto;min-height:56px;font-size:16px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 12px;white-space:normal;text-align:left}
+#gb-settings-list button .gb-set-lbl{font-weight:600}
+#gb-settings-list button .gb-say-hint{font-size:12.5px;color:var(--vj-text-muted)}
+#gb-settings-list button.${HEAD_FOCUS_CLASS}{outline:3px solid var(--vj-focus);outline-offset:2px;background:var(--vj-focus-soft);border-color:var(--vj-focus);box-shadow:0 0 0 2px #FFFFFF,0 4px 12px rgb(37 99 235/.22)}
+.gb-thresh-pop{margin-top:6px;padding:8px 10px;border-radius:var(--r-xs);background:var(--vj-focus-soft);border:1px solid var(--vj-focus);font-size:13px;line-height:1.4}
 #gb-card{left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:20px 24px;display:grid;gap:12px;overflow:auto}
 #gb-card h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;line-height:1.2}
 .gb-banner{padding:10px 14px;border:1px solid #E7C88B;border-left:4px solid var(--vj-state-warn);background:var(--vj-bg);border-radius:var(--r-sm);
@@ -345,12 +385,12 @@ display:flex;align-items:center;gap:12px;justify-content:space-between}
 function installStyles(doc: Document): () => void {
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS);
+    sheet.replaceSync(CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS + SHARE_CSS + TOAST_CSS);
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet); };
   } catch {
     const el = doc.createElement('style');
-    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS;
+    el.textContent = CSS + LISTEN_CSS + DOCK_CSS + WORDS_CSS + TEACH_CSS + SHARE_CSS + TOAST_CSS;
     doc.head.append(el);
     return () => el.remove();
   }
@@ -380,6 +420,7 @@ const ICONS: Readonly<Record<IconName, string>> = {
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".6"/>',
   fill: '<path d="M3 12l7.5-7.5 6.5 6.5-7.5 7.5z"/><path d="M7.5 7.5L6 3"/><path d="M4.5 11.5h11"/><path d="M19.5 14.5c1.2 1.5 1.7 2.5 1.7 3.3a1.7 1.7 0 01-3.4 0c0-.8.5-1.8 1.7-3.3z"/>',
   eraseShape: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="M14 14l6 6M20 14l-6 6"/>',
+  edit: '<path d="M4 19c4-1 6-5 8-9s4-6 8-6"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="4" r="2"/><rect x="10" y="8" width="4" height="4" transform="rotate(45 12 10)"/>',
   erasePen: '<path d="M7 20h13"/><path d="M4.5 14.5L13 6l5 5-8.5 8.5H6z"/><path d="M10 9l5 5"/>',
 };
 
@@ -472,58 +513,125 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   chips.append(chipMic, chipCam, chipFace, chipCal);
   const langGroup = el('span', { className: 'gb-lang' });
   langGroup.setAttribute('role', 'group');
-  langGroup.setAttribute('aria-label', 'Tiếng Việt / English');
+  langGroup.setAttribute('aria-label', 'English / Tiếng Việt');
   const btnLangVi = el('button', { className: 'gb-lang-btn', text: 'Tiếng Việt' });
   const btnLangEn = el('button', { className: 'gb-lang-btn', text: 'English' });
   btnLangVi.addEventListener('click', () => cb.onLanguage?.('vi'));
   btnLangEn.addEventListener('click', () => cb.onLanguage?.('en'));
-  langGroup.append(btnLangVi, btnLangEn);
-  const btnTeach = el('button', { className: 'gb-band-toggle', text: 'Dạy giọng' });
-  btnTeach.title = 'Dạy 9 lệnh cốt lõi bằng chính giọng của bạn';
+  // Owner 2026-12-04: English only; the Vietnamese button is not shown.
+  langGroup.append(btnLangEn);
+
+  const setBtn = (b: HTMLButtonElement, label: string, hint = ''): void => {
+    let lbl = b.querySelector('.gb-set-lbl');
+    let sh = b.querySelector('.gb-say-hint');
+    if (lbl === null) {
+      b.replaceChildren();
+      lbl = el('span', { className: 'gb-set-lbl', text: label });
+      b.append(lbl);
+      if (hint) {
+        sh = el('small', { className: 'gb-say-hint', text: hint });
+        b.append(sh);
+      }
+    } else {
+      if (lbl.textContent !== label) lbl.textContent = label;
+      if (hint) {
+        if (sh === null) {
+          sh = el('small', { className: 'gb-say-hint', text: hint });
+          b.append(sh);
+        } else if (sh.textContent !== hint) sh.textContent = hint;
+      } else if (sh !== null) {
+        sh.remove();
+      }
+    }
+  };
+
+  const btnTeach = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnTeach, 'Teach voice', 'say: “teach voice” · hold right eye');
+  btnTeach.title = 'Teach the 9 core commands in your own voice';
   btnTeach.addEventListener('click', () => cb.onOpenTeach?.());
-  const btnSpeakerOnly = el('button', { className: 'gb-band-toggle', text: 'Chỉ nghe giọng tôi' });
-  btnSpeakerOnly.title = `Bỏ qua giọng nói của người khác (cần dạy ít nhất ${SPEAKER_GATE_MIN_COMMANDS} lệnh để hồ sơ đủ nguyên âm)`;
+  const btnSpeakerOnly = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnSpeakerOnly, 'Only my voice', 'say: “only my voice”');
+  btnSpeakerOnly.title = `Ignore other voices (teach at least ${SPEAKER_GATE_MIN_COMMANDS} phrases first)`;
   btnSpeakerOnly.addEventListener('click', () => cb.onToggleSpeakerOnly?.());
-  const btnInvert = el('button', { className: 'gb-band-toggle', text: 'Đảo chiều' });
-  btnInvert.title = 'Đảo chiều ngang con trỏ theo đầu (chuột / bàn phím)';
+  const btnThreshold = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnThreshold, 'Voice match threshold: ×1.00', 'say: “threshold” · “higher” / “lower” · head left/right');
+  btnThreshold.title = 'Lower = stricter, higher = accepts more (0.60–1.80, step 0.05)';
+  const threshPop = el('div', {
+    className: 'gb-thresh-pop',
+    text: 'Lower = stricter, higher = accepts more. Focus this item and turn your head left/right, or say “higher” / “lower” (step 0.05, range 0.60–1.80).',
+  });
+  threshPop.hidden = true;
+  let threshPopupOpen = false;
+  btnThreshold.addEventListener('click', () => {
+    threshPopupOpen = !threshPopupOpen;
+    threshPop.hidden = !threshPopupOpen && settingsNav.focusedElement() !== btnThreshold;
+  });
+  const btnInvert = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnInvert, 'Invert head X', 'say: “invert”');
+  btnInvert.title = 'Flip horizontal head-to-cursor direction';
   btnInvert.addEventListener('click', () => cb.onToggleInvertX?.());
-  const btnAssist = el('button', { className: 'gb-band-toggle', text: 'Tự chỉnh hình' });
-  btnAssist.title = 'Tự chỉnh nét bút và bắt dính hình (lưu trên trình duyệt)';
+  const btnAssist = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnAssist, 'Auto-correct shapes', 'say: “auto correct”');
+  btnAssist.title = 'Clean up drawn strokes and snap geometry (stored locally)';
   btnAssist.addEventListener('click', () => cb.onToggleShapeAssist?.());
-  const btnSuggestions = el('button', { text: 'Gợi ý hoàn thiện' });
-  btnSuggestions.title = 'Gợi ý hình từ nét đang vẽ; chốt rồi Hoàn tác để giữ nét tay';
+  const btnSuggestions = el('button');
+  setBtn(btnSuggestions, 'Shape suggestions', 'say: “suggestions”');
+  btnSuggestions.title = 'Suggest completed shapes while drawing; click Undo to keep hand stroke';
   btnSuggestions.addEventListener('click', () => cb.onToggleSuggestions?.());
-  const btnGrid = el('button', { text: 'Lưới chấm' });
+  const btnGrid = el('button');
+  setBtn(btnGrid, 'Dot grid', 'say: “dot grid”');
   btnGrid.addEventListener('click', () => cb.onToggleDotGrid?.());
-  const btnSymmetry = el('button', { className: 'gb-band-toggle', text: 'Vẽ đối xứng' });
-  btnSymmetry.title = 'Vẽ đối xứng hai bên qua trục dọc giữa vùng vẽ (lưu trên trình duyệt)';
+  const btnSymmetry = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnSymmetry, 'Mirror symmetry', 'say: “symmetry on” / “off”');
+  btnSymmetry.title = 'Mirror strokes across the vertical center line of the canvas';
   btnSymmetry.addEventListener('click', () => cb.onToggleSymmetry?.());
-  const btnSensitivity = el('button', { text: 'Độ nhạy khi vẽ: Vừa' });
-  btnSensitivity.title = 'Giảm độ nhạy đầu khi vẽ trong vùng vẽ: Thấp / Vừa / Như thường (lưu trên trình duyệt)';
+  const btnSensitivity = el('button');
+  setBtn(btnSensitivity, 'Draw sensitivity: Medium', 'say: “sensitivity”');
+  btnSensitivity.title = 'Cursor speed while drawing inside the canvas: Low / Medium / Normal';
   btnSensitivity.addEventListener('click', () => cb.onCycleDrawSensitivity?.());
-  const btnEyeSwap = el('button', { className: 'gb-band-toggle', text: 'Đổi mắt T/P' });
-  btnEyeSwap.title = 'Đổi mắt trái / mắt phải nếu app nhận ngược (chuột / bàn phím)';
+  const btnEyeSwap = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnEyeSwap, 'Swap L/R eyes', 'say: “swap eyes”');
+  btnEyeSwap.title = 'Swap left and right eye detection if mirrored';
   btnEyeSwap.addEventListener('click', () => cb.onToggleEyeSwap?.());
-  const btnResetGuide = el('button', { className: 'gb-band-toggle', text: 'Xem lại hướng dẫn' });
-  btnResetGuide.title = 'Người giúp: đặt lại tiến độ hướng dẫn trên trình duyệt này';
+  const btnResetGuide = el('button', { className: 'gb-band-toggle' });
+  setBtn(btnResetGuide, 'Replay guide', 'say: “replay guide”');
+  btnResetGuide.title = 'Reset the onboarding guide progress in this browser';
   btnResetGuide.addEventListener('click', () => cb.onResetGuide?.());
-  const btnRecal = el('button', { text: 'Recalibrate' });
-  const btnDelete = el('button', { text: 'Delete profile' });
+  const btnRecal = el('button');
+  setBtn(btnRecal, 'Recalibrate', 'say: “recalibrate”');
+  const btnDelete = el('button');
+  setBtn(btnDelete, 'Delete profile', 'say: “delete profile”');
   btnRecal.addEventListener('click', (e) => cb.onQuickCalibrate(isUserGesture(e)));
   btnDelete.addEventListener('click', () => cb.onDeleteProfile());
   // Helper-only disclosure: native buttons retain their callbacks, availability and pressed states.
   const settings = el('div', { className: 'gb-settings' });
-  const btnSettings = el('button', { text: 'Cài đặt ▾' });
+  const btnSettings = el('button', { text: 'Settings ▾' });
   const settingsList = el('ul', { id: 'gb-settings-list' });
-  settingsList.setAttribute('aria-label', 'Cài đặt');
+  settingsList.setAttribute('aria-label', 'Settings');
   settingsList.hidden = true;
   btnSettings.setAttribute('aria-controls', settingsList.id);
   btnSettings.setAttribute('aria-expanded', 'false');
-  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnInvert, btnAssist, btnSuggestions, btnGrid, btnSymmetry, btnSensitivity, btnEyeSwap, btnRecal, btnDelete];
-  const btnSaveProject = el('button', { text: 'Save Project' });
-  const btnOpenProject = el('button', { text: 'Open Project' });
-  const btnRestoreProject = el('button', { text: 'Restore previous drawing' });
-  const btnDiscardProject = el('button', { text: 'Discard unreadable autosave' });
+  const settingsButtons = [btnResetGuide, btnTeach, btnSpeakerOnly, btnThreshold, btnInvert, btnAssist, btnSuggestions, btnGrid, btnSymmetry, btnSensitivity, btnEyeSwap, btnRecal, btnDelete];
+  const btnNewProject = el('button');
+  setBtn(btnNewProject, 'New Project');
+  btnNewProject.addEventListener('click', () => cb.onNewProject?.());
+  const btnSaveProject = el('button');
+  setBtn(btnSaveProject, 'Save Project', 'say: “save drawing”');
+  const btnOpenProject = el('button');
+  setBtn(btnOpenProject, 'Open Project');
+  const btnSendDrawing = el('button');
+  setBtn(btnSendDrawing, 'Send drawing…', 'send as PNG to WhatsApp, Telegram or any app');
+  btnSendDrawing.addEventListener('click', () => cb.onSendDrawing?.());
+  const btnExcalidraw = el('button');
+  setBtn(btnExcalidraw, 'Export Excalidraw', 'editable .excalidraw file');
+  btnExcalidraw.addEventListener('click', () => cb.onExportExcalidraw?.());
+  const btnSendTelegram = el('button');
+  setBtn(btnSendTelegram, 'Send to Telegram', 'one step: sends the drawing to your Telegram bot chat');
+  btnSendTelegram.addEventListener('click', () => cb.onSendTelegram?.());
+  const btnRestoreProject = el('button');
+  setBtn(btnRestoreProject, 'Restore previous drawing');
+  const btnDiscardProject = el('button');
+  setBtn(btnDiscardProject, 'Discard unreadable autosave');
   const projectInput = el('input');
   projectInput.type = 'file';
   projectInput.accept = '.ghostbrush.json,application/json';
@@ -538,10 +646,14 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     projectInput.value = '';
     if (file) cb.onOpenProject?.(file);
   });
-  settingsButtons.push(btnSaveProject, btnOpenProject, btnRestoreProject, btnDiscardProject);
+  settingsButtons.push(btnNewProject, btnSaveProject, btnExcalidraw, btnSendTelegram, btnSendDrawing, btnOpenProject, btnRestoreProject, btnDiscardProject);
   for (const button of settingsButtons) {
     const item = el('li');
     item.append(button);
+    if (button === btnThreshold) {
+      item.className = 'gb-settings-full';
+      item.append(threshPop);
+    }
     settingsList.append(item);
   }
   settingsList.append(projectInput);
@@ -553,13 +665,25 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const settingsModal = el('section', { id: 'gb-settings-modal' });
   settingsModal.setAttribute('role', 'dialog');
   settingsModal.setAttribute('aria-modal', 'true');
-  settingsModal.setAttribute('aria-label', 'Cài đặt');
+  settingsModal.setAttribute('aria-label', 'Settings');
   settingsModal.hidden = true;
+  const availableSettings = (): HTMLButtonElement[] => settingsButtons.filter((b) => !b.disabled && !b.hidden);
+  const settingsNav = createModalNav(settingsList, {
+    getItems: availableSettings,
+    isRangeItem: (b) => b === btnThreshold,
+    onStepRange: (_b, delta) => cb.onSpeakerMarginStep?.(delta),
+    onFocusChange: (b) => {
+      threshPop.hidden = !(threshPopupOpen || b === btnThreshold);
+    },
+  });
   const closeSettings = (restoreFocus = false): void => {
     const wasOpen = !settingsModal.hidden;
     settingsList.hidden = true;
     settingsModal.hidden = true;
     settingsBackdrop.hidden = true;
+    threshPopupOpen = false;
+    threshPop.hidden = true;
+    settingsNav.clear();
     btnSettings.setAttribute('aria-expanded', 'false');
     if (restoreFocus) btnSettings.focus();
     if (wasOpen) cb.onSettingsToggle?.(false);
@@ -570,14 +694,16 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     settingsModal.hidden = false;
     settingsBackdrop.hidden = false;
     btnSettings.setAttribute('aria-expanded', 'true');
-    if (!wasOpen) { settingsList.scrollTop = 0; cb.onSettingsToggle?.(true); }
+    if (!wasOpen) {
+      settingsNav.reset(settingsList);
+      cb.onSettingsToggle?.(true);
+    }
   };
   const itemButtons: Record<SettingsItem, HTMLButtonElement> = {
-    'guide-reset': btnResetGuide, teach: btnTeach, speaker: btnSpeakerOnly, invert: btnInvert, assist: btnAssist,
-    suggest: btnSuggestions, grid: btnGrid, sensitivity: btnSensitivity, eyeswap: btnEyeSwap, recal: btnRecal,
-    delete: btnDelete, save: btnSaveProject,
+    'guide-reset': btnResetGuide, teach: btnTeach, speaker: btnSpeakerOnly, threshold: btnThreshold,
+    invert: btnInvert, assist: btnAssist, suggest: btnSuggestions, grid: btnGrid, sensitivity: btnSensitivity,
+    eyeswap: btnEyeSwap, recal: btnRecal, delete: btnDelete, save: btnSaveProject,
   };
-  const availableSettings = (): HTMLButtonElement[] => settingsButtons.filter((b) => !b.disabled && !b.hidden);
   btnSettings.addEventListener('click', () => {
     if (settingsList.hidden) openSettings();
     else closeSettings();
@@ -587,23 +713,31 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       e.preventDefault();
       e.stopPropagation();
       closeSettings(true);
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (!settingsList.hidden && (e.key === 'Home' || e.key === 'End'))) {
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (!settingsList.hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End'))) {
       e.preventDefault();
       e.stopPropagation();
       openSettings();
-      const buttons = availableSettings();
-      const index = buttons.findIndex((b) => b === doc.activeElement);
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
-        : index < 0 ? (e.key === 'ArrowUp' ? buttons.length - 1 : 0)
-          : (index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
-      buttons[next]?.focus();
+      if (e.key === 'Home') {
+        const first = availableSettings()[0] ?? null;
+        settingsNav.setFocused(first);
+        first?.focus();
+      } else if (e.key === 'End') {
+        const items = availableSettings();
+        const last = items[items.length - 1] ?? null;
+        settingsNav.setFocused(last);
+        last?.focus();
+      } else if (e.key === 'ArrowDown') settingsNav.move(0, 1);
+      else if (e.key === 'ArrowUp') settingsNav.move(0, -1);
+      else if (e.key === 'ArrowRight') settingsNav.move(1, 0);
+      else if (e.key === 'ArrowLeft') settingsNav.move(-1, 0);
     }
   };
   settings.addEventListener('keydown', onSettingsKey);
   settingsModal.addEventListener('keydown', onSettingsKey);
   // Close before an action opens another panel, so its own focus handling takes precedence.
   settingsList.addEventListener('click', (e) => {
-    if ([btnResetGuide, btnTeach, btnRecal, btnDelete].some((b) => b === e.target)) closeSettings(true);
+    const target = (e.target as Element | null)?.closest('button');
+    if (target && [btnResetGuide, btnTeach, btnRecal, btnDelete, btnSendDrawing, btnSendTelegram, btnExcalidraw].includes(target as HTMLButtonElement)) closeSettings(true);
   }, true);
   const onSettingsOutside = (e: PointerEvent): void => {
     const at = e.target as Node | null;
@@ -611,15 +745,15 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   };
 
   doc.addEventListener('pointerdown', onSettingsOutside);
-  const btnSettingsClose = el('button', { text: 'Đóng' });
-  btnSettingsClose.title = 'Nói “đóng cài đặt”';
+  const btnSettingsClose = el('button', { text: 'Close' });
+  btnSettingsClose.title = 'Say “close settings”';
   btnSettingsClose.addEventListener('click', () => closeSettings(true));
   settingsBackdrop.addEventListener('click', () => closeSettings(true));
   const settingsHead = el('header');
-  settingsHead.append(el('h2', { text: 'Cài đặt' }), btnSettingsClose);
+  settingsHead.append(el('h2', { text: 'Settings' }), btnSettingsClose);
   settingsModal.append(settingsHead, el('p', {
     className: 'gb-settings-tip',
-    text: 'Gật đầu lên / xuống để cuộn. Nói tên mục để bật tắt: “lưới chấm”, “đảo chiều”, “độ nhạy”… Nói “đóng cài đặt” để thoát.',
+    text: 'Turn your head to move · hold the right eye or say “select” to choose',
   }), settingsList);
   settings.append(btnSettings);
   const sepMsg = sep();
@@ -678,7 +812,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     sounds.append(lab);
     return inp;
   });
-  const soundsHint = el('div', { className: 'gb-muted', text: 'Any short sound or word works (for example “ah”, “chọn”, “ba”): keep it under half a second and voiced, and make the three clearly different.' });
+  const soundsHint = el('div', { className: 'gb-muted', text: 'Any short sound or word works (for example “ah”, “tap”, “ba”): keep it under half a second and voiced, and make the three clearly different.' });
   card.append(title, banner, intro, sounds, soundsHint, stepper, say, dots, time, noisy);
 
   const sr = el('div', { className: 'sr-only' });
@@ -710,7 +844,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
   const guideSub = el('div', { className: 'gs' });
   guideBody.append(guideText, guideSub);
   guide.append(guideIcon, guideBody);
-  const startCta = el('button', { className: 'pri gb-startcta', text: 'Bật camera và micro' });
+  const startCta = el('button', { className: 'pri gb-startcta', text: 'Start camera and mic' });
   startCta.addEventListener('click', (e) => cb.onControl('control:start' as TargetId, isUserGesture(e)));
   let removalFrom: number | null = null;
   let lastView: ScreenView | null = null;
@@ -784,13 +918,22 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const studio = mode.screen === 'Voice Studio';
     const fileReady = studio && mode.draw.phase.kind === 'Move' && !v.projectBusy;
     btnSaveProject.disabled = !fileReady || cb.onSaveProject === undefined;
+    const hasInk = mode.draw.ink.operations.length > 0;
+    btnSendDrawing.disabled = !fileReady || !hasInk || cb.onSendDrawing === undefined;
+    btnExcalidraw.disabled = !fileReady || !hasInk || cb.onExportExcalidraw === undefined;
+    btnExcalidraw.title = hasInk ? 'An editable .excalidraw file: open at excalidraw.com or any compatible tool' : 'Draw something first';
+    btnSendTelegram.disabled = !fileReady || !hasInk || !!v.telegramBusy || cb.onSendTelegram === undefined;
+    btnSendTelegram.title = !hasInk ? 'Draw something first'
+      : v.telegramReady ? 'one step: sends the drawing to your Telegram bot chat' : 'first use: opens the Telegram bot setup';
+    btnNewProject.disabled = mode.draw.phase.kind !== 'Move' || !!v.projectBusy || cb.onNewProject === undefined;
     btnOpenProject.disabled = mode.draw.phase.kind !== 'Move' || !!v.projectBusy || cb.onOpenProject === undefined;
     btnRestoreProject.disabled = !fileReady || cb.onRestoreProject === undefined;
     projectInput.disabled = btnOpenProject.disabled;
     btnDiscardProject.hidden = !v.projectUnreadable;
     btnDiscardProject.disabled = cb.onDiscardProject === undefined || !!v.projectBusy;
     const fileHint = mode.draw.phase.kind !== 'Move' ? 'Finish or cancel the shape first' : '';
-    for (const button of [btnSaveProject, btnOpenProject, btnRestoreProject]) button.title = fileHint;
+    btnSendDrawing.title = fileHint || (hasInk ? 'send as PNG to WhatsApp, Telegram or any app' : 'Draw something first');
+    for (const button of [btnNewProject, btnSaveProject, btnOpenProject, btnRestoreProject]) button.title = fileHint;
     const projectText = [v.projectStatus, fileHint].filter(Boolean).join(' · ');
     if (projectStatus.textContent !== projectText) projectStatus.textContent = projectText;
     projectStatus.title = projectText;
@@ -799,6 +942,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     projectStatus.style.bottom = `${studio ? layout.bounds.height - layout.canvas.y - layout.canvas.height + 12 : 12}px`;
     projectStatus.style.width = `${Math.max(1, Math.min(720, (studio ? layout.canvas.width : layout.bounds.width) - 24))}px`;
     const shapesOpen = mode.overlay.kind === 'Shapes';
+    const modalOpen = !settingsModal.hidden || (v.teach?.open ?? false);
+    const liveCursor = modalOpen ? null : v.cursor;
     shapesBg.hidden = !shapesOpen;
     band.inert = shapesOpen;
     if (shapesOpen || (v.teach?.open ?? false)) closeSettings();
@@ -859,15 +1004,15 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
       b.disabled = face.disabled ?? false;
-      b.classList.toggle('hov', v.hovered === t.id);
-      applyDock(b, t.rect, v.cursor, b.disabled);
+      b.classList.toggle('hov', !modalOpen && v.hovered === t.id);
+      applyDock(b, t.rect, liveCursor, b.disabled);
     }
     for (const [id, b] of buttons) if (!live.has(id)) { b.remove(); buttons.delete(id); }
 
     // Native Day-2 toolbar buttons (Lock/Release, Menu, Redo, History) in the free run before Stop's guard gap.
     lastView = v;
     const extras = studio && !shapesOpen ? placeExtras(layout.targets, EXTRA_ORDER, CONSTANTS.ui.MIN_TARGET_PX) : [];
-    const faces = extraFaces(mode, v.redoCount ?? 0, v.words ?? false);
+    const faces = extraFaces(mode, v.redoCount ?? 0, v.words ?? false, v.language ?? 'en');
     const liveExtra = new Set<ExtraId>();
     for (const t of extras) {
       const id = t.id as ExtraId;
@@ -888,8 +1033,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       if (face.pressed === undefined) b.removeAttribute('aria-pressed');
       else b.setAttribute('aria-pressed', String(face.pressed));
       b.disabled = (face.disabled ?? false) || cb.onAction === undefined;
-      b.classList.toggle('hov', v.hovered === id);
-      applyDock(b, t.rect, v.cursor, b.disabled);
+      b.classList.toggle('hov', !modalOpen && v.hovered === id);
+      applyDock(b, t.rect, liveCursor, b.disabled);
     }
     for (const [id, b] of extraButtons) if (!liveExtra.has(id)) { b.remove(); extraButtons.delete(id); }
 
@@ -928,13 +1073,13 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     btnGrid.disabled = cb.onToggleDotGrid === undefined;
     btnSymmetry.setAttribute('aria-pressed', String(v.symmetry ?? false));
     btnSymmetry.disabled = cb.onToggleSymmetry === undefined;
-    const sensText = `Độ nhạy khi vẽ: ${v.drawSensitivityLabel ?? 'Vừa'}`;
-    if (btnSensitivity.textContent !== sensText) btnSensitivity.textContent = sensText;
+    const sensText = `Draw sensitivity: ${v.drawSensitivityLabel ?? 'Medium'}`;
+    setBtn(btnSensitivity, sensText, 'say: “sensitivity”');
     btnSensitivity.disabled = cb.onCycleDrawSensitivity === undefined;
     btnEyeSwap.setAttribute('aria-pressed', String(v.eyeSwapFlip ?? false));
     btnEyeSwap.disabled = cb.onToggleEyeSwap === undefined;
     btnResetGuide.disabled = cb.onResetGuide === undefined;
-    const activeLang = v.language ?? 'vi';
+    const activeLang = v.language ?? 'en';
     btnLangVi.setAttribute('aria-pressed', String(activeLang === 'vi'));
     btnLangEn.setAttribute('aria-pressed', String(activeLang === 'en'));
     btnLangVi.disabled = cb.onLanguage === undefined;
@@ -942,15 +1087,19 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const teachOpen = v.teach?.open ?? false;
     btnTeach.setAttribute('aria-pressed', String(teachOpen));
     btnTeach.disabled = cb.onOpenTeach === undefined;
-    btnTeach.textContent = (v.taughtCount ?? 0) > 0 ? `Dạy giọng (${v.taughtCount}/9)` : 'Dạy giọng';
+    setBtn(btnTeach, (v.taughtCount ?? 0) > 0 ? `Teach voice (${v.taughtCount}/9)` : 'Teach voice', 'say: “teach voice” · hold right eye');
     const canEnableSpeaker = (v.hasSpeakerProfile ?? false) && (v.taughtCount ?? 0) >= SPEAKER_GATE_MIN_COMMANDS;
     const effectiveSpeakerOnly = (v.speakerOnly ?? false) && canEnableSpeaker;
     btnSpeakerOnly.setAttribute('aria-pressed', String(effectiveSpeakerOnly));
     btnSpeakerOnly.disabled = cb.onToggleSpeakerOnly === undefined || !canEnableSpeaker;
+    const margin = Number.isFinite(v.speakerMargin) ? (v.speakerMargin as number) : 1;
+    const effThresh = v.baseThreshold != null ? `${(v.baseThreshold * margin).toFixed(2)} (×${margin.toFixed(2)})` : `×${margin.toFixed(2)}`;
+    setBtn(btnThreshold, `Voice match threshold: ${effThresh}`, 'say: “threshold” · “higher” / “lower” · head left/right');
     if (teach && v.teach) teach.update(v.teach);
     btnDelete.hidden = mode.profile === null;
     btnRecal.hidden = mode.profile === null || v.calibrationRunning;
     btnRecal.disabled = mode.availability === 'starting';
+    if (!settingsModal.hidden) settingsNav.sync();
 
     // Listen card: top right under the band; the paint itself is coalesced to one per animation frame.
     startCta.hidden = !(studio && mode.availability === 'stopped');
@@ -1097,8 +1246,8 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     if (g === null) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, ov.width, ov.height);
-    if (studio && !shapesOpen && v.cursor !== null) {
-      const local = { x: v.cursor.x - c.x, y: v.cursor.y - c.y };
+    if (studio && !shapesOpen && liveCursor !== null) {
+      const local = { x: liveCursor.x - c.x, y: liveCursor.y - c.y };
       g.save();
       g.translate(c.x * dpr, c.y * dpr);
       // The preview never draws outside the canvas (agy v5 #9): not over the rows on the way to a button.
@@ -1112,9 +1261,12 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
     const from = removalFrom !== null && removalFrom < ops.length ? removalFrom : null;
     g.save();
     g.scale(dpr, dpr);
+    const holdAnchor = !settingsModal.hidden
+      ? settingsNav.focusedCenter()
+      : (v.teach?.open && teach ? teach.focusedCenter() : null);
     paintOverlay(g, {
       pointer: mode.pointer,
-      cursor: v.cursor,
+      cursor: liveCursor,
       phase: shapesOpen ? { kind: 'Move' } : mode.draw.phase,
       operationBounds: v.operationBounds,
       canvas: c,
@@ -1133,12 +1285,19 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       completionDwell: studio && mode.draw.phase.kind === 'Preview'
         && mode.draw.phase.completionHold?.source === 'dwell' && mode.draw.phase.completion?.displayed != null,
       hold: studio ? v.hold ?? null : null,
+      holdAnchor,
+      penDown: studio && !shapesOpen && !modalOpen ? v.penDown ?? null : null,
+      drift: studio && !shapesOpen && !modalOpen ? v.drift ?? null : null,
+      debugLine: v.debugLine ?? null,
       symmetry: studio && !shapesOpen && (v.symmetry ?? (mode.draw.ink.symmetry ?? false)),
       eraseHover: studio && !shapesOpen ? v.eraseHover ?? null : null,
+      editHover: studio && !shapesOpen ? v.editHover ?? null : null,
       previewHint: !v.words ? null
+        : mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Free' && mode.draw.phase.completion?.displayed
+          ? `click / “ok” = ${mode.draw.phase.completion.displayed.family}`
         : mode.draw.phase.kind === 'Preview' && (mode.draw.phase.tool === 'Free' || mode.draw.phase.tool === 'ErasePen')
-          ? (v.language === 'en' ? 'wink / “done”' : 'nhắm mắt / “xong”')
-          : (v.language === 'en' ? 'wink / “click”' : 'nhắm mắt / “chốt”'),
+          ? (v.language === 'vi' ? 'wink / “xong”' : 'wink / “done”')
+          : (v.language === 'vi' ? 'wink / “chốt”' : 'wink / “click”'),
     });
     g.restore();
   }
@@ -1153,6 +1312,7 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
       activate: (item) => {
         const b = itemButtons[item];
         if (settingsModal.hidden || b.disabled || b.hidden) return false;
+        settingsNav.setFocused(b);
         b.click();
         return true;
       },
@@ -1161,7 +1321,26 @@ export function mountScreens(root: HTMLElement, cb: ScreenCallbacks): ScreensHan
         settingsList.scrollTop = before + px;
         return settingsList.scrollTop !== before;
       },
+      moveFocus: (dx, dy) => !settingsModal.hidden && settingsNav.move(dx, dy),
+      activateFocused: () => !settingsModal.hidden && settingsNav.activateFocused(),
+      focusedTarget: () => {
+        if (settingsModal.hidden) return { item: null, center: null, isThreshold: false };
+        const cur = settingsNav.focusedElement();
+        const entry = (Object.entries(itemButtons) as [SettingsItem, HTMLButtonElement][]).find(([, b]) => b === cur);
+        return {
+          item: entry ? entry[0] : null,
+          center: settingsNav.focusedCenter(),
+          isThreshold: cur === btnThreshold,
+        };
+      },
     },
+    ...(teach ? {
+      teach: {
+        moveFocus: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => teach.moveFocus(dx, dy),
+        activateFocused: () => teach.activateFocused(),
+        focusedCenter: () => teach.focusedCenter(),
+      },
+    } : {}),
     destroy() {
       if (guideSwapRaf !== 0) win?.cancelAnimationFrame(guideSwapRaf);
       doc.removeEventListener('keydown', onKey);

@@ -47,6 +47,8 @@ export interface OverlayView {
   readonly centre?: Readonly<{ target: Point; progress: number; label?: string }> | null;
   /** Shape under cursor while Tẩy hình is armed; highlighted for deletion. */
   readonly eraseHover?: Readonly<{ index: number; op: DrawOperation }> | null;
+  /** Edit tool: handles of the shape under the cursor; `grab` is the one a click takes (or the one being moved). */
+  readonly editHover?: Readonly<{ op: DrawOperation; handles: readonly Point[]; grab: Point; holding: boolean }> | null;
   /** Position latched for the utterance being recognised (stage coordinates); shown until the command resolves. */
   readonly latch?: Point | null;
   /** What the recogniser hears right now (partial result), shown next to the cursor. */
@@ -64,6 +66,14 @@ export interface OverlayView {
    * closed eye's side fills up; `done` shows it full and green for a moment after the click.
    */
   readonly hold?: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }> | null;
+  /** Anchor for the hold bar when the studio cursor is hidden (e.g. Settings or Teach modal open). */
+  readonly holdAnchor?: Point | null;
+  /** Pen-down countdown progress in [0, 1] for Pencil / Eraser pen (v9 section A). */
+  readonly penDown?: Readonly<{ progress: number }> | null;
+  /** v11 A: hold-to-drift direction and level; an arrow and a thin bar beside the cursor. */
+  readonly drift?: Readonly<{ dirX: number; dirY: number; level: number }> | null;
+  /** v11 C: one-line diagnostics (key D), drawn at the canvas bottom-left. */
+  readonly debugLine?: string | null;
   /** Vertical mirror symmetry active: draws a faint dashed axis through the canvas centre. */
   readonly symmetry?: boolean;
   readonly completionDwell?: boolean;
@@ -166,19 +176,26 @@ function arc(g: CanvasRenderingContext2D, p: Point, r: number, fraction: number,
   g.restore();
 }
 
-/** The one-eye hold bar: 14 × 64 px rounded capsule beside the cursor on the closed eye's side, filling bottom-up. */
-function paintHold(
-  g: CanvasRenderingContext2D, p: Point,
-  h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }>,
-): void {
+type CapsuleBarOptions = Readonly<{
+  side: 'left' | 'right';
+  progress: number;
+  done: boolean;
+  fillColour: string;
+  borderColour: string;
+  label: string;
+  pillFill: string;
+  pillText: string;
+}>;
+
+function paintCapsuleBar(g: CanvasRenderingContext2D, p: Point, opts: CapsuleBarOptions): void {
   const w = 14;
   const hgt = 64;
   // Flip to the other side when the bar would leave the stage (review 7162930 #4).
   const { width: stageW, height: stageH } = stageBounds(g);
-  const leftSide = h.side === 'left' ? p.x - 32 - w >= 4 : p.x + 32 + w > stageW - 4;
+  const leftSide = opts.side === 'left' ? p.x - 32 - w >= 4 : p.x + 32 + w > stageW - 4;
   const x = Math.max(4, Math.min(stageW - w - 4, leftSide ? p.x - 32 - w : p.x + 32));
   const y = Math.max(6, Math.min(stageH - hgt - 30, p.y - hgt / 2));
-  const f = h.done ? 1 : Math.max(0, Math.min(1, h.progress));
+  const f = opts.done ? 1 : Math.max(0, Math.min(1, opts.progress));
   g.setLineDash([]);
   // White contrast halo + capsule track.
   g.beginPath();
@@ -188,7 +205,7 @@ function paintHold(
   g.stroke();
   g.fillStyle = '#EFEFF4';
   g.fill();
-  g.strokeStyle = h.done ? C.open : C.text;
+  g.strokeStyle = opts.borderColour;
   g.lineWidth = 1.5;
   g.stroke();
   // Rounded fill bar.
@@ -196,18 +213,14 @@ function paintHold(
   const innerH = hgt - 2 * pad;
   const fillH = innerH * f;
   if (fillH >= 1) {
-    g.fillStyle = h.done ? C.open : C.focus;
+    g.fillStyle = opts.fillColour;
     g.beginPath();
     g.roundRect(x + pad, y + pad + (innerH - fillH), w - 2 * pad, fillH, 4.5);
     g.fill();
   }
   // Readable pill label below the hold bar.
-  const label = h.action === 'back' ? (h.done ? 'Hủy ✓' : 'Hủy…')
-    : h.action === 'lock' ? (h.done ? 'Đã giữ ✓' : 'Giữ trỏ…')
-      : h.action === 'unlock' ? (h.done ? 'Đã thả ✓' : 'Thả trỏ…')
-        : (h.done ? 'Chốt ✓' : 'Chốt…');
   g.font = '700 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  const pillW = Math.ceil(g.measureText(label).width) + 12;
+  const pillW = Math.ceil(g.measureText(opts.label).width) + 12;
   const pillH = 20;
   const px = Math.max(4, Math.min(stageW - pillW - 4, x + w / 2 - pillW / 2));
   const py = y + hgt + 6;
@@ -216,13 +229,47 @@ function paintHold(
   g.strokeStyle = C.bg;
   g.lineWidth = 3;
   g.stroke();
-  g.fillStyle = h.done ? C.openSoft : C.bg;
+  g.fillStyle = opts.pillFill;
   g.fill();
-  g.strokeStyle = h.done ? C.open : C.text;
+  g.strokeStyle = opts.borderColour;
   g.lineWidth = 1.5;
   g.stroke();
-  g.fillStyle = h.done ? C.open : C.text;
-  g.fillText(label, px + 6, py + 14);
+  g.fillStyle = opts.pillText;
+  g.fillText(opts.label, px + 6, py + 14);
+}
+
+/** The one-eye hold bar: 14 × 64 px rounded capsule beside the cursor on the closed eye's side, filling bottom-up. */
+function paintHold(
+  g: CanvasRenderingContext2D, p: Point,
+  h: Readonly<{ side: 'left' | 'right'; progress: number; done: boolean; action?: 'click' | 'back' | 'lock' | 'unlock' }>,
+): void {
+  const label = h.action === 'back' ? (h.done ? 'Cancel ✓' : 'Cancel…')
+    : h.action === 'lock' ? (h.done ? 'Locked ✓' : 'Locking…')
+      : h.action === 'unlock' ? (h.done ? 'Unlocked ✓' : 'Unlocking…')
+        : (h.done ? 'Click ✓' : 'Click…');
+  paintCapsuleBar(g, p, {
+    side: h.side,
+    progress: h.progress,
+    done: h.done,
+    fillColour: h.done ? C.open : C.focus,
+    borderColour: h.done ? C.open : C.text,
+    label,
+    pillFill: h.done ? C.openSoft : C.bg,
+    pillText: h.done ? C.open : C.text,
+  });
+}
+
+function paintPenDown(g: CanvasRenderingContext2D, p: Point, side: 'left' | 'right', progress: number): void {
+  paintCapsuleBar(g, p, {
+    side,
+    progress,
+    done: false,
+    fillColour: C.accent,
+    borderColour: C.accent,
+    label: 'Pen down…',
+    pillFill: C.accentSoft,
+    pillText: C.accent,
+  });
 }
 
 function lockGlyph(g: CanvasRenderingContext2D, p: Point, colour: string): void {
@@ -415,9 +462,36 @@ function paintEraseHover(g: CanvasRenderingContext2D, v: OverlayView): void {
   g.setLineDash([6, 4]);
   g.strokeRect(rx, ry, rw, rh);
   g.setLineDash([]);
-  tag(g, { x: v.canvas.x + b.x + b.width / 2 - 18, y: v.canvas.y + b.y - pad + 10 }, `✕ Xoá hình #${hit.index + 1}`, C.error, {
+  tag(g, { x: v.canvas.x + b.x + b.width / 2 - 18, y: v.canvas.y + b.y - pad + 10 }, `✕ Delete #${hit.index + 1}`, C.error, {
     fill: C.errorSoft, bold: true,
   });
+}
+
+function paintEditHover(g: CanvasRenderingContext2D, v: OverlayView): void {
+  const e = v.editHover;
+  if (!e) return;
+  const at = (p: Point): Point => ({ x: v.canvas.x + p.x, y: v.canvas.y + p.y });
+  if (!e.holding) {
+    const b = v.operationBounds?.(e.op) ?? bbox(e.op);
+    g.strokeStyle = C.focus;
+    g.lineWidth = 2;
+    g.setLineDash([6, 4]);
+    g.strokeRect(v.canvas.x + b.x - 6, v.canvas.y + b.y - 6, b.width + 12, b.height + 12);
+    g.setLineDash([]);
+  }
+  for (const h of e.handles) {
+    const q = at(h);
+    g.fillStyle = C.bg;
+    g.strokeStyle = C.focus;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.rect(q.x - 5, q.y - 5, 10, 10);
+    g.fill();
+    g.stroke();
+  }
+  const grab = at(e.grab);
+  haloRing(g, grab, 12, C.focus, 3, []);
+  if (!e.holding) tag(g, grab, 'Grab', C.focus, { fill: C.focusSoft, bold: true });
 }
 
 function paintLatch(g: CanvasRenderingContext2D, p: Point): void {
@@ -445,13 +519,66 @@ function paintSymmetryAxis(g: CanvasRenderingContext2D, canvas: Rect): void {
   g.restore();
 }
 
+function paintDrift(g: CanvasRenderingContext2D, p: Point, d: { dirX: number; dirY: number; level: number }): void {
+  const dx = Math.sign(d.dirX);
+  const dy = Math.sign(d.dirY);
+  if (dx === 0 && dy === 0) return;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  const tipR = 30;
+  const tip = { x: p.x + ux * tipR, y: p.y + uy * tipR };
+  g.save();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.strokeStyle = C.accent;
+  g.fillStyle = C.accent;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(p.x + ux * 16, p.y + uy * 16);
+  g.lineTo(tip.x, tip.y);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(tip.x + ux * 7, tip.y + uy * 7);
+  g.lineTo(tip.x - ux * 3 - uy * 6, tip.y - uy * 3 + ux * 6);
+  g.lineTo(tip.x - ux * 3 + uy * 6, tip.y - uy * 3 - ux * 6);
+  g.closePath();
+  g.fill();
+  // Thin level bar below the cursor.
+  const w = 36;
+  const bx = p.x - w / 2;
+  const by = p.y + 40;
+  g.globalAlpha = 0.35;
+  g.fillRect(bx, by, w, 4);
+  g.globalAlpha = 1;
+  g.fillRect(bx, by, w * Math.min(1, Math.max(0, d.level)), 4);
+  g.restore();
+}
+
+function paintDebugLine(g: CanvasRenderingContext2D, canvas: Rect, text: string): void {
+  g.save();
+  g.font = '12px ui-monospace, monospace';
+  g.textBaseline = 'bottom';
+  const w = g.measureText(text).width + 12;
+  g.fillStyle = 'rgba(0, 0, 0, 0.72)';
+  g.fillRect(canvas.x + 6, canvas.y + canvas.height - 24, w, 20);
+  g.fillStyle = '#fff';
+  g.fillText(text, canvas.x + 12, canvas.y + canvas.height - 8);
+  g.restore();
+}
+
 export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void {
   if (v.symmetry) paintSymmetryAxis(g, v.canvas);
   removalPreview(g, v);
   paintEraseHover(g, v);
+  paintEditHover(g, v);
   if (v.centre) paintCentre(g, v.centre);
   if (v.latch) paintLatch(g, v.latch);
-  if (v.hold && v.cursor) paintHold(g, v.cursor, v.hold);
+  const holdPoint = v.cursor ?? v.holdAnchor ?? null;
+  if (v.hold && holdPoint) paintHold(g, holdPoint, v.hold);
+  if (v.drift && v.cursor) paintDrift(g, v.cursor, v.drift);
+  if (v.debugLine) paintDebugLine(g, v.canvas, v.debugLine);
+  if (v.penDown && v.cursor) paintPenDown(g, v.cursor, v.hold?.side === 'right' ? 'left' : 'right', v.penDown.progress);
   if (v.dwell) {
     ring(g, v.dwell.point, 28, C.bg, 7.5, []);
     ring(g, v.dwell.point, 28, C.edge, 4, []);
@@ -460,9 +587,9 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
   if (v.phase.kind === 'Preview' && v.phase.tool === 'Free' && v.phase.completion?.displayed) {
     const candidate = v.phase.completion.displayed;
     tag(g, { x: v.canvas.x + candidate.operation.a.x, y: v.canvas.y + candidate.operation.a.y },
-      `Chốt để hoàn thiện: ${candidate.operation.assistName ?? ''}`, C.focus, { fill: C.bg, bold: true });
+      `Click to finish: ${candidate.operation.assistName ?? ''}`, C.focus, { fill: C.bg, bold: true });
   }
-  if (v.completionDwell && v.dwell) tag(g, v.dwell.point, 'Giữ yên sẽ chốt hình', C.focus, { fill: C.bg, offsetY: 24 });
+  if (v.completionDwell && v.dwell) tag(g, v.dwell.point, 'Hold still to finish shape', C.focus, { fill: C.bg, offsetY: 24 });
   const p = v.pointer;
   switch (p.kind) {
     case 'Held': {
@@ -472,7 +599,7 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
       if (v.headDirection !== null) headVector(g, p.position, v.headDirection, warn);
       lockGlyph(g, p.position, tone);
       centreDot(g, p.position, tone);
-      tag(g, p.position, warn ? 'Đang giữ · cổ quay gần hết mức' : 'Đang giữ', tone, {
+      tag(g, p.position, warn ? 'Locked · near neck limit' : 'Locked', tone, {
         fill: warn ? C.warnSoft : C.focusSoft,
         border: warn ? C.warn : null,
         textColour: warn ? C.warnInk : C.closed,
@@ -597,9 +724,9 @@ export function paintOverlay(g: CanvasRenderingContext2D, v: OverlayView): void 
     tag(g, v.cursor, v.cursorTag.text, tone);
   } else if (v.listening) tag(g, v.cursor, `“${v.listening}…”`, C.focus, { fill: C.focusSoft });
   else if (phase.kind === 'Armed') {
-    const armedTag = phase.tool === 'EraseShape' ? (v.eraseHover ? 'Xoá' : 'Tẩy hình') : phase.tool === 'ErasePen' ? 'Tẩy' : phase.tool === 'Fill' ? 'Tô màu' : 'A';
+    const armedTag = phase.tool === 'Edit' ? (v.editHover ? 'Edit' : 'Edit: aim at a shape') : phase.tool === 'EraseShape' ? (v.eraseHover ? 'Delete' : 'Erase shape') : phase.tool === 'ErasePen' ? 'Eraser' : phase.tool === 'Fill' ? 'Fill' : 'A';
     tag(g, v.cursor, armedTag, colour, { bold: true });
-  } else if (phase.kind === 'Preview') tag(g, v.cursor, v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Điểm uốn' : 'B'), colour, {
+  } else if (phase.kind === 'Preview') tag(g, v.cursor, phase.tool === 'Edit' ? 'Drop here' : v.previewHint ?? (phase.tool === 'Curve' && phase.b !== undefined ? 'Bend point' : 'B'), colour, {
     fill: C.accentSoft, bold: true,
   });
 }

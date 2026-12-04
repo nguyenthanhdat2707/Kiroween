@@ -10,24 +10,28 @@ import type {
 } from '../model/index.ts';
 import { initialDrawState, INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE } from '../draw/model/state.ts';
 import {
-  discardPreview, ERASE_HIT_TOLERANCE_PX, isPathPen, placeDraw, selectDrawStyle, selectTool, topmostOperationAt,
+  discardPreview, ERASE_HIT_TOLERANCE_PX, eraseTargetAt, isPathPen, placeDraw, selectDrawStyle, selectTool, topmostOperationAt,
 } from '../draw/model/operations.ts';
 import { candidateAt, EMPTY_CANDIDATE, fitPartialStroke, stepCandidate, stepDrawSnap, validateCandidateSnapshot } from '../draw/model/assist.ts';
 import { GUIDES } from '../model/guideConstants.ts';
 import { commitWithSymmetry } from '../draw/model/symmetry.ts';
 import { historyFromOperations } from '../draw/model/history.ts';
+import { moveHandle, pickEdit } from '../draw/model/edit.ts';
 import { CONTROL, hitTest, layoutSnapshot, parseDockTarget, sameGeometry, type Palette } from '../layout/index.ts';
 import { DAY2_CONTROL, parseOverlayTarget, resolve, tableState } from './commandTable.ts';
 import type { CommandSource, Resolution } from './commandTable.ts';
 import { colourValue, sizedShape } from '../draw/model/voiceShapes.ts';
 import type { SpokenCommand } from '../model/index.ts';
+import type { VoiceIntent } from '../model/voiceIntent.ts';
 import {
-  alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, correctionUndoPending, eraseShapeOp, openHistoryOp, recordDraw, redoOp,
+  alreadyConsumed, backToMarkOp, closeOverlayOp, confirmHistoryOp, consume, correctionUndoPending, editShapeOp, eraseShapeOp, openHistoryOp, recordDraw, redoOp,
   setHistoryNOp, studioOf, undoOneOp, withStudio,
 } from './history.ts';
 
 const { MIN_TARGET_PX, SHAPE_MIN_PX, PNG_SAVED_MS } = CONSTANTS.ui;
 const { RECENTRE_TIMEOUT_MS } = CONSTANTS.head;
+/** Delay before Pencil / Eraser pen starts drawing after pen-down click or voice command (v9 section A). */
+export const PEN_DOWN_DELAY_MS = 1000;
 
 /** Timers the pipeline owns; the session only forwards them back (stale tags dropped). */
 const PIPELINE_TIMERS: ReadonlySet<TimerKind> = new Set<TimerKind>([
@@ -98,8 +102,14 @@ function advanceContext(mode: AppMode, tMs: MonoMs, layout: LayoutSnapshot = mod
 const previewPoint = (d: DrawState, canvas: LayoutSnapshot['canvas']): Point | null =>
   d.phase.kind === 'Preview' ? { x: d.phase.a.x + canvas.x, y: d.phase.a.y + canvas.y } : null;
 
+function clearPenDown(mode: AppMode): AppMode {
+  if (mode.penDown == null && mode.pending.penDown === undefined) return mode;
+  return withPending({ ...mode, penDown: undefined }, 'penDown', null);
+}
+
 /** Apply a new DrawState; a changed snap point (A) is a layout change and advances the context. */
 function withDraw(mode: AppMode, draw: DrawState, tMs: MonoMs): Transition {
+  mode = clearPenDown(mode);
   if (draw === mode.draw) return same(mode);
   if (draw.phase.kind === 'Preview' && draw.phase.tool === 'Free'
     && (mode.draw.phase.kind !== 'Preview' || mode.draw.phase.tool !== 'Free')) {
@@ -120,7 +130,7 @@ function withDraw(mode: AppMode, draw: DrawState, tMs: MonoMs): Transition {
   const appended = draw.ink.operations.length > mode.draw.ink.operations.length
     ? draw.ink.operations[draw.ink.operations.length - 1] : undefined;
   const correction: readonly AppEffect[] = appended?.assistName
-    ? [{ type: 'voice-feedback', text: `Đã chỉnh thành ${appended.assistName} — Hủy để giữ nét tay`, tone: 'ok' }] : NONE;
+    ? [{ type: 'voice-feedback', text: `Auto-corrected to ${appended.assistName} — Undo to keep hand stroke`, tone: 'ok' }] : NONE;
   if (!changed) return { mode: next, effects: correction };
   const layout: LayoutSnapshot = {
     ...mode.layout,
@@ -158,7 +168,7 @@ function stop(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.availability === 'stopped' && mode.pending.media === undefined) return same(mode);
   const generation = mode.generation + 1;
   const tag = newTag(mode, 'media', tMs, generation);
-  let m: AppMode = withPending({ ...closeOverlayOp(mode), generation, availability: 'stopped', pointer: { kind: 'Inactive' } }, 'media', tag);
+  let m: AppMode = clearPenDown(withPending({ ...closeOverlayOp(mode), generation, availability: 'stopped', pointer: { kind: 'Inactive' } }, 'media', tag));
   m = withPending(m, 'centre', null);
   const stopped: Transition = { mode: m, effects: [{ type: 'stop-media', tag }] };
   return chain(chain(stopped, (x) => withDraw(x, discardPreview(x.draw), tMs)), (x) => advanceContext(x, tMs));
@@ -171,7 +181,7 @@ function pause(mode: AppMode, tMs: MonoMs): Transition {
   // A manual Pause releases a lock (agy v5 #4): the live cursor must be visible to aim at Tiếp tục.
   const pointer: AppMode['pointer'] = p.kind === 'Held' || p.kind === 'Reanchor'
     ? { kind: 'Tracking', position: p.position, offset: { x: 0, y: 0 } } : p;
-  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'manual', pointer }), { reanchorFrom: null });
+  const rested = clearPenDown(withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'manual', pointer }), { reanchorFrom: null }));
   // A freehand stroke in progress is lifted and kept (like faceRest); a two-point draft drops A.
   const t = withDraw(rested, liftOrDiscard(mode.draw, canvasAxisX(mode)), tMs);
   return t.mode.context === mode.context ? chain(t, (x) => advanceContext(x, tMs)) : t;
@@ -198,11 +208,15 @@ const liftOrDiscard = (d: DrawState, axisX?: number): DrawState =>
  * user built is thrown away: a lock stays locked (a Reanchor in progress falls back to Held), point A of a two-point
  * shape is kept, and an open freehand stroke is lifted as drawn so far (a stroke too short to keep is dropped).
  */
+/** v11 B: how long a lost face keeps the open stroke and the armed tool before Rest (counted from the face-rest decision). */
+export const FACE_GRACE_MS = 3000;
+
 function faceRest(mode: AppMode, tMs: MonoMs): Transition {
+  if (mode.faceGraceUntilMs != null) mode = { ...mode, faceGraceUntilMs: null };
   if (mode.availability === 'stopped' || mode.availability === 'Rest') return same(mode);
   const p = mode.pointer;
   const pointer: AppMode['pointer'] = p.kind === 'Reanchor' ? { kind: 'Held', position: p.position } : p;
-  const rested = withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'face', pointer }), { reanchorFrom: null });
+  const rested = clearPenDown(withStudio(closeOverlayOp({ ...mode, availability: 'Rest', restKind: 'face', pointer }), { reanchorFrom: null }));
   const ph = mode.draw.phase;
   if (ph.kind !== 'Preview' || !isPathPen(ph.tool)) return advanceContext(rested, tMs);
   const t = withDraw({ ...rested, draftEndedMs: tMs }, liftPen(mode.draw, canvasAxisX(mode)), tMs);
@@ -283,7 +297,7 @@ function applyResolution(mode: AppMode, r: Resolution, position: Point | null, t
     case 'activate': return activate(mode, r.target, position ?? { x: 0, y: 0 }, tMs);
     case 'hold':
       if (position === null) return same(mode);
-      return advanceContext({ ...mode, pointer: { kind: 'Held', position: { x: position.x, y: position.y } } }, tMs);
+      return advanceContext(clearPenDown({ ...mode, pointer: { kind: 'Held', position: { x: position.x, y: position.y } } }), tMs);
     case 'reanchor':
       if (p.kind !== 'Held') return same(mode);
       return advanceContext(withStudio({ ...mode, pointer: { kind: 'Reanchor', position: p.position, startedMs: tMs, samples: [] } },
@@ -321,7 +335,7 @@ function openMenu(mode: AppMode, p: Point): Transition {
 
 function openShapes(mode: AppMode, tMs: MonoMs): Transition {
   if (mode.overlay.kind !== 'None' || mode.pointer.kind !== 'Tracking' || mode.availability === 'Rest' || mode.availability === 'stopped') return same(mode);
-  return chain(withDraw(mode, liftPen(mode.draw, canvasAxisX(mode)), tMs), (m) => same({ ...m, overlay: { kind: 'Shapes' } }));
+  return chain(withDraw(clearPenDown(mode), liftPen(mode.draw, canvasAxisX(mode)), tMs), (m) => same({ ...m, overlay: { kind: 'Shapes' } }));
 }
 
 function redoAction(mode: AppMode): Transition {
@@ -411,19 +425,78 @@ function requestFill(mode: AppMode, point: Point, tMs: MonoMs): Transition {
   };
 }
 
+function startPenDown(mode: AppMode, tool: 'Free' | 'ErasePen' | 'Curve', stagePos: Point, tMs: MonoMs): Transition {
+  if (mode.penDown?.tool === tool) return same(mode);
+  const armed = mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === tool
+    ? same(clearPenDown(mode))
+    : withDraw(mode, selectTool(liftPen(mode.draw, canvasAxisX(mode)), tool), tMs);
+  const tag = newTag(armed.mode, 'penDown', tMs);
+  const penDown = { tool, startedMs: tMs, dueMs: at(tMs, PEN_DOWN_DELAY_MS), cursor: toCanvas(armed.mode, stagePos) };
+  const next = withPending({ ...armed.mode, penDown }, 'penDown', tag);
+  return {
+    mode: next,
+    effects: [...armed.effects, { type: 'schedule-timer', timer: 'pen-down', dueMs: penDown.dueMs, tag }],
+  };
+}
+
+function commitPenDown(mode: AppMode, tMs: MonoMs): Transition {
+  const pd = mode.penDown;
+  if (pd == null) return same(mode);
+  const base = clearPenDown(mode);
+  if (base.availability !== 'live' || base.pointer.kind !== 'Tracking' || base.overlay.kind !== 'None') {
+    return same(base);
+  }
+  const start = pd.cursor;
+  const pen: DrawState = {
+    ink: base.draw.ink,
+    phase: pd.tool === 'Curve' ? { kind: 'Preview', tool: 'Curve', a: start } : { kind: 'Preview', tool: pd.tool, a: start, points: [start] },
+  };
+  return withDraw(base, pen, tMs);
+}
+
+/** Edit tool, first click: grab the handle (end, bend point, corner) of the shape under the cursor nearest to it. */
+function grabHandle(mode: AppMode, local: Point, tMs: MonoMs): Transition {
+  const ops = mode.draw.ink.operations;
+  const pick = pickEdit(ops, local);
+  if (pick === null) return same(mode);
+  return withDraw(mode, {
+    ink: mode.draw.ink,
+    phase: { kind: 'Preview', tool: 'Edit', a: pick.handle.point,
+      edit: { index: pick.index, handle: pick.handle.id, original: ops[pick.index]! } },
+  }, tMs);
+}
+
+/** Edit tool, second click: put the grabbed handle at `local` as one undoable step and stay in Edit. */
+function dropHandle(mode: AppMode, local: Point, tMs: MonoMs): Transition {
+  const ph = mode.draw.phase;
+  if (ph.kind !== 'Preview' || ph.edit === undefined) return same(mode);
+  const armed: DrawState = { ink: mode.draw.ink, phase: { kind: 'Armed', tool: 'Edit' } };
+  const { index, handle, original } = ph.edit;
+  if (mode.draw.ink.operations[index] !== original) return withDraw(mode, armed, tMs); // the drawing changed meanwhile
+  const out = editShapeOp(mode, index, moveHandle(original, handle, local));
+  if (out.mode === mode) return withDraw(mode, armed, tMs);
+  return withDraw(out.mode, { ink: out.mode.draw.ink, phase: armed.phase }, tMs);
+}
+
 function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetMs?: MonoMs): Transition {
   if (mode.overlay.kind === 'Shapes' && target !== CONTROL.stop && parseOverlayTarget(target)?.overlay !== 'Shapes') return same(mode);
   if (parseOverlayTarget(target) !== null) return activateCell(mode, target, tMs);
   if (target === 'canvas') {
     if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'EraseShape') {
-      const idx = topmostOperationAt(mode.draw.ink.operations, toCanvas(mode, p), ERASE_HIT_TOLERANCE_PX);
+      const idx = eraseTargetAt(mode.draw.ink.operations, toCanvas(mode, p), ERASE_HIT_TOLERANCE_PX);
       if (idx === null) return same(mode);
       const erased = eraseShapeOp(mode, idx);
       return withDraw(erased.mode, { ink: erased.mode.draw.ink, phase: MOVE_PHASE }, tMs);
     }
+    if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'Edit') return grabHandle(mode, toCanvas(mode, p), tMs);
+    if (mode.draw.phase.kind === 'Preview' && mode.draw.phase.tool === 'Edit') return dropHandle(mode, toCanvas(mode, p), tMs);
     if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'Fill') {
       return requestFill(mode, toCanvas(mode, p), tMs);
     }
+    if (mode.draw.phase.kind === 'Armed' && isPathPen(mode.draw.phase.tool)) {
+      return startPenDown(mode, mode.draw.phase.tool as 'Free' | 'ErasePen', p, tMs);
+    }
+    if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'Curve') return startPenDown(mode, 'Curve', p, tMs);
     if (mode.draw.phase.kind === 'Preview' && isPathPen(mode.draw.phase.tool)) return finishPath(mode, tMs, onsetMs, toCanvas(mode, p));
     return withDraw(mode, placeDraw(drawAtOnset(mode, onsetMs), toCanvas(mode, p), SHAPE_MIN_PX, canvasAxisX(mode), mode.layout.canvas), tMs);
   }
@@ -449,6 +522,7 @@ function activate(mode: AppMode, target: TargetId, p: Point, tMs: MonoMs, onsetM
     case CONTROL.rect: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Rect'), tMs);
     case CONTROL.free: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Free'), tMs);
     case CONTROL.fill: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Fill'), tMs);
+    case CONTROL.edit: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'Edit'), tMs);
     case CONTROL.eraseShape: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'EraseShape'), tMs);
     case CONTROL.erasePen: return withDraw({ ...mode, overlay: { kind: 'None' } }, selectTool(mode.draw, 'ErasePen'), tMs);
     case CONTROL.shapes: return openShapes(mode, tMs);
@@ -499,6 +573,7 @@ function nativeAction(mode: AppMode, a: UiAction, tMs: MonoMs): Transition {
     if (mode.screen !== 'Voice Studio') return chain(relayout(mode, 'Voice Studio', tMs), (m) => nativeAction(m, a, tMs));
     const draw: DrawState = { ink: a.draw.ink, phase: MOVE_PHASE };
     const next = withStudio({ ...mode, draw, overlay: { kind: 'None' } as const,
+      penDown: undefined,
       lastCommandOnsetMs: tMs, draftEndedMs: tMs,
       pending: { ...(mode.pending.media ? { media: mode.pending.media } : {}),
         ...(mode.pending.profile ? { profile: mode.pending.profile } : {}) } },
@@ -564,11 +639,11 @@ function command(mode: AppMode, e: CommandEvent, tMs: MonoMs): Transition {
 // ---- spoken commands (interaction v3 §2, §4) -------------------------------------------------------
 
 const REFUSAL_TEXT: Record<string, string> = {
-  empty: 'Không nghe rõ.',
-  unknown: 'Không phải lệnh — bỏ qua.',
-  ambiguous: 'Lệnh chưa rõ',
-  'missing-dimension': 'Thiếu kích thước',
-  'bad-number': 'Số chưa rõ.',
+  empty: 'Did not hear clearly.',
+  unknown: 'Not a command — ignored.',
+  ambiguous: 'Ambiguous command',
+  'missing-dimension': 'Missing dimension',
+  'bad-number': 'Unclear number.',
 };
 
 function feedback(mode: AppMode, text: string, tone: 'ok' | 'info' | 'bad'): Transition {
@@ -576,7 +651,7 @@ function feedback(mode: AppMode, text: string, tone: 'ok' | 'info' | 'bad'): Tra
 }
 
 function withFeedback(t: Transition, text: string, tone: 'ok' | 'info' | 'bad'): Transition {
-  if (t.effects.some((e) => e.type === 'voice-feedback' && e.text.startsWith('Đã chỉnh thành '))) return t;
+  if (t.effects.some((e) => e.type === 'voice-feedback' && e.text.startsWith('Auto-corrected to '))) return t;
   return { mode: t.mode, effects: [...t.effects, { type: 'voice-feedback', text, tone }] };
 }
 
@@ -590,61 +665,85 @@ function spoken(mode: AppMode, c: SpokenCommand, tMs: MonoMs): Transition {
   const heard = `“${c.text}”`;
   // A command that started before one that already acted is stale (slow ASR result vs. a newer wink): drop it.
   if (c.parse.ok && mode.lastCommandOnsetMs !== undefined && c.onsetMs < mode.lastCommandOnsetMs) {
-    return feedback(mode, `${heard}: bỏ qua (lệnh cũ, đã có lệnh mới hơn)`, 'info');
+    return feedback(mode, `${heard}: ignored (older than a newer command)`, 'info');
   }
   const t = spokenAct(mode, c, tMs, heard);
   return c.parse.ok && t.mode !== mode ? { ...t, mode: { ...t.mode, lastCommandOnsetMs: c.onsetMs } } : t;
 }
 
+/** Whether a bare spoken shape name (no size) names the displayed suggestion; circle and ellipse both name a round one. */
+function namesSuggestion(intent: Extract<VoiceIntent, { kind: 'shape' }>, family: 'line' | 'circle' | 'ellipse' | 'rectangle'): boolean {
+  const sized = Object.keys(intent).some((k) => k !== 'kind' && k !== 'shape');
+  if (sized) return false;
+  switch (intent.shape) {
+    case 'line': return family === 'line';
+    case 'circle': case 'ellipse': return family === 'circle' || family === 'ellipse';
+    case 'rect': case 'square': return family === 'rectangle';
+    default: return false;
+  }
+}
+
 function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string): Transition {
   if (!c.parse.ok) {
-    const base = REFUSAL_TEXT[c.parse.reason] ?? 'Không hiểu.';
+    const base = REFUSAL_TEXT[c.parse.reason] ?? 'Not understood.';
     return c.parse.reason === 'unknown' || c.parse.reason === 'empty'
       ? same(mode) // normal conversation: stay silent, never act
       : feedback(mode, `${heard}: ${base}${c.parse.detail ? ` (${c.parse.detail})` : ''}`, 'bad');
   }
   const intent = c.parse.intent;
-  if (mode.overlay.kind === 'Shapes' && !['cancel', 'place', 'shapes'].includes(intent.kind)) {
-    return feedback(mode, `${heard}: chọn hình trong bảng hoặc nói “hủy” để đóng`, 'info');
+  // Owner 2026-12-04: while the pencil shows a suggestion, "ok" or the suggested shape's name accepts it (the same as
+  // click), instead of starting a new shape at the cursor.
+  const sph = mode.draw.phase;
+  const suggested = sph.kind === 'Preview' && sph.tool === 'Free' ? sph.completion?.displayed ?? null : null;
+  if (suggested !== null && mode.overlay.kind === 'None' && mode.availability !== 'Rest'
+    && (intent.kind === 'modal-select' || (intent.kind === 'shape' && namesSuggestion(intent, suggested.family)))) {
+    const live = mode.pointer.kind === 'Tracking' || mode.pointer.kind === 'Held';
+    const at = mode.pointer.kind === 'Held' ? mode.pointer.position : c.latchedPosition;
+    const t = finishPreview(mode, c, at, live, tMs, heard);
+    return t.mode === mode ? t : withFeedback(t, `${heard}: suggestion accepted`, 'ok');
   }
-  // In Rest only "tiếp tục" acts (debate v5): the recogniser stays on so the user can resume by voice.
+  if (intent.kind === 'modal-select') return same(mode);
+  if (mode.overlay.kind === 'Shapes' && !['cancel', 'place', 'shapes'].includes(intent.kind)) {
+    return feedback(mode, `${heard}: choose a shape from the panel or say “cancel” to close`, 'info');
+  }
+  // In Rest only "resume" acts (debate v5): the recogniser stays on so the user can resume by voice.
   if (mode.availability === 'Rest' && intent.kind !== 'resume') return same(mode);
   const pointer = mode.pointer;
   const live = pointer.kind === 'Tracking' || pointer.kind === 'Held';
   const at = pointer.kind === 'Held' ? pointer.position : c.latchedPosition;
   switch (intent.kind) {
-    case 'shapes': return withFeedback(openShapes(mode, tMs), `${heard}: trỏ vào hình rồi nhắm giữ một mắt (hoặc dừng con trỏ)`, 'info');
-    case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: hoàn tác`, 'ok');
-    case 'redo': return withFeedback(redoAction(mode), `${heard}: làm lại`, 'ok');
+    case 'shapes': return withFeedback(openShapes(mode, tMs), `${heard}: aim at a shape and hold the click eye (or dwell)`, 'info');
+    case 'undo': return withFeedback(undoOne(mode, tMs), `${heard}: undo`, 'ok');
+    case 'redo': return withFeedback(redoAction(mode), `${heard}: redo`, 'ok');
     case 'cancel':
       if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking'
         && correctionUndoPending(mode)) {
-        return withFeedback(undoOne(mode, tMs), `${heard}: đã giữ nét tay`, 'ok');
+        return withFeedback(undoOne(mode, tMs), `${heard}: kept hand stroke`, 'ok');
       }
       // A short word that chatter can produce (agy v4 flows #7): by voice it only drops a draft, closes an overlay
-      // or releases a lock; it never deletes a finished shape. "hoàn tác" stays the explicit undo.
+      // or releases a lock; it never deletes a finished shape. "undo" stays the explicit undo.
       if (mode.draw.phase.kind === 'Move' && mode.overlay.kind === 'None' && pointer.kind === 'Tracking') {
-        return feedback(mode, `${heard}: không có gì để hủy (xóa hình vừa vẽ: nói “hoàn tác”)`, 'info');
+        return feedback(mode, `${heard}: nothing to cancel (to delete the last shape, say “undo”)`, 'info');
       }
-      return withFeedback(cancel(mode, tMs), `${heard}: hủy`, 'ok');
+      return withFeedback(cancel(mode, tMs), `${heard}: cancel`, 'ok');
     case 'colour': {
       const value = colourValue(intent.colour);
-      if (value === null) return feedback(mode, `${heard}: chưa có màu này`, 'bad');
-      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: đổi màu`, 'ok');
+      if (value === null) return feedback(mode, `${heard}: color not available`, 'bad');
+      return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, value), tMs), `${heard}: color changed`, 'ok');
     }
     case 'place': {
       if (mode.overlay.kind !== 'None') return at === null ? same(mode) : place(mode, at, tMs, 'voice');
       if (mode.draw.phase.kind === 'Preview') return finishPreview(mode, c, at, live, tMs, heard);
-      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
+      if (!live || at === null) return feedback(mode, `${heard}: cursor not ready`, 'bad');
       const t = place(mode, at, tMs, 'voice');
-      if (mode.draw.phase.kind === 'Armed' && mode.draw.phase.tool === 'EraseShape' && t.mode === mode) {
-        return feedback(mode, `${heard}: không có hình nào gần con trỏ`, 'info');
+      if (mode.draw.phase.kind === 'Armed' && (mode.draw.phase.tool === 'EraseShape' || mode.draw.phase.tool === 'Edit') && t.mode === mode) {
+        return feedback(mode, `${heard}: no shape near cursor`, 'info');
       }
       return t;
     }
     case 'recentre':
       if (mode.pending.centre !== undefined) return same(mode);
-      return withFeedback(recentre(mode, tMs), `${heard}: nhìn vào giữa màn hình, giữ yên đầu`, 'info');
+      return withFeedback(recentre(mode, tMs), `${heard}: look at the center of the screen and hold still`, 'info');
     case 'width-thin':
     case 'width-medium':
     case 'width-thick':
@@ -652,91 +751,96 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
       const i = { 'width-thin': 0, 'width-medium': 1, 'width-thick': 2, 'width-extra': 3 }[intent.kind];
       const widthPx = INK_WIDTHS_PX[Math.min(i, INK_WIDTHS_PX.length - 1)]!;
       return withFeedback(withDraw(mode, selectDrawStyle(mode.draw, undefined, widthPx), tMs),
-        `${heard}: nét ${widthPx} px`, 'ok');
+        `${heard}: width ${widthPx} px`, 'ok');
     }
     case 'rest':
       if (mode.availability === 'Rest') return same(mode);
-      return withFeedback(pause(mode, tMs), `${heard}: đang nghỉ — nói “tiếp tục” hoặc chốt nút Tiếp tục`, 'info');
+      return withFeedback(pause(mode, tMs), `${heard}: resting — say “resume” or click Resume`, 'info');
     case 'resume':
       if (mode.availability !== 'Rest') return same(mode);
-      return withFeedback(resume(mode, tMs), `${heard}: tiếp tục`, 'ok');
+      return withFeedback(resume(mode, tMs), `${heard}: resumed`, 'ok');
     case 'freehand': {
-      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
-      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: hãy trỏ vào vùng vẽ`, 'bad');
-      const start = toCanvas(mode, at);
-      const pen: DrawState = { ink: mode.draw.ink, phase: { kind: 'Preview', tool: 'Free', a: start, points: [start] } };
-      return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang vẽ — nói “xong” để nhấc bút`, 'info');
+      if (!live || at === null) return feedback(mode, `${heard}: cursor not ready`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
+      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: point at the canvas first`, 'bad');
+      return withFeedback(startPenDown(mode, 'Free', at, tMs), `${heard}: pen down in 1 s — aim where to start`, 'info');
     }
     case 'move': {
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
       const lifted = liftPen(mode.draw, canvasAxisX(mode));
-      return withFeedback(withDraw(mode, selectTool(lifted, 'Move'), tMs), `${heard}: di chuyển (không vẽ)`, 'ok');
+      return withFeedback(withDraw(mode, selectTool(lifted, 'Move'), tMs), `${heard}: move (no drawing)`, 'ok');
     }
     case 'fill': {
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
       const lifted = liftPen(mode.draw, canvasAxisX(mode));
       return withFeedback(
         withDraw(mode, selectTool(lifted, 'Fill'), tMs),
-        `${heard}: tô màu — trỏ vào vùng kín rồi nhắm giữ mắt phải hoặc nói “chốt”`,
+        `${heard}: fill — aim inside a closed region and hold the right eye or say “click”`,
         'info',
       );
     }
     case 'export':
-      return withFeedback(exportInk(mode, tMs), `${heard}: xuất ảnh PNG`, 'ok');
+      return withFeedback(exportInk(mode, tMs), `${heard}: export PNG`, 'ok');
+    case 'edit': {
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
+      const lifted = liftPen(mode.draw, canvasAxisX(mode));
+      return withFeedback(
+        withDraw(mode, selectTool(lifted, 'Edit'), tMs),
+        `${heard}: edit — click near a shape's end or bend point, move, click again`,
+        'info',
+      );
+    }
     case 'erase-shape': {
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
       const lifted = liftPen(mode.draw, canvasAxisX(mode));
       return withFeedback(
         withDraw(mode, selectTool(lifted, 'EraseShape'), tMs),
-        `${heard}: tẩy hình — trỏ vào hình muốn xoá rồi nhắm giữ mắt phải hoặc nói “chốt”`,
+        `${heard}: erase shape — aim at a shape and hold the right eye or say “click”`,
         'info',
       );
     }
     case 'erase-pen': {
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
       const lifted = liftPen(mode.draw, canvasAxisX(mode));
       if (!live || at === null || hitTest(at, mode.layout) !== 'canvas') {
         return withFeedback(
           withDraw(mode, selectTool(lifted, 'ErasePen'), tMs),
-          `${heard}: tẩy nét — trỏ vào vùng vẽ rồi chốt để hạ tẩy`,
+          `${heard}: eraser pen — point at the canvas and click to start erasing`,
           'info',
         );
       }
-      const start = toCanvas(mode, at);
-      const pen: DrawState = { ink: lifted.ink, phase: { kind: 'Preview', tool: 'ErasePen', a: start, points: [start] } };
-      return withFeedback(withDraw(mode, pen, tMs), `${heard}: đang tẩy nét — nói “xong” để nhấc tẩy`, 'info');
+      return withFeedback(startPenDown(mode, 'ErasePen', at, tMs), `${heard}: eraser down in 1 s — aim where to start`, 'info');
     }
     case 'confirm':
       if (mode.draw.phase.kind !== 'Preview') return same(mode);
       return finishPreview(mode, c, at, live, tMs, heard);
     case 'hold':
     case 'release': {
-      // CLUTCH is a toggle; the words are not: "giữ" only holds, "thả" only releases.
+      // CLUTCH is a toggle; the words are not: "hold" only holds, "release" only releases.
       const holding = pointer.kind === 'Held';
       if ((intent.kind === 'hold') === holding) return same(mode);
       // Lock at the latched cursor (the session's own Tracking position is not updated every frame).
       const t = route(mode, 'CLUTCH', 'voice', null, intent.kind === 'hold' ? at ?? displayedPoint(mode) : displayedPoint(mode), tMs);
       return withFeedback(t, intent.kind === 'hold'
-        ? `${heard}: đã khoá con trỏ — đầu di chuyển tự do; nói “thả” để mở`
-        : `${heard}: giữ đầu yên một chút để con trỏ đi tiếp từ chỗ khoá`, 'info');
+        ? `${heard}: cursor locked — move head freely; say “release” to unlock`
+        : `${heard}: hold head still for a moment to resume from the lock point`, 'info');
     }
     case 'shape': {
-      if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
-      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: đóng menu trước (nói “hủy”)`, 'bad');
-      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: hãy trỏ vào vùng vẽ`, 'bad');
+      if (!live || at === null) return feedback(mode, `${heard}: cursor not ready`, 'bad');
+      if (mode.overlay.kind !== 'None') return feedback(mode, `${heard}: close menu first (say “cancel”)`, 'bad');
+      if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: point at the canvas first`, 'bad');
       const centre = toCanvas(mode, at);
       const canvas = { width: mode.layout.canvas.width, height: mode.layout.canvas.height };
       const r = sizedShape(intent, centre, canvas, mode.draw.ink);
       if (r.kind === 'rejected') {
-        const why = r.reason === 'too-small' ? `nhỏ hơn ${r.limitCm} cm`
-          : r.reason === 'too-large' ? `lớn hơn ${r.limitCm} cm` : 'tâm nằm ngoài vùng vẽ';
-        return feedback(mode, `${heard}: kích thước không hợp lệ (${why})`, 'bad');
+        const why = r.reason === 'too-small' ? `smaller than ${r.limitCm} cm`
+          : r.reason === 'too-large' ? `larger than ${r.limitCm} cm` : 'center is outside the canvas';
+        return feedback(mode, `${heard}: invalid size (${why})`, 'bad');
       }
       if (r.kind === 'arm') {
-        // No size: start the two-point tool with A at the latched point; the next PLACE ("chốt") sets B.
+        // No size: start the two-point tool with A at the latched point; the next PLACE ("click") sets B.
         const armed = placeDraw({ ink: mode.draw.ink, phase: { kind: 'Armed', tool: r.tool } }, centre, SHAPE_MIN_PX, undefined, mode.layout.canvas);
-        return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: chọn điểm cuối rồi chọn điểm uốn` : `${heard}: quay đầu tới điểm thứ hai rồi nói “chốt”`, 'info');
+        return withFeedback(withDraw(mode, armed, tMs), r.tool === 'Curve' ? `${heard}: choose the end point, then the bend point` : `${heard}: move head to the second point and say “click”`, 'info');
       }
       const drawn: DrawState = {
         ink: {
@@ -745,24 +849,24 @@ function spokenAct(mode: AppMode, c: SpokenCommand, tMs: MonoMs, heard: string):
         },
         phase: MOVE_PHASE,
       };
-      return withFeedback(withDraw(mode, drawn, tMs), `${heard}: đã vẽ`, 'ok');
+      return withFeedback(withDraw(mode, drawn, tMs), `${heard}: drawn`, 'ok');
     }
     case 'symmetry-on':
     case 'symmetry-off': {
       const enabled = intent.kind === 'symmetry-on';
       return withFeedback(
         withDraw(mode, { ...mode.draw, ink: { ...mode.draw.ink, symmetry: enabled } }, tMs),
-        enabled ? `${heard}: đã bật đối xứng` : `${heard}: đã tắt đối xứng`,
+        enabled ? `${heard}: symmetry on` : `${heard}: symmetry off`,
         'ok',
       );
     }
     default:
-      return feedback(mode, `${heard}: lệnh này chưa hỗ trợ`, 'info');
+      return feedback(mode, `${heard}: command not supported here`, 'info');
   }
 }
 
 /**
- * Finish the pending two-point shape or freehand stroke ("chốt", "xong", wink). Goes straight to the draw model, not
+ * Finish the pending two-point shape or freehand stroke ("click", "done", wink). Goes straight to the draw model, not
  * through the command table, so it also works while the cursor is Held (Codex v4 #5) and never hits a control.
  * Freehand: points recorded after the command's onset (head moving while speaking) are cut (Codex v4 #3).
  */
@@ -774,12 +878,13 @@ function finishPreview(
   if (isPathPen(ph.tool)) {
     const result = finishPath(mode, tMs, c.onsetMs);
     if (result.mode === mode || result.effects.some((e) => e.type === 'voice-feedback')) return result;
-    return withFeedback(result, ph.tool === 'ErasePen' ? `${heard}: đã tẩy nét` : `${heard}: đã vẽ nét`, 'ok');
+    return withFeedback(result, ph.tool === 'ErasePen' ? `${heard}: erased stroke` : `${heard}: stroke finished`, 'ok');
   }
-  if (!live || at === null) return feedback(mode, `${heard}: con trỏ chưa sẵn sàng`, 'bad');
-  if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: điểm thứ hai phải nằm trong vùng vẽ`, 'bad');
+  if (!live || at === null) return feedback(mode, `${heard}: cursor not ready`, 'bad');
+  if (hitTest(at, mode.layout) !== 'canvas') return feedback(mode, `${heard}: second point must be inside the canvas`, 'bad');
+  if (ph.tool === 'Edit') return withFeedback(dropHandle(mode, toCanvas(mode, at), tMs), `${heard}: shape edited`, 'ok');
   const done = placeDraw(drawAtOnset(mode, c.onsetMs), toCanvas(mode, at), SHAPE_MIN_PX, canvasAxisX(mode), mode.layout.canvas);
-  if (done === mode.draw) return feedback(mode, `${heard}: hình quá nhỏ — quay đầu xa hơn rồi chốt`, 'bad');
+  if (done === mode.draw) return feedback(mode, `${heard}: shape too small — move further and click again`, 'bad');
   return withDraw(mode, done, tMs);
 }
 
@@ -806,9 +911,9 @@ function finishPath(mode: AppMode, tMs: MonoMs, onsetMs?: number, endpoint?: Poi
   const finishCandidate = involved ? valid ? shown!.operation : null : undefined;
   const trimmed: DrawState = { ink: mode.draw.ink, phase: { ...ph, points: path, pointTimes: undefined, finishCandidate } };
   const done = placeDraw(trimmed, raw.b, 0, canvasAxisX(mode));
-  if (done === trimmed) return feedback(mode, 'Nét quá ngắn — di chuyển rồi chốt lại', 'bad');
+  if (done === trimmed) return feedback(mode, 'Stroke too short — move and try again', 'bad');
   const result = withDraw(mode, done, tMs);
-  return involved && !valid ? withFeedback(result, 'Gợi ý lúc bắt đầu chốt không còn hợp lệ — đã giữ nét tay', 'info') : result;
+  return involved && !valid ? withFeedback(result, 'Suggestion at click start is no longer valid — kept hand stroke', 'info') : result;
 }
 
 function completionOptions(mode: AppMode, boundaryContact = false) {
@@ -858,6 +963,12 @@ function completionHold(mode: AppMode, e: Extract<AppEvent, { type: 'completion-
 
 /** Advance prediction before the distance gate so a held head can establish stability without adding samples. */
 function strokePoint(mode: AppMode, p: Point, tMs: MonoMs, boundaryContact = false): Transition {
+  if (mode.penDown != null) {
+    if (mode.availability === 'stopped' || mode.availability === 'locked' || mode.availability === 'Rest') return same(mode);
+    if (hitTest(p, mode.layout) !== 'canvas') return same(clearPenDown(mode));
+    const updated: AppMode = { ...mode, penDown: { ...mode.penDown, cursor: toCanvas(mode, p) } };
+    return tMs >= mode.penDown.dueMs ? commitPenDown(updated, tMs) : same(updated);
+  }
   const ph = mode.draw.phase;
   if (ph.kind === 'Move') return same(mode);
   if (mode.availability === 'stopped' || mode.availability === 'locked' || mode.availability === 'Rest') return same(mode);
@@ -928,15 +1039,31 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
       // end it, so a flicker, a still head or a turned head that the tracker still reports cannot (Codex v5 #6).
       if (mode.availability === 'Rest' && mode.restKind === 'manual') return same(mode);
       if (e.state === mode.availability) return same(mode);
-      if (e.state === 'Rest') return faceRest(mode, tMs);
+      if (e.state === 'Rest') {
+        // v11 B: a lost face while a tool is armed or a stroke is open does not rest at once. Cursor frozen, stroke open.
+        const armed = mode.screen === 'Voice Studio' && mode.draw.phase.kind !== 'Move' && mode.availability !== 'Rest';
+        if (armed && mode.faceGraceUntilMs == null) {
+          // Counted from the last valid face, not from this Rest event (which comes FACE_REST_MS later).
+          const lostAt = e.lastFaceMs !== undefined && e.lastFaceMs <= tMs ? e.lastFaceMs : tMs;
+          const until = (lostAt + FACE_GRACE_MS) as MonoMs;
+          if (until <= tMs) return faceRest(mode, tMs);
+          return { mode: { ...clearPenDown(mode), availability: 'locked', faceGraceUntilMs: until },
+            effects: [{ type: 'schedule-timer', timer: 'face-grace', dueMs: until, tag: e.tag }] };
+        }
+        if (armed && mode.faceGraceUntilMs != null) return same(mode); // inside the grace; the timer ends it
+        return faceRest(mode, tMs);
+      }
+      const graced = mode.faceGraceUntilMs != null && e.state !== 'live' ? mode : mode.faceGraceUntilMs != null ? { ...mode, faceGraceUntilMs: null } : mode;
+      if (mode.faceGraceUntilMs != null && e.state !== 'live') return same(mode); // still lost: keep waiting inside the grace
+      const nextMode = e.state !== 'live' ? clearPenDown(graced) : graced;
       // Face back after Rest (Codex v4 #1): a pointer parked in Rest (e.g. it was Held when the face was lost) would
       // otherwise stay there for good; resume tracking from where it stopped.
-      if (mode.pointer.kind === 'Rest') {
-        const p = mode.pointer;
-        const at = p.position ?? { x: mode.layout.bounds.width / 2, y: mode.layout.bounds.height / 2 };
-        return advanceContext({ ...mode, availability: e.state, restKind: undefined, pointer: { kind: 'Tracking', position: at, offset: { x: 0, y: 0 } } }, tMs);
+      if (nextMode.pointer.kind === 'Rest') {
+        const p = nextMode.pointer;
+        const at = p.position ?? { x: nextMode.layout.bounds.width / 2, y: nextMode.layout.bounds.height / 2 };
+        return advanceContext({ ...nextMode, availability: e.state, restKind: undefined, pointer: { kind: 'Tracking', position: at, offset: { x: 0, y: 0 } } }, tMs);
       }
-      return same({ ...mode, availability: e.state, restKind: undefined });
+      return same({ ...nextMode, availability: e.state, restKind: undefined });
     }
     case 'layout-changed': {
       if (sameGeometry(e.layout, mode.layout)) return same(mode); // equal geometry is a no-op
@@ -959,6 +1086,11 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
       if (e.tag.generation !== mode.generation || e.tag.context !== mode.context) return same(mode); // stale tag
       if (PIPELINE_TIMERS.has(e.timer)) return { mode, effects: [{ type: 'pipeline-timer', timer: e.timer, tag: e.tag, tMs }] };
       if (e.timer === 'centre-deadline' && sameTag(mode.pending.centre, e.tag)) return same(withPending(mode, 'centre', null));
+      if (e.timer === 'face-grace') {
+        if (mode.faceGraceUntilMs == null || tMs + 25 < mode.faceGraceUntilMs) return same(mode); // the face came back (or a stale timer)
+        return faceRest(mode, tMs);
+      }
+      if (e.timer === 'pen-down' && sameTag(mode.pending.penDown, e.tag)) return commitPenDown(mode, tMs);
       return same(mode); // png-status: the shell hides "Saved"; nothing in the mode changes
     }
     case 'media-result': {
@@ -1010,7 +1142,7 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
           ink: { ...m.draw.ink, operations: [...m.draw.ink.operations, op] },
           phase: { kind: 'Armed', tool: 'Fill' },
         };
-        return withFeedback(withDraw({ ...m, fillConfirm: undefined }, nextDraw, tMs), 'Đã tô màu', 'ok');
+        return withFeedback(withDraw({ ...m, fillConfirm: undefined }, nextDraw, tMs), 'Filled region', 'ok');
       }
       if (e.result.reason === 'leak') {
         return feedback(
@@ -1025,14 +1157,14 @@ function reduceTransition(mode: AppMode, e: AppEvent): Transition {
               ...(e.region !== undefined ? { region: e.region } : {}),
             },
           },
-          'Vùng này rất lớn, có thể bị hở. Nối nét hở rồi tô lại, hoặc chốt lần nữa trong 4 giây để tô cả nền.',
+          'This region is very large and may have a gap. Close the gap first, or click again within 4 s to fill the background.',
           'bad',
         );
       }
       if (e.result.reason === 'on-line') {
-        return feedback({ ...m, fillConfirm: undefined }, 'Trỏ vào giữa vùng, không trỏ vào nét.', 'bad');
+        return feedback({ ...m, fillConfirm: undefined }, 'Aim inside a region, not on a stroke.', 'bad');
       }
-      return feedback({ ...m, fillConfirm: undefined }, 'Hãy trỏ vào vùng vẽ.', 'bad');
+      return feedback({ ...m, fillConfirm: undefined }, 'Point inside the canvas.', 'bad');
     }
   }
 }

@@ -3,14 +3,17 @@
 import { CONSTANTS } from '@vj/dsp';
 import type { Bounds, Point } from '@vj/contracts';
 import type { DrawState, VoiceDrawState, Rect } from '../../model/index.ts';
-import { outlinePaths, stampBounds, stampOf } from './stamps.ts';
+import { outlinePaths, stampBounds, stampOf, stampPaths } from './stamps.ts';
 import { isPresetColour, isPresetWidth, MOVE_PHASE } from './state.ts';
 import type { Operation, Phase, Tool } from './state.ts';
 import { closeFreehandEndpoints, recognizeStroke, snapDrawPoint } from './assist.ts';
 import { commitWithSymmetry } from './symmetry.ts';
+import { moveHandle } from './edit.ts';
 
 export const ERASE_HIT_TOLERANCE_PX = 12;
 export const ERASE_PEN_MIN_WIDTH_PX = 16;
+/** Smallest centre-to-corner distance that commits a stamp shape. */
+export const STAMP_MIN_PX = 10;
 
 export const isPathPen = (tool: Tool): boolean => tool === 'Free' || tool === 'ErasePen';
 
@@ -39,7 +42,7 @@ export function placeOnCanvas(
   if (phase.kind === 'Move') return { state: s, nextPhase: phase };
   const t = tool ?? phase.tool;
   p = snapDrawPoint({ ...phase, tool: t }, p, s.operations, s.shapeAssist !== false, { ...bounds, enabled: s.dotGrid === true });
-  if (t === 'EraseShape' || t === 'Fill') return { state: s, nextPhase: phase };
+  if (t === 'EraseShape' || t === 'Fill' || t === 'Edit') return { state: s, nextPhase: phase };
   if (phase.kind === 'Armed') {
     return { state: s, nextPhase: { kind: 'Preview', tool: t, a: copyPoint(p) } };
   }
@@ -73,7 +76,9 @@ export function placeOnCanvas(
   if (t === 'Curve' && phase.b !== undefined) {
     return commit({ tool: t, a: phase.a, b: phase.b, control: copyPoint(p), colour: s.colour, widthPx: s.widthPx });
   }
-  if (distance(phase.a, p) < shapeMinPx) return { state: s, nextPhase: phase };
+  // Stamps (triangle, star, …) may be small (owner 2026-12-04: a small triangle was heard but never drawn).
+  const minimum = stampOf(t) !== undefined ? Math.min(shapeMinPx, STAMP_MIN_PX) : shapeMinPx;
+  if (distance(phase.a, p) < minimum) return { state: s, nextPhase: phase };
   if (t === 'Curve') return { state: s, nextPhase: { ...phase, tool: t, b: copyPoint(p) } };
   return commit({ tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, p, shapeMinPx) : copyPoint(p), colour: s.colour, widthPx: s.widthPx });
 }
@@ -88,6 +93,11 @@ export function previewGeometry(
   cursor = snapDrawPoint({ ...phase, tool: t }, cursor, 'phase' in source ? source.ink.operations : [],
     !('phase' in source) || source.ink.shapeAssist !== false, { ...bounds, enabled: 'phase' in source && source.ink.dotGrid === true });
   if (t === 'EraseShape' || t === 'Fill') return null;
+  if (t === 'Edit') {
+    if (phase.edit === undefined) return null;
+    const { colour: _c, widthPx: _w, ...moved } = moveHandle(phase.edit.original, phase.edit.handle, cursor);
+    return moved;
+  }
   if (isPathPen(t)) return { tool: t, a: phase.a, b: copyPoint(cursor), points: [...(phase.points ?? [phase.a]), copyPoint(cursor)] };
   if (t === 'Curve' && phase.b !== undefined) return { tool: t, a: phase.a, b: phase.b, control: copyPoint(cursor) };
   return { tool: t, a: phase.a, b: t === 'Ellipse' ? ellipseEnd(phase.a, cursor, CONSTANTS.ui.SHAPE_MIN_PX) : copyPoint(cursor) };
@@ -240,7 +250,7 @@ export function distanceToOperation(op: Operation, point: Point): number {
   if (stamp !== undefined) {
     const box = stampBounds(stamp.id, op.a, op.b);
     let best = Infinity;
-    for (const path of outlinePaths(stamp.outline)) {
+    for (const path of stampPaths(stamp)) {
       const scaled = path.map((q) => ({ x: box.x + (op.flipX ? 1 - q.x : q.x) * box.width, y: box.y + q.y * box.height }));
       const d = minDistPolyline(point, scaled);
       if (d < best) best = d;
@@ -295,4 +305,28 @@ export function topmostOperationAt(
     if (!erased) return i;
   }
   return null;
+}
+
+/** Whether the Fill `op` painted the canvas pixel under `point` (spans are canvas-local CSS px, x1 inclusive). */
+export function fillContains(op: Operation, point: Point): boolean {
+  if (op.tool !== 'Fill' || !op.spans) return false;
+  const y = Math.floor(point.y);
+  const x = Math.floor(point.x);
+  for (let i = 0; i + 2 < op.spans.length; i += 3) {
+    if (op.spans[i] === y && x >= op.spans[i + 1]! && x <= op.spans[i + 2]!) return true;
+  }
+  return false;
+}
+
+/** Index of the newest Fill that covers `point`, or null (owner 2026-12-04: Erase shape also removes a colour fill). */
+export function topmostFillAt(operations: readonly Operation[], point: Point): number | null {
+  for (let i = operations.length - 1; i >= 0; i--) if (fillContains(operations[i]!, point)) return i;
+  return null;
+}
+
+/** What Erase shape removes at `point`: a shape whose outline is under the cursor first, else the fill under it. */
+export function eraseTargetAt(
+  operations: readonly Operation[], point: Point, tolerancePx = ERASE_HIT_TOLERANCE_PX,
+): number | null {
+  return topmostOperationAt(operations, point, tolerancePx) ?? topmostFillAt(operations, point);
 }

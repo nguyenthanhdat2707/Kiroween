@@ -50,12 +50,12 @@ export interface Profile extends AudioProfile {
 /** Stable stamp ids; geometry and Vietnamese names live in draw/model/stamps.ts. */
 export const STAMP_TOOLS = [
   'Triangle', 'Ellipse', 'Star', 'Heart', 'Diamond', 'Hexagon', 'Arrow', 'Crescent',
-  'Cloud', 'Pumpkin', 'Ghost', 'Apple', 'Orange',
+  'Cloud', 'Pumpkin', 'Ghost', 'Apple', 'Orange', 'Halloween',
 ] as const;
 export type StampTool = (typeof STAMP_TOOLS)[number];
 export const SHAPE_TOOLS = [...STAMP_TOOLS, 'Curve'] as const;
 export type ShapeTool = (typeof SHAPE_TOOLS)[number];
-export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | 'Fill' | ShapeTool;
+export type DrawTool = 'Line' | 'Circle' | 'Rect' | 'Square' | 'Free' | 'EraseShape' | 'ErasePen' | 'Fill' | 'Edit' | ShapeTool;
 export interface StrokeCandidate {
   readonly family: 'line' | 'circle' | 'ellipse' | 'rectangle';
   readonly operation: DrawOperation;
@@ -107,6 +107,8 @@ export type DrawPhase =
     boundaryTimes?: readonly number[];
     /** Undefined: legacy pen-up recognition. Null: explicitly preserve raw. Otherwise accept exact snapshot. */
     finishCandidate?: DrawOperation | null;
+    /** Tool Edit only: the shape being reshaped, the grabbed handle and the shape as it was before the grab. */
+    edit?: Readonly<{ index: number; handle: string; original: DrawOperation }>;
   }>;
 
 export type DrawOperation = Readonly<{
@@ -124,6 +126,8 @@ export type DrawOperation = Readonly<{
   canvasSize?: Readonly<{ width: number; height: number }>;
   /** Original pencil operation, consumed by the first undo of an assisted shape. */
   rawStroke?: DrawOperation;
+  /** Set on a reshaped copy (Edit tool): the original, its history id and z-order index, restored by the first undo. */
+  editFrom?: Readonly<{ index: number; id: number; op: DrawOperation }>;
   assistName?: string;
   /** Horizontally flipped unit-box outline (used by mirrored asymmetric stamps). */
   flipX?: boolean;
@@ -192,7 +196,16 @@ export type TaskResult<T, E> =
 
 export type TimerKind =
   | 'face-lock' | 'face-rest' | 'audio-stall' | 'work-zone'
-  | 'fusion-deadline' | 'latch-clear' | 'centre-deadline' | 'png-status';
+  | 'fusion-deadline' | 'latch-clear' | 'centre-deadline' | 'png-status' | 'pen-down' | 'face-grace';
+
+export interface PenDownState {
+  /** Curve: the countdown places the start point only (owner 2026-12-04). */
+  readonly tool: 'Free' | 'ErasePen' | 'Curve';
+  readonly startedMs: MonoMs;
+  readonly dueMs: MonoMs;
+  /** Latest canvas-local cursor position while counting down. */
+  readonly cursor: Point;
+}
 
 export type FillRegionSignature = Readonly<{
   area: number;
@@ -211,7 +224,9 @@ export interface AppMode {
   readonly layout: LayoutSnapshot;
   readonly context: ContextId;
   readonly generation: number;
-  readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export' | 'fill', Tag>>>;
+  readonly pending: Readonly<Partial<Record<'media' | 'profile' | 'centre' | 'export' | 'fill' | 'penDown', Tag>>>;
+  /** Pending pen-down countdown for Pencil / Eraser pen (v9 section A). */
+  readonly penDown?: PenDownState | null;
   /** Pending large-fill confirmation (point, timestamp, history state, canvas bounds, and optional region signature). */
   readonly fillConfirm?: Readonly<{
     point: Point;
@@ -228,6 +243,8 @@ export interface AppMode {
    * 'face' (face lost or out of the work zone) ends when the face is back.
    */
   readonly restKind?: 'manual' | 'face';
+  /** v11 B: while set, a lost face keeps the open stroke and armed tool until this time; then the usual face Rest applies. */
+  readonly faceGraceUntilMs?: MonoMs | null;
   /**
    * When a draft ended without the user asking (pen lifted off the canvas, face Rest): an eye click on the Undo/Hủy
    * control that started before this only dropped the draft, so it must not undo a finished shape (Codex v5 #2).
@@ -261,7 +278,8 @@ export type AppEvent = Readonly<{ tMs: MonoMs }> & (
   | Readonly<{ type: 'clear-completion' }>
   | Readonly<{ type: 'lock-event'; event: 'reanchored' | 'reanchor-timeout'; position: Point }>
   | Readonly<{ type: 'native-action'; action: UiAction }>
-  | Readonly<{ type: 'availability'; state: Availability; tag: Tag }>
+  /** `lastFaceMs`: time of the last valid face sample; the v11 face grace counts from it. */
+  | Readonly<{ type: 'availability'; state: Availability; tag: Tag; lastFaceMs?: number }>
   | Readonly<{ type: 'layout-changed'; layout: LayoutSnapshot }>
   | Readonly<{ type: 'profile-result'; tag: Tag; profile: Profile | null; persisted: boolean }>
   | Readonly<{ type: 'timer'; timer: TimerKind; tag: Tag }>

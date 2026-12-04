@@ -1,4 +1,5 @@
 import { CONSTANTS, createStreamingFramer, percentileNearestRank, type Mfcc12, type RawFrame } from '@vj/dsp';
+import { TEACH_LOUD_FRAME_DB, type TakeStats } from '../model/voiceTeach.ts';
 
 const { HOP_LENGTH, SAMPLE_RATE_HZ } = CONSTANTS.dsp;
 const { FLOOR_SEED_PERCENTILE, YIN_HOLD } = CONSTANTS.gate;
@@ -11,6 +12,8 @@ const VOICED_ABOVE_FLOOR_DB = 6;
 const SFM_FLAT_MAX = 0.55;
 const PRE_ROLL_FRAMES = 5;
 const ONSET_CONSECUTIVE_FRAMES = 2;
+/** Per-hop pull of the idle noise floor toward the current level when the room was measured first (about 1 s time constant). */
+const FLOOR_FOLLOW_ALPHA = 0.01;
 
 export interface SegmentedUtterance {
   readonly id?: number;
@@ -20,6 +23,8 @@ export interface SegmentedUtterance {
   readonly endMs: number;
   readonly frameCount: number;
   readonly timedOut?: boolean;
+  /** Frame statistics for the Teach quality check. */
+  readonly stats?: TakeStats;
 }
 
 export interface VoiceSegmenterOptions {
@@ -32,6 +37,11 @@ export interface VoiceSegmenterOptions {
   readonly speechAboveFloorDb?: number;
   /** Minimum consecutive voiced frames above onset level to start a segment (default 0). */
   readonly onsetMinVoicedFrames?: number;
+  /**
+   * After a segment hits `maxDurationMs`, ignore sound until end silence is actually observed, so the tail of one long
+   * sound is not reported as a new segment (default false).
+   */
+  readonly drainAfterTimeout?: boolean;
   readonly onSegment?: (seg: SegmentedUtterance) => void;
   readonly onSegmentSuppressed?: (id: number) => void;
   readonly onState?: (info: { speaking: boolean; measuring: boolean; levelDb: number; floorDb: number }) => void;
@@ -81,9 +91,22 @@ function buildSegment(
   const startIdx = Math.max(0, first - 2);
   const endIdx = Math.min(frames.length - 1, last + 2);
   const sliced = frames.slice(startIdx, endIdx + 1);
+  const levels = sliced.map((f) => f.energyDb).sort((a, b) => a - b);
+  const flats = sliced.map((f) => f.flatness).filter((v): v is number => v !== null).sort((a, b) => a - b);
+  const peak = levels[levels.length - 1]!;
+  const voicedMfccs = extractVoicedMfccs(sliced, floorDb);
+  const stats: TakeStats = {
+    frames: sliced.length,
+    voicedFrames: voicedMfccs.length,
+    loudFrames: sliced.filter((f) => f.energyDb > floorDb + TEACH_LOUD_FRAME_DB).length,
+    peakAboveFloorDb: peak - floorDb,
+    peakAboveMedianDb: peak - levels[Math.floor(levels.length / 2)]!,
+    flatnessMedian: flats.length === 0 ? null : flats[Math.floor(flats.length / 2)]!,
+  };
   return {
+    stats,
     activeMfccs: sliced.map((f) => f.mfcc),
-    voicedMfccs: extractVoicedMfccs(sliced, floorDb),
+    voicedMfccs,
     onsetMs,
     endMs,
     frameCount: sliced.length,
@@ -115,6 +138,7 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
   let segmentOnsetMs = 0;
   let currentStreamMs = 0;
   let segmentFloorDb = FLOOR_START_DB;
+  let draining = false;
 
   const closeSegment = (timedOut: boolean): void => {
     if (!speaking) return;
@@ -125,6 +149,7 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
     activeFrames = [];
     quietMs = 0;
     loudStreak = 0;
+    draining = timedOut && options.drainAfterTimeout === true;
     if (seg !== null && (seg.frameCount >= minActiveFrames || timedOut)) {
       options.onSegment?.(segId !== null ? { ...seg, id: segId } : seg);
     } else if (segId !== null) {
@@ -146,13 +171,26 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
       return;
     }
 
+    if (draining) {
+      // Wait for real end silence before listening again; the floor is not updated by the tail of a long sound.
+      quietMs = db > floorDb + SPEECH_ABOVE_FLOOR_DB ? 0 : quietMs + HOP_MS;
+      if (quietMs >= endSilenceMs) { draining = false; quietMs = 0; loudStreak = 0; preRoll = []; }
+      options.onState?.({ speaking: false, measuring: false, levelDb: db, floorDb });
+      return;
+    }
     const warm = totalFrames * HOP_MS < 1500;
     if (!speaking) {
-      if (db < floorDb) floorDb = db;
-      else if (roomMeasureMs <= 0) floorDb += (warm ? 0.05 : 0.002) * (db - floorDb);
+      if (roomMeasureMs > 0) {
+        // v10 B.3: after the room measurement the floor follows the room slowly in BOTH directions. The old rule
+        // (only ever fall to the lowest frame seen) pushed the floor below ordinary room noise during a long wait, so the
+        // tail of a word never counted as quiet and every take ran into the time limit.
+        floorDb += FLOOR_FOLLOW_ALPHA * (db - floorDb);
+      } else if (db < floorDb) floorDb = db;
+      else floorDb += (warm ? 0.05 : 0.002) * (db - floorDb);
     }
     const onsetLoud = db > floorDb + speechAboveFloorDb;
-    const sustainLoud = db > floorDb + SPEECH_ABOVE_FLOOR_DB;
+    // A lower onset level (Teach) also lowers the level that keeps the sound open, or it would end right after it began.
+    const sustainLoud = db > floorDb + Math.min(SPEECH_ABOVE_FLOOR_DB, speechAboveFloorDb);
 
     if (!speaking) {
       preRoll.push(frame);
@@ -206,6 +244,7 @@ export function createVoiceSegmenter(options: VoiceSegmenterOptions = {}): Voice
       preRoll = [];
       loudStreak = 0;
       speaking = false;
+      draining = false;
       openSegmentId = null;
       activeFrames = [];
       quietMs = 0;

@@ -143,7 +143,7 @@ describe('session: initial state', () => {
     const r = rig(true);
     expect(INK_COLOURS).toHaveLength(8);
     expect(INK_WIDTHS_PX).toEqual([3, 8, 16, 32]);
-    expect(INK_WIDTH_NAMES).toEqual(['Mảnh', 'Vừa', 'Đậm', 'Rất đậm']);
+    expect(INK_WIDTH_NAMES).toEqual(['Thin', 'Medium', 'Thick', 'Extra thick']);
     expect(r.s.state().draw.ink.colour).toBe(INK_COLOURS[0]!.value);
     expect(r.s.state().draw.ink.widthPx).toBe(INK_WIDTHS_PX[0]!);
   });

@@ -64,6 +64,7 @@ export function createMicFrameSource(deps: MicDeps = {}): AudioSource {
       const g = generation;
       const stamp = options.generation ?? g;
       const onClock = options.onClock;
+      const { resumeTimeoutMs, onAudioSuspended } = options;
       const now = deps.now ?? (() => performance.now());
       const fail = (reason: DeviceError['reason'], detail: string): void => {
         if (g !== generation) return;
@@ -86,7 +87,16 @@ export function createMicFrameSource(deps: MicDeps = {}): AudioSource {
         const c = make({ sampleRate: SAMPLE_RATE_HZ });
         ctx = c;
         if (c.sampleRate !== SAMPLE_RATE_HZ) { fail('failed', 'unsupported-sample-rate'); return; }
-        await c.resume();
+        if (resumeTimeoutMs !== undefined) {
+          await Promise.race([
+            c.resume().catch(() => undefined),
+            new Promise<void>((resolve) => setTimeout(resolve, resumeTimeoutMs)),
+          ]);
+        } else {
+          await c.resume();
+        }
+        if (g !== generation) return;
+        const suspendedAtStart = resumeTimeoutMs !== undefined && c.state !== 'running';
         // Served from public/ so the production build always ships it (Vite did not emit the new URL() asset).
         await c.audioWorklet.addModule(deps.workletUrl ?? CAPTURE_WORKLET_URL);
         if (g !== generation) return;
@@ -130,6 +140,29 @@ export function createMicFrameSource(deps: MicDeps = {}): AudioSource {
         src.connect(n);
         n.connect(m);
         m.connect(c.destination);
+        if (suspendedAtStart) {
+          let resumedOnce = false;
+          const tryResume = async (): Promise<boolean> => {
+            if (g !== generation || ctx !== c) return false;
+            try { await c.resume(); } catch { return false; }
+            if (c.state === 'running') {
+              if (!resumedOnce) { resumedOnce = true; lastBlockMs = now(); arm(); }
+              return true;
+            }
+            return false;
+          };
+          const onState = (): void => {
+            if (g !== generation || ctx !== c) return;
+            if (c.state === 'running' && !resumedOnce) {
+              resumedOnce = true;
+              lastBlockMs = now();
+              arm();
+              c.removeEventListener('statechange', onState);
+            }
+          };
+          c.addEventListener('statechange', onState);
+          onAudioSuspended?.(tryResume);
+        }
       } catch (e) {
         fail('failed', messageOf(e));
       }

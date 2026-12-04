@@ -12,10 +12,13 @@ import {
   type CandidateEvidence, type Decision, type DetectedCandidate, type FaceObservation, type GateObservation,
   type FusionConfig, type Latch, type PointerSample,
 } from '@vj/fusion';
-import { faceLostState, neutralForPoint, projectPose, stepHeadPointer, type HeadPointerState, type HeadSample } from '@vj/vision';
+import {
+  faceLostState, neutralForPoint, projectPose, stepHeadPointer, type HeadPointerParams, type HeadPointerState, type HeadSample,
+} from '@vj/vision';
 import { hitTest, magnetSnap } from '../layout/index.ts';
 import type { AudioBlock, FaceFrame, LayoutSnapshot, Profile, TimerKind } from '../model/index.ts';
-import { DRAW_GAIN } from './gain.ts';
+import { DRAW_GAIN, edgeAssistGain } from './gain.ts';
+import { INITIAL_DRIFT_STATE, driftActive, driftStep, type DriftState } from './drift.ts';
 import {
   FRAME_CENTER_OFFSET, HOP_MS, burstParams, defaultTuning, faceLostConfig, fusionConfig, fusionTiming, gateParams, headParams,
   recognitionChanged,
@@ -53,6 +56,31 @@ export function defaultProjector(magnetPx: () => number): PointerProjector {
   });
 }
 
+/** Canvas rectangle inset 2 px (same inset as confineToCanvas), intersected with the stage; the stage when there is no canvas. */
+function confineBox(layout: LayoutSnapshot): { x0: number; y0: number; x1: number; y1: number } {
+  const { width, height } = layout.bounds;
+  const c = layout.canvas;
+  if (!(c.width > 0 && c.height > 0)) return { x0: 0, y0: 0, x1: width, y1: height };
+  const ix = Math.min(2, c.width / 2);
+  const iy = Math.min(2, c.height / 2);
+  return {
+    x0: Math.max(0, c.x + ix), y0: Math.max(0, c.y + iy),
+    x1: Math.min(width, c.x + c.width - ix), y1: Math.min(height, c.y + c.height - iy),
+  };
+}
+
+/** Live drift readout for the overlay arrow/bar and the D diagnostics line. */
+export interface DriftView {
+  readonly active: boolean;
+  readonly dirX: number;
+  readonly dirY: number;
+  readonly level: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly speedDps: number;
+}
+const IDLE_DRIFT_VIEW: DriftView = Object.freeze({ active: false, dirX: 0, dirY: 0, level: 0, offsetX: 0, offsetY: 0, speedDps: 0 });
+
 export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks, options: PipelineOptions = {}): RuntimePipeline {
   let generation: number | null = options.generation ?? null;
   let context = options.context ?? 0;
@@ -80,6 +108,14 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
   let fineActive = false;
   let fineAnchor: { anchorNormal: Point; anchorCursor: Point } | null = null;
   let lastCursor: Point | null = null;
+  // v11 A: hold-to-drift state, last sample time, suppression (Settings/Teach/countdown), and the live readout.
+  let driftState: DriftState = INITIAL_DRIFT_STATE;
+  let lastDriftMs: number | null = null;
+  let driftSuppressed = false;
+  let driftReadout: DriftView = IDLE_DRIFT_VIEW;
+  let driftWasSuppressed = false;
+  /** Stage px added to the absolute head aim by drift outside fine mode; baked into the neutral pose when drift ends. */
+  let driftOffset: Point = { x: 0, y: 0 };
   const currentPose = (): Pose | null => headState.settle?.heldPose ?? headState.filteredPose;
   const anchorFineAt = (cursor: Point): void => {
     const pose = currentPose();
@@ -100,6 +136,52 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     headState = { ...headState, aim: { ...cursor } };
     lastCursor = { ...cursor };
     sinks.neutral?.(neutral);
+  };
+  /** Folds the non-fine drift displacement into the neutral pose so the cursor stays put and the head maps absolutely again. */
+  const bakeDriftOffset = (): void => {
+    if (driftOffset.x === 0 && driftOffset.y === 0) return;
+    if (lock.kind === 'tracking' && neutral !== null && lastCursor !== null && currentPose() !== null) shiftNeutralToCursor(lastCursor);
+    driftOffset = { x: 0, y: 0 };
+  };
+  /** Hard reset: no velocity, no hold timer, no direction. A new drift needs a fresh DRIFT_HOLD_MS still period. */
+  const resetDrift = (): void => {
+    bakeDriftOffset();
+    driftState = INITIAL_DRIFT_STATE;
+    driftReadout = IDLE_DRIFT_VIEW;
+    driftWasSuppressed = false;
+  };
+  /**
+   * One drift step for either mapping. While suppressed (or when `allowed` is false) the offsets are zeroed so the
+   * speed eases out within DRIFT_STOP_MS; a state left over from before a suppression is dropped when it ends.
+   */
+  const runDrift = (
+    offset: Point, speed: number, cursor: Point, box: { x0: number; y0: number; x1: number; y1: number }, dtMs: number, allowed: boolean,
+  ): Point => {
+    const sup = driftSuppressed || !allowed;
+    if (driftWasSuppressed && !sup && driftActive(driftState)) driftState = INITIAL_DRIFT_STATE;
+    driftWasSuppressed = sup;
+    const eps = 0.5;
+    const d = driftStep(driftState, sup ? { x: 0, y: 0 } : offset, sup ? 0 : speed, dtMs, {
+      x: (offset.x > 0 && cursor.x >= box.x1 - eps) || (offset.x < 0 && cursor.x <= box.x0 + eps),
+      y: (offset.y > 0 && cursor.y >= box.y1 - eps) || (offset.y < 0 && cursor.y <= box.y0 + eps),
+    });
+    driftState = d.state;
+    
+    driftReadout = {
+      active: driftActive(driftState), dirX: driftState.x.dir * (driftState.x.level > 0 ? 1 : 0),
+      dirY: driftState.y.dir * (driftState.y.level > 0 ? 1 : 0),
+      level: Math.max(driftState.x.level, driftState.y.level), offsetX: offset.x, offsetY: offset.y, speedDps: speed,
+    };
+    return { x: d.delta.x * layout.canvas.width, y: d.delta.y * layout.canvas.height };
+  };
+  /** Head offset per axis as a signed fraction of the usable range (+x right, +y down; 1 = end of range). */
+  const headOffsetOf = (normal: Point, p: HeadPointerParams): Point => {
+    const b = layout.bounds;
+    const y0 = b.height * p.pitchUpDeg / (p.pitchUpDeg + p.pitchDownDeg);
+    return {
+      x: b.width > 0 ? (normal.x - b.width / 2) / (b.width / 2) : 0,
+      y: normal.y >= y0 ? (b.height - y0 > 0 ? (normal.y - y0) / (b.height - y0) : 0) : (y0 > 0 ? (normal.y - y0) / y0 : 0),
+    };
   };
   // Cursor lock (debate v4). `offset` (stage px) is added to the head aim after a reanchor so the cursor continues
   // from where it was locked instead of jumping back under the head; Recentre clears it.
@@ -132,7 +214,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
           headState = { ...headState, aim: { ...lock.position } };
           const at = lock.position;
           lock = { kind: 'tracking' };
-          if (fineActive && drawGain !== 1) anchorFineAt(at);
+          if (fineActive) anchorFineAt(at);
           else fineAnchor = null;
           lastCursor = { ...at };
           sinks.lock?.('reanchored', at, mono(tMs), neutral ?? undefined);
@@ -152,8 +234,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     if (aim === null) return null;
     const { width, height } = layout.bounds;
     return {
-      x: Math.max(0, Math.min(width, aim.x + offset.x)),
-      y: Math.max(0, Math.min(height, aim.y + offset.y)),
+      x: Math.max(0, Math.min(width, aim.x + offset.x + driftOffset.x)),
+      y: Math.max(0, Math.min(height, aim.y + offset.y + driftOffset.y)),
     };
   };
   let lastFaceMs: number | null = null;
@@ -376,15 +458,102 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
         pointer = { context, layoutRevision: layout.revision, tMs: s.tMs, raw: null, aim: null, position: null, targetId: null, eligible: false };
       } else {
         const p = headParams(tuning, invertX);
-        const gain = fineActive && drawGain !== 1 && fineAnchor !== null ? { factor: drawGain, ...fineAnchor } : undefined;
+        let gain: HeadPointerParams['gain'];
+        let edge: { normal: Point; cursor: Point } | null = null;
+        let driftPx: Point = { x: 0, y: 0 };
+        const driftDt = lastDriftMs === null ? 0 : s.tMs - lastDriftMs;
+        lastDriftMs = s.tMs;
+        // v11 B: the face came back after a loss while drawing. Re-anchor the neutral at the current head pose so the
+        // cursor stays where it was (no jump) and the stroke continues.
+        if (fineActive && lock.kind === 'tracking' && s.faceFound && Number.isFinite(s.yawDeg) && Number.isFinite(s.pitchDeg)
+          && headState.lastValidMs !== null && s.tMs - headState.lastValidMs >= H.FACE_LOCK_MS && lastCursor !== null) {
+          const pose: Pose = { yawDeg: s.yawDeg, pitchDeg: s.pitchDeg };
+          neutral = neutralForPoint(pose, lastCursor, neutral, layout.bounds, p);
+          headState = { ...INITIAL_HEAD_STATE, aim: { ...lastCursor } };
+          fineAnchor = { anchorNormal: projectPose(pose, neutral, layout.bounds, p), anchorCursor: { ...lastCursor } };
+          sinks.neutral?.(neutral);
+          driftOffset = { x: 0, y: 0 };
+          resetDrift();
+        }
+        if (!s.faceFound) resetDrift();
+        if (fineActive && fineAnchor !== null) {
+          gain = { factor: drawGain, ...fineAnchor };
+          if (lock.kind === 'tracking') {
+            // v10 A.1: edge-assist. Integrate the cursor incrementally (virtual cursor = anchorCursor, unleashed) so the
+            // gain can depend on where the cursor is and which way it moves. A pure function probes this frame's pose.
+            const probe = stepHeadPointer(headState, s, neutral, layout.bounds, p).state;
+            const nextPose = probe.settle?.heldPose ?? probe.filteredPose;
+            if (nextPose !== null && nextPose !== undefined) {
+              const normal = projectPose(nextPose, neutral, layout.bounds, p);
+              const delta = { x: normal.x - fineAnchor.anchorNormal.x, y: normal.y - fineAnchor.anchorNormal.y };
+              const g = edgeAssistGain(fineAnchor.anchorCursor, delta, layout.canvas, drawGain);
+              const box = confineBox(layout);
+              let cursor = {
+                x: Math.min(box.x1, Math.max(box.x0, fineAnchor.anchorCursor.x + g.x * delta.x)),
+                y: Math.min(box.y1, Math.max(box.y0, fineAnchor.anchorCursor.y + g.y * delta.y)),
+              };
+              if (s.faceFound) {
+                const vel = probe.filteredVelocity;
+                const speed = vel === null || vel === undefined ? 0 : Math.hypot(vel.yawDeg, vel.pitchDeg);
+                driftPx = runDrift(headOffsetOf(normal, p), speed, cursor, box, driftDt, true);
+                cursor = {
+                  x: Math.min(box.x1, Math.max(box.x0, cursor.x + driftPx.x)),
+                  y: Math.min(box.y1, Math.max(box.y0, cursor.y + driftPx.y)),
+                };
+              }
+              // Per-axis gain through the scalar-gain API: factor 1 with the anchor shifted so the target is cursor + g * delta.
+              gain = {
+                factor: 1,
+                anchorNormal: { x: normal.x - g.x * delta.x, y: normal.y - g.y * delta.y },
+                anchorCursor: fineAnchor.anchorCursor,
+              };
+              edge = { normal, cursor };
+            }
+          }
+        }
+        // v11 A, every other state (Move, Fill, Erase shape, shapes): the head maps absolutely, so drift is a stage-px
+        // offset on top of the aim, clamped to the canvas, and is folded into the neutral pose when it ends.
+        let bakeAfter = false;
+        if (!(fineActive && fineAnchor !== null) && lock.kind === 'tracking' && s.faceFound && lastCursor !== null && layout.canvas.width > 0) {
+          const probe = stepHeadPointer(headState, s, neutral, layout.bounds, p).state;
+          const nextPose = probe.settle?.heldPose ?? probe.filteredPose;
+          if (nextPose !== null && nextPose !== undefined) {
+            const box = confineBox(layout);
+            const c = lastCursor;
+            const onCanvas = c.x >= box.x0 && c.x <= box.x1 && c.y >= box.y0 && c.y <= box.y1;
+            const vel = probe.filteredVelocity;
+            const speed = vel === null || vel === undefined ? 0 : Math.hypot(vel.yawDeg, vel.pitchDeg);
+            const px = runDrift(headOffsetOf(projectPose(nextPose, neutral, layout.bounds, p), p), speed, c, box, driftDt, onCanvas);
+            if (onCanvas && (px.x !== 0 || px.y !== 0)) {
+              // Only real drift moves the cursor; a cursor off the canvas (over a control) is never pulled in.
+              const to = { x: Math.min(box.x1, Math.max(box.x0, c.x + px.x)), y: Math.min(box.y1, Math.max(box.y0, c.y + px.y)) };
+              driftOffset = { x: driftOffset.x + (to.x - c.x), y: driftOffset.y + (to.y - c.y) };
+            }
+            bakeAfter = !driftActive(driftState) && (driftOffset.x !== 0 || driftOffset.y !== 0);
+          }
+        }
         const step = stepHeadPointer(headState, s, neutral, layout.bounds, gain === undefined ? p : { ...p, gain });
         headState = step.state;
+        let stepAim = step.aim;
+        if ((driftPx.x !== 0 || driftPx.y !== 0) && stepAim !== null && edge !== null) {
+          // The settle stage holds the aim while the head is still; drift must still move it (and stay moved).
+          const box = confineBox(layout);
+          stepAim = { x: Math.min(box.x1, Math.max(box.x0, stepAim.x + driftPx.x)), y: Math.min(box.y1, Math.max(box.y0, stepAim.y + driftPx.y)) };
+          headState = { ...headState, aim: stepAim };
+        }
+        if (edge !== null && fineAnchor !== null) fineAnchor = { anchorNormal: edge.normal, anchorCursor: edge.cursor };
         faceState = step.faceState;
-        const aim = lockAim(step.aim, step.settled === true, s.tMs);
+        const aim = lockAim(stepAim, step.settled === true, s.tMs);
+        if (bakeAfter && aim !== null && lock.kind === 'tracking') {
+          neutral = neutralForPoint(currentPose() ?? { yawDeg: s.yawDeg, pitchDeg: s.pitchDeg }, aim, neutral, layout.bounds, p);
+          headState = { ...headState, aim: { ...aim } };
+          driftOffset = { x: 0, y: 0 };
+          sinks.neutral?.(neutral);
+        }
         const projected = aim === null ? null : project(aim, layout);
         if (projected !== null) {
           lastCursor = { ...projected.position };
-          if (fineActive && drawGain !== 1 && fineAnchor === null && lock.kind === 'tracking') {
+          if (fineActive && fineAnchor === null && lock.kind === 'tracking') {
             anchorFineAt(projected.position);
           }
         }
@@ -411,6 +580,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       fusionCfg = next === null ? null : fusionConfig(next);
       floorDb = next?.silenceLevelDb ?? floorDb;
       if (next !== null) { neutral = next.neutralPose; headState = INITIAL_HEAD_STATE; }
+      driftOffset = { x: 0, y: 0 };
+      resetDrift();
       fineActive = false;
       fineAnchor = null;
       lastCursor = null;
@@ -421,6 +592,8 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       neutral = pose;
       headState = INITIAL_HEAD_STATE;
       offset = { x: 0, y: 0 }; // Recentre: the head maps absolutely again
+      driftOffset = { x: 0, y: 0 };
+      resetDrift();
       fineAnchor = null;
       lastCursor = null;
     },
@@ -436,6 +609,7 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
     },
 
     setLock(next) {
+      if (next.kind !== 'tracking' && lock.kind === 'tracking') resetDrift();
       if (next.kind === 'tracking') { lock = { kind: 'tracking' }; return; }
       if (next.kind === 'held') { lock = { kind: 'held', position: { ...next.position } }; return; }
       if (lock.kind !== 'reanchor') lock = { kind: 'reanchor', position: { ...next.position }, sinceMs: null, stillSinceMs: null };
@@ -491,33 +665,32 @@ export function createRuntimePipeline(clock: PipelineClock, sinks: PipelineSinks
       lastCursor = null;
     },
 
+    setDriftSuppressed(suppressed: boolean) {
+      if (suppressed === driftSuppressed) return;
+      driftSuppressed = suppressed; // the speed eases out through driftStep within DRIFT_STOP_MS (no jump)
+    },
+
+    resetDrift() { resetDrift(); },
+
+    driftView: () => driftReadout,
+
     setDrawGain(gain: number) {
       const next = typeof gain === 'number' && Number.isFinite(gain) && gain > 0 ? gain : DRAW_GAIN;
       if (next === drawGain) return;
       const at = lastCursor ?? headState.aim;
-      if (fineActive && at !== null && lock.kind === 'tracking') {
-        if (next === 1) {
-          if (fineAnchor !== null) shiftNeutralToCursor(at);
-          fineAnchor = null;
-        } else {
-          drawGain = next;
-          anchorFineAt(at);
-          return;
-        }
-      } else if (next === 1) {
-        fineAnchor = null;
-      }
       drawGain = next;
+      // Every preset (including 1.0) runs through the anchor so the edge ramp works; re-anchoring at the current cursor
+      // keeps the cursor where it is (no jump) when the preset changes.
+      if (fineActive && at !== null && lock.kind === 'tracking') anchorFineAt(at);
     },
 
     setFineMode(active: boolean, cursor?: Point) {
+      if (active !== fineActive) resetDrift();
       if (active) {
         if (!fineActive) {
           fineActive = true;
-          if (drawGain !== 1) {
-            const at = cursor ?? lastCursor ?? headState.aim;
-            if (at !== null) anchorFineAt(at);
-          }
+          const at = cursor ?? lastCursor ?? headState.aim;
+          if (at !== null) anchorFineAt(at);
         }
         return;
       }

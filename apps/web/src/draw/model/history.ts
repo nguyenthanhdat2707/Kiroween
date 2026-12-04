@@ -65,6 +65,30 @@ export function commit(h: HistoryState, op: DrawOperation): HistoryState {
 }
 
 /**
+ * Edit tool: the shape at `index` is replaced by its reshaped copy, which goes on top (z-order end) and remembers the
+ * original, so one undo puts the original back at its own place. A new change clears redo.
+ */
+export function editShape(h: HistoryState, index: number, op: DrawOperation): HistoryState {
+  const original = h.entries[index];
+  if (original === undefined) return h;
+  const moved: DrawOperation = { ...op, editFrom: { index, id: original.id, op: original.op } };
+  const entries = [...h.entries.slice(0, index), ...h.entries.slice(index + 1), { id: h.nextId, op: moved }];
+  return { entries, operations: opsOf(entries), redo: [], revision: h.revision + 1, nextId: h.nextId + 1, chainUntilMs: null };
+}
+
+/** Put back the originals of reshaped copies being removed (newest first), each at its own z-order index. */
+function restoreEdited(kept: readonly HistoryEntry[], removed: readonly HistoryEntry[]): readonly HistoryEntry[] {
+  let out = kept;
+  for (let i = removed.length - 1; i >= 0; i--) {
+    const from = removed[i]!.op.editFrom;
+    if (from === undefined || out.some((e) => e.id === from.id)) continue;
+    const at = Math.min(from.index, out.length);
+    out = [...out.slice(0, at), { id: from.id, op: from.op }, ...out.slice(at)];
+  }
+  return out;
+}
+
+/**
  * Remove the newest `n` shapes as one batch (clamped to what exists). A stale `revision` (the caller previewed an
  * older history) changes nothing. Undo on a blank canvas changes nothing. A single-step undo at `tMs` opens the chain.
  */
@@ -74,7 +98,7 @@ export function undoBatch(h: HistoryState, n: number, revision: number, tMs: Mon
   if (k === 0) return h;
   const cut = h.entries.length - k;
   const batch = h.entries.slice(cut);
-  const entries = h.entries.slice(0, cut);
+  const entries = restoreEdited(h.entries.slice(0, cut), batch);
   const chainUntilMs = k === 1 && tMs !== null ? (tMs + UNDO_CHAIN_MS) as MonoMs : null;
   return { ...h, entries, operations: opsOf(entries), redo: [...h.redo, batch], revision: h.revision + 1, chainUntilMs };
 }
@@ -136,7 +160,7 @@ export function redo(h: HistoryState): HistoryState {
   const entries = one !== null && one.restoreAt !== undefined
     ? [...h.entries.slice(0, Math.min(one.restoreAt, h.entries.length)), { id: one.id, op: one.op },
       ...h.entries.slice(Math.min(one.restoreAt, h.entries.length))]
-    : [...h.entries, ...batch];
+    : [...h.entries.filter((e) => !batch.some((b) => b.op.editFrom?.id === e.id)), ...batch];
   return { ...h, entries, operations: opsOf(entries), redo: h.redo.slice(0, -1), revision: h.revision + 1, chainUntilMs: null };
 }
 

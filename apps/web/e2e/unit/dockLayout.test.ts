@@ -26,8 +26,9 @@ const studio = (stage: Bounds, palette = true): readonly TargetRect[] =>
 const TOP_IDS: readonly TargetId[] = [...STUDIO_TOOLBAR, CONTROL.stop];
 // v6 (owner 2026-12-01, docs/INTERACTION-FROZEN.md "Colour / width / erasers"): the bottom row ends with the two erasers.
 // v8 (docs/spec-debate/v8/PROPOSAL-fill-tool.md): Tô màu (control:tool:Fill) sits between the widths and the erasers.
+// Owner request 2026-12-04: the Edit tool (control:tool:Edit) is inserted right after Fill, before the erasers.
 const BOTTOM_IDS: readonly TargetId[] = [
-  ...PALETTE.colours.map(colourTarget), ...PALETTE.widths.map(widthTarget), CONTROL.fill, CONTROL.eraseShape, CONTROL.erasePen,
+  ...PALETTE.colours.map(colourTarget), ...PALETTE.widths.map(widthTarget), CONTROL.fill, CONTROL.edit, CONTROL.eraseShape, CONTROL.erasePen,
 ];
 const byX = (ts: readonly TargetRect[]): TargetRect[] => [...ts].sort((a, b) => a.rect.x - b.rect.x);
 const pick = (ts: readonly TargetRect[], ids: readonly TargetId[]): TargetRect[] => ts.filter((t) => ids.includes(t.id));
@@ -113,27 +114,29 @@ describe('top row', () => {
 
 describe('bottom row (with PALETTE)', () => {
   // Validates: debate v5 §1 (bottom row: 8 colours + 4 widths) as extended by v6 (INTERACTION-FROZEN.md: + Tẩy hình, Tẩy nét)
-  // and v8 (PROPOSAL-fill-tool.md: + Tô màu before Tẩy hình)
-  it('is 8 colours, 4 widths, Tô màu, Tẩy hình, Tẩy nét left to right on one line below the canvas (1366x768)', () => {
+  // and v8 (PROPOSAL-fill-tool.md: + Tô màu before Tẩy hình) and the owner request 2026-12-04 (+ Edit after Fill)
+  it('is 8 colours, 4 widths, Fill, Edit, Erase shape, Eraser pen left to right on one line below the canvas (1366x768)', () => {
     const ts = studio(STAGE);
     const bottom = byX(pick(ts, BOTTOM_IDS));
     expect(PALETTE.colours).toHaveLength(8);
     expect(PALETTE.widths).toEqual([3, 8, 16, 32]);
     expect(bottom.map((t) => t.id)).toEqual(BOTTOM_IDS);
-    expect(bottom.slice(-2).map((t) => t.id)).toEqual(['control:tool:EraseShape', 'control:tool:ErasePen']);
+    expect(bottom.slice(-4).map((t) => t.id)).toEqual([
+      'control:tool:Fill', 'control:tool:Edit', 'control:tool:EraseShape', 'control:tool:ErasePen',
+    ]);
     expect(new Set(bottom.map((t) => t.rect.y)).size).toBe(1);
     const canvas = get(ts, 'canvas').rect;
     for (const t of bottom) expect(t.rect.y, t.id).toBeGreaterThanOrEqual(bottomOf(canvas));
     // Every target of the studio is in exactly one of: top row, bottom row, canvas.
     expect(ts).toHaveLength(TOP_IDS.length + BOTTOM_IDS.length + 1);
-    expect(ts).toHaveLength(30);
+    expect(ts).toHaveLength(31);
   });
 
-  // Validates: R7.3 (every target >= Min_Target_Px) with the 15-cell bottom row at the smallest supported stage
-  it('has 15 cells, each at least Min_Target_Px wide and tall, all inside the stage at 1366 px', () => {
+  // Validates: R7.3 (every target >= Min_Target_Px) with the 16-cell bottom row at the smallest supported stage
+  it('has 16 cells, each at least Min_Target_Px wide and tall, all inside the stage at 1366 px', () => {
     const bottom = byX(pick(studio(STAGE), BOTTOM_IDS));
-    expect(BOTTOM_IDS).toHaveLength(15);
-    expect(bottom).toHaveLength(15);
+    expect(BOTTOM_IDS).toHaveLength(16);
+    expect(bottom).toHaveLength(16);
     for (const t of bottom) {
       expect(t.rect.width, t.id).toBeGreaterThanOrEqual(MIN);
       expect(t.rect.height, t.id).toBeGreaterThanOrEqual(MIN);

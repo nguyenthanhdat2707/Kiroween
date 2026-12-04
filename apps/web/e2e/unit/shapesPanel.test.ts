@@ -9,34 +9,36 @@
 // Seeds: fast-check seed 42.
 
 import fc from 'fast-check';
+import { CONSTANTS } from '@vj/dsp';
 import { describe, expect, it } from 'vitest';
 import type { Bounds, MonoMs, Point, TargetId } from '@vj/contracts';
 import { SHAPE_TOOLS, STAMP_TOOLS } from '../../src/model/index.ts';
 import type { AppEffect, AppEvent, ShapeTool, Tag, UiAction } from '../../src/model/index.ts';
 import { controlFaces } from '../../src/app.ts';
-import { createSession } from '../../src/core/session.ts';
+import { PALETTE, createSession } from '../../src/core/session.ts';
 import type { Session } from '../../src/core/session.ts';
 import { overlayTarget, parseOverlayTarget, resolve } from '../../src/core/commandTable.ts';
 import type { TableState } from '../../src/core/commandTable.ts';
-import { CONTROL, SHAPES_CLOSE, STUDIO_TOOLBAR, centreOf, hitTest, shapeTarget } from '../../src/layout/index.ts';
+import { CONTROL, SHAPES_CLOSE, STUDIO_TOOLBAR, centreOf, hitTest, layoutTargets, shapeTarget } from '../../src/layout/index.ts';
 import { PX_PER_CM } from '../../src/draw/model/voiceShapes.ts';
 import { STAMPS, stampBounds, stampOf } from '../../src/draw/model/stamps.ts';
 import { VOICE_GRAMMAR, parseVoiceCommand } from '../../src/model/voiceIntent.ts';
 
 const FC = { numRuns: 100, seed: 42 } as const;
 const STAGE: Bounds = { width: 1366, height: 768 };
+const { MIN_TARGET_PX } = CONSTANTS.ui;
 const ms = (n: number): MonoMs => n as MonoMs;
 
 // ---- rig (same shape as freehandSession.test.ts) -----------------------------------------------------------
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(t: number): void }
 
 function live(stage: Bounds = STAGE): Rig {
   const s = createSession(stage, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  const r: Rig = { s, fx, now: () => ms((t += 10)) };
+  const r: Rig = { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
   s.dispatch({ type: 'native-action', tMs: r.now(), action: { kind: 'start' } });
   const start = fx.findLast((e): e is Extract<AppEffect, { type: 'start-media' }> => e.type === 'start-media');
   if (start === undefined) throw new Error('no start-media effect');
@@ -46,6 +48,18 @@ function live(stage: Bounds = STAGE): Rig {
 }
 
 const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+/** v9 A: the pen goes down PEN_DOWN_DELAY_MS after the command. Face found, advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m0 = r.s.state();
+  const tag = m0.pending.penDown;
+  if (m0.penDown == null || tag === undefined) return;
+  if (m0.availability === 'waiting') {
+    r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: m0.generation, context: m0.context, request: 0 } });
+  }
+  const pd = r.s.state().penDown!;
+  r.skipTo(pd.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: pd.dueMs });
+}
 const click = (r: Rig, p: Point): void => act(r, { kind: 'place', position: p });
 const say = (r: Rig, text: string, at: Point | null): void => {
   const event: AppEvent = {
@@ -105,7 +119,7 @@ describe('panel layout (DECISION-shapes "Picking a shape hands-free")', () => {
     const r = live();
     openByClick(r);
     const rects = CELL_IDS.map((id) => ({ id, rect: targetRect(r, id) }));
-    expect(rects).toHaveLength(15); // 13 stamps + curve + Đóng
+    expect(rects).toHaveLength(16); // 14 stamps + curve + Đóng
     for (const { id, rect } of rects) {
       expect(rect.width, id).toBeGreaterThanOrEqual(130);
       expect(rect.height, id).toBeGreaterThanOrEqual(100);
@@ -121,6 +135,33 @@ describe('panel layout (DECISION-shapes "Picking a shape hands-free")', () => {
           || a.y + a.height <= b.y + 1e-9 || b.y + b.height <= a.y + 1e-9;
         expect(apart, `${rects[i]!.id} vs ${rects[j]!.id}`).toBe(true);
       }
+    }
+  });
+
+  it('at 1366x768 the panel is 6 columns x 3 rows of 180 x 112 cells (16 cells, more than 15)', () => {
+    const r = live();
+    openByClick(r);
+    const rects = CELL_IDS.map((id) => targetRect(r, id));
+    for (const rect of rects) {
+      expect(rect.width).toBe(180);
+      expect(rect.height).toBe(112);
+    }
+    expect(new Set(rects.map((q) => q.x)).size).toBe(6);
+    expect(new Set(rects.map((q) => q.y)).size).toBe(3);
+  });
+
+  it('at 1280x720 with PALETTE every panel cell lies inside the canvas', () => {
+    const stage: Bounds = { width: 1280, height: 720 };
+    const base = layoutTargets('Voice Studio', stage, MIN_TARGET_PX, PALETTE);
+    const canvas = base.find((t) => t.id === 'canvas')!.rect;
+    const panel = layoutTargets('Voice Studio', stage, MIN_TARGET_PX, PALETTE, { kind: 'Shapes' })
+      .filter((t) => CELL_IDS.includes(t.id));
+    expect(panel).toHaveLength(CELL_IDS.length);
+    for (const { id, rect } of panel) {
+      expect(rect.x, id).toBeGreaterThanOrEqual(canvas.x);
+      expect(rect.y, id).toBeGreaterThanOrEqual(canvas.y);
+      expect(rect.x + rect.width, id).toBeLessThanOrEqual(canvas.x + canvas.width);
+      expect(rect.y + rect.height, id).toBeLessThanOrEqual(canvas.y + canvas.height);
     }
   });
 
@@ -331,11 +372,11 @@ describe('session: closing the panel', () => {
     expect(ids(r), name).toContain('canvas');
   };
 
-  it('the Đóng cell closes it and keeps the armed tool', () => {
+  it('the Close cell closes it and keeps the armed tool', () => {
     const r = armedLine();
     openByClick(r);
     click(r, centreOfTarget(r, SHAPES_CLOSE));
-    expectClosedKeepingInk(r, 'Đóng');
+    expectClosedKeepingInk(r, 'Close');
     expect(mode(r).draw.phase).toEqual({ kind: 'Armed', tool: 'Circle' });
   });
 
@@ -347,7 +388,7 @@ describe('session: closing the panel', () => {
     expect(feedbackOf(r).at(-1)!.tone).toBe('ok');
   });
 
-  it('the Undo control (Hủy while the panel is open) closes it instead of deleting a shape', () => {
+  it('the Undo control (Cancel while the panel is open) closes it instead of deleting a shape', () => {
     const r = armedLine();
     openByClick(r);
     act(r, { kind: 'undo' });
@@ -372,10 +413,10 @@ describe('session: closing the panel', () => {
     }
   });
 
-  it('the Undo control face reads Hủy while the panel is open', () => {
+  it('the Undo control face reads Cancel while the panel is open', () => {
     const r = live();
     openByClick(r);
-    expect(controlFaces(mode(r), false).get(CONTROL.undo)?.label).toBe('Hủy');
+    expect(controlFaces(mode(r), false).get(CONTROL.undo)?.label).toBe('Cancel');
   });
 
   it('Stop still works while the panel is open: click on Stop stops the devices and closes the panel', () => {
@@ -402,6 +443,7 @@ describe('session: opening the panel', () => {
     const r = live();
     const p = inCanvas(r, 300, 200);
     say(r, 'bút chì', p);
+    settlePenDown(r);
     expect(mode(r).draw.phase.kind).toBe('Preview');
     stroke(r, { x: p.x + 10, y: p.y + 4 });
     stroke(r, { x: p.x + 24, y: p.y + 9 });
@@ -415,7 +457,9 @@ describe('session: opening the panel', () => {
 
   it('a stroke too short to keep is dropped, not committed (and does not block opening)', () => {
     const r = live();
-    say(r, 'bút chì', inCanvas(r, 300, 200)); // only the start point
+    say(r, 'bút chì', inCanvas(r, 300, 200)); // only the start point, once the pen-down countdown ends
+    settlePenDown(r);
+    expect(mode(r).draw.phase.kind).toBe('Preview');
     act(r, { kind: 'shapes' });
     expect(mode(r).overlay.kind).toBe('Shapes');
     expect(mode(r).draw.phase).toEqual({ kind: 'Move' });
@@ -447,17 +491,17 @@ describe('session: opening the panel', () => {
 // ---- the "Hình mẫu" control face and the cell faces ----------------------------------------------------------------
 
 describe('control faces', () => {
-  it('unarmed, the control reads "Hình mẫu"', () => {
+  it('unarmed, the control reads "Shapes"', () => {
     const r = live();
     const f = controlFaces(mode(r), false).get(CONTROL.shapes);
-    expect(f?.label).toBe('Hình mẫu');
+    expect(f?.label).toBe('Shapes');
     expect(f?.pressed ?? false).toBe(false);
   });
 
   it.each(SHAPE_TOOLS.map((t) => [t]))('armed with %s, the control shows its name and is pressed', (tool: ShapeTool) => {
     const r = live();
     act(r, { kind: 'select-tool', tool });
-    const name = stampOf(tool)?.name ?? 'Đường cong';
+    const name = stampOf(tool)?.name ?? 'Curve';
     for (const words of [false, true]) {
       const f = controlFaces(mode(r), words).get(CONTROL.shapes);
       expect(f?.label, `${tool} words=${words}`).toBe(name);
@@ -468,15 +512,15 @@ describe('control faces', () => {
     expect(controlFaces(mode(r), false, false).get(CONTROL.shapes)?.label).toBe(name);
   });
 
-  it('with another tool armed the control stays "Hình mẫu"', () => {
+  it('with another tool armed the control stays "Shapes"', () => {
     const r = live();
     for (const tool of ['Line', 'Circle', 'Rect', 'Free'] as const) {
       act(r, { kind: 'select-tool', tool });
-      expect(controlFaces(mode(r), false).get(CONTROL.shapes)?.label, tool).toBe('Hình mẫu');
+      expect(controlFaces(mode(r), false).get(CONTROL.shapes)?.label, tool).toBe('Shapes');
     }
   });
 
-  it('while the panel is open every cell has a face: the shape name and a thumbnail; Đóng has a label', () => {
+  it('while the panel is open every cell has a face: the shape name and a thumbnail; Close has a label', () => {
     const r = live();
     openByClick(r);
     const faces = controlFaces(mode(r), false);
@@ -485,9 +529,9 @@ describe('control faces', () => {
       expect(f?.label, s.id).toBe(s.name);
       expect(f?.thumbnail, s.id).toBe(s.id);
     }
-    expect(faces.get(shapeTarget('Curve'))?.label).toBe('Đường cong');
+    expect(faces.get(shapeTarget('Curve'))?.label).toBe('Curve');
     expect(faces.get(shapeTarget('Curve'))?.thumbnail).toBe('Curve');
-    expect(faces.get(SHAPES_CLOSE)?.label).toBe('Đóng');
+    expect(faces.get(SHAPES_CLOSE)?.label).toBe('Close');
     expect(faces.get(CONTROL.stop)?.label).toBe('Stop');
   });
 
@@ -700,8 +744,15 @@ describe('voice: "hình mẫu" and the open panel', () => {
     expect(opsOf(r)).toHaveLength(0);
   });
 
-  it('the stamp list in the model matches the panel: 13 stamps + curve', () => {
-    expect(STAMP_TOOLS).toHaveLength(13);
-    expect(SHAPE_TOOLS).toHaveLength(14);
+  it("'halloween card' (and its siblings) parse to shape halloween", () => {
+    for (const phrase of ['halloween', 'halloween card', 'ghost and pumpkin']) {
+      expect(parseVoiceCommand(phrase, 'en'), phrase).toMatchObject({ ok: true, intent: { kind: 'shape', shape: 'halloween' } });
+    }
+  });
+
+  it('the stamp list in the model matches the panel: 14 stamps + curve', () => {
+    expect(STAMP_TOOLS).toHaveLength(14);
+    expect(STAMP_TOOLS[STAMP_TOOLS.length - 1]).toBe('Halloween');
+    expect(SHAPE_TOOLS).toHaveLength(15);
   });
 });

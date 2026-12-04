@@ -4,10 +4,11 @@
 // the presented frame's captureTime when compatible, else the frame-callback time ('frame-proxy').
 import type { MonoMs } from '@vj/contracts';
 import { CONSTANTS } from '@vj/dsp';
-import type { HeadSample } from '@vj/vision';
+import { normaliseEyes, DEFAULT_EYE_SWAP, type Eyes, type HeadSample } from '@vj/vision';
 import type { DeviceError, FaceFrame } from '../model/index.ts';
 import { loadVendoredLandmarker, type LandmarkerLike } from './landmarker.ts';
 import { createFrameMailbox, resultToFaceFrame } from './sample.ts';
+import { createDemoPreview, type DemoPreview } from './demoPreview.ts';
 
 const H = CONSTANTS.head;
 
@@ -15,6 +16,8 @@ export type CameraErrorListener = (error: DeviceError, detail: string) => void;
 
 export interface CameraStartOptions {
   readonly generation?: number;
+  /** Display-only normalisation using the shell's current calibration and left/right setting. */
+  readonly demoEyes?: (eyes: Eyes) => Eyes;
 }
 
 export interface CameraSource {
@@ -136,8 +139,10 @@ export function createCameraSource(deps: CameraDeps = {}): CameraSource {
   let stream: MediaStream | null = null;
   let landmarker: LandmarkerLike | null = null;
   let loop: FrameLoop | null = null;
+  let preview: DemoPreview | null = null;
 
   const release = (): void => {
+    preview?.dispose(); preview = null;
     if (loop !== null) loop.stop();
     if (stream !== null) for (const t of stream.getTracks()) t.stop();
     if (landmarker !== null) { try { landmarker.close(); } catch { /* already closed */ } }
@@ -177,6 +182,8 @@ export function createCameraSource(deps: CameraDeps = {}): CameraSource {
       }
       if (g !== generation) { lm.close(); return; }
       landmarker = lm;
+      // Only the real browser source owns a preview; replay/test sources remain DOM-free.
+      if (!deps.createFrameLoop && typeof document !== 'undefined') preview = createDemoPreview(document);
 
       const mailbox = createFrameMailbox<Queued>();
       let busy = false;
@@ -188,14 +195,24 @@ export function createCameraSource(deps: CameraDeps = {}): CameraSource {
             try {
               result = lm.detectForVideo(q.arrival.source as HTMLVideoElement, q.tMs);
             } catch (e) {
+              preview?.clear();
               onError({ device: 'camera', reason: 'failed' }, messageOf(e));
               continue;
             }
             if (g !== generation) return;
-            onFrame(resultToFaceFrame(result, {
+            const frame = resultToFaceFrame(result, {
               generation: stamp, tMs: q.tMs as MonoMs, receivedMs: now() as MonoMs, timeSource: q.timeSource,
               frameWidth: q.arrival.frameWidth ?? H.CAMERA_WIDTH, frameHeight: q.arrival.frameHeight ?? H.CAMERA_HEIGHT,
-            }));
+            });
+            if (preview && q.arrival.source) {
+              try {
+                const raw = frame.sample.eyes;
+                const eyes = raw === undefined ? undefined : options.demoEyes?.(raw) ?? normaliseEyes(raw, null, DEFAULT_EYE_SWAP);
+                preview.paint(q.arrival.source as HTMLVideoElement, frame.sample, eyes);
+              }
+              catch { preview.clear(); } // Presentation must never interrupt pointer processing.
+            }
+            onFrame(frame);
           }
         } finally {
           busy = false;

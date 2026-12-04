@@ -12,7 +12,7 @@
   if (document.getElementById('vj-excalidraw-overlay')) return;
   const frame = document.createElement('iframe');
   frame.id = 'vj-excalidraw-overlay';
-  frame.title = 'Ghostbrush head and eye controls';
+  frame.title = 'Unbound head and eye controls';
   frame.allow = 'camera; microphone';
   frame.src = chrome.runtime.getURL(`app/index.html?host=excalidraw${ENABLE_VOICE ? '' : '&voice=0'}`);
   frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;pointer-events:none;z-index:2147483646';

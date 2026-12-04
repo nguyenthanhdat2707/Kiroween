@@ -6,14 +6,15 @@ import {
   createExcalidrawBridge, flushHostedMultiBlink, HOST_CHANNEL, HOST_ORIGIN, HOST_VERSION, HOSTED_CONTROL,
   hostEventAllowed, hostedCoverLayout, hostedFreeCanvasPct, INITIAL_HOSTED_BLINK_STATE, parseHostStatus,
   stepHostedMultiBlink,
-} from '../../../../apps/web/src/core/excalidrawPort.ts';
-import { PALETTE } from '../../../../apps/web/src/core/session.ts';
-import { CONTROL } from '../../../../apps/web/src/layout/index.ts';
+} from '../../../apps/web/src/core/excalidrawPort.ts';
+import { PALETTE } from '../../../apps/web/src/core/session.ts';
+import { CONTROL } from '../../../apps/web/src/layout/index.ts';
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const extension = resolve(dir, 'extension');
+const extension = resolve(dir, '..');
 const profile = resolve(dir, 'profile');
-const fakeAudioWav = resolve(dir, '../../../../video-production/production/qa/asr/demo.wav');
+const evid = resolve(dir, '../../../docs/evidence/excalidraw-ext-poc');
+const fakeAudioWav = resolve(dir, '../../../video-production/production/qa/asr/demo.wav');
 const r = {
   started: new Date().toISOString(),
   input: 'No cleared face fixture exists. Real app iframe + real MediaPipe/camera startup; drawing/cursor/undo/redo are driven via createExcalidrawBridge (apps/web/src/core/excalidrawPort.ts) posting schema messages from that iframe, NOT measured head/eye gestures.',
@@ -311,7 +312,7 @@ try {
 
   await delay(400);
   const cover1280 = await inspectCoverAtViewport();
-  await a.screenshot({ path: resolve(dir, 'startup-A.png') });
+  await a.screenshot({ path: resolve(evid, 'startup-A.png') });
 
   // Mouse click on covered Excalidraw Diamond tool & Rectangle tool must NOT change Excalidraw's active tool.
   const diamondCenter = await a.evaluate(() => {
@@ -366,7 +367,7 @@ try {
   await a.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))));
   await delay(300);
   const cover1920 = await inspectCoverAtViewport();
-  await a.screenshot({ path: resolve(dir, 'startup-1920.png') });
+  await a.screenshot({ path: resolve(evid, 'startup-1920.png') });
   await a.setViewportSize({ width: 1280, height: 900 });
   for (let k = 0; k < 20; k++) {
     await delay(150);
@@ -496,8 +497,8 @@ try {
   await delay(2500);
 
   // Screenshots and pixel measurement before any selection/copy.
-  await a.screenshot({ path: resolve(dir, 'four-shapes-A.png') });
-  await b.screenshot({ path: resolve(dir, 'four-shapes-B.png') });
+  await a.screenshot({ path: resolve(evid, 'four-shapes-A.png') });
+  await b.screenshot({ path: resolve(evid, 'four-shapes-B.png') });
   r.dispatchStatus = await iframe.getAttribute('data-status');
   r.cover.propertiesPanelCovered = await a.evaluate(() => {
     const prop = document.querySelector('.App-menu__left');
@@ -557,8 +558,8 @@ try {
     afterUndoB = await scene(b);
     if (Array.isArray(afterUndoB) && afterUndoB.length === 5) break;
   }
-  await a.screenshot({ path: resolve(dir, 'undo-A.png') });
-  await b.screenshot({ path: resolve(dir, 'undo-B.png') });
+  await a.screenshot({ path: resolve(evid, 'undo-A.png') });
+  await b.screenshot({ path: resolve(evid, 'undo-B.png') });
   const afterUndoPixelsA = await a.evaluate(() => {
     const sc = document.querySelector('canvas.excalidraw__canvas:not(.interactive)');
     const ctx = sc.getContext('2d');
@@ -641,7 +642,7 @@ try {
     channel: HOST_CHANNEL, version: HOST_VERSION, sequence: 900000, kind: 'cursor', point: { x: 950, y: 500 },
   }, HOST_ORIGIN]);
   await delay(1000);
-  await b.screenshot({ path: resolve(dir, 'cursor-B.png') });
+  await b.screenshot({ path: resolve(evid, 'cursor-B.png') });
   r.criteria.d = { pass: null, screenshot: 'cursor-B.png', note: 'Requires visual inspection of B screenshot for named remote cursor at (950,500).' };
   await delay(600);
 
@@ -725,7 +726,7 @@ try {
     note: 'Typecheck and focused existing tests recorded separately in verification.json.',
   };
   try {
-    r.verification = JSON.parse(await readFile(resolve(dir, 'verification.json'), 'utf8'));
+    r.verification = JSON.parse(await readFile(resolve(evid, 'verification.json'), 'utf8'));
     r.criteria.f.pass = r.criteria.f.defaultNoAutoStart && r.criteria.f.defaultOpaque
       && r.verification.typecheck && r.verification.tests && r.hostEventAllowed.pass;
   } catch {}
@@ -733,7 +734,7 @@ try {
   r.fatal = e.stack;
   console.error(e);
 } finally {
-  await writeFile(resolve(dir, 'results-poc.json'), JSON.stringify(r, null, 2) + '\n');
+  await writeFile(resolve(evid, 'results-poc.json'), JSON.stringify(r, null, 2) + '\n');
   if (browser) await browser.close();
   if (context) await context.close();
   await rm(profile, { recursive: true, force: true });

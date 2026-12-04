@@ -1,4 +1,4 @@
-# Ghostbrush: Devpost answers (final draft, 2026-12-04)
+# Unbound: Devpost answers (final draft, 2026-12-04)
 
 How to use this file: each section is the text for one Devpost field. Paste it as is. Items marked **[YOU]** need a value only the owner has (URLs, personal answers). Every number cites a file in this repo, as `.kiro/steering/evidence.md` requires. Nothing here is claimed to be measured on a real microphone unless the source says so.
 
@@ -7,7 +7,7 @@ How to use this file: each section is the text for one Devpost field. Paste it a
 ## 1. Elevator pitch (limit 200 characters)
 
 ```
-Some hands can't hold a brush. Ghostbrush lets them paint again: aim with your head, click with a blink or a word. A forgotten 2005 invention, back in your browser, private on your device.
+Some hands can't hold a brush. Unbound lets them paint again: aim with your head, click with a blink or a word. A forgotten 2005 invention, back in your browser, private on your device.
 ```
 
 ---
@@ -25,11 +25,11 @@ We wanted to bring it back, in a browser, with nothing to install. Then we teste
 
 After about **five minutes** of steering with sustained vowels, our throat was hoarse. Selecting buttons by holding still went wrong **10 times out of 13**. The technology worked: our 4-vowel classifier was right on **99.3%** of voiced frames. Using it was what hurt.
 
-So Ghostbrush does not only resurrect the Vocal Joystick. It fixes the thing that made it hard to live with: it spreads the effort across the head, the eyes and the voice, so no single part of the body gets tired.
+So Unbound does not only resurrect the Vocal Joystick. It fixes the thing that made it hard to live with: it spreads the effort across the head, the eyes and the voice, so no single part of the body gets tired.
 
 ## What it does
 
-Ghostbrush is a hands-free drawing app that runs in a browser tab. You open a page, allow the camera and microphone, and draw.
+Unbound is a hands-free drawing app that runs in a browser tab. You open a page, allow the camera and microphone, and draw.
 
 - **Your head is the brush.** A webcam tracks head pose and the pointer follows. A 15-second eye check learns which of your eyes you can close on purpose.
 - **A held blink is a click.** Hold the right eye closed for half a second and a bar beside the cursor fills. Left eye is undo. Both eyes closed locks the pointer so you can rest your neck. If you cannot close one eye, resting the cursor on a button for about a second does the same job.
@@ -91,7 +91,7 @@ Details and the failures are in the section on the technology requirement and in
 - **Old research is full of answers.** Clutching, pointer smoothing and pitch detection were solved decades ago. Our job was to find them and make them work together.
 - **Write it down first.** Spec-driven work with Kiro let us change direction several times in a few days without losing track of why.
 
-## What's next for Ghostbrush
+## What's next for Unbound
 
 - Testing with people who actually draw this way, starting with users of existing head-tracking tools. We have not yet tested with any, and we make no clinical claims.
 - Measuring on more real microphones and webcams. Our accuracy numbers come from recorded speech and a headless browser, not from a field study.
@@ -121,25 +121,51 @@ typescript, vite, mediapipe, web-audio-api, audioworklet, webassembly, vosk, htm
 
 ## 5. Explain how your project meets the main technology requirement
 
+(Kiro-focused answer. The same text, with a Vietnamese translation, is in `docs/submission/KIRO-TECH-REQUIREMENT.md`. The multi-agent story is in `MULTI-AGENT-EVIDENCE.md`.)
+
 ```
-Ghostbrush was built with Kiro as the working method, from first spec to last review. Everything below ran and left evidence in the repo.
+Unbound was built with Kiro CLI (kiro-cli 3.7.1, headless, Claude Sonnet 5.5 for hard work and Claude Haiku 5.5 for reviews) as its specification, review and test backbone. Every item below ran and left files in the repository.
 
-KIRO FEATURES USED
-- Spec mode (.kiro/specs/vocal-joystick, .kiro/specs/demo-video): requirements, correctness properties, design and a dependency-graphed task plan. We revised it several times: a first draft of 12 requirements and 38 properties, then a 45-property revision after a five-seat debate, then a full multimodal pivot after live tests showed the voice-only design made our throat hoarse in about five minutes (docs/spec-debate/, docs/BUILD-ROOM.md).
-- Steering (.kiro/steering/): five files (product, tech, structure, privacy, evidence). They set the ownership matrix (implementers never write tests, the Kiro test builder never writes src), the no-audio-egress rule and the rule that every number must cite a source. AGENTS.md points every agent, Kiro or not, at them.
-- Custom agents (.kiro/agents/): 33 JSON agents with least-privilege tools and path limits, for example vj-test-builder (writes tests only), vj-spec-review, vj-arch-review and vj-code-review (read-only reviewers), and vj-debate-* seats. vj-test-builder wrote the tests for the Telegram sender, the Excalidraw exporter, the voice command and the sharing helpers late in the project, and vj-code-review runs inside our quality gate.
-- Hooks (.kiro/hooks/): a session ledger (SessionStart, Stop), a test run after a sub-agent stops, and a TypeScript check after a file save. The ledger holds 421 events (docs/evidence/kiro-ledger.jsonl).
-- Property-based testing: the spec's correctness properties became fast-check tests in apps/web/e2e/unit and packages/*/test.
-- Quality gate (scripts/gate.sh): scope check, paired tests, typecheck, unit and property tests, browser harness, then a Kiro code review. Verdicts are in docs/evidence/gates/.
-- Not used: MCP servers and Powers are not part of the project's workflow.
+1. SPEC MODE (.kiro/specs/vocal-joystick, .kiro/specs/demo-video)
+What it does here: Kiro spec mode (requirements-first workflow) wrote the EARS requirements, a design with numbered correctness properties tagged "Validates: R..", and the task plan.
+How we used it: 10 spec-mode runs (the draft and first revision, then 8 logged in runs.jsonl). The first draft had 12 requirements, 38 properties, 12 tasks. After a Kiro review and a debate it grew to 45 properties and 14 tasks. When our own live test showed voice-only steering made our throat hoarse in about five minutes, spec mode was re-run three times on 30 Nov to pivot the design to head, eye and voice control. The spec now has 25 requirements, 59 correctness properties and 22 tasks (requirements 77 KB, design 96 KB, tasks 52 KB). A second spec holds the requirements for the demo video.
+Value: we could change direction several times in the first two days and keep every requirement traceable to a test.
 
-WHAT THE EVIDENCE SHOWS, INCLUDING FAILURES
-- Kiro review agents returned structured block / concern / nit findings. In docs/evidence/reviews/ five reviews ended in a block verdict and four in a pass. Earlier spec and architecture reviews (docs/spec-debate/, docs/clarification/) also blocked, for example on a frame type with no receipt timestamp that would have hidden most DSP processing time, and on two contradictory Fitts-law formulas.
-- Of 36 recorded gate runs, one ended READY (task 22.1) and 35 NOT_READY. The first recorded run (task 3.2) was a dry run that proved the gate fails cleanly when files and paired tests are missing. In the last days we shipped features through owner live testing plus typecheck and unit tests rather than the full gate, and we say so here.
-- Spec mode ignored our size limits across three revisions (120 KB, 144 KB, 133.7 KB, then 115.5 KB against a 90 KB target). A headless Kiro agent without shell access could not run the browser it was building for. Both are written up in docs/submission/KIRO-USAGE.md.
-- docs/evidence/runs.jsonl records 56 headless Kiro runs; docs/BUILD-ROOM.md logs the owner's decisions run by run.
+2. STEERING (.kiro/steering, 5 files)
+product.md, tech.md and structure.md load always; evidence.md loads automatically; privacy.md loads only when files under apps/ or packages/ are touched.
+Problem solved: several agents worked at once and each needed the same rules. structure.md is an ownership matrix (implementers never edit tests; the test builder never edits src). privacy.md says audio and camera data never leave the browser. evidence.md says every number must cite a source and "done" means the gate ran.
+Value: tests, not the author, certify the code, and the numbers in this submission cite files.
 
-WHERE TO LOOK: .kiro/ at the repository root (agents, hooks, specs, steering), docs/evidence/, docs/spec-debate/, docs/submission/KIRO-USAGE.md.
+3. CUSTOM AGENTS (.kiro/agents, 33 JSON files; at least 20 have recorded runs)
+Each agent sets a model, a prompt, a tool list, includeMcpJson: false and permission rules. They deny reading credential paths (~/.ssh, ~/.aws, ~/.kiro, .env files, keys), allow writes only to the folders the agent owns, and allow only listed shell commands.
+- vj-test-builder: the only agent allowed to write tests. 36 of our 56 recorded headless Kiro runs.
+- vj-spec-review, vj-arch-review, vj-code-review: read-only reviewers that return block / concern / nit findings as JSON.
+- vj-debate-a11y and vj-debate-judge (debate seats), vj-product-a11y and vj-product-judge (product critique), vj-h4-builder (throw-away bench we used for live tests), vj-research-verify, and evidence-auditor-k2 with two sub-agents on different models.
+Value: a reviewer could not change code, the test builder could not touch src, and no agent could read secrets.
+
+4. HOOKS (.kiro/hooks, 3 files)
+SessionStart and Stop append one record per session to docs/evidence/kiro-ledger.jsonl. SubagentStop runs fast tests after a Kiro sub-agent finishes. PostFileSave runs a TypeScript check after Kiro edits a .ts file.
+We probed 14 candidate trigger names on the CLI; 7 fire, and we use four of them.
+Evidence: the ledger holds 423 events (143 SessionStart, 243 Stop, 37 SubagentStop) across 153 sessions from 29 Nov to 4 Dec. The typecheck hook is configured but leaves no log, so we cannot show it firing.
+Value: an audit trail of Kiro use that this write-up can cite.
+
+5. PROPERTY-BASED TESTING
+Kiro spec mode derives correctness properties from the requirements; in a first spike it produced 20 from a scratch spec in the CLI. For Unbound, the test builder turned them into fast-check tests with fixed seeds (for example 20261129). 85 test files use fast-check, 54 test files carry "Validates: R.." tags, and 29 distinct property numbers are cited in tests.
+Value: requirement-to-test traceability. Not used: Kiro's built-in tasks.meta.json property-test result tracking, which we only saw in the spike.
+
+6. KIRO CODE REVIEW IN OUR QUALITY GATE (scripts/gate.sh)
+The gate checks that changed files stay inside the task's Owns list, that paired tests exist, typecheck, tests and a browser run, then calls kiro-cli with the vj-code-review agent. Verdicts are in docs/evidence/gates (36 files) and docs/evidence/reviews (9 reviews: 5 block, 4 pass).
+Real catches:
+- Task 4.2 review blocked a bug the tests missed: the fusion factory never received the mouth profile, so every "ah" would be rejected as "no mouth". The tests covered only the inner function. We fixed it and added a factory-level test.
+- Spec reviews blocked three drafts. Among the findings: thresholds with no source, requirements that could pass on a proxy, tasks calling functions the design never defined, two contradictory Fitts-law formulas, and a test-only hook leaking into the Day-2 slice.
+- The architecture review blocked our architecture document twice (9 findings, then 15), including a frame type with no receipt timestamp that would have hidden most DSP processing time.
+- A cheap Haiku reviewer was enough: in the spike it found real defects in a design at a small fraction of Sonnet's cost.
+
+NOT USED: MCP servers and Powers (our agents set includeMcpJson: false and the workspace has no MCP config), and the Kiro IDE (everything ran on the CLI).
+
+LIMITS: of 36 gate runs only 1 ended READY; later features shipped through live testing, typecheck and unit tests. Spec mode missed our size target every time (120 to 144 KB against 90 KB). In the last two days the Telegram sender, Excalidraw export and voice command were written in a Kiro CLI session, with vj-test-builder writing their tests.
+
+Evidence: .kiro/ (agents, hooks, specs, steering), docs/evidence/ (runs.jsonl, kiro-ledger.jsonl, gates, reviews), docs/spec-debate/, docs/submission/KIRO-USAGE.md.
 ```
 
 ---

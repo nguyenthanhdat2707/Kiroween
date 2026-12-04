@@ -44,17 +44,23 @@ function loadScript(doc: Document, src: string): Promise<VoskGlobal> {
   });
 }
 
+export interface VoskOptions {
+  readonly scriptUrl?: string;
+  readonly lang?: VoiceLanguage;
+}
+
 /**
  * Loads the model (~32 MB, cached by the browser after the first load) and returns an engine restricted to
  * `vocabulary` plus `[unk]`: out-of-grammar speech decodes to `[unk]`, which the parser ignores.
  */
 export async function createVoskEngine(
-  doc: Document, vocabulary: readonly string[], sampleRate: number, modelUrl = VOSK_MODEL_URL,
+  doc: Document, vocabulary: readonly string[], sampleRate: number, modelUrl = VOSK_MODEL_URL, options?: VoskOptions,
 ): Promise<AsrEngine> {
-  const Vosk = await loadScript(doc, VOSK_SCRIPT_URL);
+  const Vosk = await loadScript(doc, options?.scriptUrl ?? VOSK_SCRIPT_URL);
   const model = await Vosk.createModel(modelUrl, -1);
   // Words missing from the small model lexicons (Vosk warns and drops them); kept in the parser for typed/digit input.
-  const OOV = modelUrl === VOSK_MODEL_URL_EN
+  const isEn = options?.lang !== undefined ? options.lang === 'en' : modelUrl === VOSK_MODEL_URL_EN;
+  const OOV = isEn
     ? new Set(['px', 'cm', 'mm', 'centimetre', 'centimetres', 'millimetre', 'millimetres', 'recentre'])
     : new Set(['px', 'cm', 'mm', 'pixel', 'milimet', 'centimet', 'xentimet', 'x']);
   const grammar = JSON.stringify([...vocabulary.filter((w) => !w.split(' ').some((x) => OOV.has(x))), '[unk]']);

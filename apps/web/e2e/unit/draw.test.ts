@@ -405,7 +405,7 @@ describe('Property 23: style timing', () => {
     ]);
     expect(new Set(INK_COLOURS.map((c) => c.value)).size).toBe(8);
     expect(INK_WIDTHS_PX).toEqual([3, 8, 16, 32]);
-    expect(INK_WIDTH_NAMES).toEqual(['Mảnh', 'Vừa', 'Đậm', 'Rất đậm']);
+    expect(INK_WIDTH_NAMES).toEqual(['Thin', 'Medium', 'Thick', 'Extra thick']);
     expect(INK_WIDTH_NAMES).toHaveLength(INK_WIDTHS_PX.length);
   });
 

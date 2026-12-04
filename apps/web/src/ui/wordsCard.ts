@@ -77,114 +77,54 @@ export const WORDS_CSS = `
 .gb-wbox.bad{color:var(--vj-state-error)}
 `;
 
-const COLOUR_VI: Record<string, string> = {
-  red: 'đỏ', orange: 'cam', yellow: 'vàng', green: 'xanh lá', blue: 'xanh dương', purple: 'tím', black: 'đen',
-  white: 'trắng', pink: 'hồng', brown: 'nâu', grey: 'xám',
-};
-
 const len = (l: { value: number; unit: string } | undefined): string => (l === undefined ? '' : `${l.value} ${l.unit}`);
 
-/** Description of what a recognised command will do, in the active spoken language. */
-export function describeIntent(i: VoiceIntent, lang: VoiceLanguage = 'vi'): string {
-  if (lang === 'en') {
-    switch (i.kind) {
-      case 'shape':
-        switch (i.shape) {
-          case 'square': return i.side ? `square side ${len(i.side)}` : 'square (choose second point)';
-          case 'circle': return i.radius ? `circle radius ${len(i.radius)}` : 'circle (choose second point)';
-          case 'rect': return i.width && i.height ? `rectangle ${len(i.width)} × ${len(i.height)}` : 'rectangle (choose second point)';
-          case 'curve': return 'curve (start · end · bend point)';
-          case 'line': return i.length ? `line ${len(i.length)}` : 'line (choose second point)';
-          default:
-            return i.width && i.height ? `${i.shape} width ${len(i.width)} height ${len(i.height)}`
-              : i.size ? `${i.shape} height ${len(i.size)}` : `${i.shape} (choose size)`;
-        }
-      case 'colour': return `color ${i.colour}`;
-      case 'undo': return 'undo';
-      case 'redo': return 'redo';
-      case 'cancel': return 'cancel';
-      case 'place': return 'click';
-      case 'confirm': return 'done — finish shape';
-      case 'width-thin': return 'thin line (3 px)';
-      case 'width-medium': return 'medium line (8 px)';
-      case 'width-thick': return 'thick line (16 px)';
-      case 'width-extra': return 'extra thick line (32 px)';
-      case 'freehand': return 'pencil (pen down)';
-      case 'move': return 'move (no drawing)';
-      case 'fill': return 'fill (point and click)';
-      case 'erase-shape': return 'erase shape (point and click)';
-      case 'erase-pen': return 'erase stroke (eraser down)';
-      case 'shapes': return 'open shapes panel';
-      case 'export': return 'export PNG';
-      case 'eye-check': return 'eye check';
-      case 'hold': return 'hold cursor';
-      case 'release': return 'release cursor';
-      case 'recentre': return 'recenter cursor';
-      case 'rest': return 'rest';
-      case 'guide-on': return 'guide on';
-      case 'guide-off': return 'guide off';
-      case 'symmetry-on': return 'symmetry on';
-      case 'symmetry-off': return 'symmetry off';
-      case 'resume': return 'resume';
-      default: return i.kind;
-    }
-  }
+/** Description of what a recognised command will do (always English UI). */
+export function describeIntent(i: VoiceIntent, _lang: VoiceLanguage = 'en'): string {
   switch (i.kind) {
     case 'shape':
       switch (i.shape) {
-        case 'square': return i.side ? `hình vuông cạnh ${len(i.side)}` : 'hình vuông (chọn điểm thứ hai)';
-        case 'circle': return i.radius ? `hình tròn bán kính ${len(i.radius)}` : 'hình tròn (chọn điểm thứ hai)';
-        case 'rect': return i.width && i.height ? `hình chữ nhật ${len(i.width)} × ${len(i.height)}` : 'hình chữ nhật (chọn điểm thứ hai)';
-        case 'curve': return 'đường cong (điểm đầu · điểm cuối · điểm uốn)';
-        case 'line': return i.length ? `đường thẳng ${len(i.length)}` : 'đường thẳng (chọn điểm thứ hai)';
-        default: {
-          const names: Record<string, string> = { triangle: 'tam giác', ellipse: 'elip', star: 'ngôi sao', heart: 'trái tim',
-            diamond: 'hình thoi', hexagon: 'lục giác', arrow: 'mũi tên', crescent: 'mặt trăng', cloud: 'đám mây',
-            pumpkin: 'bí ngô', ghost: 'con ma', apple: 'quả táo', orange: 'quả cam' };
-          const name = names[i.shape]!;
-          return i.width && i.height ? `${name} rộng ${len(i.width)} cao ${len(i.height)}`
-            : i.size ? `${name} cao ${len(i.size)}` : `${name} (chọn kích thước)`;
-        }
+        case 'square': return i.side ? `square side ${len(i.side)}` : 'square (choose second point)';
+        case 'circle': return i.radius ? `circle radius ${len(i.radius)}` : 'circle (choose second point)';
+        case 'rect': return i.width && i.height ? `rectangle ${len(i.width)} × ${len(i.height)}` : 'rectangle (choose second point)';
+        case 'curve': return 'curve (start · end · bend point)';
+        case 'line': return i.length ? `line ${len(i.length)}` : 'line (choose second point)';
+        default:
+          return i.width && i.height ? `${i.shape} width ${len(i.width)} height ${len(i.height)}`
+            : i.size ? `${i.shape} height ${len(i.size)}` : `${i.shape} (choose size)`;
       }
-    case 'colour': return `đổi màu ${COLOUR_VI[i.colour] ?? i.colour}`;
-    case 'undo': return 'hoàn tác';
-    case 'redo': return 'làm lại';
-    case 'cancel': return 'hủy';
-    case 'place': return 'chốt điểm';
-    case 'confirm': return 'xong — chốt hình';
-    case 'width-thin': return 'nét mảnh (3 px)';
-    case 'width-medium': return 'nét vừa (8 px)';
-    case 'width-thick': return 'nét đậm (16 px)';
-    case 'width-extra': return 'nét rất đậm (32 px)';
-    case 'freehand': return 'bút chì (hạ bút)';
-    case 'move': return 'di chuyển (không vẽ)';
-    case 'fill': return 'tô màu (trỏ vào vùng rồi chốt)';
-    case 'erase-shape': return 'tẩy hình (trỏ vào hình rồi chốt)';
-    case 'erase-pen': return 'tẩy nét (hạ tẩy)';
-    case 'shapes': return 'mở bảng hình mẫu';
-    case 'export': return 'xuất ảnh PNG';
-    case 'eye-check': return 'kiểm tra mắt';
-    case 'hold': return 'giữ con trỏ';
-    case 'release': return 'thả con trỏ';
-    case 'recentre': return 'căn giữa con trỏ';
-    case 'rest': return 'tạm nghỉ';
-    case 'guide-on': return 'bật hướng dẫn';
-    case 'guide-off': return 'tắt hướng dẫn';
-    case 'symmetry-on': return 'bật đối xứng';
-    case 'symmetry-off': return 'tắt đối xứng';
-    case 'resume': return 'tiếp tục';
+    case 'colour': return `color ${i.colour}`;
+    case 'undo': return 'undo';
+    case 'redo': return 'redo';
+    case 'cancel': return 'cancel';
+    case 'place': return 'click';
+    case 'modal-select': return 'select';
+    case 'confirm': return 'done — finish shape';
+    case 'width-thin': return 'thin line (3 px)';
+    case 'width-medium': return 'medium line (8 px)';
+    case 'width-thick': return 'thick line (16 px)';
+    case 'width-extra': return 'extra thick line (32 px)';
+    case 'freehand': return 'pencil (pen down)';
+    case 'move': return 'move (no drawing)';
+    case 'fill': return 'fill (point and click)';
+    case 'edit': return 'edit (grab a point and move it)';
+    case 'erase-shape': return 'erase shape (point and click)';
+    case 'erase-pen': return 'erase stroke (eraser down)';
+    case 'shapes': return 'open shapes panel';
+    case 'export': return 'export PNG';
+    case 'eye-check': return 'eye check';
+    case 'hold': return 'hold cursor';
+    case 'release': return 'release cursor';
+    case 'recentre': return 'recenter cursor';
+    case 'rest': return 'rest';
+    case 'guide-on': return 'guide on';
+    case 'guide-off': return 'guide off';
+    case 'symmetry-on': return 'symmetry on';
+    case 'symmetry-off': return 'symmetry off';
+    case 'resume': return 'resume';
     default: return i.kind;
   }
-  return '';
 }
-
-const REFUSAL_VI: Record<string, string> = {
-  empty: 'Không nghe rõ',
-  unknown: 'Không phải lệnh — bỏ qua',
-  ambiguous: 'Lệnh chưa rõ, nói lại cụ thể hơn',
-  'missing-dimension': 'Thiếu kích thước',
-  'bad-number': 'Số chưa rõ, nói lại số',
-};
 
 const REFUSAL_EN: Record<string, string> = {
   empty: 'Did not hear clearly',
@@ -195,31 +135,26 @@ const REFUSAL_EN: Record<string, string> = {
 };
 
 /** Outcome line and tone for one utterance. */
-export function outcomeOf(h: WordsHeard, lang: VoiceLanguage = 'vi'): Readonly<{ text: string; cls: 'ok' | 'bad' | 'skip' }> {
+export function outcomeOf(h: WordsHeard, lang: VoiceLanguage = 'en'): Readonly<{ text: string; cls: 'ok' | 'bad' | 'skip' }> {
   if (h.gated === 'not-enough-voice') {
-    return { text: 'Không đủ tiếng để nhận giọng — nói rõ hơn', cls: 'skip' };
+    return { text: 'Speaker filter blocked this command — turn off “Only my voice” in Settings', cls: 'skip' };
   }
   if (h.gated === 'other-speaker') {
-    return { text: lang === 'en' ? 'Bỏ qua: giọng khác (other voice)' : 'Bỏ qua: giọng khác', cls: 'skip' };
+    return { text: 'Ignored: another voice', cls: 'skip' };
   }
   if (h.outcome?.tone === 'bad') return { text: h.outcome.text, cls: 'bad' };
   if (h.parse.ok) {
     const what = describeIntent(h.parse.intent, lang);
-    const tag = h.matchedBy === 'dtw' ? (lang === 'en' ? ' [voice]' : ' [mẫu giọng]') : '';
+    const tag = h.matchedBy === 'dtw' ? ' [voice]' : '';
     return { text: h.outcome ? `${what}${tag} — ${h.outcome.text}` : `${what}${tag}`, cls: 'ok' };
   }
   if (h.unclear && (h.parse.reason === 'unknown' || h.parse.reason === 'empty')) {
-    return {
-      text: lang === 'en' ? 'Unclear — speak slowly, clearly, closer to the mic' : 'Nghe không rõ — nói chậm, rõ từng chữ, gần micro hơn',
-      cls: 'skip',
-    };
+    return { text: 'Unclear — speak slowly, clearly, closer to the mic', cls: 'skip' };
   }
-  if (lang === 'en') {
-    const text = REFUSAL_EN[h.parse.reason] ?? 'Not understood';
-    return { text, cls: h.parse.reason === 'unknown' || h.parse.reason === 'empty' ? 'skip' : 'bad' };
+  if (h.parse.reason === 'missing-dimension' && h.parse.detail?.startsWith('missing')) {
+    return { text: h.parse.detail.replace(/^m/, 'M'), cls: 'bad' };
   }
-  const missing = h.parse.reason === 'missing-dimension' && h.parse.detail?.startsWith('thiếu');
-  const text = missing ? h.parse.detail!.replace(/^t/, 'T') : REFUSAL_VI[h.parse.reason] ?? 'Không hiểu';
+  const text = REFUSAL_EN[h.parse.reason] ?? 'Not understood';
   return { text, cls: h.parse.reason === 'unknown' || h.parse.reason === 'empty' ? 'skip' : 'bad' };
 }
 
@@ -232,8 +167,8 @@ export function mountWordsCard(doc: Document): WordsCard {
   };
   const el = mk('section', 'gb-fl');
   el.id = 'gb-words';
-  el.setAttribute('aria-label', 'Hướng dẫn');
-  const title = mk('h2', '', 'Hướng dẫn');
+  el.setAttribute('aria-label', 'Guide');
+  const title = mk('h2', '', 'Guide');
   const status = mk('div', 'gb-wstatus');
   const face = mk('span');
   const language = mk('span');
@@ -241,7 +176,7 @@ export function mountWordsCard(doc: Document): WordsCard {
   const basics = mk('div', 'gb-wbasics');
   const basicClick = mk('span');
   const basicBack = mk('span');
-  basics.append(basicClick, basicBack, mk('span', '', 'Giữ: nhắm 2 mắt 1,5 s'));
+  basics.append(basicClick, basicBack, mk('span', '', 'Lock: close both eyes 1 s'));
   const current = mk('p', 'gb-wcurrent');
   current.setAttribute('aria-live', 'polite');
   const example = mk('p', 'gb-wexample');
@@ -251,34 +186,35 @@ export function mountWordsCard(doc: Document): WordsCard {
     eyeBox.append(mk('span', '', label), i);
     return { u, s };
   };
-  const barL = bar('Mắt trái');
-  const barR = bar('Mắt phải');
+  const barL = bar('Left eye');
+  const barR = bar('Right eye');
   const box = mk('div', 'gb-wbox');
   box.setAttribute('aria-live', 'polite');
   const main = mk('b');
   box.append(main);
   const help = mk('section');
-  help.setAttribute('aria-label', 'Cách dùng');
+  help.setAttribute('aria-label', 'How to use');
   const table = mk('dl', 'gb-wtable');
   const HOW: readonly (readonly [GuideRowId, string, string])[] = [
-    ['point', 'Trỏ', 'Quay đầu để trỏ; quay phải → sang phải. Ngược chiều: Căn giữa hoặc Đảo chiều.'],
-    ['click', 'Chốt', 'Nhắm giữ mắt PHẢI 0,5 giây tới khi thanh đầy, rồi mở. Chỉ dùng được mắt trái: chốt bằng mắt trái.'],
-    ['back', 'Hủy / Hoàn tác', 'Nhắm giữ mắt TRÁI 0,5 giây: bỏ nét dở hoặc hoàn tác. Chỉ dùng mắt trái để chốt: chọn nút Hủy.'],
-    ['hold', 'Giữ con trỏ', 'Nhắm CẢ HAI mắt 1,5 giây, nghe tít rồi mở. Làm lại để thả; giữ đầu yên lúc thả.'],
-    ['geometry', 'Đường, tròn, chữ nhật', 'Chốt nút → chốt điểm đầu (tâm) → quay đầu → chốt để xong hình.'],
-    ['shapes', 'Hình mẫu', 'Chọn hình → chốt tâm → quay đầu → chốt. Đường cong: đầu → cuối → uốn.'],
-    ['pencil', 'Bút chì', 'Chốt Bút chì → chốt trong giấy để hạ bút → quay đầu vẽ → chốt để nhấc bút.'],
-    ['fill', 'Tô màu', 'Chốt Tô màu → trỏ vào vùng kín muốn tô → chốt để tô. Dùng Hủy để bỏ.'],
-    ['erase-shape', 'Tẩy hình', 'Chốt Tẩy hình → trỏ vào nét (viền đỏ) → chốt để xoá. Làm lại để khôi phục.'],
-    ['erase-pen', 'Tẩy nét', 'Chốt Tẩy nét → chốt trong giấy để hạ tẩy → quay đầu tẩy → chốt để nhấc tẩy.'],
-    ['style', 'Màu, độ dày', 'Chốt ô màu hoặc độ dày ở hàng dưới.'],
-    ['rest', 'Nghỉ', 'Chốt Nghỉ để tạm dừng; trỏ vào Tiếp tục rồi chốt để vẽ tiếp.'],
-    ['dwell', 'Không nhắm được 1 mắt', 'Để yên con trỏ trên nút ~1 giây; trên giấy 1,2 giây; Hủy, Xuất PNG, Nghỉ 1,5 giây.'],
-    ['centre', 'Căn giữa', 'Nhìn thẳng 1 giây, rồi quay đầu sang PHẢI 1,5 giây để đặt chiều con trỏ.'],
-    ['redo', 'Làm lại', 'Chốt Làm lại để khôi phục hình vừa hoàn tác hoặc bị tẩy.'],
-    ['export', 'Xuất PNG', 'Chốt Xuất PNG để lưu ảnh nền trắng trên máy.'],
-    ['guide', 'Hướng dẫn', 'Chốt Hướng dẫn, bấm H hoặc nói “bật hướng dẫn” / “tắt hướng dẫn”.'],
-    ['stop', 'Stop', 'Nhờ người giúp bấm bằng chuột để tắt camera và micro.'],
+    ['point', 'Point', 'Turn your head to point; turn right → moves right. Wrong direction: Recenter or Invert.'],
+    ['click', 'Click', 'Hold your RIGHT eye closed 0.5 s until the bar fills, then open. Left-eye-only: click with left eye.'],
+    ['back', 'Cancel / Undo', 'Hold your LEFT eye closed 0.5 s: drops an open draft or undoes the last shape.'],
+    ['hold', 'Lock cursor', 'Close BOTH eyes 1 s until the beep, then open. Repeat to release; hold head still to unlock.'],
+    ['geometry', 'Line, circle, rectangle', 'Click tool → click start (or center) → move head → click to finish.'],
+    ['shapes', 'Shapes', 'Pick a shape → click center → move head → click. Curve: start → end → bend.'],
+    ['pencil', 'Pencil', 'Click Pencil → click on canvas (1 s pen-down bar) → move head to draw → click to lift pen.'],
+    ['fill', 'Fill', 'Click Fill → point inside a closed region → click to fill. Cancel to leave.'],
+    ['edit', 'Edit', 'Click Edit → point near a shape → click to grab its nearest point (curve: ends or bend) → move head → click to drop. Undo restores it.'],
+    ['erase-shape', 'Erase shape', 'Click Erase shape → point at a stroke or inside a colored area (red outline) → click to delete it. Redo restores it.'],
+    ['erase-pen', 'Eraser pen', 'Click Eraser pen → click on canvas (1 s delay) → move head to erase → click to lift.'],
+    ['style', 'Color, width', 'Click a color swatch or stroke width on the bottom row.'],
+    ['rest', 'Rest', 'Click Rest to pause; point at Resume and click to continue drawing.'],
+    ['dwell', 'No one-eye hold', 'Hold the cursor still on a button ~1 s; on canvas 1.2 s; Cancel, Export, Rest 1.5 s.'],
+    ['centre', 'Recenter', 'Look straight ahead 1 s, then turn head RIGHT 1.5 s to set horizontal direction.'],
+    ['redo', 'Redo', 'Click Redo to restore the last undone or erased shape.'],
+    ['export', 'Export PNG', 'Click Export PNG to save the drawing on a white background.'],
+    ['guide', 'Guide', 'Click Guide, press H, or say “guide on” / “guide off”.'],
+    ['stop', 'Stop', 'Mouse only — ask a helper to click Stop to turn off camera and mic.'],
   ];
   const rows = HOW.map(([id, label, text]) => {
     const dt = mk('dt', '', label); const dd = mk('dd', '', text);
@@ -293,7 +229,7 @@ export function mountWordsCard(doc: Document): WordsCard {
   return {
     el,
     update(v) {
-      const lang: VoiceLanguage = v.language ?? 'vi';
+      const lang: VoiceLanguage = v.language ?? 'en';
       const presentation = v.presentation ?? 'onboarding';
       el.setAttribute('data-presentation', presentation);
       const compact = presentation === 'status';
@@ -306,7 +242,7 @@ export function mountWordsCard(doc: Document): WordsCard {
         b.s.hidden = !v.eyes;
         b.s.style.left = `${Math.round((v.eyes?.on ?? 0) * 100)}%`;
       }
-      eyeBox.setAttribute('aria-label', v.eyes ? 'Độ nhắm mắt trái và phải của bạn' : 'Chưa đọc được mắt');
+      eyeBox.setAttribute('aria-label', v.eyes ? 'Left and right eye closure' : 'Eyes not readable yet');
       const key = JSON.stringify([presentation, selection.focusedRowId, lang, v.face, v.step, v.pending,
         v.blocked, v.clickEye, v.eyeBack, v.context?.dwelling, v.listening, v.last]);
       if (key === lastKey) return;
@@ -318,23 +254,23 @@ export function mountWordsCard(doc: Document): WordsCard {
       }
       const clickRow = rows.find((row) => row.id === 'click')!;
       clickRow.dd.textContent = v.context?.dwelling
-        ? 'Dừng con trỏ trên nút ~1 giây; trên giấy 1,2 giây. Rời nút trước lần chọn tiếp.'
-        : `Nhắm giữ ${v.clickEye ?? 'mắt PHẢI'} 0,5 giây tới khi thanh đầy, rồi mở trước lần chốt tiếp.`;
+        ? 'Hold cursor still on a button ~1 s; on canvas 1.2 s. Leave the button before clicking again.'
+        : `Hold ${v.clickEye ?? 'RIGHT eye'} closed 0.5 s until the bar fills, then open before the next click.`;
       const backRow = rows.find((row) => row.id === 'back')!;
       backRow.dd.textContent = v.eyeBack === false
-        ? 'Chọn nút Hủy để bỏ nét dở; Hoàn tác để xoá hình vừa vẽ.'
-        : 'Nhắm giữ mắt TRÁI 0,5 giây: bỏ nét dở hoặc hoàn tác hình vừa vẽ.';
+        ? 'Click Cancel to drop a draft; Undo to remove the last shape.'
+        : 'Hold LEFT eye closed 0.5 s: drops an open draft or undoes the last shape.';
       help.setAttribute('aria-labelledby', `gb-how-${selection.focusedRowId}`);
       title.hidden = compact;
       help.hidden = compact;
       status.hidden = !compact;
-      face.textContent = v.face ?? 'Chưa thấy mặt';
+      face.textContent = v.face ?? 'No face yet';
       language.textContent = lang === 'en' ? 'English' : 'Tiếng Việt';
       basics.hidden = presentation !== 'onboarding';
-      basicClick.textContent = v.context?.dwelling ? 'Chốt: dừng trỏ ~1 s'
-        : `Chốt: giữ ${v.clickEye ?? 'mắt PHẢI'} 0,5 s`;
-      basicBack.textContent = v.eyeBack === false ? 'Hủy: chọn nút Hủy' : 'Hủy: giữ mắt TRÁI 0,5 s';
-      current.textContent = v.step ?? v.pending ?? v.blocked ?? 'Trỏ vào một công cụ để bắt đầu.';
+      basicClick.textContent = v.context?.dwelling ? 'Click: dwell ~1 s'
+        : `Click: hold ${v.clickEye ?? 'RIGHT eye'} 0.5 s`;
+      basicBack.textContent = v.eyeBack === false ? 'Cancel: Cancel button' : 'Back: hold LEFT eye 0.5 s';
+      current.textContent = v.step ?? v.pending ?? v.blocked ?? 'Point at a tool to begin.';
       current.title = current.textContent;
       example.hidden = presentation !== 'guide';
       const label = HOW.find(([id]) => id === selection.focusedRowId)?.[1] ?? '';
@@ -343,14 +279,14 @@ export function mountWordsCard(doc: Document): WordsCard {
         hold: ['giữ / thả', 'hold / release'], geometry: ['hình tròn … chốt', 'circle … click'],
         shapes: ['hình mẫu', 'shapes'], pencil: ['bút chì … xong', 'pencil … done'],
         fill: ['tô màu / đổ màu', 'fill / paint bucket'],
-        'erase-pen': ['tẩy nét … xong', 'erase stroke … done'], 'erase-shape': ['tẩy hình', 'erase shape'],
+        'erase-pen': ['tẩy nét … xong', 'erase stroke … done'], 'erase-shape': ['tẩy hình / xóa màu', 'erase shape / erase color'], edit: ['sửa hình … chốt', 'edit … click'],
         style: ['màu đỏ / nét mảnh', 'color red / thin line'], rest: ['tạm nghỉ / tiếp tục', 'rest / resume'],
         dwell: ['chốt', 'click'], centre: ['căn giữa', 'recenter'], redo: ['làm lại', 'redo'],
         export: ['xuất ảnh / lưu ảnh', 'export png / save image'],
-        guide: ['bật hướng dẫn / tắt hướng dẫn', 'guide on / guide off'], stop: ['chỉ bấm bằng chuột', 'mouse only'],
+        guide: ['bật hướng dẫn / tắt hướng dẫn', 'guide on / guide off'], stop: ['mouse only', 'mouse only'],
       };
       example.textContent = selection.focusedRowId === 'stop' ? ''
-        : `${lang === 'en' ? 'Voice (optional)' : 'Nói (tuỳ chọn)'}: “${examples[selection.focusedRowId][lang === 'en' ? 1 : 0]}”.`;
+        : `Voice (optional): “${examples[selection.focusedRowId][lang === 'en' ? 1 : 0]}”.`;
       example.hidden = presentation !== 'guide' || example.textContent === '';
       current.setAttribute('aria-label', `${label}: ${current.textContent}`);
       eyeBox.hidden = !compact;
@@ -365,7 +301,7 @@ export function mountWordsCard(doc: Document): WordsCard {
         main.title = main.textContent;
       } else {
         box.className = 'gb-wbox';
-        main.textContent = lang === 'en' ? 'Nothing heard yet.' : 'Chưa nghe gì.';
+        main.textContent = 'Nothing heard yet.';
       }
       main.title = main.textContent;
     },

@@ -132,16 +132,29 @@ function commitTool(tool: Tool, s: VoiceDrawState, axisX: number | null = AXIS):
 
 // ---- session harness (same pattern as v6Session.test.ts) ----------------------------------------------
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(t: number): void }
 
 function rig(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  return { s, fx, now: () => ms((t += 10)) };
+  return { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
 }
-const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+/** v9 A: Pencil / eraser pen-down waits PEN_DOWN_DELAY_MS. Face found, then advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m0 = r.s.state();
+  const tag = m0.pending.penDown;
+  if (m0.penDown == null || tag === undefined) return;
+  if (m0.availability === 'waiting') {
+    r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: m0.generation, context: m0.context, request: 0 } });
+  }
+  const pd = r.s.state().penDown!;
+  r.skipTo(pd.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: pd.dueMs });
+}
+
+const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); settlePenDown(r); };
 function mediaTag(r: Rig): Tag {
   for (let i = r.fx.length - 1; i >= 0; i--) {
     const e = r.fx[i]!;
@@ -167,6 +180,7 @@ const say = (r: Rig, text: string, at: Point | null): void => {
     value: { text, parse: parseVoiceCommand(text), latchedPosition: at, onsetMs: r.now() },
   };
   r.s.dispatch(event);
+  settlePenDown(r);
 };
 function drawTwoPoint(r: Rig, tool: 'Line' | 'Circle' | 'Rect', a: Point, b: Point): void {
   act(r, { kind: 'select-tool', tool });

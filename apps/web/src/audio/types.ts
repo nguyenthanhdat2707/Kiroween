@@ -11,6 +11,10 @@ export interface AudioStartOptions {
   /** Session generation stamped on every block (defaults to the source's own start counter). */
   readonly generation?: number;
   readonly onClock?: (probe: ClockProbe) => void;
+  /** Optional bound on `ctx.resume()` when started without a gesture (hosted mode); default awaits unbounded. */
+  readonly resumeTimeoutMs?: number;
+  /** Called if AudioContext stays suspended past `resumeTimeoutMs`; passes a resume callback for a later gesture. */
+  readonly onAudioSuspended?: (resume: () => Promise<boolean>) => void;
 }
 
 export interface AudioSource {

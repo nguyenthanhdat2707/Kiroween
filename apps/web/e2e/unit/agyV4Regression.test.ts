@@ -20,17 +20,30 @@ const ms = (n: number): MonoMs => n as MonoMs;
 
 // ---- session harness -----------------------------------------------------------------------------
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(t: number): void }
 
 function rig(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  return { s, fx, now: () => ms((t += 10)) };
+  return { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
 }
 
-const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+/** v9 A: Pencil / eraser pen-down waits PEN_DOWN_DELAY_MS. Face found, then advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m0 = r.s.state();
+  const tag = m0.pending.penDown;
+  if (m0.penDown == null || tag === undefined) return;
+  if (m0.availability === 'waiting') {
+    r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: m0.generation, context: m0.context, request: 0 } });
+  }
+  const pd = r.s.state().penDown!;
+  r.skipTo(pd.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: pd.dueMs });
+}
+
+const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); settlePenDown(r); };
 
 function mediaTag(r: Rig): Tag {
   for (let i = r.fx.length - 1; i >= 0; i--) {
@@ -58,6 +71,7 @@ function say(r: Rig, text: string, at: Point | null): void {
     type: 'spoken', tMs,
     value: { text, parse: parseVoiceCommand(text), latchedPosition: at, onsetMs: tMs },
   });
+  settlePenDown(r);
 }
 
 const strokeAt = (r: Rig, point: Point): void => { r.s.dispatch({ type: 'stroke-point', tMs: r.now(), point }); };
@@ -66,6 +80,14 @@ const availability = (r: Rig, state: Availability): void => {
   const m = r.s.state();
   r.s.dispatch({ type: 'availability', state, tag: { generation: m.generation, context: m.context, request: 0 }, tMs: r.now() });
 };
+
+/** v11 B: the face-grace timer the session scheduled; fires it at its due time, as the shell clock does. */
+function expireGrace(r: Rig): void {
+  const e = [...r.fx].reverse().find((x): x is Extract<AppEffect, { type: 'schedule-timer' }> => x.type === 'schedule-timer' && x.timer === 'face-grace');
+  if (e === undefined) throw new Error('no face-grace timer scheduled');
+  r.skipTo(e.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'face-grace', tag: e.tag, tMs: e.dueMs });
+}
 
 const canvasOf = (r: Rig) => r.s.state().layout.canvas;
 const inCanvas = (r: Rig, dx: number, dy: number): Point => ({ x: canvasOf(r).x + dx, y: canvasOf(r).y + dy });
@@ -90,8 +112,11 @@ describe('agy v4 #4: face loss keeps a two-point draft', () => {
     expect(before.tool).toBe('Circle');
 
     availability(r, 'Rest');
-    expect(r.s.state().availability).toBe('Rest');
+    // v11 B: inside the 3000 ms grace the app is not in Rest; the draft stays and the tool stays armed.
+    expect(r.s.state().availability).toBe('locked');
+    expect(r.s.state().faceGraceUntilMs).not.toBeNull();
     availability(r, 'live');
+    expect(r.s.state().faceGraceUntilMs ?? null).toBeNull();
 
     const after = phaseOf(r);
     expect(after.kind).toBe('Preview');
@@ -109,9 +134,9 @@ describe('agy v4 #4: face loss keeps a two-point draft', () => {
   });
 });
 
-describe('agy v4 #4: face loss lifts an open freehand stroke', () => {
+describe('agy v4 #4 / v11 B: face loss keeps an open freehand stroke for the grace, then lifts it', () => {
   // Validates: agy-v4-flows #4 (faceRest lifts the stroke as drawn so far; one that is too short is dropped).
-  it('freehand with 3 points, Rest: one Free operation committed, phase back to Move', () => {
+  it('freehand with 3 points, face lost: the stroke stays open (no operation) until the grace expires, then one Free operation', () => {
     const r = live();
     const p = inCanvas(r, 300, 200);
     say(r, 'vẽ tự do', p);
@@ -120,7 +145,12 @@ describe('agy v4 #4: face loss lifts an open freehand stroke', () => {
     strokeAt(r, { x: p.x + 40, y: p.y + 10 });
 
     availability(r, 'Rest');
+    expect(opsOf(r)).toHaveLength(0);
+    expect(phaseOf(r).kind).toBe('Preview');
+    expect(r.s.state().availability).toBe('locked');
 
+    expireGrace(r);
+    expect(r.s.state().availability).toBe('Rest');
     expect(opsOf(r)).toHaveLength(1);
     const op = opsOf(r)[0]!;
     expect(op.tool).toBe('Free');
@@ -129,13 +159,34 @@ describe('agy v4 #4: face loss lifts an open freehand stroke', () => {
     expect(phaseOf(r).kind).toBe('Move');
   });
 
-  it('freehand with fewer than 3 points, Rest: no operation and no Preview left', () => {
+  it('freehand with 3 points, face back inside the grace: the same stroke continues and is one operation', () => {
+    const r = live();
+    const p = inCanvas(r, 300, 200);
+    say(r, 'vẽ tự do', p);
+    strokeAt(r, { x: p.x + 20, y: p.y + 5 });
+    strokeAt(r, { x: p.x + 40, y: p.y + 10 });
+    availability(r, 'Rest');
+    r.skipTo(r.now() + 1500);
+    availability(r, 'live');
+    expect(r.s.state().availability).not.toBe('Rest');
+    strokeAt(r, { x: p.x + 60, y: p.y + 15 });
+    expect(phaseOf(r).kind).toBe('Preview');
+    expect(opsOf(r)).toHaveLength(0);
+    // the old grace timer fires late: it must not lift the stroke
+    expireGrace(r);
+    expect(phaseOf(r).kind).toBe('Preview');
+    expect(r.s.state().availability).not.toBe('Rest');
+  });
+
+  it('freehand with fewer than 3 points: after the grace, no operation and no Preview left', () => {
     const r = live();
     const p = inCanvas(r, 300, 200);
     say(r, 'vẽ tự do', p);
     strokeAt(r, { x: p.x + 20, y: p.y + 5 }); // start point + 1 = 2 points
 
     availability(r, 'Rest');
+    expect(phaseOf(r).kind).toBe('Preview');
+    expireGrace(r);
 
     expect(opsOf(r)).toHaveLength(0);
     // discardPreview re-arms the tool (Armed), the same as Pause; the point is that no Preview is left.
@@ -159,15 +210,12 @@ describe('agy v4 #4: stroke points are ignored while the face is flickering or l
       const n = (before.points ?? [before.a]).length;
 
       availability(r, state);
-      if (state === 'Rest') {
-        // Rest lifts the open stroke (see above); the draft is gone, so there is nothing to append to.
-        expect(phaseOf(r).kind).not.toBe('Preview');
-      }
+      // v11 B: a lost face (Rest) keeps the stroke open inside the grace, like 'locked'; points are still ignored.
       const draw = r.s.state().draw;
       strokeAt(r, { x: p.x + 80, y: p.y + 30 });
       expect(r.s.state().draw).toEqual(draw);
 
-      if (state === 'locked') {
+      {
         const ph = phaseOf(r);
         expect(ph.kind).toBe('Preview');
         if (ph.kind !== 'Preview') return;
@@ -203,7 +251,7 @@ describe('agy v4 #7: spoken "hủy" is not an undo', () => {
     const fb = feedbackOf(r).slice(fbBefore);
     expect(fb).toHaveLength(1);
     expect(fb[0]!.tone).toBe('info');
-    expect(fb[0]!.text).toContain('hoàn tác');
+    expect(fb[0]!.text).toContain('undo');
   });
 
   it('"hủy" with a Preview open still clears the draft and leaves finished shapes alone', () => {

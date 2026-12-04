@@ -101,7 +101,7 @@ describe('recognizeStroke: lines (B.1)', () => {
   it('a straight stroke becomes a Line from its first to its last point, keeping colour and width', () => {
     const raw = free(walk([{ x: 100, y: 100 }, { x: 400, y: 100 }]), '#16A34A', 16);
     const r = recognized(raw);
-    expect(r).toMatchObject({ tool: 'Line', colour: '#16A34A', widthPx: 16, a: raw.a, b: raw.b, assistName: 'đường thẳng' });
+    expect(r).toMatchObject({ tool: 'Line', colour: '#16A34A', widthPx: 16, a: raw.a, b: raw.b, assistName: 'line' });
     expect(r.points).toBeUndefined();
   });
 
@@ -171,7 +171,7 @@ describe('recognizeStroke: circles and ellipses (B.1)', () => {
       expect(dist(r.a, C)).toBeLessThan(2);
       expect(dist(r.a, r.b)).toBeGreaterThan(97);
       expect(dist(r.a, r.b)).toBeLessThan(103);
-      expect(r.assistName).toBe('hình tròn');
+      expect(r.assistName).toBe('circle');
     }
   });
 
@@ -186,7 +186,7 @@ describe('recognizeStroke: circles and ellipses (B.1)', () => {
     expect(r.a.y).toBeCloseTo(C.y, 0);
     expect(r.b.x - r.a.x).toBeCloseTo(140, 0);
     expect(r.b.y - r.a.y).toBeCloseTo(80, 0);
-    expect(r.assistName).toBe('elip');
+    expect(r.assistName).toBe('ellipse');
   });
 
   it('boundary equal axes (12 %): axes 11 % apart give a Circle, 13 % apart an Ellipse', () => {
@@ -241,7 +241,7 @@ describe('recognizeStroke: rectangles and squares (B.1)', () => {
       for (const cw of [true, false]) {
         const r = recognized(free(rectPath(C.x, C.y, 200, 120, 0, start, cw)));
         expect(r.tool).toBe('Rect');
-        expect(r.assistName).toBe('hình chữ nhật');
+        expect(r.assistName).toBe('rectangle');
         expect(r.vertices).toHaveLength(5);
         expect(r.vertices![4]).toEqual(r.vertices![0]); // closed polygon
         expect(maxCornerGap(r.vertices!, [{ x: 300, y: 240 }, { x: 500, y: 240 }, { x: 500, y: 360 }, { x: 300, y: 360 }]))
@@ -253,7 +253,7 @@ describe('recognizeStroke: rectangles and squares (B.1)', () => {
   it('a 150 x 150 loop is a Square with four equal sides', () => {
     const r = recognized(free(rectPath(C.x, C.y, 150, 150)));
     expect(r.tool).toBe('Square');
-    expect(r.assistName).toBe('hình vuông');
+    expect(r.assistName).toBe('square');
     const v = r.vertices!;
     const sides = [0, 1, 2, 3].map((i) => dist(v[i]!, v[i + 1]!));
     expect(Math.max(...sides) - Math.min(...sides)).toBeLessThan(0.5);
@@ -359,7 +359,7 @@ describe('recognizeStroke: triangles (B.1)', () => {
   it('a three-corner loop becomes a Triangle with its three corners', () => {
     const r = recognized(free(walk([{ x: 300, y: 400 }, { x: 500, y: 400 }, { x: 400, y: 230 }, { x: 300, y: 400 }])));
     expect(r.tool).toBe('Triangle');
-    expect(r.assistName).toBe('tam giác');
+    expect(r.assistName).toBe('triangle');
     expect(r.vertices).toHaveLength(4);
     expect(maxCornerGap(r.vertices!, [{ x: 300, y: 400 }, { x: 500, y: 400 }, { x: 400, y: 230 }])).toBeLessThan(5);
   });

@@ -7,7 +7,7 @@
 //   A.4 the 300 ms off-canvas pen lift is gone: the session never lifts the pen by itself,
 //   A.5 escape hatch: left-eye Hủy ('back'), voice and the mouse still work,
 //   B.2 the first Hủy / Hoàn tác after an auto-correction restores the raw stroke (one step), the next removes it;
-//       a note says "Đã chỉnh thành <hình> — Hủy để giữ nét tay". Voice "hủy" only does the first step (6e0134c):
+//       a note says "Auto-corrected to <shape> — Undo to keep hand stroke". Voice "hủy" only does the first step (6e0134c):
 //       a repeated voice "hủy" never removes the finished stroke, the Hoàn tác / Undo control does.
 // Interface source: apps/web/src/layout/index.ts (confineToCanvas, hitTest), core/session.ts (back, undo, redo,
 //   lift-pen, strokePoint, cancel by voice), core/history.ts (correctionUndoPending), docs/build/v5/out-cxassist.md.
@@ -29,17 +29,17 @@ const FC = { numRuns: 100, seed: 42 } as const;
 const STAGE: Bounds = { width: 1366, height: 768 };
 const ms = (n: number): MonoMs => n as MonoMs;
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(t: number): void }
 
 function rig(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  return { s, fx, now: () => ms((t += 10)) };
+  return { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
 }
 
-const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
+const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); settlePenDown(r); };
 
 function mediaTag(r: Rig): Tag {
   for (let i = r.fx.length - 1; i >= 0; i--) {
@@ -49,11 +49,22 @@ function mediaTag(r: Rig): Tag {
   throw new Error('no start-media effect');
 }
 
+/** v9 A: Pencil / eraser pen-down waits PEN_DOWN_DELAY_MS. Advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m = r.s.state();
+  const tag = m.pending.penDown;
+  if (m.penDown == null || tag === undefined) return;
+  r.skipTo(m.penDown.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: m.penDown.dueMs });
+}
+
 /** Started session, Voice Studio, shape assist at its default (on). */
 function live(): Rig {
   const r = rig();
   act(r, { kind: 'start' });
   r.s.dispatch({ type: 'media-result', tMs: r.now(), tag: mediaTag(r), result: { ok: true, value: 'started' } });
+  // v9 A: a pen-down countdown commits only while the face is tracked, so the fixture reports availability live.
+  r.s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: r.s.state().generation, context: r.s.state().context, request: 0 } });
   return r;
 }
 
@@ -73,6 +84,7 @@ const say = (r: Rig, text: string, at: Point | null = null): void => {
     value: { text, parse: parseVoiceCommand(text), latchedPosition: at, onsetMs: r.now() },
   };
   r.s.dispatch(event);
+  settlePenDown(r);
 };
 const opsOf = (r: Rig) => r.s.state().draw.ink.operations;
 const phaseOf = (r: Rig) => r.s.state().draw.phase;
@@ -97,7 +109,7 @@ function drawStroke(r: Rig, pts: readonly Point[]): void {
   act(r, { kind: 'lift-pen' });
 }
 
-const CORRECTION_NOTE = 'Đã chỉnh thành hình tròn — Hủy để giữ nét tay';
+const CORRECTION_NOTE = 'Auto-corrected to circle — Undo to keep hand stroke';
 
 describe('confineToCanvas: position rules (A.1, A.3)', () => {
   const canvas = { x: 10, y: 150, width: 1346, height: 518 };
@@ -329,7 +341,7 @@ describe('assisted stroke: correction, note and undo (B.1, B.2)', () => {
     expect(opsOf(r)).toHaveLength(1);
     expect(opsOf(r)[0]!.tool).toBe('Free');
     expect(opsOf(r)[0]!.rawStroke).toBeUndefined();
-    expect(notes(r).some((n) => n.startsWith('Đã chỉnh thành'))).toBe(false);
+    expect(notes(r).some((n) => n.startsWith('Auto-corrected to'))).toBe(false);
   });
 
   it('the same loop finished by voice ("xong") is corrected too', () => {
@@ -380,11 +392,11 @@ describe('assisted stroke: correction, note and undo (B.1, B.2)', () => {
     drawStroke(r, loop(r));
     say(r, 'hủy');
     expect(opsOf(r).map((o) => o.tool)).toEqual(['Free']);
-    expect(notes(r).at(-1)).toContain('đã giữ nét tay');
+    expect(notes(r).at(-1)).toContain('kept hand stroke');
     for (let i = 0; i < 2; i++) {
       say(r, 'hủy');
       expect(opsOf(r).map((o) => o.tool), `hủy #${i + 2}`).toEqual(['Free']);
-      expect(notes(r).at(-1)).toContain('không có gì để hủy');
+      expect(notes(r).at(-1)).toContain('nothing to cancel');
     }
   });
 
@@ -438,7 +450,7 @@ describe('assisted stroke: correction, note and undo (B.1, B.2)', () => {
     expect(opsOf(r)).toHaveLength(1);
     expect(opsOf(r)[0]!.tool).toBe('Free');
     expect(opsOf(r)[0]!.rawStroke).toBeUndefined();
-    expect(notes(r).some((n) => n.startsWith('Đã chỉnh thành'))).toBe(false);
+    expect(notes(r).some((n) => n.startsWith('Auto-corrected to'))).toBe(false);
     act(r, { kind: 'undo' });
     expect(opsOf(r)).toEqual([]);
   });

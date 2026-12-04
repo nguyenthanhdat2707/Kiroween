@@ -7,7 +7,7 @@ import {
   type SpeakerProfile, type SpeakerScore, type TaughtWordTemplate,
 } from '@vj/dsp';
 import { parseVoiceCommand, type VoiceLanguage } from '../model/voiceIntent.ts';
-import { coreCommandPhrase, type CoreVoiceCommand } from '../model/voiceTeach.ts';
+import { TEACH_MAX_FRAMES, coreCommandPhrase, type CoreVoiceCommand } from '../model/voiceTeach.ts';
 import type { AudioBlock, SpokenCommand } from '../model/index.ts';
 import { createVoiceSegmenter, type SegmentedUtterance, type VoiceSegmenter } from './voiceSegmenter.ts';
 
@@ -246,8 +246,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     reason: 'other-speaker' | 'not-enough-voice',
   ): void => {
     const fallback = reason === 'not-enough-voice'
-      ? (lang === 'en' ? '(not enough voice)' : '(không đủ tiếng)')
-      : (lang === 'en' ? '(other voice)' : '(giọng khác)');
+      ? '(not enough voice)'
+      : '(other voice)';
     const label = shown.trim() || fallback;
     o.emit({
       text: label,
@@ -270,8 +270,29 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     return score.accepted ? 'ok' : 'other-speaker';
   };
 
+  /**
+   * Learning from use (owner 2026-12-04): when ASR wrote something that is not a command (e.g. "hundred blue") and the
+   * taught sound recognised the audio, that exact text is remembered for this session as that command, so the next
+   * mishearing acts even when the taught-sound match is weaker. Memory only; cleared when templates change.
+   */
+  const learnedAliases = new Map<string, CoreVoiceCommand>();
+  const aliasKey = (text: string): string => text.trim().toLowerCase().replace(/\s+/g, ' ');
+  const learnAlias = (text: string, command: CoreVoiceCommand): void => {
+    const key = aliasKey(text);
+    if (key === '' || key === '[unk]' || key.includes('[unk]')) return;
+    learnedAliases.set(key, command);
+    if (learnedAliases.size > 24) learnedAliases.delete(learnedAliases.keys().next().value as string);
+  };
+
+  /** A taught-sound match good enough to recover an utterance ASR did not understand (inside the reject threshold). */
+  const matchRecoveryDtw = (seg: SegmentedUtterance | null) => {
+    if (templates.length === 0 || seg === null || seg.frameCount > TEACH_MAX_FRAMES || seg.timedOut === true) return null;
+    const dtw = matchTaughtWords(seg.activeMfccs, templates);
+    return dtw.ok ? dtw : null;
+  };
+
   const matchConfidentDtw = (seg: SegmentedUtterance | null) => {
-    if (templates.length === 0 || seg === null || seg.frameCount > 140) return null;
+    if (templates.length === 0 || seg === null || seg.frameCount > TEACH_MAX_FRAMES || seg.timedOut === true) return null;
     const dtw = matchTaughtWords(seg.activeMfccs, templates);
     return dtw.ok && dtw.confidentOverride ? dtw : null;
   };
@@ -284,8 +305,10 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     const onset = token.onsetMs ?? (token.seenMs ?? streamNow()) - PARTIAL_LAG_MS;
     if (speakerGateActive() && !token.speakerChecked) {
       const verdict = checkSpeaker(seg);
-      if (verdict !== 'ok') {
-        if (verdict === 'other-speaker') token.speakerChecked = true;
+      // Owner 2026-12-04: a recognised command must act. Too few voiced frames to verify the speaker is not evidence
+      // of another speaker, so only a clear 'other-speaker' verdict blocks it.
+      if (verdict === 'other-speaker') {
+        token.speakerChecked = true;
         const shown = token.fast.text;
         markHandled(token);
         emitGated(shown, onset, verdict);
@@ -293,14 +316,8 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       }
       token.speakerChecked = true;
     }
-    const dtw = matchConfidentDtw(seg);
-    if (dtw !== null) {
-      const fp = parseVoiceCommand(token.fast.text, lang);
-      if (fp.ok && fp.intent.kind !== dtw.command) {
-        token.fast = null; // wait for final / timeout to resolve ASR vs confident DTW disagreement
-        return;
-      }
-    }
+    // A complete ASR command wins over a similar taught sound. Teaching click must not
+    // delay or hijack ordinary commands such as "pencil" or "blue color".
     const text = token.fast.text;
     const unclosed = token.seg === null;
     markHandled(token);
@@ -366,7 +383,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
             }
           }
           // Requirement B: DTW acts only on empty/[unk]/unparsable ASR final, or if no ASR final arrives within 1200 ms.
-          if (templates.length > 0 && seg.frameCount <= 140) {
+          if (templates.length > 0 && seg.frameCount <= TEACH_MAX_FRAMES && seg.timedOut !== true) {
             token.dtwWaitUntilMs = seg.endMs + DTW_ASR_WAIT_MS;
           }
           pendingSegments.push(token);
@@ -463,12 +480,13 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       }
       if (verdict === 'ok') {
         resolvedToken.speakerChecked = true;
+      } else if ((asrParse !== null && asrParse.ok) || matchRecoveryDtw(seg) !== null) {
+        // 'not-enough-voice' with a recognised command or a taught sound (e.g. a click): act on it (owner 2026-12-04),
+        // the speaker cannot be checked.
+        resolvedToken.speakerChecked = true;
       } else {
-        // 'not-enough-voice': ignore sounds with no recognised command silently; only warn when ASR recognised a command.
+        // 'not-enough-voice' and nothing recognised: ignore silently.
         finishHandled(true);
-        if (asrParse !== null && asrParse.ok) {
-          emitGated(r.text, onset, verdict);
-        }
         return;
       }
     }
@@ -476,6 +494,12 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     const dtw = matchConfidentDtw(seg);
 
     if (text === '' || text === '[unk]') {
+      const recoveredEmpty = dtw ?? matchRecoveryDtw(seg);
+      if (recoveredEmpty !== null) {
+        finishHandled(true);
+        emitDtw(recoveredEmpty.command, seg?.onsetMs ?? onset);
+        return;
+      }
       if (dtw !== null) {
         finishHandled(true);
         emitDtw(dtw.command, seg?.onsetMs ?? onset);
@@ -492,19 +516,21 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
     }
 
     if (asrParse === null || !asrParse.ok) {
-      if (dtw !== null) {
+      const recovered = dtw ?? matchRecoveryDtw(seg);
+      if (recovered !== null) {
+        learnAlias(text, recovered.command);
         finishHandled(true);
-        emitDtw(dtw.command, seg?.onsetMs ?? onset);
+        emitDtw(recovered.command, seg?.onsetMs ?? onset);
+        return;
+      }
+      const alias = learnedAliases.get(aliasKey(text));
+      if (alias !== undefined) {
+        finishHandled(true);
+        emitDtw(alias, seg?.onsetMs ?? onset);
         return;
       }
       finishHandled(true);
       emitAt(r.text, text, onset, { unclear, words });
-      return;
-    }
-
-    if (r.words.length <= 2 && dtw !== null && asrParse.intent.kind !== dtw.command) {
-      finishHandled(true);
-      emitDtw(dtw.command, seg?.onsetMs ?? onset);
       return;
     }
 
@@ -619,7 +645,7 @@ export function createSpokenController(o: SpokenOptions): SpokenController {
       if (on) o.engine.reset();
     },
     setVoiceConfig(cfg) {
-      if (cfg.templates !== undefined) templates = cfg.templates;
+      if (cfg.templates !== undefined) { templates = cfg.templates; learnedAliases.clear(); }
       if (cfg.speakerProfile !== undefined) speakerProfile = cfg.speakerProfile;
       if (cfg.speakerOnly !== undefined) speakerOnly = cfg.speakerOnly;
       if (cfg.speakerMargin !== undefined && Number.isFinite(cfg.speakerMargin) && cfg.speakerMargin > 0) {

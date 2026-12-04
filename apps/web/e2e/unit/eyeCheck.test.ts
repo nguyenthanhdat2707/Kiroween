@@ -7,7 +7,7 @@
 //            nothing; a user with no wink is advised to dwell.
 //            v5-T7 (frozen interaction, docs/INTERACTION-FROZEN.md; commit 7162930): the 'right' / 'left' steps ask to HOLD one
 //            eye ~1 s; a hold counts at >= WINK_CHECK_MS = 400 ms (12 frames without tMs), with no upper limit
-//            (WINK_CHECK_MAX_MS = Infinity: the detector fires during the hold); summary "Nhắm giữ mắt phải ... mắt trái ...".
+//            (WINK_CHECK_MAX_MS = Infinity: the detector fires during the hold); summary "Hold right eye ... left eye ..." (English since v9 D).
 //            Review v5 fixes (d9b1e86; docs/build/v5/out-agy.md #3): holds must last >= WINK_CHECK_MS with mine >= 0.65
 //            and other <= 0.35; longClose needs one closure of
 //            LONG_CLOSE_CHECK_MS..LONG_CLOSE_CHECK_MAX_MS = 600..1500 ms (resting the eyes longer does not count).
@@ -85,9 +85,9 @@ describe('summarise (eyeCheck.ts)', () => {
     expect(p.longClose).toBe(true);
     expect(p.left.open).toBeCloseTo(LO, 12);
     expect(p.left.closed).toBeCloseTo(HI, 12);
-    expect(r!.text).toContain('Nhắm giữ mắt phải ✓');
-    expect(r!.text).toContain('mắt trái ✗');
-    expect(r!.text).toContain('nhắm 2 mắt 1 giây để khoá ✓');
+    expect(r!.text).toContain('Hold right eye ✓');
+    expect(r!.text).toContain('left eye ✗');
+    expect(r!.text).toContain('close both eyes 1 s to lock ✓');
   });
 
   it('debate v5: non-mirrored full winker: no swap, both winks, longClose, and no `triple` field any more', () => {
@@ -165,18 +165,18 @@ describe('summarise (eyeCheck.ts)', () => {
     expect(p.swap).toBe(false);
   });
 
-  it('frozen interaction: a user who cannot hold either eye is advised to dwell ("để yên con trỏ trên nút ~1 giây")', () => {
+  it('frozen interaction: a user who cannot hold either eye is advised to dwell ("keep the cursor still on a button for ~1 s")', () => {
     const r = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'both'), ...winkPhase('left', 'both'), ...bothPhase(2)]))!;
     expect([r.profile.winkLeft, r.profile.winkRight]).toEqual([false, false]);
-    expect(r.text).toContain('chưa nhắm giữ được một mắt');
-    expect(r.text).toContain('để yên con trỏ trên nút ~1 giây');
+    expect(r.text).toContain('one-eye hold not detected');
+    expect(r.text).toContain('keep the cursor still on a button for ~1 s');
   });
 
-  it('the summary text names the held eyes, not winks ("Nhắm giữ mắt phải … mắt trái …"), and a user who can hold gets no dwell advice', () => {
+  it('the summary text names the held eyes, not winks ("Hold right eye … left eye …"), and a user who can hold gets no dwell advice', () => {
     const r = summarise(timed([...OPEN_PHASE, ...winkPhase('right', 'r'), ...winkPhase('left', 'l'), ...bothPhase(2)]))!;
-    expect(r.text.startsWith('Nhắm giữ mắt phải ✓ · mắt trái ✓')).toBe(true);
+    expect(r.text.startsWith('Hold right eye ✓ · left eye ✓')).toBe(true);
     expect(r.text).not.toMatch(/[Nn]háy/);
-    expect(r.text).not.toContain('để yên con trỏ');
+    expect(r.text).not.toContain('keep the cursor still');
   });
 
   it('P-eye-check-unusable: a closed-minus-open range below 0.15 reports the camera and enables nothing', () => {
@@ -341,8 +341,8 @@ describe('createEyeCheck', () => {
   const BOUNDS = EYE_CHECK_STEPS.reduce<number[]>((acc, st) => [...acc, (acc[acc.length - 1] ?? 0) + st[1]], []);
 
   it('frozen interaction: the right / left steps ask to hold one eye ~1 s (other eye open), not to blink', () => {
-    expect(EYE_CHECK_STEPS[1]![2]).toBe('Nhắm giữ mắt PHẢI khoảng 1 giây (mắt trái vẫn mở)');
-    expect(EYE_CHECK_STEPS[2]![2]).toBe('Nhắm giữ mắt TRÁI khoảng 1 giây (mắt phải vẫn mở)');
+    expect(EYE_CHECK_STEPS[1]![2]).toBe('Hold your RIGHT eye closed for ~1 s (keep left eye open)');
+    expect(EYE_CHECK_STEPS[2]![2]).toBe('Hold your LEFT eye closed for ~1 s (keep right eye open)');
     for (const st of EYE_CHECK_STEPS) expect(st[2]).not.toMatch(/[Nn]háy/);
   });
 
@@ -350,7 +350,7 @@ describe('createEyeCheck', () => {
     expect(EYE_CHECK_STEPS.map((st) => st[0])).toEqual(['open', 'right', 'left', 'both']);
     expect(EYE_CHECK_STEPS.map((st) => st[1])).toEqual([2000, 4000, 4000, 5000]);
     expect(TOTAL).toBe(15_000);
-    expect(EYE_CHECK_STEPS[3]![2]).toContain('Nhắm CẢ HAI mắt khoảng 1 giây');
+    expect(EYE_CHECK_STEPS[3]![2]).toContain('Close BOTH eyes for ~1 s');
   });
 
   it('status is null before start and after the last step; running follows start and finish', () => {

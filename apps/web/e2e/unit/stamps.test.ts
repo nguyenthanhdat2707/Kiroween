@@ -1,7 +1,9 @@
-// v5-T8 [test] - preset shapes (13 stamps) and the three-point curve: library, placement, undo/redo, rendering.
+// v5-T8 [test] - preset shapes (14 stamps) and the three-point curve: library, placement, undo/redo, rendering.
 // Validates: docs/spec-debate/v5/DECISION-shapes.md "Shapes", "Drawing a stamp", "Curve" (centre A then B; ellipse
 //            rx = |dx|, ry = |dy|, each >= SHAPE_MIN_PX / 2; other stamps keep their aspect from max(|dx|, |dy|) as
-//            the half-height; below SHAPE_MIN_PX from A nothing commits; stroke width never scales with size; one
+//            the half-height; owner 2026-12-04: a stamp commits from STAMP_MIN_PX (10) from A and below that nothing
+//            commits, while Line / Circle / Curve keep SHAPE_MIN_PX; Curve's first point has a pen-down countdown
+//            (PEN_DOWN_DELAY_MS) and its 2nd / 3rd clicks are immediate; stroke width never scales with size; one
 //            Operation = one undo step; Huy drops a curve at any step), and R9.3-R9.5, R9.8 (two-point commit, undo).
 // Interface source: apps/web/src/draw/model/{stamps,operations,state}.ts, draw/render/index.ts, core/session.ts.
 // Seeds: fast-check seed 42.
@@ -14,13 +16,13 @@ import { SHAPE_TOOLS, STAMP_TOOLS } from '../../src/model/index.ts';
 import type { AppEffect, StampTool, Tag, UiAction, VoiceDrawState } from '../../src/model/index.ts';
 import { STAMPS, outlinePaths, stampBounds, stampOf } from '../../src/draw/model/stamps.ts';
 import {
-  discardPreview, distance, operationBounds, placeDraw, placeOnCanvas, previewGeometry, selectTool, undo, undoDraw,
+  STAMP_MIN_PX, discardPreview, distance, operationBounds, placeDraw, placeOnCanvas, previewGeometry, selectTool, undo, undoDraw,
 } from '../../src/draw/model/operations.ts';
 import { INK_COLOURS, INK_WIDTHS_PX, MOVE_PHASE, initialDrawState, initialVoiceDrawState } from '../../src/draw/model/state.ts';
 import type { Operation, Phase, Tool } from '../../src/draw/model/state.ts';
 import { renderOperations, renderPreview, renderThumbnail } from '../../src/draw/render/index.ts';
 import type { Canvas2DLike } from '../../src/draw/render/index.ts';
-import { createSession } from '../../src/core/session.ts';
+import { PEN_DOWN_DELAY_MS, createSession } from '../../src/core/session.ts';
 import type { Session } from '../../src/core/session.ts';
 
 const FC = { numRuns: 100, seed: 42 } as const;
@@ -45,6 +47,18 @@ const farOffset = fc.record({ r: fc.double({ min: SHAPE_MIN_PX + 0.001, max: 300
   .map(({ r, angle }): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) }));
 /** An offset from A with |offset| in [0, SHAPE_MIN_PX - 0.001]. */
 const nearOffset = fc.record({ r: fc.double({ min: 0, max: SHAPE_MIN_PX - 0.001, noNaN: true }),
+  angle: fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }) })
+  .map(({ r, angle }): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) }));
+/** Stamps: an offset from A with |offset| in [STAMP_MIN_PX + 0.001, 300] (includes the 10..40 px band that now commits). */
+const stampFarOffset = fc.record({ r: fc.double({ min: STAMP_MIN_PX + 0.001, max: 300, noNaN: true }),
+  angle: fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }) })
+  .map(({ r, angle }): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) }));
+/** Stamps: an offset from A with |offset| in [0, STAMP_MIN_PX - 0.001]. */
+const stampNearOffset = fc.record({ r: fc.double({ min: 0, max: STAMP_MIN_PX - 0.001, noNaN: true }),
+  angle: fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }) })
+  .map(({ r, angle }): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) }));
+/** An offset from A with |offset| in [STAMP_MIN_PX + 0.001, SHAPE_MIN_PX - 0.001]: commits a stamp, not a Line / Circle. */
+const bandOffset = fc.record({ r: fc.double({ min: STAMP_MIN_PX + 0.001, max: SHAPE_MIN_PX - 0.001, noNaN: true }),
   angle: fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }) })
   .map(({ r, angle }): Point => ({ x: r * Math.cos(angle), y: r * Math.sin(angle) }));
 const plus = (a: Point, o: Point): Point => ({ x: a.x + o.x, y: a.y + o.y });
@@ -88,20 +102,44 @@ const pathPoints = (path: readonly Call[]): Point[] =>
 // ---- the library --------------------------------------------------------------------------------------------
 
 describe('stamp library (DECISION-shapes "Shapes")', () => {
-  it('has the 13 stamps in the decided order with unique ids that match STAMP_TOOLS', () => {
-    expect(STAMPS).toHaveLength(13);
+  it('has the 14 stamps in the decided order with unique ids that match STAMP_TOOLS', () => {
+    expect(STAMPS).toHaveLength(14);
     expect(STAMPS.map((s) => s.id)).toEqual([...STAMP_TOOLS]);
-    expect(new Set(STAMPS.map((s) => s.id)).size).toBe(13);
+    expect(new Set(STAMPS.map((s) => s.id)).size).toBe(14);
     expect(SHAPE_TOOLS).toEqual([...STAMP_TOOLS, 'Curve']);
   });
 
-  it('every stamp has a unique non-empty Vietnamese name, exactly the 13 names of the decision', () => {
-    const decided = ['tam giác', 'elip', 'ngôi sao', 'trái tim', 'hình thoi', 'lục giác', 'mũi tên', 'mặt trăng',
-      'đám mây', 'bí ngô', 'con ma', 'quả táo', 'quả cam'];
+  // v9 D: every user-visible string is English; the Vietnamese voice phrases (PHRASES) are unchanged and tested elsewhere.
+  it('every stamp has a unique non-empty English name, exactly the 14 names of the decision', () => {
+    const decided = ['triangle', 'ellipse', 'star', 'heart', 'diamond', 'hexagon', 'arrow', 'crescent',
+      'cloud', 'pumpkin', 'ghost', 'apple', 'orange', 'halloween'];
     const names = STAMPS.map((s) => s.name);
-    expect(new Set(names).size).toBe(13);
+    expect(new Set(names).size).toBe(14);
     for (const n of names) expect(n.trim()).not.toBe('');
     expect(names.map((n) => n.toLowerCase())).toEqual(decided);
+  });
+
+  it('Halloween is the last stamp: name, keep aspect, ratio 1.45 and a non-empty outline roughly inside the unit box (margin 0.1)', () => {
+    expect(STAMP_TOOLS[STAMP_TOOLS.length - 1]).toBe('Halloween');
+    const s = stampOf('Halloween')!;
+    expect(s).toBeDefined();
+    expect(STAMPS[STAMPS.length - 1]).toBe(s);
+    expect(s.name).toBe('Halloween');
+    expect(s.aspect).toBe('keep');
+    expect(s.ratio).toBe(1.45);
+    const paths = outlinePaths(s.outline);
+    expect(paths.length).toBeGreaterThan(0);
+    const margin = 0.1;
+    for (const path of paths) {
+      expect(path.length).toBeGreaterThan(1);
+      for (const q of path) {
+        expect(Number.isFinite(q.x) && Number.isFinite(q.y)).toBe(true);
+        expect(q.x, `x=${q.x}`).toBeGreaterThanOrEqual(-margin);
+        expect(q.x, `x=${q.x}`).toBeLessThanOrEqual(1 + margin);
+        expect(q.y, `y=${q.y}`).toBeGreaterThanOrEqual(-margin);
+        expect(q.y, `y=${q.y}`).toBeLessThanOrEqual(1 + margin);
+      }
+    }
   });
 
   it('stampOf finds every stamp by id and nothing for other tools', () => {
@@ -196,8 +234,8 @@ describe('placing a stamp: A (centre) then B (R9.3, R9.5; DECISION-shapes)', () 
     }), FC);
   });
 
-  it('property: B at least SHAPE_MIN_PX from A commits exactly one Operation of that stamp, sized from |dx|, |dy|', () => {
-    fc.assert(fc.property(inkArb, stampIdArb, pointArb, farOffset, (s, tool, a, o) => {
+  it('property: B at least STAMP_MIN_PX from A commits exactly one Operation of that stamp, sized from |dx|, |dy|', () => {
+    fc.assert(fc.property(inkArb, stampIdArb, pointArb, stampFarOffset, (s, tool, a, o) => {
       const b = plus(a, o);
       const r = placeOnCanvas(s, preview(tool, a), b, SHAPE_MIN_PX);
       expect(r.state.operations).toHaveLength(1);
@@ -233,8 +271,8 @@ describe('placing a stamp: A (centre) then B (R9.3, R9.5; DECISION-shapes)', () 
     }
   });
 
-  it('property: B closer than SHAPE_MIN_PX commits nothing and keeps A and the Preview (R9.5)', () => {
-    fc.assert(fc.property(inkArb, stampIdArb, pointArb, nearOffset, (s, tool, a, o) => {
+  it('property: B closer than STAMP_MIN_PX commits nothing and keeps A and the Preview (R9.5)', () => {
+    fc.assert(fc.property(inkArb, stampIdArb, pointArb, stampNearOffset, (s, tool, a, o) => {
       const phase = preview(tool, a);
       const r = placeOnCanvas(s, phase, plus(a, o), SHAPE_MIN_PX);
       expect(r.state).toBe(s);
@@ -242,9 +280,33 @@ describe('placing a stamp: A (centre) then B (R9.3, R9.5; DECISION-shapes)', () 
     }), FC);
   });
 
-  it('the boundary is inclusive: exactly SHAPE_MIN_PX commits, just below does not', () => {
+  it('the stamp boundary is inclusive at STAMP_MIN_PX: exactly 10 px commits, just below does not (SHAPE_MIN_PX is passed in)', () => {
+    expect(STAMP_MIN_PX).toBe(10);
+    expect(STAMP_MIN_PX).toBeLessThan(SHAPE_MIN_PX);
     const a: Point = { x: 500, y: 400 };
     for (const tool of STAMP_TOOLS) {
+      const s = initialVoiceDrawState();
+      expect(placeOnCanvas(s, preview(tool, a), { x: a.x + STAMP_MIN_PX, y: a.y }, SHAPE_MIN_PX).state.operations, tool).toHaveLength(1);
+      expect(placeOnCanvas(s, preview(tool, a), { x: a.x + STAMP_MIN_PX - 0.001, y: a.y }, SHAPE_MIN_PX).state.operations, tool).toHaveLength(0);
+    }
+  });
+
+  it('property: in the band STAMP_MIN_PX..SHAPE_MIN_PX a stamp commits but Line and Circle do not (they keep SHAPE_MIN_PX)', () => {
+    fc.assert(fc.property(inkArb, stampIdArb, pointArb, bandOffset, (s, tool, a, o) => {
+      const b = plus(a, o);
+      expect(placeOnCanvas(s, preview(tool, a), b, SHAPE_MIN_PX).state.operations, tool).toHaveLength(1);
+      for (const t of ['Line', 'Circle'] as const) {
+        const phase = preview(t, a);
+        const r = placeOnCanvas(s, phase, b, SHAPE_MIN_PX);
+        expect(r.state.operations, t).toHaveLength(0);
+        expect(r.nextPhase, t).toBe(phase);
+      }
+    }), FC);
+  });
+
+  it('Line and Circle keep the SHAPE_MIN_PX boundary: exactly SHAPE_MIN_PX commits, just below does not', () => {
+    const a: Point = { x: 500, y: 400 };
+    for (const tool of ['Line', 'Circle'] as const) {
       const s = initialVoiceDrawState();
       expect(placeOnCanvas(s, preview(tool, a), { x: a.x + SHAPE_MIN_PX, y: a.y }, SHAPE_MIN_PX).state.operations, tool).toHaveLength(1);
       expect(placeOnCanvas(s, preview(tool, a), { x: a.x + SHAPE_MIN_PX - 0.001, y: a.y }, SHAPE_MIN_PX).state.operations, tool).toHaveLength(0);
@@ -490,19 +552,29 @@ describe('render: stamps and curve on the Canvas2DLike double', () => {
 
 // ---- session: committing through the real reducer, undo/redo, Hủy on the curve -------------------------------
 
-interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs }
+interface Rig { readonly s: Session; readonly fx: AppEffect[]; now(): MonoMs; skipTo(to: number): void }
 function live(): Rig {
   const s = createSession(STAGE, true);
   const fx: AppEffect[] = [];
   s.effects((e) => { fx.push(e); });
   let t = 1000;
-  const r: Rig = { s, fx, now: () => ms((t += 10)) };
+  const r: Rig = { s, fx, now: () => ms((t += 10)), skipTo: (to) => { t = Math.max(t, to); } };
   s.dispatch({ type: 'native-action', tMs: r.now(), action: { kind: 'start' } });
   const start = fx.findLast((e): e is Extract<AppEffect, { type: 'start-media' }> => e.type === 'start-media');
   if (start === undefined) throw new Error('no start-media effect');
   const tag: Tag = start.tag;
   s.dispatch({ type: 'media-result', tMs: r.now(), tag, result: { ok: true, value: 'started' } });
+  // The Curve pen-down countdown commits only while the face is tracked, so the fixture reports availability live.
+  s.dispatch({ type: 'availability', tMs: r.now(), state: 'live', tag: { generation: s.state().generation, context: s.state().context, request: 0 } });
   return r;
+}
+/** Curve's first point waits PEN_DOWN_DELAY_MS: advance the clock to the due time and fire the timer, as the shell clock does. */
+function settlePenDown(r: Rig): void {
+  const m = r.s.state();
+  const tag = m.pending.penDown;
+  if (m.penDown == null || tag === undefined) return;
+  r.skipTo(m.penDown.dueMs);
+  r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: m.penDown.dueMs });
 }
 const act = (r: Rig, action: UiAction): void => { r.s.dispatch({ type: 'native-action', tMs: r.now(), action }); };
 const canvasOf = (r: Rig) => r.s.state().layout.canvas;
@@ -537,14 +609,43 @@ describe('session: a stamp is one Operation, one undo step (R9.8)', () => {
     }
   });
 
-  it('B closer than SHAPE_MIN_PX to A commits nothing and keeps the preview', () => {
-    const r = live();
-    act(r, { kind: 'select-tool', tool: 'Star' });
-    const a = inCanvas(r, 300, 250);
-    clickAt(r, a);
-    clickAt(r, { x: a.x + 20, y: a.y + 20 }); // distance 28.3 < 40
-    expect(opsOf(r)).toHaveLength(0);
-    expect(r.s.state().draw.phase.kind).toBe('Preview');
+  it('B closer than STAMP_MIN_PX to A commits nothing and keeps the preview', () => {
+    for (const tool of ['Star', 'Triangle'] as const) {
+      const r = live();
+      act(r, { kind: 'select-tool', tool });
+      const a = inCanvas(r, 300, 250);
+      clickAt(r, a);
+      clickAt(r, { x: a.x + 6, y: a.y + 6 }); // distance 8.5 < 10
+      expect(opsOf(r), tool).toHaveLength(0);
+      expect(r.s.state().draw.phase, tool).toEqual({ kind: 'Preview', tool, a: localOf(r, a) });
+    }
+  });
+
+  it('a small stamp (B 12 px and 28 px from A, both under SHAPE_MIN_PX) commits through the session (owner: a small triangle was never drawn)', () => {
+    for (const d of [STAMP_MIN_PX + 2, 20]) {
+      for (const tool of ['Triangle', 'Star'] as const) {
+        const r = live();
+        act(r, { kind: 'select-tool', tool });
+        const a = inCanvas(r, 300, 250);
+        clickAt(r, a);
+        clickAt(r, { x: a.x + d, y: a.y });
+        expect(opsOf(r), `${tool} ${d}`).toHaveLength(1);
+        expect(opsOf(r)[0]!.tool).toBe(tool);
+        expect(r.s.state().draw.phase.kind).toBe('Move');
+      }
+    }
+  });
+
+  it('Line and Circle still need SHAPE_MIN_PX in the session: B 28 px from A commits nothing and keeps the preview', () => {
+    for (const tool of ['Line', 'Circle'] as const) {
+      const r = live();
+      act(r, { kind: 'select-tool', tool });
+      const a = inCanvas(r, 300, 250);
+      clickAt(r, a);
+      clickAt(r, { x: a.x + 20, y: a.y + 20 }); // distance 28.3 < 40
+      expect(opsOf(r), tool).toHaveLength(0);
+      expect(r.s.state().draw.phase.kind, tool).toBe('Preview');
+    }
   });
 
   it('two stamps undo one at a time, newest first', () => {
@@ -570,6 +671,8 @@ describe('session: curve start -> end -> control; Hủy at each step drops it', 
     const a = inCanvas(r, 200, 300); const b = inCanvas(r, 520, 300); const c = inCanvas(r, 360, 120);
     clickAt(r, a);
     expect(opsOf(r)).toHaveLength(0);
+    settlePenDown(r); // first point: pen-down countdown, then Preview Curve at the cursor
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Preview', tool: 'Curve', a: localOf(r, a) });
     clickAt(r, b);
     expect(opsOf(r)).toHaveLength(0);
     const ph = r.s.state().draw.phase;
@@ -594,7 +697,7 @@ describe('session: curve start -> end -> control; Hủy at each step drops it', 
       const r = live();
       act(r, { kind: 'select-tool', tool: 'Curve' });
       const a = inCanvas(r, 200, 300); const b = inCanvas(r, 520, 300);
-      if (step >= 1) clickAt(r, a);
+      if (step >= 1) { clickAt(r, a); settlePenDown(r); }
       if (step >= 2) clickAt(r, b);
       act(r, { kind: 'cancel' });
       expect(r.s.state().draw.phase).toEqual({ kind: 'Move' });
@@ -604,4 +707,116 @@ describe('session: curve start -> end -> control; Hủy at each step drops it', 
       expect(r.s.state().draw.phase.kind).toBe('Move');
     });
   }
+});
+
+describe('session: Curve pen-down countdown on the FIRST point (owner 2026-12-04)', () => {
+  const pdOf = (r: Rig) => r.s.state().penDown;
+  /** A stage point that is not on the canvas (hit-tests to a control or to nothing). */
+  const offCanvas = (r: Rig): Point => {
+    const c = canvasOf(r);
+    const candidates: Point[] = [
+      { x: c.x - 5, y: c.y + 10 }, { x: c.x + c.width + 5, y: c.y + 10 },
+      { x: c.x + 10, y: c.y - 5 }, { x: c.x + 10, y: c.y + c.height + 5 },
+    ];
+    const p = candidates.find((q) => q.x >= 0 && q.y >= 0 && q.x <= STAGE.width && q.y <= STAGE.height);
+    if (p === undefined) throw new Error('no off-canvas stage point');
+    return p;
+  };
+
+  it('the first canvas activation in Armed Curve starts penDown (tool Curve, due PEN_DOWN_DELAY_MS later) and schedules the timer; nothing is placed yet', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    const a = inCanvas(r, 200, 300);
+    const before = r.fx.length;
+    clickAt(r, a);
+    const pd = pdOf(r);
+    expect(pd).toBeDefined();
+    expect(pd!.tool).toBe('Curve');
+    expect(pd!.dueMs - pd!.startedMs).toBe(PEN_DOWN_DELAY_MS);
+    expect(pd!.cursor).toEqual(localOf(r, a));
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Curve' });
+    expect(opsOf(r)).toHaveLength(0);
+    const timers = r.fx.slice(before).filter((e): e is Extract<AppEffect, { type: 'schedule-timer' }> => e.type === 'schedule-timer');
+    expect(timers).toHaveLength(1);
+    expect(timers[0]!.timer).toBe('pen-down');
+    expect(timers[0]!.dueMs).toBe(pd!.dueMs);
+  });
+
+  it('when the timer fires the phase becomes Preview Curve with a at the last cursor position and the countdown is gone', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    clickAt(r, inCanvas(r, 200, 300));
+    const moved = inCanvas(r, 240, 280);
+    r.s.dispatch({ type: 'stroke-point', tMs: r.now(), point: moved }); // cursor follows via 'stroke-point' before due
+    expect(pdOf(r)!.cursor).toEqual(localOf(r, moved));
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Curve' }); // still counting down
+    settlePenDown(r);
+    expect(pdOf(r)).toBeUndefined();
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Preview', tool: 'Curve', a: localOf(r, moved) });
+    expect(opsOf(r)).toHaveLength(0);
+  });
+
+  it('a stroke-point that arrives at or after dueMs commits the preview with a at that point', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    clickAt(r, inCanvas(r, 200, 300));
+    const due = pdOf(r)!.dueMs;
+    const late = inCanvas(r, 260, 310);
+    r.skipTo(due);
+    r.s.dispatch({ type: 'stroke-point', tMs: due, point: late });
+    expect(pdOf(r)).toBeUndefined();
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Preview', tool: 'Curve', a: localOf(r, late) });
+  });
+
+  it('a stroke-point just before dueMs only moves the cursor', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    clickAt(r, inCanvas(r, 200, 300));
+    const due = pdOf(r)!.dueMs;
+    r.s.dispatch({ type: 'stroke-point', tMs: ms(due - 1), point: inCanvas(r, 220, 300) });
+    expect(pdOf(r)).toBeDefined();
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Curve' });
+  });
+
+  it('the cursor leaving the canvas during the countdown cancels it: the curve stays Armed and the timer places nothing', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    clickAt(r, inCanvas(r, 200, 300));
+    const tag = r.s.state().pending.penDown!;
+    const due = pdOf(r)!.dueMs;
+    r.s.dispatch({ type: 'stroke-point', tMs: r.now(), point: offCanvas(r) });
+    expect(pdOf(r)).toBeUndefined();
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Curve' });
+    r.skipTo(due);
+    r.s.dispatch({ type: 'timer', timer: 'pen-down', tag, tMs: due }); // the old timer is stale
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Armed', tool: 'Curve' });
+    expect(opsOf(r)).toHaveLength(0);
+  });
+
+  it('the 2nd and 3rd clicks are immediate: no countdown after the first point is placed', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    const a = inCanvas(r, 200, 300); const b = inCanvas(r, 520, 300); const c = inCanvas(r, 360, 120);
+    clickAt(r, a);
+    settlePenDown(r);
+    clickAt(r, b);
+    expect(pdOf(r)).toBeUndefined();
+    expect(r.s.state().pending.penDown).toBeUndefined();
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Preview', tool: 'Curve', a: localOf(r, a), b: localOf(r, b) });
+    clickAt(r, c);
+    expect(pdOf(r)).toBeUndefined();
+    expect(opsOf(r)).toHaveLength(1);
+    expect(r.s.state().draw.phase.kind).toBe('Move');
+  });
+
+  it('Hủy (cancel) during the countdown drops the curve: the pending timer must not turn it into a Preview later', () => {
+    const r = live();
+    act(r, { kind: 'select-tool', tool: 'Curve' });
+    clickAt(r, inCanvas(r, 200, 300));
+    act(r, { kind: 'cancel' });
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Move' });
+    settlePenDown(r); // fires the timer if the countdown is still pending
+    expect(r.s.state().draw.phase).toEqual({ kind: 'Move' });
+    expect(opsOf(r)).toHaveLength(0);
+  });
 });

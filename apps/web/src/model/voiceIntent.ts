@@ -20,12 +20,13 @@ export type ShapeIntent =
   | Readonly<{ kind: 'shape'; shape: 'curve' }>;
 
 export type SimpleIntentKind =
-  | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'hold' | 'release'
+  | 'undo' | 'redo' | 'cancel' | 'clear-all' | 'confirm' | 'place' | 'modal-select' | 'hold' | 'release'
   | 'fine-on' | 'fine-off' | 'recentre' | 'rest' | 'resume' | 'voice-rest' | 'move' | 'export'
   | 'shapes' | 'width-thick' | 'width-thin' | 'width-medium' | 'width-extra' | 'freehand'
-  | 'fill' | 'erase-shape' | 'erase-pen' | 'eye-check' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off'
+  | 'fill' | 'edit' | 'erase-shape' | 'erase-pen' | 'eye-check' | 'send-telegram' | 'guide-on' | 'guide-off' | 'symmetry-on' | 'symmetry-off'
   | 'settings-open' | 'settings-close' | 'settings-down' | 'settings-up'
-  | 'set-guide-reset' | 'set-teach' | 'set-speaker' | 'set-invert' | 'set-assist' | 'set-suggest' | 'set-grid'
+  | 'set-guide-reset' | 'set-teach' | 'set-speaker' | 'set-threshold' | 'threshold-up' | 'threshold-down' | 'teach-start'
+  | 'set-invert' | 'set-assist' | 'set-suggest' | 'set-grid'
   | 'set-sensitivity' | 'set-eyeswap' | 'set-recal' | 'set-delete' | 'set-save';
 
 export type VoiceIntent =
@@ -102,10 +103,13 @@ const SIMPLE: Record<string, SimpleIntentKind> = {
   'vẽ tự do': 'freehand', 'bút vẽ': 'freehand', 'bút chì': 'freehand',
   'di chuyển': 'move',
   'tô màu': 'fill', 'đổ màu': 'fill',
-  'tẩy hình': 'erase-shape', 'tẩy nét': 'erase-pen',
+  'sửa hình': 'edit', 'chỉnh sửa': 'edit', 'sửa nét': 'edit',
+  'tẩy hình': 'erase-shape', 'xóa màu': 'erase-shape', 'xoá màu': 'erase-shape', 'tẩy màu': 'erase-shape', 'tẩy nét': 'erase-pen',
   'hình mẫu': 'shapes',
   'xuất ảnh': 'export', 'lưu ảnh': 'export', 'xuất hình': 'export',
   'kiểm tra mắt': 'eye-check',
+  // Send drawing to the saved Telegram bot (owner 2026-12-04). Two-word phrases only, so a stray word never sends.
+  'gửi bản vẽ': 'send-telegram', 'gửi ảnh': 'send-telegram', 'gửi hình': 'send-telegram', 'gửi đi': 'send-telegram',
   // Settings window (owner 2026-12-02). Items are only acted on while the window is open; the shell handles them.
   'mở cài đặt': 'settings-open', 'cài đặt': 'settings-open',
   'đóng cài đặt': 'settings-close', 'xong cài đặt': 'settings-close',
@@ -163,6 +167,7 @@ const SHAPES_EN: Record<string, ShapeIntent['shape']> = {
   'cloud': 'cloud',
   'pumpkin': 'pumpkin',
   'ghost': 'ghost',
+  'halloween': 'halloween', 'halloween card': 'halloween', 'ghost and pumpkin': 'halloween',
   'apple': 'apple',
   'orange': 'orange',
 };
@@ -172,14 +177,16 @@ const EN_COLOUR_NAMES: Record<string, ColourName> = {
   'blue': 'blue', 'purple': 'purple', 'black': 'black', 'pink': 'pink',
 };
 const COLOURS_EN: Record<string, ColourName> = Object.fromEntries(
-  Object.entries(EN_COLOUR_NAMES).flatMap(([k, v]) => [[`color ${k}`, v], [`colour ${k}`, v]]),
+  Object.entries(EN_COLOUR_NAMES).flatMap(([k, v]) => [
+    [`color ${k}`, v], [`colour ${k}`, v], [`${k} color`, v], [`${k} colour`, v],
+  ]),
 );
 
 const SIMPLE_EN: Record<string, SimpleIntentKind> = {
   'undo': 'undo', 'go back': 'undo',
   'redo': 'redo',
   'cancel': 'cancel',
-  'click': 'place', 'place': 'place',
+  'click': 'place', 'place': 'place', 'ok': 'modal-select', 'okay': 'modal-select',
   'done': 'confirm', 'finish': 'confirm',
   'thin line': 'width-thin', 'thin stroke': 'width-thin', 'thin width': 'width-thin',
   'medium line': 'width-medium', 'medium stroke': 'width-medium', 'medium width': 'width-medium',
@@ -195,15 +202,21 @@ const SIMPLE_EN: Record<string, SimpleIntentKind> = {
   'pencil': 'freehand', 'freehand': 'freehand', 'draw freehand': 'freehand',
   'move': 'move', 'move tool': 'move',
   'fill': 'fill', 'paint bucket': 'fill',
-  'erase shape': 'erase-shape', 'delete shape': 'erase-shape', 'shape eraser': 'erase-shape',
+  'edit': 'edit', 'edit shape': 'edit', 'edit mode': 'edit', 'reshape': 'edit',
+  'erase shape': 'erase-shape', 'erase color': 'erase-shape', 'remove color': 'erase-shape', 'erase fill': 'erase-shape', 'delete shape': 'erase-shape', 'shape eraser': 'erase-shape',
   'erase stroke': 'erase-pen', 'eraser pen': 'erase-pen', 'pen eraser': 'erase-pen', 'eraser': 'erase-pen',
   'shapes': 'shapes', 'shape menu': 'shapes', 'preset shapes': 'shapes', 'more shapes': 'shapes',
   'export': 'export', 'export png': 'export', 'save image': 'export', 'export image': 'export',
   'eye check': 'eye-check', 'check eyes': 'eye-check',
+  'send drawing': 'send-telegram', 'send picture': 'send-telegram', 'send to telegram': 'send-telegram', 'send telegram': 'send-telegram',
   'open settings': 'settings-open', 'settings': 'settings-open',
   'close settings': 'settings-close', 'done settings': 'settings-close',
   'scroll down': 'settings-down', 'scroll up': 'settings-up',
   'replay guide': 'set-guide-reset', 'teach voice': 'set-teach', 'only my voice': 'set-speaker',
+  'threshold': 'set-threshold', 'voice match threshold': 'set-threshold', 'match threshold': 'set-threshold',
+  'higher': 'threshold-up', 'increase threshold': 'threshold-up',
+  'lower': 'threshold-down', 'decrease threshold': 'threshold-down',
+  'start teaching': 'teach-start', 'start teach': 'teach-start',
   'invert': 'set-invert', 'auto correct': 'set-assist', 'suggestions': 'set-suggest', 'dot grid': 'set-grid',
   'sensitivity': 'set-sensitivity', 'swap eyes': 'set-eyeswap', 'recalibrate': 'set-recal',
   'delete profile': 'set-delete', 'save drawing': 'set-save',
@@ -439,7 +452,65 @@ function parseEnglishNumberAt(tokens: readonly Token[], start: number): { value:
 
 type Measured = { dim: Dim | null; length: Length };
 
+/** Hesitation sounds a recogniser writes out; dropped before the lenient retry. */
+const HESITATIONS = new Set(['um', 'uh', 'uhm', 'hmm', 'er', 'erm', 'ah', 'ờ', 'ừ', 'à', 'ừm', 'ơ']);
+
+/** Collapse a phrase said twice in a row ("circle circle", "blue color blue color") into one. */
+function collapseRepeats(words: readonly string[]): string[] {
+  let out = [...words];
+  for (let n = Math.floor(out.length / 2); n >= 1; n--) {
+    for (let i = 0; i + 2 * n <= out.length;) {
+      const same = out.slice(i, i + n).every((w, k) => w === out[i + n + k]);
+      if (same) out = [...out.slice(0, i + n), ...out.slice(i + 2 * n)];
+      else i++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Parse one utterance. A strict parse first; if that fails, one lenient retry with hesitations dropped and a repeated
+ * phrase collapsed, and in a two-word utterance one unknown word next to a command dropped (owner 2026-12-04:
+ * "high click" is click). The retry never invents a command word.
+ */
 export function parseVoiceCommand(text: string, lang: VoiceLanguage = 'vi'): ParseResult {
+  const strictResult = parseStrictCommand(text, lang);
+  if (strictResult.ok) return strictResult;
+  const words = normaliseText(text);
+  const lenient = collapseRepeats(words.filter((w) => !HESITATIONS.has(w)));
+  if (lenient.length === 0) return strictResult;
+  const candidates: string[][] = [lenient];
+  // Two words, one a command on its own and the other not a command, number or colour (and not [unk]): the stray word
+  // is a mishearing, e.g. "high click" → click (owner 2026-12-04).
+  if (lenient.length === 2) {
+    // Numbers and colour words carry meaning even next to a command ("undo five", "blue circle"): never dropped.
+    const meaningful = new Set([
+      ...Object.keys(EN_ONES), ...Object.keys(EN_TEENS), ...Object.keys(EN_TENS), 'hundred', 'point', 'half',
+      ...Object.keys(DIGITS), ...Object.keys(AFTER_TENS), 'mười', 'mươi', 'trăm', 'linh', 'lẻ', 'phẩy', 'rưỡi',
+      ...Object.keys(COLOURS_EN), ...Object.keys(COLOURS),
+    ].flatMap((v) => normaliseText(v)));
+    // Size words ("radius", "high", "cm") mean something only next to a shape: "circle radius" stays a missing size,
+    // while "high click" is click.
+    const sizeWords = new Set([...Object.keys(DIMS_EN), ...Object.keys(UNITS_EN), ...Object.keys(DIMS), ...Object.keys(UNITS)].flatMap((v) => normaliseText(v)));
+    // A size word before a shape ("high circle") is a mishearing, sizes follow the shape name.
+    const stray = (w: string, kept: string, before: boolean): boolean => {
+      if (w === UNKNOWN_TOKEN || meaningful.has(w) || parseStrictCommand(w, lang).ok) return false;
+      if (!sizeWords.has(w)) return true;
+      const k = parseStrictCommand(kept, lang);
+      return k.ok && (k.intent.kind !== 'shape' || before);
+    };
+    if (stray(lenient[0]!, lenient[1]!, true)) candidates.push([lenient[1]!]);
+    if (stray(lenient[1]!, lenient[0]!, false)) candidates.push([lenient[0]!]);
+  }
+  for (const c of candidates) {
+    if (c.length === 0 || c.join(' ') === words.join(' ')) continue;
+    const retry = parseStrictCommand(c.join(' '), lang);
+    if (retry.ok) return { ...retry, text };
+  }
+  return strictResult;
+}
+
+function parseStrictCommand(text: string, lang: VoiceLanguage): ParseResult {
   const words = normaliseText(text);
   const phrases = lang === 'en' ? PHRASES_EN : PHRASES;
   const fillers = lang === 'en' ? EN_FILLERS : FILLERS;
@@ -449,6 +520,15 @@ export function parseVoiceCommand(text: string, lang: VoiceLanguage = 'vi'): Par
   // Out-of-vocabulary speech only before the command word is tolerated (hesitation "ờ … hình vuông").
   const tokens = tokenise(words, phrases);
   const heads = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.t === 'head');
+  if (lang === 'en' && heads.length === 0) {
+    const selectIdxs = tokens.map((t, i) => (t.t === 'word' && t.w === 'select' ? i : -1)).filter((i) => i >= 0);
+    if (selectIdxs.length === 1) {
+      const idx = selectIdxs[0]!;
+      const okBefore = tokens.slice(0, idx).every((t) => t.t === 'word' && (t.w === UNKNOWN_TOKEN || prefix.has(t.w)) && t.w !== 'select');
+      const okAfter = tokens.slice(idx + 1).every((t) => t.t === 'word' && trailing.has(t.w));
+      if (okBefore && okAfter) return { ok: true, intent: { kind: 'modal-select' }, text };
+    }
+  }
   const meaningful = tokens.filter((t) => !(t.t === 'word' && (t.w === UNKNOWN_TOKEN || fillers.has(t.w))));
   if (meaningful.length === 0) return { ok: false, reason: 'empty', text };
   if (heads.length === 0) return { ok: false, reason: 'unknown', text, detail: 'no command word' };
@@ -523,23 +603,23 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
     case 'curve':
       return m.length === 0 ? { ok: true, intent: { kind: 'shape', shape }, text } : tooMany();
     case 'triangle': case 'ellipse': case 'star': case 'heart': case 'diamond': case 'hexagon':
-    case 'arrow': case 'crescent': case 'cloud': case 'pumpkin': case 'ghost': case 'apple': case 'orange': {
+    case 'arrow': case 'crescent': case 'cloud': case 'pumpkin': case 'ghost': case 'apple': case 'orange': case 'halloween': {
       if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
       if (shape === 'ellipse' && m.length === 2) {
         const width = m.find((q) => q.dim === 'width');
         const height = m.find((q) => q.dim === 'height');
-        if (!width || !height) return fail('thiếu chiều rộng hoặc chiều cao');
+        if (!width || !height) return fail('missing width or height');
         return { ok: true, intent: { kind: 'shape', shape, width: width.length, height: height.length }, text };
       }
       if (m.length > 1) return tooMany();
-      if (m[0]!.dim !== null && m[0]!.dim !== 'height') return fail('thiếu chiều cao');
+      if (m[0]!.dim !== null && m[0]!.dim !== 'height') return fail('missing height');
       return { ok: true, intent: { kind: 'shape', shape, size: m[0]!.length }, text };
     }
     case 'circle': {
       if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
       if (m.length > 1) return tooMany();
       const { dim, length } = m[0]!;
-      if (dim !== null && dim !== 'radius' && dim !== 'diameter') return fail('circle takes bán kính or đường kính');
+      if (dim !== null && dim !== 'radius' && dim !== 'diameter') return fail('circle takes radius or diameter');
       const radius = dim === 'diameter' ? { ...length, value: length.value / 2 } : length;
       return { ok: true, intent: { kind: 'shape', shape, radius }, text };
     }
@@ -556,7 +636,7 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
     case 'rect': {
       if (m.length === 0) return { ok: true, intent: { kind: 'shape', shape }, text };
       if (m.length > 2) return tooMany();
-      if (m.length === 1) return fail(m[0]!.dim === 'height' ? 'thiếu chiều rộng' : 'thiếu chiều cao');
+      if (m.length === 1) return fail(m[0]!.dim === 'height' ? 'missing width' : 'missing height');
       const [a, b] = m as [Measured, Measured];
       if (a.dim !== null && a.dim === b.dim) return tooMany();
       // "dài … rộng …" names the long side first: dài = horizontal, rộng = vertical.
@@ -569,4 +649,39 @@ function shapeIntent(shape: ShapeIntent['shape'], m: readonly Measured[], text: 
       return { ok: true, intent: { kind: 'shape', shape, width, height }, text };
     }
   }
+}
+
+/** What the app is showing when an utterance arrives; decides which reading of a misheard phrase makes sense. */
+export interface RescueContext {
+  readonly settingsOpen: boolean;
+}
+
+/**
+ * Context rescue (owner 2026-12-04): when an utterance holds one of the key words "setting(s)", "click" or "ok/okay",
+ * the key word decides, whatever else was heard around it ("yellow setting", "high okay", "blue click undo").
+ * "setting(s)" closes Settings while it is open and opens it otherwise ("open" / "close" next to it say which way);
+ * then "click", then "okay". A parse that already succeeded is kept, except a bare "settings" while Settings is open,
+ * which closes it. Utterances longer than RESCUE_MAX_WORDS are conversation and are left alone.
+ */
+export const RESCUE_MAX_WORDS = 6;
+
+export function rescueCommand(parse: ParseResult, lang: VoiceLanguage, ctx: RescueContext): ParseResult | null {
+  if (lang !== 'en') return null;
+  const words = normaliseText(parse.text).filter((w) => w !== UNKNOWN_TOKEN);
+  if (words.length === 0 || words.length > RESCUE_MAX_WORDS) return null;
+  const hasSettings = words.includes('setting') || words.includes('settings');
+  const settingsKind = words.includes('open') ? 'settings-open'
+    : words.includes('close') || words.includes('done') ? 'settings-close'
+      : ctx.settingsOpen ? 'settings-close' : 'settings-open';
+  if (parse.ok) {
+    if (parse.intent.kind === 'settings-open' && settingsKind === 'settings-close') {
+      return { ok: true, intent: { kind: 'settings-close' }, text: parse.text };
+    }
+    return null;
+  }
+  const intent: VoiceIntent | null = hasSettings ? { kind: settingsKind }
+    : words.includes('click') ? { kind: 'place' }
+      : words.includes('ok') || words.includes('okay') ? { kind: 'modal-select' }
+        : null;
+  return intent === null ? null : { ok: true, intent, text: parse.text };
 }

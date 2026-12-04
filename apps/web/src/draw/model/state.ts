@@ -25,7 +25,7 @@ export const INK_COLOURS: readonly InkColour[] = Object.freeze([
 /** Four preset widths in CSS px, no free entry (R9.9; debate v5: Mảnh / Vừa / Đậm / Rất đậm). */
 export const INK_WIDTHS_PX: readonly number[] = Object.freeze([3, 8, 16, 32]);
 /** Vietnamese name of each preset width (same index as INK_WIDTHS_PX). */
-export const INK_WIDTH_NAMES: readonly string[] = Object.freeze(['Mảnh', 'Vừa', 'Đậm', 'Rất đậm']);
+export const INK_WIDTH_NAMES: readonly string[] = Object.freeze(['Thin', 'Medium', 'Thick', 'Extra thick']);
 
 export const MOVE_PHASE: Phase = Object.freeze({ kind: 'Move' });
 

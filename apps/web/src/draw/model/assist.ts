@@ -55,7 +55,7 @@ export function snapDrawPoint(
 ): Point {
   if (!enabled || phase.kind === 'Move') return p;
   const tool = phase.tool;
-  if (tool === 'Free' || tool === 'ErasePen' || tool === 'EraseShape' || tool === 'Fill' || tool === 'Curve') return p;
+  if (tool === 'Free' || tool === 'ErasePen' || tool === 'EraseShape' || tool === 'Fill' || tool === 'Curve' || tool === 'Edit') return p;
   if (phase.kind === 'Armed' || tool === 'Line' || tool === 'Rect') {
     const snap = stepDrawSnap(phase, p, operations, enabled, grid);
     if (snap.target) return snap.target.point;
@@ -173,7 +173,7 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
       if (side !== 0 && side !== nextSide && ++crossings >= 2) return null;
       side = nextSide;
     }
-    return { tool: 'Line', a: first, b: last, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw, assistName: 'đường thẳng' };
+    return { tool: 'Line', a: first, b: last, colour: raw.colour, widthPx: raw.widthPx, rawStroke: raw, assistName: 'line' };
   }
   if (Math.min(width, height) < 8) return null;
   const fits: Fit[] = [];
@@ -193,7 +193,7 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
       .map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }));
     const error = fitError(polygonError(pts, vertices), size);
     fits.push({ tool: square ? 'Square' : 'Rect', a: vertices[0]!, b: vertices[2]!,
-      vertices: [...vertices, vertices[0]!], name: square ? 'hình vuông' : 'hình chữ nhật', error });
+      vertices: [...vertices, vertices[0]!], name: square ? 'square' : 'rectangle', error });
   }
   const corners = closedCorners(pts, size);
   if (corners.length === 3) {
@@ -201,7 +201,7 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
     const area = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2;
     const perimeter = pathLength([...corners, a]);
     if (area > size * size * .12 && length >= perimeter * .8 && length <= perimeter * 1.25) {
-      fits.push({ tool: 'Triangle', a, b, vertices: [...corners, a], name: 'tam giác',
+      fits.push({ tool: 'Triangle', a, b, vertices: [...corners, a], name: 'triangle',
         error: fitError(polygonError(pts, corners), size) });
     }
   }
@@ -217,7 +217,7 @@ export function recognizeStroke(raw: DrawOperation): DrawOperation | null {
     });
     fits.push({ tool: circle ? 'Circle' : 'Ellipse', a: centre,
       b: circle ? { x: centre.x + rx, y: centre.y } : { x: centre.x + rx, y: centre.y + ry },
-      name: circle ? 'hình tròn' : 'elip', error: fitError(errors, size) });
+      name: circle ? 'circle' : 'ellipse', error: fitError(errors, size) });
   }
   const fit = fits.sort((a, b) => a.error - b.error)[0];
   if (!fit || fit.error > ASSIST.closedError) return null;
@@ -455,8 +455,8 @@ export function fitPartialStroke(raw: DrawOperation, operations: readonly DrawOp
   if (line?.tool === 'Line') add(line, 'line');
   if (size >= ASSIST.minSizePx) {
     const circle = roundFit(pts, size, false); const ellipse = roundFit(pts, size, true);
-    if (circle) add({ ...circle, assistName: 'hình tròn' }, 'circle');
-    if (ellipse) add({ ...ellipse, assistName: 'elip' }, 'ellipse');
+    if (circle) add({ ...circle, assistName: 'circle' }, 'circle');
+    if (ellipse) add({ ...ellipse, assistName: 'ellipse' }, 'ellipse');
     const length = pathLength(pts);
     for (let deg = -ASSIST.rectangleRotationDeg; deg <= ASSIST.rectangleRotationDeg; deg += GUIDES.rectangleStepDeg) {
       const c = Math.cos(deg * Math.PI / 180); const s = Math.sin(deg * Math.PI / 180);
@@ -472,7 +472,7 @@ export function fitPartialStroke(raw: DrawOperation, operations: readonly DrawOp
         { x: cx + hw, y: cy + hh }, { x: cx - hw, y: cy + hh }]
         .map((p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c }));
       add({ tool: square ? 'Square' : 'Rect', a: vertices[0]!, b: vertices[2]!, vertices: [...vertices, vertices[0]!],
-        colour: raw.colour, widthPx: raw.widthPx, assistName: square ? 'hình vuông' : 'hình chữ nhật' }, 'rectangle');
+        colour: raw.colour, widthPx: raw.widthPx, assistName: square ? 'square' : 'rectangle' }, 'rectangle');
     }
   }
   // Alternatives within a family (rectangle orientations) do not count as ambiguous competing families.
@@ -542,7 +542,7 @@ const snapAnchors = (operations: readonly DrawOperation[], centresOnly = false):
 /** Shared by session samples, rendering and commit; circle/stamp radii and all raw paths stay unsnapped. */
 export function stepDrawSnap(phase: DrawPhase, p: Point, operations: readonly DrawOperation[], enabled: boolean,
   grid: GridOptions = { enabled: false }): SnapState {
-  if (!enabled || phase.kind === 'Move' || ['Free', 'ErasePen', 'EraseShape', 'Fill', 'Curve'].includes(phase.tool)
+  if (!enabled || phase.kind === 'Move' || ['Free', 'ErasePen', 'EraseShape', 'Fill', 'Curve', 'Edit'].includes(phase.tool)
     || (phase.kind === 'Preview' && phase.tool !== 'Line' && phase.tool !== 'Rect')) return { from: p, target: null };
   const centres = phase.kind === 'Armed' && (phase.tool === 'Circle' || phase.tool === 'Square' || stampOf(phase.tool) !== undefined);
   return stepGridSnap(phase.snap, p, snapAnchors(operations, centres), { ...grid, anchorPx: ASSIST.anchorPx });

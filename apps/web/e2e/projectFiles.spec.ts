@@ -5,7 +5,7 @@
 // Entering Studio: the spec seeds the autosave key with a valid project before reload, except the fresh-install test.
 // Button names come from the acceptance list: 'Save Project', 'Open Project', 'Restore previous drawing',
 // 'Discard unreadable autosave', file input 'Open Project file', status element #gb-project-status.
-// The settings list is `#gb-settings-list`; the settings button 'Cài đặt ▾' is opened only when that list is hidden.
+// The settings list is `#gb-settings-list`; the settings button 'Settings ▾' is opened only when that list is hidden.
 //
 // Not covered here (coverage gap): draft gating (Save/Open/Restore disabled while a draft is Armed or in Preview)
 // and the pagehide flush. Those need the toolbar labels for drawing tools, which this file did not read.
@@ -69,7 +69,7 @@ const operationsOf = (text: string): unknown[] =>
 async function openSettingsIfNeeded(page: Page): Promise<void> {
   const list = page.locator('#gb-settings-list');
   if (!(await list.isVisible())) {
-    await page.getByRole('button', { name: 'Cài đặt ▾' }).click();
+    await page.getByRole('button', { name: 'Settings ▾' }).click();
   }
 }
 
@@ -192,7 +192,7 @@ test.describe('project files in Chromium (R25)', () => {
 
     // Toggle shape assist (native click, no camera): the change is a committed ink change and must autosave.
     const before = JSON.parse((await readStorage(page, PROJECT_KEY))!) as { draw: { ink: { shapeAssist?: boolean } } };
-    await page.getByRole('button', { name: 'Tự chỉnh hình' }).click();
+    await page.getByRole('button', { name: 'Auto-correct shapes' }).click();
     await expect.poll(async () => {
       const text = await readStorage(page, PROJECT_KEY);
       if (text === null) return 'missing';

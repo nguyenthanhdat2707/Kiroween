@@ -39,7 +39,7 @@
 
       window.__bench = {
         boot() {
-          app = createApp(document.getElementById('app'), { storage: null, mic: stubDevice, camera: stubDevice });
+          app = createApp(document.getElementById('app'), { storage: window.__benchStorage ?? null, mic: stubDevice, camera: stubDevice });
           return this.state();
         },
         /** Give the session a Profile so it moves to Voice Studio (same event the calibration flow dispatches). */

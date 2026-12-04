@@ -133,7 +133,7 @@ describe('spoken session: sized shapes (R22.4, R22.6)', () => {
     const feedback = feedbackOf(r);
     expect(feedback).toHaveLength(1);
     expect(feedback[0]!.tone).toBe('bad');
-    expect(feedback[0]!.text).toContain('lớn hơn');
+    expect(feedback[0]!.text).toContain('larger than');
   });
 });
 

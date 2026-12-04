@@ -20,6 +20,7 @@ export const CONTROL = Object.freeze({
   free: 'control:tool:Free',
   fill: 'control:tool:Fill',
   eraseShape: 'control:tool:EraseShape',
+  edit: 'control:tool:Edit',
   erasePen: 'control:tool:ErasePen',
   shapes: 'control:shapes',
   redo: 'control:redo',
@@ -104,7 +105,7 @@ export function layoutTargets(screen: Screen, stage: Bounds, minTargetPx: number
   if (studio) {
     const top = pad + size + minTargetPx; // R8.8: the canvas is a target too, keep it one Min_Target_Px below Stop
     const cells: TargetId[] = palette === undefined ? []
-      : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget), CONTROL.fill, CONTROL.eraseShape, CONTROL.erasePen];
+      : [...palette.colours.map(colourTarget), ...palette.widths.map(widthTarget), CONTROL.fill, CONTROL.edit, CONTROL.eraseShape, CONTROL.erasePen];
     let bottom = stage.height - pad;
     if (cells.length > 0) {
       const y = stage.height - pad - size;
@@ -123,11 +124,14 @@ export const SHAPES_PREFIX = 'control:shapes:';
 export const shapeTarget = (tool: ShapeTool): TargetId => `${SHAPES_PREFIX}${tool}`;
 export const SHAPES_CLOSE: TargetId = `${SHAPES_PREFIX}close`;
 
-/** Pure panel geometry: five columns, three rows (13 stamps, Curve, Close). At 1366×768: 180×112 px cells. */
+/**
+ * Pure panel geometry: three rows. Five columns for up to 15 cells (13 stamps, Curve, Close), six once the Halloween
+ * scene stamp makes 16, so the panel still fits above the bottom row at 1280×720.
+ */
 export function shapePanelTargets(stage: Bounds, canvas: Rect): readonly TargetRect[] {
   const ids = [...SHAPE_TOOLS.map(shapeTarget), SHAPES_CLOSE];
   const gap = 12;
-  const columns = 5;
+  const columns = ids.length > 15 ? 6 : 5;
   const rows = Math.ceil(ids.length / columns);
   const width = Math.max(130, Math.min(180, Math.floor((stage.width - 48 - gap * (columns - 1)) / columns)));
   const height = Math.max(100, Math.min(112, Math.floor((canvas.height - 80 - gap * (rows - 1)) / rows)));

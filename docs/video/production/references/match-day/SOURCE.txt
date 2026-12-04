@@ -1,0 +1,2 @@
+Source: https://github.com/sub-level/marketing-videos (commit 696073f, MIT, Copyright (c) 2026 Sub Level)
+Reference copies only. Not installed. Depend on src/lib of that repo, Higgsfield MCP and Epidemic Sound (paid).

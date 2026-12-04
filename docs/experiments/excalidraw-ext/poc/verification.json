@@ -1,0 +1,11 @@
+{
+  "typecheck": true,
+  "tests": true,
+  "commands": [
+    "npm run typecheck",
+    "cd packages/vj-vision && npx vitest run test/doubleBlink.test.ts test/eyes.test.ts test/eyesLock.test.ts test/clutch.test.ts",
+    "cd apps/web && npx vitest run e2e/unit/imports.test.ts e2e/unit/controlFaces.test.ts e2e/unit/lockSplit.test.ts e2e/unit/wordsCard.test.ts e2e/unit/v6Session.test.ts e2e/unit/session.test.ts e2e/unit/magnetDock.test.ts"
+  ],
+  "testFilesPassed": 11,
+  "testsPassed": 410
+}

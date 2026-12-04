@@ -1,0 +1,31 @@
+text | settingsOpen | parser | after context rescue
+click | false | {"kind":"place"} | unchanged
+high click | false | {"kind":"place"} | unchanged
+click high | false | {"kind":"place"} | unchanged
+hi click | false | {"kind":"place"} | unchanged
+high circle | false | {"kind":"shape","shape":"circle"} | unchanged
+circle circle | false | {"kind":"shape","shape":"circle"} | unchanged
+blue color blue color | false | {"kind":"colour","colour":"blue"} | unchanged
+um click | false | {"kind":"place"} | unchanged
+blue color | false | {"kind":"colour","colour":"blue"} | unchanged
+color blue | false | {"kind":"colour","colour":"blue"} | unchanged
+yellow color | false | {"kind":"colour","colour":"yellow"} | unchanged
+hundred blue | false | refused (unknown: no command word) | unchanged
+circle radius | false | refused (missing-dimension: no number after radius) | unchanged
+undo five | false | refused (unknown: unexpected "five") | unchanged
+blue circle | false | refused (unknown: speech before the command) | unchanged
+high okay | false | {"kind":"modal-select"} | unchanged
+blue click | false | refused (unknown: speech before the command) | {"kind":"place"}
+click undo | false | refused (unknown: more than one command) | {"kind":"place"}
+settings | true | {"kind":"settings-open"} | {"kind":"settings-close"}
+settings | false | {"kind":"settings-open"} | unchanged
+red setting | true | refused (unknown: no command word) | {"kind":"settings-close"}
+yellow setting | true | refused (unknown: no command word) | {"kind":"settings-close"}
+yellow setting | false | refused (unknown: no command word) | {"kind":"settings-open"}
+open setting | true | refused (unknown: no command word) | {"kind":"settings-open"}
+close setting | true | refused (unknown: no command word) | {"kind":"settings-close"}
+erase color | false | {"kind":"erase-shape"} | unchanged
+remove color | false | {"kind":"erase-shape"} | unchanged
+edit | false | {"kind":"edit"} | unchanged
+edit shape | false | {"kind":"edit"} | unchanged
+i want to draw a big circle now please | false | refused (unknown: speech before the command) | unchanged

@@ -1,0 +1,6 @@
+const result={origin:location.origin,secureContext:isSecureContext,topLevel:window===top,visibility:document.visibilityState,policyCamera:document.featurePolicy?.allowsFeature('camera'),policyMic:document.featurePolicy?.allowsFeature('microphone'),started:Date.now(),frameCount:0};
+window.captureResult=result;
+function display(){document.querySelector('#result').textContent=JSON.stringify(result,null,2);}
+(async()=>{result.permissions={};for(const name of ['camera','microphone']){try{result.permissions[name]=(await navigator.permissions.query({name})).state}catch(e){result.permissions[name]=e.message}}
+display();const timer=setTimeout(()=>{result.pendingAt10s=true;display()},10000);
+try{const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});clearTimeout(timer);window.spikeStream=stream;result.success=true;result.tracks=stream.getTracks().map(t=>({kind:t.kind,label:t.label,readyState:t.readyState}));const video=document.querySelector('video');video.srcObject=stream;await video.play();const tick=()=>{result.frameCount++;display();video.requestVideoFrameCallback(tick)};video.requestVideoFrameCallback(tick);}catch(e){clearTimeout(timer);result.success=false;result.error={name:e.name,message:e.message};}display();})();

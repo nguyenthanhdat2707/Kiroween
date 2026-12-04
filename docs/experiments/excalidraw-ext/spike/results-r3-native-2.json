@@ -1,0 +1,1242 @@
+{
+  "started": "2026-12-04T07:39:03.023Z",
+  "errors": [],
+  "probes": {
+    "propPanelControls": {
+      "panelRect": {
+        "x": 16,
+        "y": 76,
+        "width": 195,
+        "height": 610,
+        "top": 76,
+        "right": 211,
+        "bottom": 686,
+        "left": 16
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#1e1e1e",
+          "aria": null,
+          "title": "#1e1e1e",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick active",
+          "rect": {
+            "x": 28,
+            "y": 113,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#e03131",
+          "aria": null,
+          "title": "#e03131",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 55,
+            "y": 113,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#2f9e44",
+          "aria": null,
+          "title": "#2f9e44",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 82,
+            "y": 113,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#1971c2",
+          "aria": null,
+          "title": "#1971c2",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 109,
+            "y": 113,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#f08c00",
+          "aria": null,
+          "title": "#f08c00",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 136,
+            "y": 113,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": "Stroke",
+          "title": "Show stroke color picker",
+          "name": null,
+          "cls": "color-picker__button active-color properties-trigger",
+          "rect": {
+            "x": 173,
+            "y": 111,
+            "w": 26,
+            "h": 26
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-transparent",
+          "aria": null,
+          "title": "transparent",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick is-transparent has-outline",
+          "rect": {
+            "x": 28,
+            "y": 174,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#ffc9c9",
+          "aria": null,
+          "title": "#ffc9c9",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick active",
+          "rect": {
+            "x": 55,
+            "y": 174,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#b2f2bb",
+          "aria": null,
+          "title": "#b2f2bb",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 82,
+            "y": 174,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#a5d8ff",
+          "aria": null,
+          "title": "#a5d8ff",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 109,
+            "y": 174,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "color-top-pick-#ffec99",
+          "aria": null,
+          "title": "#ffec99",
+          "name": null,
+          "cls": "color-picker__button top-picks-dnd__pick",
+          "rect": {
+            "x": 136,
+            "y": 174,
+            "w": 22,
+            "h": 22
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": "Background",
+          "title": "Show background color picker",
+          "name": null,
+          "cls": "color-picker__button active-color properties-trigger",
+          "rect": {
+            "x": 173,
+            "y": 172,
+            "w": 26,
+            "h": 26
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "fill-hachure",
+          "aria": null,
+          "title": "Hachure (Alt-Click)",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 28,
+            "y": 233,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "fill-cross-hatch",
+          "aria": null,
+          "title": "Cross-hatch",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 68,
+            "y": 233,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": "fill-solid",
+          "aria": null,
+          "title": "Solid",
+          "name": null,
+          "cls": "active",
+          "rect": {
+            "x": 108,
+            "y": 233,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Thin",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 28,
+            "y": 300,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": "strokeWidth-thin",
+          "aria": null,
+          "title": null,
+          "name": "stroke-width",
+          "cls": "",
+          "rect": {
+            "x": 38.5,
+            "y": 311,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Medium",
+          "name": null,
+          "cls": "active",
+          "rect": {
+            "x": 68,
+            "y": 300,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": "strokeWidth-medium",
+          "aria": null,
+          "title": null,
+          "name": "stroke-width",
+          "cls": "",
+          "rect": {
+            "x": 78.5,
+            "y": 311,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Bold",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 108,
+            "y": 300,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": "strokeWidth-bold",
+          "aria": null,
+          "title": null,
+          "name": "stroke-width",
+          "cls": "",
+          "rect": {
+            "x": 118.5,
+            "y": 311,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Solid",
+          "name": null,
+          "cls": "active",
+          "rect": {
+            "x": 28,
+            "y": 367,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "strokeStyle",
+          "cls": "",
+          "rect": {
+            "x": 38.5,
+            "y": 378,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Dashed",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 68,
+            "y": 367,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "strokeStyle",
+          "cls": "",
+          "rect": {
+            "x": 78.5,
+            "y": 378,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Dotted",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 108,
+            "y": 367,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "strokeStyle",
+          "cls": "",
+          "rect": {
+            "x": 118.5,
+            "y": 378,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Architect",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 28,
+            "y": 434,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "sloppiness",
+          "cls": "",
+          "rect": {
+            "x": 38.5,
+            "y": 445,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Artist",
+          "name": null,
+          "cls": "active",
+          "rect": {
+            "x": 68,
+            "y": 434,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "sloppiness",
+          "cls": "",
+          "rect": {
+            "x": 78.5,
+            "y": 445,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Cartoonist",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 108,
+            "y": 434,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "sloppiness",
+          "cls": "",
+          "rect": {
+            "x": 118.5,
+            "y": 445,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Sharp",
+          "name": null,
+          "cls": "",
+          "rect": {
+            "x": 28,
+            "y": 501,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "edges",
+          "cls": "",
+          "rect": {
+            "x": 38.5,
+            "y": 512,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": "Round",
+          "name": null,
+          "cls": "active",
+          "rect": {
+            "x": 68,
+            "y": 501,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "input",
+          "type": "radio",
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": "edges",
+          "cls": "",
+          "rect": {
+            "x": 78.5,
+            "y": 512,
+            "w": 13,
+            "h": 13
+          }
+        },
+        {
+          "tag": "label",
+          "type": null,
+          "testid": null,
+          "aria": null,
+          "title": null,
+          "name": null,
+          "cls": "control-label",
+          "rect": {
+            "x": 28,
+            "y": 545,
+            "w": 171,
+            "h": 58
+          }
+        },
+        {
+          "tag": "input",
+          "type": "range",
+          "testid": "opacity",
+          "aria": null,
+          "title": null,
+          "name": null,
+          "cls": "range-input",
+          "rect": {
+            "x": 28,
+            "y": 572,
+            "w": 171,
+            "h": 4
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": null,
+          "title": "Send to back — Ctrl+Shift+[",
+          "name": null,
+          "cls": "zIndexButton",
+          "rect": {
+            "x": 28,
+            "y": 638,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": null,
+          "title": "Send backward — Ctrl+[",
+          "name": null,
+          "cls": "zIndexButton",
+          "rect": {
+            "x": 68,
+            "y": 638,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": null,
+          "title": "Bring forward — Ctrl+]",
+          "name": null,
+          "cls": "zIndexButton",
+          "rect": {
+            "x": 108,
+            "y": 638,
+            "w": 32,
+            "h": 32
+          }
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "testid": null,
+          "aria": null,
+          "title": "Bring to front — Ctrl+Shift+]",
+          "name": null,
+          "cls": "zIndexButton",
+          "rect": {
+            "x": 148,
+            "y": 638,
+            "w": 32,
+            "h": 32
+          }
+        }
+      ]
+    },
+    "elementFromPointCheck": [
+      {
+        "sel": "[data-testid=\"toolbar-rectangle\"]",
+        "rect": {
+          "x": 502,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        },
+        "hitTag": "rect",
+        "hitClass": "",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "[data-testid=\"toolbar-freedraw\"]",
+        "rect": {
+          "x": 702,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        },
+        "hitTag": "path",
+        "hitClass": "",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "[data-testid=\"color-top-pick-#e03131\"]",
+        "rect": {
+          "x": 55,
+          "y": 113,
+          "w": 22,
+          "h": 22
+        },
+        "hitTag": "button",
+        "hitClass": "color-picker__button top-picks-dnd__pick",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "[data-testid=\"button-undo\"]",
+        "rect": {
+          "x": 121.59375,
+          "y": 848,
+          "w": 36,
+          "h": 36
+        },
+        "hitTag": "path",
+        "hitClass": "",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "[data-testid=\"zoom-menu-trigger\"]",
+        "rect": {
+          "x": 16,
+          "y": 848,
+          "w": 60,
+          "h": 36
+        },
+        "hitTag": "button",
+        "hitClass": "dropdown-menu-button zoom-menu-trigger zen-mode-transition",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "[data-testid=\"main-menu-trigger\"]",
+        "rect": {
+          "x": 16,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        },
+        "hitTag": "line",
+        "hitClass": "",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      },
+      {
+        "sel": "button.collab-button",
+        "rect": {
+          "x": 1180,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        },
+        "hitTag": "svg",
+        "hitClass": "",
+        "sameOrDescendant": true,
+        "closestMatchesEl": true
+      }
+    ],
+    "drawAndUndo": {
+      "afterRect": {
+        "count": -1
+      },
+      "undoBefore": {
+        "undoDisabled": false,
+        "undoAria": null,
+        "redoDisabled": true
+      },
+      "afterUndoClick": {
+        "count": -1
+      },
+      "afterRedoClick": {
+        "count": -1
+      },
+      "afterEraserDrag": {
+        "count": -1
+      },
+      "panelDuringEraser": false,
+      "panelInSelectionEmpty": false,
+      "panelInSelectionSelected": true,
+      "panelInHand": false,
+      "panelInText": true,
+      "afterUnpacedFree": {
+        "count": -1
+      },
+      "after40msFree": {
+        "count": 3,
+        "types": [
+          {
+            "type": "rectangle",
+            "strokeWidth": 4,
+            "strokeColor": "#1e1e1e",
+            "backgroundColor": "#ffc9c9",
+            "fillStyle": "solid"
+          },
+          {
+            "type": "freedraw",
+            "strokeWidth": 2,
+            "strokeColor": "#1e1e1e",
+            "backgroundColor": "#ffc9c9",
+            "fillStyle": "solid",
+            "pts": 1
+          },
+          {
+            "type": "freedraw",
+            "strokeWidth": 2,
+            "strokeColor": "#1e1e1e",
+            "backgroundColor": "#ffc9c9",
+            "fillStyle": "solid",
+            "pts": 6
+          }
+        ]
+      },
+      "zoomAfterIn": "110%"
+    },
+    "shareDialogButtons": [
+      {
+        "tag": "button",
+        "type": "button",
+        "testid": null,
+        "aria": "Start session",
+        "cls": "ExcButton ExcButton--color-primary ExcButton--variant-filled ExcButton--size-large ExcButton--status-undefined",
+        "txt": "Start session",
+        "rect": {
+          "x": 559,
+          "y": 390,
+          "w": 163,
+          "h": 48
+        }
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "testid": null,
+        "aria": "Export to Link",
+        "cls": "ExcButton ExcButton--color-primary ExcButton--variant-filled ExcButton--size-large ExcButton--status-undefined",
+        "txt": "Export to Link",
+        "rect": {
+          "x": 555,
+          "y": 615,
+          "w": 170,
+          "h": 48
+        }
+      }
+    ],
+    "activeRoomButtons": {
+      "urlHasRoom": true,
+      "collabBtnClass": "excalidraw-button collab-button active",
+      "collabBtnTitle": "Live collaboration...",
+      "collabBtnAria": null,
+      "dialogButtons": [
+        {
+          "tag": "input",
+          "testid": null,
+          "aria": null,
+          "cls": "",
+          "txt": "",
+          "rect": {
+            "x": 419,
+            "y": 219,
+            "w": 442,
+            "h": 24
+          }
+        },
+        {
+          "tag": "input",
+          "testid": null,
+          "aria": null,
+          "cls": "",
+          "txt": "",
+          "rect": {
+            "x": 419,
+            "y": 316,
+            "w": 289,
+            "h": 24
+          }
+        },
+        {
+          "tag": "button",
+          "testid": null,
+          "aria": "Copy link",
+          "cls": "ExcButton ExcButton--color-primary ExcButton--variant-filled ExcButton--size-large ExcButton--status-null",
+          "txt": "Copy link",
+          "rect": {
+            "x": 733,
+            "y": 304,
+            "w": 141,
+            "h": 48
+          }
+        },
+        {
+          "tag": "button",
+          "testid": null,
+          "aria": "Stop session",
+          "cls": "ExcButton ExcButton--color-danger ExcButton--variant-outlined ExcButton--size-large ExcButton--status-undefined",
+          "txt": "Stop session",
+          "rect": {
+            "x": 560,
+            "y": 719,
+            "w": 161,
+            "h": 48
+          }
+        }
+      ]
+    },
+    "narrowControls": [
+      {
+        "tid": "main-menu-trigger",
+        "aria": null,
+        "title": null,
+        "cls": "dropdown-menu-button main-menu-trigger zen-mode-tr",
+        "rect": {
+          "x": 16,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Stroke",
+        "title": "Show stroke color picker",
+        "cls": "color-picker__button active-color properties-trigg",
+        "rect": {
+          "x": 24,
+          "y": 80,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Background",
+        "title": "Show background color picker",
+        "cls": "color-picker__button active-color properties-trigg",
+        "rect": {
+          "x": 24,
+          "y": 128,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "tid": null,
+        "aria": null,
+        "title": "Stroke",
+        "cls": "compact-action-button properties-trigger",
+        "rect": {
+          "x": 24,
+          "y": 176,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "tid": "toolbar-lock",
+        "aria": "Keep selected tool active after drawing",
+        "title": "Keep selected tool active after drawing — Q",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 84,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-hand",
+        "aria": "Hand (panning tool)",
+        "title": "Hand (panning tool) — H",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 129,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-selection",
+        "aria": "Selection",
+        "title": "Selection",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 167,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-rectangle",
+        "aria": "Rectangle",
+        "title": "Rectangle — R or 2",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 205,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-diamond",
+        "aria": "Diamond",
+        "title": "Diamond — D or 3",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 243,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-ellipse",
+        "aria": "Ellipse",
+        "title": "Ellipse — O or 4",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 281,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-arrow",
+        "aria": "Arrow",
+        "title": "Arrow — A or 5",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 319,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-line",
+        "aria": "Line",
+        "title": "Line — L or 6",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 357,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-freedraw",
+        "aria": "Draw",
+        "title": "Draw",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 395,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-text",
+        "aria": "Text",
+        "title": "Text — T or 8",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 433,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-stickynote",
+        "aria": "Sticky note",
+        "title": "Sticky note — N",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 471,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-eraser",
+        "aria": "Eraser",
+        "title": "Eraser — E or 0",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 509,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "dropdown-menu-button",
+        "aria": null,
+        "title": "More tools",
+        "cls": "dropdown-menu-button App-toolbar__extra-tools-trig",
+        "rect": {
+          "x": 554,
+          "y": 20,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "toolbar-LaserPointer",
+        "aria": "Laser pointer",
+        "title": "Laser pointer",
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_small ",
+        "rect": {
+          "x": 606,
+          "y": 22,
+          "w": 32,
+          "h": 32
+        }
+      },
+      {
+        "tid": null,
+        "aria": null,
+        "title": "Live collaboration...",
+        "cls": "excalidraw-button collab-button active",
+        "rect": {
+          "x": 654,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Library",
+        "title": "Library",
+        "cls": "sidebar-trigger__label-element",
+        "rect": {
+          "x": 698,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "zoom-menu-trigger",
+        "aria": "Zoom: 110%",
+        "title": null,
+        "cls": "dropdown-menu-button zoom-menu-trigger zen-mode-tr",
+        "rect": {
+          "x": 16,
+          "y": 748,
+          "w": 60,
+          "h": 36
+        }
+      },
+      {
+        "tid": "button-minimap",
+        "aria": "Minimap",
+        "title": null,
+        "cls": "ToolIcon ToolIcon_type_toggle ToolIcon_size_medium",
+        "rect": {
+          "x": 76,
+          "y": 748,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "button-undo",
+        "aria": "Undo",
+        "title": null,
+        "cls": "ToolIcon_type_button ToolIcon_size_medium ToolIcon",
+        "rect": {
+          "x": 122,
+          "y": 748,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": "button-redo",
+        "aria": "Redo",
+        "title": null,
+        "cls": "ToolIcon_type_button ToolIcon_size_medium ToolIcon",
+        "rect": {
+          "x": 158,
+          "y": 748,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Help",
+        "title": null,
+        "cls": "help-icon",
+        "rect": {
+          "x": 648,
+          "y": 748,
+          "w": 36,
+          "h": 36
+        }
+      },
+      {
+        "tid": null,
+        "aria": null,
+        "title": null,
+        "cls": "disable-zen-mode",
+        "rect": {
+          "x": 592,
+          "y": 750,
+          "w": 92,
+          "h": 34
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Copy link",
+        "title": null,
+        "cls": "ExcButton ExcButton--color-primary ExcButton--vari",
+        "rect": {
+          "x": 443,
+          "y": 254,
+          "w": 141,
+          "h": 48
+        }
+      },
+      {
+        "tid": null,
+        "aria": "Stop session",
+        "title": null,
+        "cls": "ExcButton ExcButton--color-danger ExcButton--varia",
+        "rect": {
+          "x": 270,
+          "y": 669,
+          "w": 161,
+          "h": 48
+        }
+      }
+    ]
+  }
+}

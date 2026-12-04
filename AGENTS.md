@@ -13,6 +13,7 @@ Shared instructions for every coding agent in this repo (Kiro, Claude Code, Code
 - Run at most 2 headless agents at the same time. Start another only when one has finished. Do not fan out "4 at once".
 - Every headless run has a time limit (target 10 minutes) and a retry limit: run tests at most 2 times, then stop and write the reason to the output file instead of looping.
 - Run only the tests for the files you changed (`npx vitest run <file>`), not the whole suite. The full suite belongs to `scripts/gate.sh` or CI.
+- **Launch agents through the Orca CLI** (owner 2026-12-02): to delegate work use `orca orchestration worker-start --agent <id> [--model …]` or `orca agent launch`, not an agent command typed into a raw shell or terminal. Fall back to a terminal plus a typed command only when Orca has no way to do it, and state that before doing it. Use the CLI path from `$ORCA_CLI_COMMAND`, never bare `orca` on Linux.
 - Anything deterministic (typecheck, lint, unit/property tests, build, Playwright smoke) runs as a script or CI job, not through an LLM agent. Use an agent only for work that needs judgement: writing new code or tests, and code review.
 
 ## Hard rules

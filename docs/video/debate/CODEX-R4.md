@@ -1,0 +1,33 @@
+# Codex — Debate Round 4: revise the script after the audit (words only)
+
+Owner decision 2026-12-03. You are still the script author. **Words only: no code, no Remotion, no images, no audio, no render.** Time target: 15 minutes. If a write fails, retry once, then say so. Do not loop.
+
+## Output
+Overwrite `docs/video/SCRIPT.md` with the revised final script. (The old version is saved as `docs/video/debate/script-v1-codex.md`; do not edit it.) Write nothing else.
+
+## Read
+`docs/video/debate/script-v1-codex.md` (your v1), `docs/video/debate/r3-kiro-audit.md` (Kiro's audit; verify its factual claims yourself with read-only commands before accepting them), `docs/video/debate/FACTS.md`, `docs/INTERACTION-FROZEN.md`, `.kiro/steering/product.md`, `docs/interaction-research/BAO-CAO.md`.
+Do not read credential paths (`~/.ssh`, `~/.aws`, `~/.kiro`, `~/.claude*`, `~/.codex`, `~/.gemini`, `~/.config`, `.env*`).
+
+## Orchestrator decisions on the audit (follow them; where you disagree, keep the decision and say why in the "Open points" section)
+1. **B1 (gate):** never caption a lone "READY". Replace the S7 gate item with one real chain: a requirement ID in `.kiro/specs/vocal-joystick/requirements.md` → its task in `tasks.md` → a gate file for that task **whose newest run says READY**. Search `docs/evidence/gates/` yourself now; if such a task exists, name the three files; if none exists, write `[PICK ON RECORD DAY: a task whose newest gate file says READY — if none, drop the gate item and show spec → task → review file instead]`. Caption: `Spec → task → gate. Every verdict is a file.` Do not show 22.1.
+2. **B2 (S1 achievability):** the five mouse actions must run on a real drawing, not an empty canvas. Rewrite S1 as an exact mouse sequence of frozen actions in which a shape exists before Back and a closed region exists before Fill (for example: pick Circle → two clicks make a circle → Back removes it → redraw → pick a colour → Tô màu → click inside). Keep the five caption words. Fit 14 s exactly (give the arithmetic).
+3. **B3 (S6 sources):** fix the source note and the claim table exactly as the audit proposes after you verify the cited lines in `BAO-CAO.md` and `product.md`; quote the lines. Replace unsupported wording ("explored voice-driven cursor control") with wording the sources support.
+4. **Narrative spine (audit §5–6; this is the main change):** move the Resurrection/history card BEFORE the uncut take (target ≈ 10–12 s, so the take has a stake: the idea existed as a voice-only engine with no maintained release; this build uses head and eyes). Keep a one-line plain mission statement as a design gap, framed so it never says the demonstrator has a limitation. Add an **owner "why I built this" line** as a placeholder in the owner's own words (the owner writes it; you never invent it; give a length of ≤ 8 s and a caption-only fallback built only from `product.md` facts). Make the **real undo** (left-eye Back) the emotional beat of the take: let the bar fill, hold on the canvas after Back, silence on the product tone, caption `Back.` Remove `A first card` (unsupported); the peak caption is `Made with head and eyes.` and only if the take used no mouse and no voice.
+5. **C2:** fix the header counts to match the scenes. **C5:** place the undo directly after a Circle or Line (not after Pencil auto-correction) and name the circle as the fill target; add the owner note about the first-undo-restores-raw-stroke behaviour if Pencil is used. **C6:** add a numbered **record-day pre-flight** (not on camera): run the eye check and confirm Right = click and Left = Back on this laptop; empty canvas; Halloween theme on; camera position; window layout; confirm whether English UI labels exist, else add the on-screen note `Interface labels are in Vietnamese.`; confirm the project URL.
+6. **C3/C4:** keep the single uncut take (45–50 s) with no speed-up. Add the owner voice-line slot at the start of the take only if the owner records it; otherwise captions that state only true things. Do not add invented stakes.
+7. **C9 (S4 optional person):** keep the optional human moment only as "owner-shot, with the person's express agreement, no caption naming a relationship, never shown reacting to a gift, never implying use". Default status: CUT. The film must be complete without it and the script must say so.
+8. **C10:** put the word `Resurrection` and `Kiroween 2026` on the end card; do not add a Halloween scene (the real theme appears on the recorded card).
+9. **C11 (video accessibility):** add a short "Video accessibility rules" section to the Codex checklist: every spoken word also captioned; caption contrast ≥ 4.5:1 on a darkened backing; caption height ≥ 4 % of frame; no more than 3 flashes per second; every meaningful sound cue (lock tone, Back tone) gets a text label; no information by colour alone. State these as rules, not as measured facts.
+10. **C8/N3:** S7 (Kiro beat): ≈ 18–20 s, one chain as in decision 1, plus the real `wc -l` of `docs/evidence/kiro-ledger.jsonl` as `[READ LIVE]` with one caption saying what the ledger is (read its first lines to describe it correctly). **N1–N5:** apply (single mission line, exact S1 split, S6 shortened, URL on the record-day list, one music rule: single self-made or licence-recorded piece with a cue sheet).
+11. **Minimums (audit §8):** minimum take 25 s (below that re-record); minimum film length 1:45; say what each optional cut does to runtime.
+12. **Format (audit §7):** do NOT use one 14-column table. Use: a 6-line summary; an index table of only `Scene ID · Timecode · Duration · Who · Status`; then **one block per scene** with the 14 fields as a short labelled list. Keep: the owner placeholder specs, the numbered take list with drop-flags, the claim-to-evidence table (with quoted source lines), "What could go wrong on record day", the Codex production checklist, runtime arithmetic (with and without each optional scene).
+13. Total runtime may be anything from 1:45 to 2:50. Do not pad. Show the arithmetic.
+
+Keep unchanged: the on-screen disclosure `Developer demonstration — simulating hands-free use.` in the opening scenes, the take, and the end card; one uncut real take; no composited product behaviour; no invented person, quote or number; no change to interaction design.
+
+## Final section: "Open points for the owner" (max 10 lines)
+List every decision that only the owner can make (narration language, the "why I built this" words, whether to include the optional person, UI language, music source, the project URL), each with your recommendation in one line.
+
+## Reply when done
+The file path, total runtime (with and without optional scenes), and any orchestrator decision you could not follow. Nothing else.

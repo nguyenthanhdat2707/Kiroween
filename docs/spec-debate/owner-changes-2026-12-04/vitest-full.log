@@ -1,0 +1,203 @@
+npm notice run npx
+npm notice run 'vitest' run --reporter=default
+
+ RUN  v5.1.0 /home/tdat/Documents/Learn/Infrastructure/Hackathon/Kiroqeen/apps/web
+
+ ✓ e2e/unit/hud.test.ts (14 tests) 2233ms
+   ✓ P35 computeHud covers exactly the trailing window (R15.1) (6)
+     ✓ matches the oracle for any samples and now, including samples older than the window 404ms
+     ✓ samples older than the window never change the result 1563ms
+ ✓ e2e/unit/v10Seams.test.ts (52 tests) 2293ms
+   ✓ v10 B.3 voice segmenter: drainAfterTimeout (5)
+     ✓ a continuous sound longer than TEACH_MAX_MS yields one timed-out segment and no later accepted tail 323ms
+   ✓ v10 B.3 spoken.ts: taught templates up to TEACH_MAX_MS in normal mode (3)
+     ✓ a long taught sound (about 1.5 s, <= 200 frames) is recognised in normal mode as its command 450ms
+     ✓ built-in limit unchanged: a sound that runs into the 2 s segment limit (timed out) is never matched 493ms
+ ✓ e2e/unit/imports.test.ts (42 tests) 3220ms
+   ✓ real source tree (Validates: R12.1, R14.8, R16.1) (3)
+     ✓ has no import-edge, type-only, any or purity violation 1582ms
+     ✓ checks every package src and the web src (the scan is not vacuous) 1199ms
+ ✓ e2e/unit/assist.test.ts (72 tests) 1652ms
+   ✓ recognizeStroke: rectangles and squares (B.1) (10)
+     ✓ property: loops of ratio 0.4..0.78 tilted within +-12 degrees are Rects, equal sides Squares (seed 42) 405ms
+ ✓ e2e/unit/symmetry.test.ts (123 tests) 4975ms
+   ✓ session: shape assist + symmetry + undo / redo (6)
+     ✓ a loop is recognised once, as a Circle, then mirrored: [Circle, mirrored Circle], each with the raw stroke 1183ms
+     ✓ first undo restores BOTH raw strokes; redo restores both corrected shapes 970ms
+     ✓ second undo removes both; redo brings back both raw strokes, a second redo both corrected shapes 1067ms
+     ✓ voice "hủy" restores BOTH raw strokes and never deletes them; "hoàn tác" then removes both 1145ms
+ ✓ e2e/unit/dockLayout.test.ts (38 tests) 1210ms
+   ✓ hit areas and hitTest (6)
+     ✓ no two hit areas overlap, across both rows and Stop (property) 492ms
+ ✓ e2e/unit/projectFiles.test.ts (52 tests) 1036ms
+   ✓ limits at the boundary (R25.3) (4)
+     ✓ 200 000 points are accepted and 200 001 are rejected, with the raw stroke counted 719ms
+ ✓ e2e/unit/completionModel.test.ts (80 tests) 5885ms
+   ✓ fitPartialStroke: circle sweep boundary 270 deg (V7-4.circle) (14)
+     ✓ property: any hand-noisy arc of 200-269 deg is null and any of 271-359 deg is the true Circle (seed 20261201) 862ms
+   ✓ fitPartialStroke: ellipse sweep boundary 300 deg and circle preference (V7-4.circle) (8)
+     ✓ property: ellipse arcs of 220-299 deg are null and 301-359 deg are the true Ellipse (seed 20261201) 804ms
+   ✓ fitPartialStroke: three sides plus >= 10 % of the fourth (V7-4.rect) (6)
+     ✓ property: 11.5-100 % of the fourth side, any start corner, winding and tilt within +-14 deg, completes to the true rectangle (seed 20261201) 720ms
+     ✓ property: 0-9 % of the fourth side is always null, any start corner, winding and tilt (seed 20261201) 473ms
+   ✓ fitPartialStroke: purity (V7-4.entry) (3)
+     ✓ property: any seeded arc plus a stray duplicated point stays finite and, if completed, is inside the 2 px inset (seed 20261201) 760ms
+ ✓ e2e/unit/stamps.test.ts (50 tests) 2811ms
+   ✓ render: stamps and curve on the Canvas2DLike double (8)
+     ✓ property: the drawn outline lies inside the stamp box (outline points scale with the box, nothing else) 893ms
+     ✓ a curve renders from A to B, inside the hull of A, B and the control, with the Operation width 723ms
+ ✓ e2e/unit/drawGain.test.ts (46 tests) 785ms
+ ✓ e2e/unit/voiceTeachStore.test.ts (54 tests) 1105ms
+   ✓ round trip (VS1) (7)
+     ✓ property: random numeric templates and profiles survive a round trip within 0.0005 (seeded) 483ms
+ ✓ e2e/unit/fillEngine.test.ts (21 tests) 832ms
+   ✓ floodFill span contract (fillEngine.ts header: [y, x0, x1], sorted, area, original ink) (1)
+     ✓ property: every ok result on random scenes satisfies the span contract 382ms
+ ✓ e2e/unit/spokenGate.test.ts (53 tests) 5907ms
+   ✓ speakerOnly gates a far voice (SG1) (8)
+     ✓ the margin slider widens the gate: a mildly different voice is gated at 1 x and accepted at 1.8 x 397ms
+   ✓ who is not gated (SG2) (6)
+     ✓ property: a clip with fewer than 2 voiced frames is never gated: a command acts, a non-command is dropped silently 737ms
+   ✓ a valid ASR command takes precedence over taught-word DTW (SG4) (12)
+     ✓ fixture sanity: a plain take is a confident override; a stretched voice is a weak match 424ms
+     ✓ weak DTW does not override either: the ASR command wins, one command, not matchedBy dtw 380ms
+     ✓ weak DTW does not override a shape command arriving in the final result either (ASR wins, matchedBy asr) 499ms
+     ✓ no partial before the end-silence: DTW at segment end still emits the command only once 386ms
+   ✓ taught sound recovers non-command ASR text; the text is learned as an alias (6)
+     ✓ the same holds for a weak (dtw.ok but not confidentOverride) match 465ms
+ ✓ e2e/unit/controlFaces.test.ts (25 tests) 671ms
+ ✓ e2e/unit/dockSession.test.ts (64 tests) 783ms
+ ✓ e2e/unit/voiceIntent.test.ts (179 tests) 255ms
+ ✓ e2e/unit/stores.test.ts (50 tests) 608ms
+ ✓ e2e/unit/session.test.ts (61 tests) 497ms
+ ✓ e2e/unit/cameraSource.test.ts (10 tests) 483ms
+ ✓ e2e/unit/voiceEnglish.test.ts (115 tests) 306ms
+ ✓ e2e/unit/resultToFaceFrame.test.ts (26 tests | 1 skipped) 149ms
+ ✓ e2e/unit/scaffold.test.ts (31 tests) 270ms
+ ✓ e2e/unit/frameSource.test.ts (11 tests) 444ms
+   ✓ array frame source (R3.2 contiguous blocks) (2)
+     ✓ re-emits the input as contiguous owned blocks of at most blockSamples 384ms
+ ✓ e2e/unit/teachPanel.test.ts (17 tests) 191ms
+ ✓ e2e/unit/penDownSession.test.ts (33 tests) 155ms
+ ✓ e2e/unit/draw.test.ts (42 tests) 401ms
+ ✓ e2e/unit/shapesPanel.test.ts (139 tests) 325ms
+ ✓ e2e/unit/history.test.ts (19 tests) 207ms
+ ✓ e2e/unit/v6Session.test.ts (48 tests) 438ms
+ ✓ e2e/unit/grid.test.ts (49 tests) 218ms
+ ✓ e2e/unit/eyeCheck.test.ts (34 tests) 307ms
+ ✓ e2e/unit/driftPipeline.test.ts (16 tests) 377ms
+ ✓ e2e/unit/historySession.test.ts (13 tests) 442ms
+ ✓ e2e/unit/freehandSession.test.ts (25 tests) 372ms
+ ✓ e2e/unit/heard.test.ts (42 tests) 457ms
+ ✓ e2e/unit/drift.test.ts (28 tests) 184ms
+ ✓ e2e/unit/codexV4Regression.test.ts (15 tests) 112ms
+ ✓ e2e/unit/voiceV8.test.ts (137 tests) 91ms
+ ✓ e2e/unit/pipelineLock.test.ts (10 tests) 273ms
+ ✓ e2e/unit/inputMode.test.ts (15 tests) 122ms
+ ✓ e2e/unit/commandTable.test.ts (50 tests) 283ms
+ ✓ e2e/unit/wordsCard.test.ts (53 tests) 154ms
+ ✓ e2e/unit/agyV4Regression.test.ts (16 tests) 58ms
+ ✓ e2e/unit/voiceShapes.test.ts (25 tests) 41ms
+ ✓ e2e/unit/magnetDock.test.ts (18 tests) 114ms
+ ✓ e2e/unit/v11Grace.test.ts (20 tests) 132ms
+ ✓ e2e/unit/clock.test.ts (14 tests) 114ms
+ ✓ e2e/unit/editTool.test.ts (25 tests) 74ms
+ ✓ e2e/unit/spokenController.test.ts (18 tests) 61ms
+ ✓ e2e/unit/spokenSession.test.ts (15 tests) 42ms
+ ✓ e2e/unit/join.test.ts (9 tests) 10914ms
+   ✓ one terminal decision per candidate (Property 28, R14.5, R14.10) (6)
+     ✓ an "ah" with jaw motion and a valid face gives exactly one PLACE command 358ms
+     ✓ for any bursts: unique ids, closed reason set, at most one decision per burst, none outside a burst 9966ms
+ ✓ e2e/unit/endpointClosing.test.ts (5 tests) 32ms
+ ✓ e2e/unit/modalSelect.test.ts (11 tests) 54ms
+ ✓ e2e/unit/fillSession.test.ts (9 tests) 23ms
+ ✓ e2e/unit/lockSplit.test.ts (2 tests) 13ms
+ ✓ e2e/unit/modalNav.test.ts (19 tests) 18ms
+ ✓ e2e/unit/confine.test.ts (37 tests) 11540ms
+   ✓ assisted stroke: correction, note and undo (B.1, B.2) (15)
+     ✓ a loop lifted on the canvas becomes one Circle that keeps the pen colour and width, with the note 1160ms
+     ✓ a stroke that stays freehand gives no correction note and no rawStroke 557ms
+     ✓ the same loop finished by voice ("xong") is corrected too 954ms
+     ✓ B.2: Hoàn tác restores the raw stroke once, the next Hoàn tác removes it, then Làm lại brings the correction back 2003ms
+     ✓ B.2: the left-eye Hủy ("back") and the Hủy button behave like Hoàn tác: raw first, then gone 2047ms
+     ✓ B.2: "hủy" by voice restores the raw stroke once; a second and a third "hủy" leave the finished stroke in place 869ms
+     ✓ B.2: after the voice "hủy" restored the raw stroke, the Hoàn tác control removes it 841ms
+     ✓ B.2: once another shape is drawn after the correction, "hủy" by voice no longer touches the corrected stroke 1341ms
+     ✓ B.2: an auto-corrected stroke followed by an explicit Hoàn tác of a later shape leaves the correction in place 962ms
+     ✓ B.4: switching the assist back on corrects the next loop again; the toggle itself draws nothing 451ms
+ ✓ e2e/unit/pipeline.test.ts (7 tests) 13290ms
+   ✓ no valid Profile (R1.14, Property 24 lock) (2)
+     ✓ voiced bursts with matching jaw motion produce zero decisions, while hop readings still flow 7358ms
+   ✓ silence and ambient give zero events (R4.9) (3)
+     ✓ broadband room noise up to -40 dBFS peak, with the jaw moving 5452ms
+ ✓ e2e/unit/slice.test.ts (13 tests) 13205ms
+   ✓ Day-1 slice: Line, Undo, second Line through the real pipeline and session (R8.1, R9.3, R9.5, R9.8) (6)
+     ✓ ah at A and ah at B commits one Line whose endpoints are the two latched positions 743ms
+     ✓ ah on the Undo control removes exactly the committed Line (R8.1, R9.8) 409ms
+     ✓ a second Line commits after Undo at its own two positions and is the only Operation left 368ms
+     ✓ every burst gets one terminal decision, all PLACE from voice, with unique ids 351ms
+   ✓ a missing component fails the slice (negative controls) (5)
+     ✓ no tool armed: ah on the canvas in Move draws nothing (moving never draws) 317ms
+     ✓ ee (CLUTCH) never commits a Line or removes one in the Day-1 session 323ms
+   ✓ property: any two head poses at least SHAPE_MIN_PX apart commit a Line between the latched positions (2)
+     ✓ Line endpoints equal the latched positions and lie on the canvas 9233ms
+ ✓ e2e/unit/completionSession.test.ts (45 tests) 27997ms
+   ✓ 1. ghost appearance (stability and sweep boundaries) (6)
+     ✓ shows the ghost only after 200 ms of stable fit: none at 199 ms, shown at 200 ms (stationary samples) 1261ms
+     ✓ a 269 degree arc (dir 1) shows a ghost: false 936ms
+     ✓ a 269 degree arc (dir -1) shows a ghost: false 929ms
+     ✓ a 272 degree arc (dir 1) shows a ghost: true 889ms
+     ✓ a 272 degree arc (dir -1) shows a ghost: true 994ms
+     ✓ a stroke finished before the ghost is displayed keeps the legacy pen-up path: raw arc, no notice, no invalid message 916ms
+   ✓ 1. finishing channels commit exactly the displayed ghost (5)
+     ✓ mouse: committed operation equals candidate.operation, rawStroke attached, notice emitted once 1051ms
+     ✓ eye: committed operation equals candidate.operation, rawStroke attached, notice emitted once 798ms
+     ✓ dwell: committed operation equals candidate.operation, rawStroke attached, notice emitted once 797ms
+     ✓ voice: committed operation equals candidate.operation, rawStroke attached, notice emitted once 931ms
+     ✓ a ghost with the assist and suggestions settings left at their defaults is one undo step (one operation) 870ms
+   ✓ 1. Undo -> raw -> remove -> Redo (5)
+     ✓ undo: first step restores the raw stroke, second removes it, Redo twice restores the correction 716ms
+     ✓ voice: first step restores the raw stroke, second removes it, Redo twice restores the correction 408ms
+     ✓ back: first step restores the raw stroke, second removes it, Redo twice restores the correction 356ms
+     ✓ a single Undo followed by a single Redo restores the corrected shape 374ms
+     ✓ voice "hủy" right after the correction says it kept the hand stroke 462ms
+   ✓ 1. properties (fast-check seed 20261201) (2)
+     ✓ property: a noisy arc of 275..320 deg shows a circle ghost, and a click commits exactly it 4100ms
+     ✓ property: a noisy arc of 200..262 deg never shows a ghost and is kept raw 2866ms
+   ✓ 2. voice tail trim (3)
+     ✓ tail continues-circle after the onset is trimmed and the onset snapshot is committed 337ms
+     ✓ tail leaves-circle after the onset is trimmed and the onset snapshot is committed 376ms
+     ✓ a boundary contact AFTER the onset does not invalidate the onset snapshot 318ms
+   ✓ 2. eye hold freeze (progress >= 0.10) (5)
+     ✓ progress 0.0999 registers a hold: false; drifting off the circle before the wink still commits the onset snapshot 330ms
+     ✓ progress 0.1 registers a hold: true; drifting off the circle before the wink still commits the onset snapshot 307ms
+     ✓ while a hold is registered no new candidate is pending even as the stroke continues around the circle 305ms
+     ✓ a dwell hold takes precedence over an eye hold; releasing each hold falls back, then clears 314ms
+     ✓ a hold event for a stroke with the settings off, or without a hold to release, changes nothing 309ms
+   ✓ 2. invalid or missing onset snapshot (3)
+     ✓ a click far from the circle invalidates the shown snapshot: raw kept (with the endpoint), message emitted, no correction 317ms
+     ✓ an eye hold cleared by tracking loss leaves nothing to accept: the stroke stays raw, no message 316ms
+     ✓ ghost dismissed by an edge contact before the onset, then the circle is closed: legacy recognition commits a circle 309ms
+   ✓ 3. lifecycle exclusions (16)
+     ✓ Held and Reanchor clear the ghost and the holds, keep the raw path; resuming needs a fresh sample + 200 ms 325ms
+     ✓ availability 'locked' clears the ghost, ignores samples, and resuming needs fresh evidence 325ms
+     ✓ manual pause lifts the stroke raw (never accepts the ghost) and leaves no completion state 315ms
+     ✓ face rest lifts the stroke raw (never accepts the ghost) and leaves no completion state 348ms
+     ✓ Shapes panel lifts the stroke raw (never accepts the ghost) and leaves no completion state 353ms
+     ✓ after Rest and resume, a new stroke starts with no ghost, no pending candidate and no hold 307ms
+     ✓ opening the Menu clears the ghost and holds; closing it needs a fresh sample + 200 ms 314ms
+     ✓ stop drops the stroke to an armed tool: no completion state survives, nothing is committed 308ms
+     ✓ clear-completion (tracking loss / tool change) clears the ghost and holds; needs fresh evidence 315ms
+     ✓ a layout change clears the ghost and holds 323ms
+     ✓ set-shape-assist OFF mid-stroke clears at once and no ghost returns even after fresh samples 315ms
+     ✓ set-suggestions OFF mid-stroke clears at once and no ghost returns even after fresh samples 310ms
+     ✓ set-dot-grid OFF mid-stroke clears at once (the grid alone does not disable completion): fresh evidence + 200 ms brings it back 322ms
+     ✓ Suggestions OFF mid-stroke: the closed circle is still corrected by the legacy pen-up recognition 304ms
+     ✓ Shape Assist OFF mid-stroke: the closed circle is kept as drawn 304ms
+
+ Test Files  60 passed (60)
+      Tests  2361 passed | 1 skipped (2362)
+   Start at  11:01:19
+   Duration  28.48s (tests 91%, import 7%, transform 1%)
+
+exit=0

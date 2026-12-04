@@ -1,0 +1,105 @@
+{
+  "started": "2026-12-04T06:48:39.437Z",
+  "phases": [
+    {
+      "fakeUI": true,
+      "errors": [],
+      "extensionId": "acbpojiilpclamfceakodmfcolpnllnk",
+      "topLevelSetup": {
+        "origin": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk",
+        "secureContext": true,
+        "topLevel": true,
+        "visibility": "visible",
+        "policyCamera": true,
+        "policyMic": true,
+        "started": 1796366928253,
+        "frameCount": 0,
+        "permissions": {
+          "camera": "granted",
+          "microphone": "granted"
+        }
+      },
+      "frameUrl": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk/panel.html",
+      "capture": {
+        "origin": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk",
+        "secureContext": true,
+        "topLevel": false,
+        "visibility": "visible",
+        "policyCamera": true,
+        "policyMic": true,
+        "started": 1796366942232,
+        "frameCount": 241,
+        "permissions": {
+          "camera": "granted",
+          "microphone": "granted"
+        },
+        "success": true,
+        "tracks": [
+          {
+            "kind": "audio",
+            "label": "Fake Default Audio Input",
+            "readyState": "live"
+          },
+          {
+            "kind": "video",
+            "label": "fake_device_0",
+            "readyState": "live"
+          }
+        ]
+      },
+      "afterReload": {
+        "origin": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk",
+        "secureContext": true,
+        "topLevel": false,
+        "visibility": "visible",
+        "policyCamera": true,
+        "policyMic": true,
+        "started": 1796366959505,
+        "frameCount": 75,
+        "permissions": {
+          "camera": "granted",
+          "microphone": "granted"
+        },
+        "success": true,
+        "tracks": [
+          {
+            "kind": "audio",
+            "label": "Fake Default Audio Input",
+            "readyState": "live"
+          },
+          {
+            "kind": "video",
+            "label": "fake_device_0",
+            "readyState": "live"
+          }
+        ]
+      }
+    },
+    {
+      "fakeUI": false,
+      "errors": [],
+      "extensionId": "acbpojiilpclamfceakodmfcolpnllnk",
+      "frameUrl": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk/panel.html",
+      "capture": {
+        "origin": "chrome-extension://acbpojiilpclamfceakodmfcolpnllnk",
+        "secureContext": true,
+        "topLevel": false,
+        "visibility": "visible",
+        "policyCamera": true,
+        "policyMic": true,
+        "started": 1796366966441,
+        "frameCount": 0,
+        "permissions": {
+          "camera": "prompt",
+          "microphone": "prompt"
+        },
+        "success": false,
+        "error": {
+          "name": "NotAllowedError",
+          "message": "Permission denied"
+        }
+      }
+    }
+  ],
+  "caveat": "Fake devices are used throughout; fake UI auto-grants only in phase 1. This does not exercise real camera hardware, microphone content, or MediaPipe."
+}

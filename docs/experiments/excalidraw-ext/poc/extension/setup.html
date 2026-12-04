@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ghostbrush Excalidraw Setup</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 540px; margin: 48px auto; padding: 0 20px; color: #18181c; }
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    button { padding: 10px 16px; font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid #2563eb; background: #2563eb; color: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #status { margin-top: 16px; padding: 12px; border-radius: 8px; background: #f4f4f8; }
+    #status.ok { background: #f0fdf4; color: #15803d; }
+    #status.bad { background: #fef2f2; color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>Ghostbrush — Camera &amp; Microphone Setup</h1>
+  <p>Allow camera and microphone once on this extension page so Excalidraw opens hands-free without permission prompts.</p>
+  <button id="grant" type="button">Allow Camera &amp; Microphone</button>
+  <div id="status" role="status">Requesting camera and microphone…</div>
+  <script src="setup.js"></script>
+</body>
+</html>
